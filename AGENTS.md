@@ -48,7 +48,7 @@ The owner makes source backups from the P75 (archive: ~/Work/Voice-source-backup
 ## Security and money
 
 - The API key is typed by the owner into the app Settings and stored only in browser localStorage. It is read only through src/wiring.js and used only by speechClient. It never appears in code, logs, Diagnostics, errors, tests, docs, screenshots or reports. Never ask for the key. Never open or print any .env file anywhere.
--Free cap: 50 requests per UTC day (1000 if lifetime credit purchases reach $10, set by hand in Settings), plus 20 per minute, shared with all free models. On 429 with `free-models-per-day`: do NOT retry. Pause, keep all audio and the position. The browser cannot read X-RateLimit-Reset, so show the next 00:00 UTC as the reset time.
+- Free cap: 50 requests per UTC day (1000 if lifetime credit purchases reach $10, set by hand in Settings), plus 20 per minute, shared with all free models. On 429 with `free-models-per-day`: do NOT retry. Pause, keep all audio and the position. The browser cannot read X-RateLimit-Reset, so show the next 00:00 UTC as the reset time.
 - Retry once, only on 429 (not the daily cap) or 5xx. Never retry 400, 401, 402, 403 or 404.
 - Success responses are RAW AUDIO BYTES, not JSON. Never call response.json() on success. Errors are JSON `{"error":{"code","message"}}`.
 - Only models whose ID ends in `:free` may be called (enforced in src/providers.js). Never use a paid model, for example `fish-audio/s2.1-pro` or `heygen/heygen-voice-1-turbo`.
@@ -57,7 +57,7 @@ The owner makes source backups from the P75 (archive: ~/Work/Voice-source-backup
 
 ## UI rules
 
-Dark theme. Every disabled button shows its exact reason. Every failure shows an exact reasonin the UI and in the status bar event log. No modals or toasts for errors.
+Dark theme. Every disabled button shows its exact reason. Every failure shows an exact reason in the UI and in the status bar event log. No modals or toasts for errors.
 
 ## Report format (end of every task)
 

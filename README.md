@@ -25,6 +25,8 @@ Features:
 - Provider switch between Fish Audio and HeyGen.
 - Phone layout (the selection speaker icon is off on phones).
 - Clip editor (desktop only): cut one generated audio (a chunk or the whole text) into separate clips at exact sample positions, with a zoomable waveform, a moving playhead, an M-key and scissors cut tool, snap to the quietest nearby spot (hold Shift), undo/redo, saved cut markers per audio, editable clip names, per-clip and ZIP download, and a cut list CSV. No extra speech requests are used.
+- Delivery tags and pauses: type / in the Text box or the find box to insert a delivery tag such as [slowly] (the tested list is in src/deliveryTags.js) or a pause marker <break time="1.2s"/>. Tags are sent to the voice model; a pause marker is removed from the request and the app adds the silence itself, so a pause costs no extra request.
+- Pause audio is stored as WAV, so the audio cache is bigger for texts with pauses.
 
 Run: npm install, then npm run dev, then open http://127.0.0.1:5180/. Tests: npm test.
 Web build: npm run build makes dist/, built for the path /voice/app/ (set in vite.config.js).

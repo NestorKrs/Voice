@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 4 (merged behavior changes since the last backup)
+Counter: 0 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-11-28 | 0.2.94-beta | pauses | backup made |
 | 2026-11-28 | 0.2.89-beta | v0.2.89-beta | backup made |
 | 2026-11-28 | 0.2.76-beta | v0.2.76-beta | backup made |
 | 2026-11-28 | 0.2.72-beta | v0.2.72-beta | backup made |
