@@ -4,7 +4,7 @@ import { createCuts, addMarker, moveMarker, deleteMarker, undo, redo, segments, 
 import { realignNames, firstSentence } from './clipNames.js';
 import { defaultClipName } from './clipSlices.js';
 import { buildClipFiles, buildZipEntries, buildCutListFile, clipFileNames } from './clipExport.js';
-import { compensateKeyPress, snapToQuiet, SNAP_RADIUS_MS, FADE_MS } from './clipSnap.js';
+import { compensateKeyPress, snapToQuiet, SNAP_RADIUS_MS } from './clipSnap.js';
 import { createMarkerStore } from './clipMarkerStore.js';
 import { createClipPlayer } from './clipPlayer.js';
 import { fullView, zoomAt, wheelFactor, panByPixels, sampleAtX, xAtSample, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
@@ -16,8 +16,9 @@ import { alignTimeMap } from './alignMap.js';
 import { sentenceRanges, charWeights } from './highlight.js';
 import { parseTime } from './clipTime.js';
 import { RATES } from './playerCore.js';
+import { createPortal } from 'react-dom';
 
-export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, speed = 1, onSpeedChange, volume = 1, onVolumeChange }) {
+export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, onSpeedChange, volume = 1, onVolumeChange }) {
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const reorderRef = useRef(null);
@@ -56,9 +57,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const [shiftDown, setShiftDown] = useState(false);
   const [storeMessage, setStoreMessage] = useState('');
   const [restoreNote, setRestoreNote] = useState('');
-  const [fadeIn, setFadeIn] = useState(false);
-  const [fadeOut, setFadeOut] = useState(false);
-  const [fadeScope, setFadeScope] = useState('all');
   const [selectedClips, setSelectedClips] = useState([]);
   const [rowOrder, setRowOrder] = useState([]);
   const [dragIndex, setDragIndex] = useState(null);
@@ -141,8 +139,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
 
   useEffect(() => {
     if (!onClipView) return;
-    onClipView(viewChunkText ? { text: viewChunkText, start: viewStart, end: viewEnd } : null);
-  }, [onClipView, audio, viewChunkText, viewStart, viewEnd]);
+    const hasCut = !!cuts && cuts.markers.length > 0;
+    const playing = playStatus === 'playing' || playStatus === 'paused';
+    onClipView(hasCut && playing && viewChunkText ? { text: viewChunkText, start: viewStart, end: viewEnd } : null);
+  }, [onClipView, audio, viewChunkText, viewStart, viewEnd, playStatus, cuts]);
 
   const snapIf = (sample, shiftHeld) => (shiftHeld ? snapToQuiet(audio.samples, rate, sample) : sample);
 
@@ -353,10 +353,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     }
     setMarkerText(formatTime(cuts.markers[selectedMarker], rate));
   }, [selectedMarker, cuts, rate]);
-
-  useEffect(() => {
-    if (fadeScope === 'selected' && selectedClips.length === 0) setFadeScope('all');
-  }, [selectedClips, fadeScope]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -633,6 +629,20 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     }
     setSelectedClips([index]);
     anchorRef.current = index;
+  };
+
+  const toggleClip = (index) => {
+    setSelectedClips((prev) => (prev.includes(index)
+      ? prev.filter((i) => i !== index)
+      : [...prev, index].sort((a, b) => a - b)));
+    anchorRef.current = index;
+  };
+
+  const allClipsSelected = clipSegments.length > 0 && selectedClips.length === clipSegments.length;
+
+  const toggleSelectAll = () => {
+    setSelectedClips(allClipsSelected ? [] : clipSegments.map((segment) => segment.index));
+    anchorRef.current = null;
   };
 
   const beginReorder = (event, index) => {
@@ -970,18 +980,15 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const exportDisabledReason = !audio ? 'No audio loaded'
     : (!cuts ? 'Add at least one cut first' : (!clipExportDeps ? 'Export is not available' : ''));
 
-  const exportArgs = () => ({
+  const exportArgs = (only) => ({
     samples: audio.samples,
     rate: audio.sampleRate,
     segments: cutsRef.current ? segments(cutsRef.current) : [],
     names: namesRef.current,
     texts: clipTextList,
     format: clipExportDeps.format,
-    fadeIn,
-    fadeOut,
-    fadeMs: FADE_MS,
-    fadeClips: fadeScope === 'selected' ? selectedClips : null,
     encode: clipExportDeps.encode,
+    ...(only ? { only } : {}),
   });
 
   const exportFailed = (ok) => {
@@ -993,23 +1000,21 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     const all = exportArgs();
     const name = clipFileNames(namesRef.current, all.segments.length, clipExportDeps.format, clipTextList)[index];
     const mime = clipExportDeps.format === 'wav' ? 'audio/wav' : 'audio/mpeg';
-    const fadeClips = fadeScope === 'selected' ? (selectedClips.includes(index) ? [0] : []) : null;
     clipExportDeps.save(name, mime, async () => {
       const { files } = await buildClipFiles({
         ...all,
         segments: [all.segments[index]],
         names: [all.names[index]],
         texts: [clipTextList[index]],
-        fadeClips,
       });
       return files.length > 0 ? files[0].bytes : new Uint8Array(0);
     }).then(exportFailed);
   };
 
-  const exportZip = () => {
+  const exportZip = (only) => {
     setExportMsg('');
     clipExportDeps.save('voice-clips.zip', 'application/zip', async () => {
-      const { entries, skipped } = await buildZipEntries(exportArgs());
+      const { entries, skipped } = await buildZipEntries(exportArgs(only));
       if (skipped.length) setExportMsg('Skipped empty clips: ' + skipped.join(', '));
       return clipExportDeps.zip(entries);
     }).then(exportFailed);
@@ -1023,6 +1028,12 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
 
   return (
     <div className="clip-editor" ref={rootRef} onPointerDown={(event) => { if (!event.target.closest('.clip-time-input')) setTimeMsg(''); }}>
+      {headSlot ? createPortal(
+        <div className="clip-head-actions">
+          <button type="button" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Download all clips as one ZIP file, with the cut list inside'} onClick={() => exportZip()}>Download all</button>
+          <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download only the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download selected</button>
+          <button type="button" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Download the cut list as a CSV file: clip names and times'} onClick={exportCsv}>Download CSV</button>
+        </div>, headSlot) : null}
       <div className="clip-editor-head">
         <span className="panel-title">Clip editor</span>
         <select aria-label="Audio to edit" value={scopeValue} onChange={(event) => onScopeChange(event.target.value)}>
@@ -1190,6 +1201,13 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
           </div>
         </>
       )}
+      <div className="clip-select-all">
+        <label className="clip-select-all-toggle">
+          <input type="checkbox" checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all" />
+          <span>Select all</span>
+        </label>
+        <span className="clip-select-count">{selectedClips.length} selected</span>
+      </div>
       <div className="clip-list" ref={listRef}>
         {audio && clipSegments.length > 0
           ? shownSegments.map((segment) => {
@@ -1234,6 +1252,14 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                   >⋮⋮</span>
                   <button
                     type="button"
+                    className={'clip-select' + (selectedClips.includes(segment.index) ? ' selected' : '')}
+                    aria-label={'Select clip ' + (segment.index + 1)}
+                    aria-pressed={selectedClips.includes(segment.index)}
+                    title={selectedClips.includes(segment.index) ? 'Deselect clip ' + (segment.index + 1) : 'Select clip ' + (segment.index + 1)}
+                    onClick={(event) => { event.stopPropagation(); toggleClip(segment.index); }}
+                  >{selectedClips.includes(segment.index) ? '✓' : null}</button>
+                  <button
+                    type="button"
                     className={'icon-btn clip-play-btn' + (isPlaying ? ' play-active' : '')}
                     aria-label={buttonLabel}
                     title={buttonLabel}
@@ -1270,31 +1296,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               );
             })
           : audio ? <div>No cuts yet: use M or the blade tool.</div> : null}
-      </div>
-      <div className="clip-export">
-        <div className="clip-fade">
-          <div className="check-row">
-            <label className="switch">
-              <input type={'checkbox'} checked={fadeIn} disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Fade in at the start of the clip (' + FADE_MS + ' ms)'} aria-label="Fade in" onChange={(event) => setFadeIn(event.target.checked)} />
-              <span className="slider" />
-            </label>
-            <span>Fade in</span>
-          </div>
-          <div className="check-row">
-            <label className="switch">
-              <input type={'checkbox'} checked={fadeOut} disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Fade out at the end of the clip (' + FADE_MS + ' ms)'} aria-label="Fade out" onChange={(event) => setFadeOut(event.target.checked)} />
-              <span className="slider" />
-            </label>
-            <span>Fade out</span>
-          </div>
-          <div className="segmented-text-picker" role="group" aria-label="Apply fades to">
-            <button type="button" className={'segmented-text-button' + (fadeScope === 'all' ? ' active' : '')} aria-pressed={fadeScope === 'all'} disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Fade all clips'} onClick={() => setFadeScope('all')}>All clips</button>
-            <button type="button" className={'segmented-text-button' + (fadeScope === 'selected' ? ' active' : '')} aria-pressed={fadeScope === 'selected'} disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first: click a row, Ctrl+click to add, Shift+click for a range' : 'Fade only the selected clips')} onClick={() => setFadeScope('selected')}>Selected clips</button>
-          </div>
-          {fadeScope === 'selected' && selectedClips.length === 0 ? <span className="clip-fade-note">No clips selected: no fades will be applied.</span> : null}
-        </div>
-        <button type="button" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Download all clips and the cut list as a ZIP'} onClick={exportZip}>Download all clips (ZIP)</button>
-        <button type="button" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Download the cut list as a CSV file'} onClick={exportCsv}>Download cut list (CSV)</button>
       </div>
       <div className="clip-hints">
         <div className="clip-hint">M: cut at the playhead. Blade: cut where you click. Delete: remove the cut nearest the playhead. Refresh: reload saved cuts. Ctrl+Z: undo. Hold Shift while cutting to snap to the quietest spot within {SNAP_RADIUS_MS} ms. Loop: play a clip's button with the loop toggle on to repeat it between its two cuts.</div>

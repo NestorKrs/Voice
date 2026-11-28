@@ -28,7 +28,8 @@ test('ClipEditor source wires zoom and scroll from clipView', () => {
 test('the reader panel head owns the editor close button', () => {
   assert.ok(appSource.includes('aria-label="Close editor"'));
   assert.ok(appSource.includes('title="Close editor"'));
-  assert.ok(appSource.includes('className="close-btn reader-close-editor"'));
+  assert.ok(appSource.includes('title="Close editor">Close</button>'));
+  assert.ok(!appSource.includes('className="close-btn reader-close-editor"'));
   assert.ok(!/>Close editor<\/button>/.test(appSource));
   assert.ok(!source.includes('Close editor'));
 });
@@ -97,15 +98,18 @@ test('App.css has the editor width override, centred tools and a dimmed teal hin
   assert.ok(!css.includes('rgba(255, 111, 111, 0.10)'));
   assert.ok(css.includes('.clip-hint { font-size: 11px; color: var(--accent); opacity: 0.75; }'));
   assert.ok(css.includes('.clip-tools { display: flex; align-items: center; gap: 8px; justify-self: center; }'));
-  assert.ok(css.includes('.drawer .close-btn, .reader-close-editor'));
+  assert.ok(css.includes('.drawer .close-btn') && !css.includes('.reader-close-editor'));
   assert.ok(css.includes('.clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto;'));
   assert.ok(!css.includes('max-height: 430px'));
 });
 
 test('ClipEditor wires the clip export controls', () => {
   assert.ok(source.includes("from './clipExport.js'"));
-  assert.ok(source.includes('Download all clips (ZIP)'));
-  assert.ok(source.includes('Download cut list (CSV)'));
+  assert.ok(source.includes('Download all'));
+  assert.ok(source.includes('Download selected'));
+  assert.ok(source.includes('Download CSV'));
+  assert.ok(!source.includes('Download all clips (ZIP)'));
+  assert.ok(!source.includes('Download cut list (CSV)'));
   assert.ok(source.includes('Add at least one cut first'));
   assert.ok(source.includes('Export is not available'));
 });
@@ -119,14 +123,14 @@ test('export click handlers call save before any await', () => {
   }
 });
 
-test('editor body order is tools, waveform, transport, list, export, hint, now', () => {
+test('editor body order is tools, waveform, transport, list, hint, now', () => {
   const list = source.indexOf('className="clip-list"');
   const exp = source.indexOf('className="clip-export"');
   const hint = source.indexOf('className="clip-hints"');
   const now = source.indexOf('className="clip-now"');
-  assert.ok(list > -1 && exp > -1 && hint > -1 && now > -1);
-  assert.ok(list < exp, 'clip-list is before clip-export');
-  assert.ok(exp < hint, 'clip-export is before clip-hint');
+  assert.ok(list > -1 && hint > -1 && now > -1);
+  assert.equal(exp, -1, 'the old export row is gone');
+  assert.ok(list < hint, 'clip-list is before clip-hints');
   assert.ok(hint < now, 'clip-hint is before clip-now');
 });
 
@@ -154,14 +158,18 @@ test('ClipEditor wires the loop toggle and looping rows', () => {
   assert.ok(source.includes('looping'));
 });
 
-test('ClipEditor wires the fade toggles, scope picker and clip selection', () => {
-  assert.ok(source.includes('Fade in'));
-  assert.ok(source.includes('Fade out'));
-  assert.ok(source.includes('aria-label="Apply fades to"'));
-  assert.ok(source.includes('Select clips in the list first'));
-  assert.ok(source.includes('fadeClips'));
+test('ClipEditor has per-clip selection toggles and no old fade UI', () => {
+  assert.ok(!source.includes('Fade in'));
+  assert.ok(!source.includes('Fade out'));
+  assert.ok(!source.includes('aria-label="Apply fades to"'));
+  assert.ok(!source.includes('fadeClips'));
+  assert.ok(!source.includes('fadeScope'));
   assert.ok(!source.includes('fadeOn'));
-  assert.ok(!source.includes('type="checkbox"'));
+  assert.ok(source.includes('Select clips in the list first'));
+  assert.ok(source.includes('Select all'));
+  assert.ok(source.includes('clip-select'));
+  assert.ok(source.includes("aria-label={'Select clip '"));
+  assert.ok(source.includes("type=\"checkbox\" checked={allClipsSelected}"));
 });
 
 test('ClipEditor maps each clip to its own spoken text', () => {
@@ -201,7 +209,7 @@ test('clip rows reorder visually by grip drag without changing cuts or exports',
 
 test('the editor reports the playing clip text range to the Text panel', () => {
   assert.ok(source.includes('onClipView = null'));
-  assert.ok(source.includes('onClipView(viewChunkText'));
+  assert.ok(source.includes('onClipView(hasCut && playing'));
   assert.ok(appSource.includes('onClipView={setClipView}'));
   assert.ok(appSource.includes('staticRange={editorOpen && clipView'));
   assert.ok(appSource.includes('setClipView(null)'));
@@ -265,4 +273,23 @@ test('App wires the shared speed and volume handlers to the editor', () => {
   assert.ok(appSource.includes('onVolumeChange={handleVolumeChange}'), 'App must pass onVolumeChange');
   assert.ok(appSource.includes('speed={playerState.rate}'), 'App must pass speed');
   assert.ok(appSource.includes('volume={playerState.volume}'), 'App must pass volume');
+});
+
+test('the editor highlight needs a cut and a playing or paused player', () => {
+  assert.ok(source.includes('cuts.markers.length > 0'), 'missing cut-count check');
+  assert.ok(source.includes("playStatus === 'playing'"), 'missing playing status check');
+  assert.ok(source.includes('hasCut && playing'), 'missing combined guard');
+  assert.ok(!source.includes('onClipView(viewChunkText ?'), 'old unconditional highlight call still present');
+});
+
+test('the editor head exports and the old fade UI are gone', () => {
+  for (const s of ['createPortal', 'headSlot', 'Download all', 'Download selected', 'Download CSV', 'clip-select', 'Select all']) {
+    assert.ok(source.includes(s), 'ClipEditor.jsx must contain ' + s);
+  }
+  for (const s of ['fadeScope', 'fadeOn', 'Apply fades to']) {
+    assert.ok(!source.includes(s), 'ClipEditor.jsx must not contain ' + s);
+  }
+  assert.ok(appSource.includes('aria-label="Close editor"'), 'the Close control lives in the App.jsx reader head');
+  assert.ok(appSource.includes('className="reader-head-slot"'));
+  assert.ok(appSource.includes('headSlot={headSlot}'));
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.100-beta - 2026-11-29
+- Clip editor header: export buttons (Download all, Download selected, Download CSV) render into the Reader head slot next to a plain-text Close button; per-clip round selection toggles, Select all and a selected count; Download selected exports only the selected clips; the old fade toggles and All/Selected scope picker are removed, so exported audio has no fades until per-clip handles land; source tests updated
+
+## 0.2.99-beta - 2026-11-28
+- src/ClipEditor.jsx: the Text panel's editor highlight now appears only when the editor has at least one cut AND the clip player is playing or paused (was shown with zero cuts or while idle, highlighting the whole text); cleared on close and audio change; normal reading highlight unchanged; appended tests
+
 ## 0.2.98-beta - 2026-11-28
 - src/ClipEditor.jsx + src/App.jsx + src/App.css: the editor's speed and volume sliders are now the bottom bar's controls (same markup, classes, aria-labels and RATES list), backed by the same playerState and handlers via new speed/onSpeedChange/volume/onVolumeChange props; the editor's own local slider state is gone and an effect applies speed/volume to the clip player (desktop only; bottom bar rules untouched)
 

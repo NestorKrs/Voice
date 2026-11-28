@@ -336,6 +336,7 @@ export default function App() {
   const mapRef = useRef(new Map());
   const timer = useRef(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [headSlot, setHeadSlot] = useState(null);
   const [clipView, setClipView] = useState(null);
   const [editorLoading, setEditorLoading] = useState(false);
   const [editorError, setEditorError] = useState('');
@@ -1791,7 +1792,8 @@ export default function App() {
             <span className="grip" role="button" tabIndex={0} draggable="true" title="Drag to move this panel. Keyboard: Alt+Left or Alt+Right." aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
             <span className="panel-title">Reader</span>
             <span className="now" style={{color:"var(--accent)"}}>{settings.voice || provider.label}</span>
-            {editorOpen ? (<button className="close-btn reader-close-editor" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">×</button>) : null}
+            {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
+            {editorOpen ? (<button type="button" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">Close</button>) : null}
           </div>
           <div className="chunk-list">
             {chunks.map((c, i) => {
@@ -1828,7 +1830,7 @@ export default function App() {
               );
             })}
           </div>
-          {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} onClipView={setClipView} speed={playerState.rate} onSpeedChange={handleSpeedChange} volume={playerState.volume} onVolumeChange={handleVolumeChange} />) : null}
+          {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} onSpeedChange={handleSpeedChange} volume={playerState.volume} onVolumeChange={handleVolumeChange} />) : null}
           {(jobError || noteState) ? (
             <div className={'job-note' + (jobError || schedState.state === 'error' ? ' job-note-error' : '')}>
               {jobError ? <span>{jobError}</span> : <span>{schedState.state === 'cancelled' ? 'CANCELLED' : 'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>}
