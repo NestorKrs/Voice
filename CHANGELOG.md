@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.96-beta - 2026-11-28
+- src/clipExport.js: buildClipFiles, buildCutListFile and buildZipEntries take optional fades (per-original-clip { inN, outN }, overriding the legacy fade options) and only (original clip indexes to export, names computed over the full list); appended tests (no UI, App.jsx untouched, not imported by the app yet)
+
 ## 0.2.95-beta - 2026-11-28
 - New pure src/clipFades.js: one linear fade per clip ({ inN, outN } whole samples) with createFades, clipLengths, setFade, realignFades, fadeGain, hasAnyFade and toExportFades; new tests/clipFades.test.mjs (no UI, App.jsx untouched, not imported by the app yet)
 

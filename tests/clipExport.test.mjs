@@ -359,3 +359,185 @@ test('clipFileNames does not modify its inputs', () => {
   assert.deepEqual(names, namesCopy);
   assert.deepEqual(texts, textsCopy);
 });
+
+test('fades array is applied per clip on a constant signal', async () => {
+  const seen = [];
+  const args = makeArgs({
+    samples: new Float32Array(12).fill(1),
+    segments: [
+      { start: 0, end: 4 },
+      { start: 4, end: 8 },
+      { start: 8, end: 12 },
+    ],
+    names: ['A', 'B', 'C'],
+    fadeMs: 0,
+    fades: [{ inN: 2, outN: 0 }, { inN: 0, outN: 2 }, { inN: 0, outN: 0 }],
+    encode: captureMono(seen),
+  });
+  await buildClipFiles(args);
+  assert.deepEqual(seen, [
+    [0, 0.5, 1, 1],
+    [1, 1, 0.5, 0],
+    [1, 1, 1, 1],
+  ]);
+});
+
+test('fades array takes precedence over the legacy fadeIn and fadeMs options', async () => {
+  const seen = [];
+  const args = threeClipArgs({
+    fadeIn: true,
+    fadeOut: true,
+    fadeMs: 2,
+    fades: [{ inN: 2, outN: 0 }, { inN: 0, outN: 0 }, { inN: 0, outN: 0 }],
+    encode: captureMono(seen),
+  });
+  await buildClipFiles(args);
+  assert.deepEqual(seen, [
+    [0, 0.5, 1, 1],
+    [1, 1, 1, 1],
+    [1, 1, 1, 1],
+  ]);
+});
+
+test('legacy fade options without fades are unchanged', async () => {
+  const seen = [];
+  await buildClipFiles(threeClipArgs({ fadeIn: true, encode: captureMono(seen) }));
+  assert.deepEqual(seen, [
+    [0, 0.5, 1, 1],
+    [0, 0.5, 1, 1],
+    [0, 0.5, 1, 1],
+  ]);
+});
+
+test('only [1] gives one file named as in the full export', async () => {
+  const names = ['A', 'B', 'C'];
+  const full = await buildClipFiles(makeArgs({ names, encode: countingEncode([]) }));
+  const one = await buildClipFiles(makeArgs({ names, only: [1], encode: countingEncode([]) }));
+  assert.deepEqual(one.files.map((file) => file.name), [full.files[1].name]);
+  assert.deepEqual(one.files.map((file) => file.name), ['B.wav']);
+});
+
+test('only [1] keeps the -2 suffix for a duplicate first-words clip', async () => {
+  const args = makeArgs({
+    segments: [{ start: 0, end: 4 }, { start: 4, end: 8 }],
+    names: ['', ''],
+    texts: ['Hello there', 'Hello there'],
+    encode: countingEncode([]),
+  });
+  const full = await buildClipFiles(args);
+  const one = await buildClipFiles({ ...args, only: [1] });
+  assert.deepEqual(full.files.map((file) => file.name), ['Hello-there.wav', 'Hello-there-2.wav']);
+  assert.deepEqual(one.files.map((file) => file.name), ['Hello-there-2.wav']);
+});
+
+test('only keeps clip order for [2, 0]', async () => {
+  const names = ['A', 'B', 'C'];
+  const { files } = await buildClipFiles(makeArgs({ names, only: [2, 0], encode: countingEncode([]) }));
+  assert.deepEqual(files.map((file) => file.name), ['A.wav', 'C.wav']);
+  assert.deepEqual(files.map((file) => [file.start, file.end]), [[8, 12], [4, 8]]);
+});
+
+test('only ignores an out-of-range clip index', async () => {
+  const names = ['A', 'B', 'C'];
+  const { files } = await buildClipFiles(makeArgs({ names, only: [0, 5], encode: countingEncode([]) }));
+  assert.deepEqual(files.map((file) => file.name), ['A.wav']);
+});
+
+test('skipped clips are reported by their original 1-based number with only', async () => {
+  const segments = [
+    { start: 0, end: 4 },
+    { start: 4, end: 4 },
+    { start: 4, end: 8 },
+  ];
+  const { files, skipped } = await buildClipFiles(
+    makeArgs({ segments, names: ['A', 'B', 'C'], only: [0, 1, 2], encode: countingEncode([]) }),
+  );
+  assert.deepEqual(skipped, [2]);
+  assert.deepEqual(files.map((file) => file.name), ['A.wav', 'C.wav']);
+});
+
+test('cut list restricted with only keeps the original start and end times', async () => {
+  const segments = [
+    { start: 0, end: 4 },
+    { start: 4, end: 8 },
+    { start: 8, end: 12 },
+  ];
+  const cutList = buildCutListFile(makeArgs({ segments, names: ['A', 'B', 'C'], only: [1] }));
+  const lines = new TextDecoder().decode(cutList.bytes).split('\r\n');
+  assert.equal(lines[0], 'name,start_ms,end_ms,duration_ms,start_time,end_time');
+  assert.deepEqual(lines.slice(1, 2).map((line) => line.split(',')[0]), ['B']);
+  assert.match(lines[1], /^B,4\.000,8\.000,4\.000/);
+});
+
+test('buildZipEntries with only ends with a cut-list.csv of the selected rows', async () => {
+  const segments = [
+    { start: 0, end: 4 },
+    { start: 4, end: 8 },
+    { start: 8, end: 12 },
+  ];
+  const { entries, skipped } = await buildZipEntries(
+    makeArgs({ segments, names: ['A', 'B', 'C'], only: [0, 2] }),
+  );
+  assert.deepEqual(entries.map((entry) => entry.name), ['A.wav', 'C.wav', 'cut-list.csv']);
+  const lines = new TextDecoder().decode(entries[2].bytes).split('\r\n');
+  assert.deepEqual(lines.slice(1, 3).map((line) => line.split(',')[0]), ['A', 'C']);
+  assert.deepEqual(skipped, []);
+});
+
+test('an empty only array produces no clip files and a header-only cut list', async () => {
+  const names = ['A', 'B', 'C'];
+  const { files, skipped } = await buildClipFiles(makeArgs({ names, only: [], encode: countingEncode([]) }));
+  assert.deepEqual(files, []);
+  assert.deepEqual(skipped, []);
+  const { entries } = await buildZipEntries(makeArgs({ names, only: [] }));
+  assert.deepEqual(entries.map((entry) => entry.name), ['cut-list.csv']);
+  const text = new TextDecoder().decode(entries[0].bytes);
+  assert.equal(text, 'name,start_ms,end_ms,duration_ms,start_time,end_time\r\n');
+});
+
+test('texts and fades stay aligned for a non-first clip', async () => {
+  const seen = [];
+  const args = makeArgs({
+    samples: new Float32Array(12).fill(1),
+    segments: [
+      { start: 0, end: 4 },
+      { start: 4, end: 8 },
+      { start: 8, end: 12 },
+    ],
+    names: ['', '', ''],
+    texts: ['first words', 'second clip text', 'third words'],
+    fadeMs: 0,
+    fades: [{ inN: 0, outN: 0 }, { inN: 2, outN: 0 }, { inN: 0, outN: 0 }],
+    only: [1],
+    encode: captureMono(seen),
+  });
+  const { files } = await buildClipFiles(args);
+  assert.deepEqual(files.map((file) => file.name), ['second-clip-text.wav']);
+  assert.deepEqual(seen, [[0, 0.5, 1, 1]]);
+});
+
+test('the new fades and only arguments do not modify the inputs', async () => {
+  const samples = new Float32Array(12).fill(1);
+  const segments = [
+    { start: 0, end: 4 },
+    { start: 4, end: 8 },
+    { start: 8, end: 12 },
+  ];
+  const names = ['A', 'B', 'C'];
+  const texts = ['a', 'b', 'c'];
+  const fades = [{ inN: 2, outN: 0 }, { inN: 0, outN: 2 }, { inN: 0, outN: 0 }];
+  const only = [2, 0];
+  const samplesCopy = Array.from(samples);
+  const segmentsCopy = JSON.parse(JSON.stringify(segments));
+  const namesCopy = [...names];
+  const textsCopy = [...texts];
+  const fadesCopy = JSON.parse(JSON.stringify(fades));
+  const onlyCopy = [...only];
+  await buildClipFiles(makeArgs({ samples, segments, names, texts, fades, only }));
+  assert.deepEqual(Array.from(samples), samplesCopy);
+  assert.deepEqual(segments, segmentsCopy);
+  assert.deepEqual(names, namesCopy);
+  assert.deepEqual(texts, textsCopy);
+  assert.deepEqual(fades, fadesCopy);
+  assert.deepEqual(only, onlyCopy);
+});
