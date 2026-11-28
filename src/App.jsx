@@ -1658,6 +1658,14 @@ export default function App() {
   const reading = playerState.total > 0 && (playerState.status === 'playing' || playerState.status === 'paused');
   const readChunk = reading && chunks[playerState.index] ? chunks[playerState.index] : '';
 
+  const handleVolumeChange = (value) => {
+    if (playerEngineRef.current) playerEngineRef.current.setVolume(value);
+  };
+  const handleSpeedChange = (value) => {
+    if (value !== playerState.rate) logEvent(`Speed ${value}x`);
+    if (playerEngineRef.current) playerEngineRef.current.setRate(value);
+  };
+
   return (
     <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""}`} onClick={(e) => { if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
@@ -1820,7 +1828,7 @@ export default function App() {
               );
             })}
           </div>
-          {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} onClipView={setClipView} />) : null}
+          {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} onClipView={setClipView} speed={playerState.rate} onSpeedChange={handleSpeedChange} volume={playerState.volume} onVolumeChange={handleVolumeChange} />) : null}
           {(jobError || noteState) ? (
             <div className={'job-note' + (jobError || schedState.state === 'error' ? ' job-note-error' : '')}>
               {jobError ? <span>{jobError}</span> : <span>{schedState.state === 'cancelled' ? 'CANCELLED' : 'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>}
@@ -1846,9 +1854,9 @@ export default function App() {
         <button onClick={() => playerEngineRef.current && playerEngineRef.current.stop()} disabled={editorOpen || !playerState.total} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h12v12H6z'/></svg></button>
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || !playerState.total || playerState.index >= playerState.total - 1} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
         <input className="seek" type="range" min="0" max={playerState.duration || 0} step="any" value={Math.min(playerState.position, playerState.duration || 0)} onChange={(e) => playerEngineRef.current && playerEngineRef.current.seek(Number(e.target.value))} disabled={editorOpen || !playerState.duration} aria-label="Seek" title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''} />
-        <input type="range" min="0" max="1" step="0.01" value={playerState.volume} onChange={(e) => playerEngineRef.current && playerEngineRef.current.setVolume(Number(e.target.value))} aria-label="Volume" />
+        <input type="range" min="0" max="1" step="0.01" value={playerState.volume} onChange={(e) => handleVolumeChange(Number(e.target.value))} aria-label="Volume" />
 <span className="now rate-label">{Math.round(playerState.volume * 100)}%</span>
-        <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(playerState.rate))} onChange={(e) => { const next = RATES[Number(e.target.value)]; if (next !== playerState.rate) logEvent(`Speed ${next}x`); if (playerEngineRef.current) playerEngineRef.current.setRate(next); }} disabled={!playerState.total} aria-label="Playback speed" />
+        <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(playerState.rate))} onChange={(e) => handleSpeedChange(RATES[Number(e.target.value)])} disabled={!playerState.total} aria-label="Playback speed" />
 <span className="now rate-label">{playerState.rate}x</span>
 
         <span style={{flex:1,textAlign:'center'}}>{notice}</span>

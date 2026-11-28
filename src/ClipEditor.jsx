@@ -17,7 +17,7 @@ import { sentenceRanges, charWeights } from './highlight.js';
 import { parseTime } from './clipTime.js';
 import { RATES } from './playerCore.js';
 
-export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null }) {
+export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, speed = 1, onSpeedChange, volume = 1, onVolumeChange }) {
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const reorderRef = useRef(null);
@@ -46,8 +46,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const [playbackError, setPlaybackError] = useState('');
   const [loopOn, setLoopOn] = useState(false);
   loopOnRef.current = loopOn;
-  const [volume, setVolume] = useState(1);
-  const [speed, setSpeed] = useState(1);
   const [cuts, setCuts] = useState(null);
   const [previewCuts, setPreviewCuts] = useState(null);
   const [names, setNames] = useState([]);
@@ -415,6 +413,13 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       setPlaybackError('Audio playback is not available: ' + (e && e.message ? e.message : String(e)));
     }
   }, [audio]);
+
+  useEffect(() => {
+    if (playerRef.current) {
+      playerRef.current.setRate(speed);
+      playerRef.current.setVolume(volume);
+    }
+  }, [speed, volume]);
 
   useEffect(() => () => {
     if (playerRef.current) playerRef.current.close();
@@ -1178,30 +1183,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               onClick={() => { setLoopOn(!loopOn); if (playerRef.current) playerRef.current.setLoop(!loopOn); }}
             ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
             <span className="clip-time">{formatTime(playPos, displayRate)} / {formatTime(total, displayRate)}</span>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={volume}
-              disabled={!audio}
-              aria-label="Volume"
-              title={!audio ? 'No audio loaded' : 'Volume'}
-              onChange={(event) => { const v = Number(event.target.value); setVolume(v); if (playerRef.current) playerRef.current.setVolume(v); }}
-            />
-            <span className="clip-visible">{Math.round(volume * 100)}%</span>
-            <input
-              type="range"
-              min="0"
-              max={RATES.length - 1}
-              step="1"
-              value={Math.max(0, RATES.indexOf(speed))}
-              disabled={!audio}
-              aria-label="Playback speed"
-              title={!audio ? 'No audio loaded' : 'Playback speed'}
-              onChange={(event) => { const s = RATES[Number(event.target.value)]; setSpeed(s); if (playerRef.current) playerRef.current.setRate(s); }}
-            />
-            <span className="clip-visible">{speed}x</span>
+            <input type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => onVolumeChange(Number(event.target.value))} aria-label="Volume" />
+            <span className="now rate-label">{Math.round(volume * 100)}%</span>
+            <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(speed))} onChange={(event) => onSpeedChange(RATES[Number(event.target.value)])} disabled={!audio} aria-label="Playback speed" />
+            <span className="now rate-label">{speed}x</span>
           </div>
         </>
       )}

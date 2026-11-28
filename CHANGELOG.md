@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.98-beta - 2026-11-28
+- src/ClipEditor.jsx + src/App.jsx + src/App.css: the editor's speed and volume sliders are now the bottom bar's controls (same markup, classes, aria-labels and RATES list), backed by the same playerState and handlers via new speed/onSpeedChange/volume/onVolumeChange props; the editor's own local slider state is gone and an effect applies speed/volume to the clip player (desktop only; bottom bar rules untouched)
+
 ## 0.2.97-beta - 2026-11-28
 - src/App.jsx + src/App.css: while the clip editor is open the app root gets an editor-mode class and the bottom player bar and the Text panel chrome (find row, stats, Start Reading row, round icons) slide out of sight (opacity, max-height, pointer-events, delayed visibility), elements stay mounted; new tests/editorModeSource.test.mjs (desktop only; phone block untouched; text fullscreen unaffected)
 

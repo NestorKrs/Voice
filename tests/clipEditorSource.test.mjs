@@ -244,3 +244,25 @@ test('ClipEditor strips directives for the spoken text', () => {
   assert.ok(src.includes('stripDirectives'), 'missing stripDirectives');
   assert.ok(src.includes('spokenTexts'), 'missing spokenTexts');
 });
+
+test('ClipEditor takes speed and volume from the shared bottom-bar state', () => {
+  assert.ok(source.includes('onSpeedChange'), 'missing onSpeedChange');
+  assert.ok(source.includes('onVolumeChange'), 'missing onVolumeChange');
+  assert.ok(source.includes('setRate('), 'missing setRate(');
+  assert.ok(source.includes('setVolume('), 'missing setVolume(');
+  assert.ok(source.includes("from './playerCore.js'"), 'missing shared speed list import');
+  assert.ok(source.includes('RATES'), 'missing RATES');
+});
+
+test('ClipEditor no longer keeps its own speed and volume local state', () => {
+  assert.ok(!source.includes('setSpeed'), 'old setSpeed state setter still present');
+  assert.ok(!source.includes('const [volume, setVolume]'), 'old volume state still present');
+  assert.ok(!source.includes('const [speed, setSpeed]'), 'old speed state still present');
+});
+
+test('App wires the shared speed and volume handlers to the editor', () => {
+  assert.ok(appSource.includes('onSpeedChange={handleSpeedChange}'), 'App must pass onSpeedChange');
+  assert.ok(appSource.includes('onVolumeChange={handleVolumeChange}'), 'App must pass onVolumeChange');
+  assert.ok(appSource.includes('speed={playerState.rate}'), 'App must pass speed');
+  assert.ok(appSource.includes('volume={playerState.volume}'), 'App must pass volume');
+});
