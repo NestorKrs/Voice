@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.95-beta - 2026-11-28
+- New pure src/clipFades.js: one linear fade per clip ({ inN, outN } whole samples) with createFades, clipLengths, setFade, realignFades, fadeGain, hasAnyFade and toExportFades; new tests/clipFades.test.mjs (no UI, App.jsx untouched, not imported by the app yet)
+
 ## 0.2.94-beta - 2026-11-28
 - The highlight map and the clip editor align on the spoken text: buildChunkMap strips directives before aligning and maps the result back to the original chunk, and ClipEditor strips tags from clip text, the chunk strip and file names; new tests/spokenTextSource.test.mjs
 

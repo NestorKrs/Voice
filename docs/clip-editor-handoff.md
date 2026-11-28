@@ -1,7 +1,7 @@
 # Clip editor handoff
 
 Scope: ONLY the clip editor feature. The general project status stays in docs/handoff.md (stale at 0.2.19-beta; do not use it for this feature).
-Owner: @Eleven. Updated 2026-11-28. Version when written: 0.2.94-beta. Agents: Hermes (code), Claude (planning, task texts).
+Owner: @Eleven. Updated 2026-11-28. Version when written: 0.2.95-beta. Agents: Hermes (code), Claude (planning, task texts).
 
 ## Goal
 Cut one generated audio (one chunk, or the whole joined audio) into many clips by time, locally, with ZERO extra requests. The owner pastes unrelated sentences, generates once, then cuts them into separate files. Used mainly for voiceover for animation and video. Meant for all visitors of the site, desktop only in v1.
@@ -59,11 +59,11 @@ Integer time; every edit a pure command with undo; peak overviews; tiny fades at
 2.45a new pure src/mixPlan.js (MAX_MIX_VOICE_SECONDS, DEFAULT_PARAMS, normalizeParams, clampStartSec, parseOffsetTime, buildMixPlan, fadeValueAt, scheduleAt, peakBound) one shared plan of numbers and curves for the live preview and the export graph with tests - DONE 0.2.75-beta (no UI, App.jsx untouched; not imported by the app yet; test import is the wiring proof)
 2.45b new pure src/mixEngine.js (createMixEngine) drives the live mix graph from the shared plan (load/setPlan/play/pause/seek/getPosition/getState/setOnEnd/close) with a hand-written fake-context test - DONE 0.2.76-beta (no UI, App.jsx untouched; not imported by the app yet; test import is the wiring proof); 2.46a clip editor pass 1: volume + speed sliders in the transport row drive the clip player (setVolume/setRate, master gain, per-source playbackRate), zoom buttons moved under the waveform next to play, close button gets the settings-cog hover highlight, editor widened to 3/4 - DONE 0.2.77-beta (App.jsx untouched; not tested live)
 2.60g highlight and clip text align on the spoken text: buildChunkMap strips directives and maps back, ClipEditor strips tags from clip text, the chunk strip and file names - DONE 0.2.94-beta (App.jsx and ClipEditor.jsx changed; new tests/spokenTextSource.test.mjs; untested live)
+2.70a new pure src/clipFades.js (createFades, clipLengths, setFade, realignFades, fadeGain, hasAnyFade, toExportFades) one linear fade per clip with tests - DONE 0.2.95-beta (no UI, App.jsx untouched; not imported by the app yet; test import is the wiring proof)
 Next: none — all earlier planned items are DONE: orient 2.32a (docs only, no bump); E4d 2.33a/2.33b 0.2.45-beta/0.2.46-beta; E4e 2.34a 0.2.47-beta; E5 2.34c 0.2.48-beta; E6 2.35a 0.2.49-beta; E7 2.36a-2.36c 0.2.50-beta/0.2.51-beta/0.2.52-beta; E8 2.37a/2.37b 0.2.55-beta/0.2.56-beta.
 
 ## Known gaps
-- Export is wired to the editor but not tested live in Brave yet; nothing about zoom, scroll or playback has been tested live in Brave yet.
-- Whole joined audio is capped at 900 s (~15 min) decoded; longer text must be edited one chunk at a time.
+- Export is wired to the editor but not tested live in Brave yet; nothing about zoom, scroll or playback has been tested live in Brave yet; whole joined audio is capped at 900 s (~15 min) decoded, longer text must be edited one chunk at a time.
 - The real encoders (encodeWav/encodeMp3 via clipExportDeps.encode) and the save dialog (saveClipFile) are wired; output is untested live.
 - src/clipMarkerStore.js is wired to the editor for markers; names are not saved or restored, and clear is not wired yet.
 - src/clipSnap.js snapToQuiet is wired to Shift snapping for slice click, M, marker drag and the hover line; untested live.
@@ -94,6 +94,6 @@ Next: none — all earlier planned items are DONE: orient 2.32a (docs only, no b
 Follow AGENTS.md and the voice skill. One task per message. Touch only named files. App.jsx is one big component: exact anchors and the duplicate check. New pure modules go in src/*.js with tests/*.test.mjs (node cannot import .jsx). Mock everything; no real audio or IndexedDB here, so the owner tests live. EVERY clip-editor task ends by updating this file in place (task log, known gaps, verified, version) and lists it in READY TO COMMIT with its own git add line.
 
 ## Verified
-- npm test: 773 pass, 0 fail (2026-11-28, 0.2.94-beta; full raw run pasted in the task report).
-- node --check clean on src/clipPlayer.js and tests/clipPlayer.test.mjs. .jsx and .css cannot be compiled here, so the owner's vship build is the real check.
-- Owner must test live in Brave: nothing to test live yet for 2.45b — src/mixEngine.js is not imported by the app until a later task wires the mixer. For 2.46a, open the clip editor and check the volume and speed sliders change playback, the zoom buttons sit under the waveform next to play, the close × shows the teal hover, and the editor fills three quarters of the width. For 2.60g, with tags like [slowly] in the text the word highlight follows the voice as well as without tags and never highlights a tag; the editor's clip text and default clip file names no longer contain tags; a text without tags highlights exactly as before.
+- npm test: 790 pass, 0 fail (2026-11-28, 0.2.95-beta; full raw run pasted in the task report).
+- node --check clean on src/clipFades.js and tests/clipFades.test.mjs. .jsx and .css cannot be compiled here, so the owner's vship build is the real check.
+- Owner must test live in Brave: nothing to test live yet for 2.70a — src/clipFades.js is not imported by the app until a later task wires the fade handles; when it is, check that a clip's fade-in and fade-out change its sound at the edges, that adding, moving and deleting a cut keeps the fades on the right clips, and that a moved cut clamps a fade to the shorter clip.
