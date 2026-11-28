@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.97-beta - 2026-11-28
+- src/App.jsx + src/App.css: while the clip editor is open the app root gets an editor-mode class and the bottom player bar and the Text panel chrome (find row, stats, Start Reading row, round icons) slide out of sight (opacity, max-height, pointer-events, delayed visibility), elements stay mounted; new tests/editorModeSource.test.mjs (desktop only; phone block untouched; text fullscreen unaffected)
+
 ## 0.2.96-beta - 2026-11-28
 - src/clipExport.js: buildClipFiles, buildCutListFile and buildZipEntries take optional fades (per-original-clip { inN, outN }, overriding the legacy fade options) and only (original clip indexes to export, names computed over the full list); appended tests (no UI, App.jsx untouched, not imported by the app yet)
 

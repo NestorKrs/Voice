@@ -70,7 +70,7 @@
 .job-panel .state { font-size: 16px; font-weight: 700; }
 .progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .bar { height: 100%; background: var(--accent); transition: width var(--ease); }
-.playerbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+.playerbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--panel); border-top: 1px solid var(--line); max-height: 200px; overflow: hidden; transition: max-height 0.3s var(--ease), opacity 0.3s var(--ease), padding 0.3s var(--ease), border-width 0.3s var(--ease), transform 0.3s var(--ease), visibility 0s 0s; }
 .playerbar button { min-width: 64px; display: inline-flex; align-items: center; justify-content: center; }
 .playerbar button.play-active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .playerbar button.play-primary:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }
@@ -366,6 +366,34 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .slash-menu button:disabled { color: var(--muted); cursor: not-allowed; }
 .slash-menu .slash-note { color: var(--muted); font-size: 11px; margin-left: 6px; }
 .slash-menu .slash-hint { color: var(--muted); font-size: 11px; padding: 6px 8px 2px; }
+
+/* Editor mode (desktop): slide the bottom player bar and the Text panel chrome out of sight so the panels fill the height. Elements stay mounted. */
+.app.editor-mode:not(.text-fullscreen-mode) .playerbar {
+  opacity: 0;
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-top-width: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  visibility: hidden;
+  transition: max-height 0.3s var(--ease), opacity 0.3s var(--ease), padding 0.3s var(--ease), border-width 0.3s var(--ease), transform 0.3s var(--ease), visibility 0s 0.3s;
+}
+.app.editor-mode .text-panel .find-row,
+.app.editor-mode .text-panel .stats,
+.app.editor-mode .text-panel .row,
+.app.editor-mode .text-panel .reason {
+  opacity: 0;
+  max-height: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  transition: max-height 0.3s var(--ease), opacity 0.3s var(--ease), margin 0.3s var(--ease), padding 0.3s var(--ease), visibility 0s 0.3s;
+}
 
 /* Phone layout (<=768px): stack the panels, wrap the bars and enlarge tap targets. Desktop rules above are unchanged. */
 @media (max-width: 768px) {
