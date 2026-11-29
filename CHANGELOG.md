@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.110-beta - 2026-11-29
+- Bottom player bar: the volume and speed sliders are thicker with their value (%, 1x) shown in a small pill centered on the track, replacing the separate labels to save space; mobile player bar reworked to fit
+
 ## 0.2.109-beta - 2026-11-29
 - Text panel: the characters/pages/chunks helper moved into the icon row on the left of the icons, centered vertically with them (icons stay put), "(about)" is gone, and the editor is one row taller
 
