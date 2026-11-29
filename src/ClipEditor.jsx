@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
 import { createCuts, addMarker, moveMarker, deleteMarker, undo, redo, segments, formatTime, nearestMarkerIndex } from './clipCuts.js';
 import { realignNames, firstSentence } from './clipNames.js';
@@ -15,6 +15,7 @@ import { findSilences } from './silenceMap.js';
 import { alignTimeMap } from './alignMap.js';
 import { sentenceRanges, charWeights } from './highlight.js';
 import { parseTime } from './clipTime.js';
+import { createFades, setFade, realignFades, toExportFades, hasAnyFade } from './clipFades.js';
 import { RATES } from './playerCore.js';
 import { createPortal } from 'react-dom';
 
@@ -28,8 +29,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const viewRef = useRef(null);
   const dragRef = useRef(null);
   const markerDragRef = useRef(null);
+  const fadeDragRef = useRef(null);
   const scrubRef = useRef(null);
   const namesRef = useRef([]);
+  const fadesRef = useRef([]);
   const clipRangeRef = useRef(null);
   const playerRef = useRef(null);
   const loopOnRef = useRef(false);
@@ -50,6 +53,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const [cuts, setCuts] = useState(null);
   const [previewCuts, setPreviewCuts] = useState(null);
   const [names, setNames] = useState([]);
+  const [fades, setFades] = useState([]);
+  const [fadeLabel, setFadeLabel] = useState(null);
   const [playingClip, setPlayingClip] = useState(null);
   const [sliceMode, setSliceMode] = useState(false);
   const [hoverSample, setHoverSample] = useState(null);
@@ -66,6 +71,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const [markerText, setMarkerText] = useState('');
   const [timeMsg, setTimeMsg] = useState('');
   const [selectedMarker, setSelectedMarker] = useState(null);
+  fadesRef.current = fades;
 
   const total = audio ? audio.samples.length : 0;
   const rate = audio ? audio.sampleRate : 0;
@@ -152,6 +158,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     const nextNames = realignNames(namesRef.current, oldMarkers, newMarkers);
     namesRef.current = nextNames;
     setNames(nextNames);
+    const nextFades = realignFades(fadesRef.current, oldMarkers, newMarkers, total);
+    fadesRef.current = nextFades;
+    setFades(nextFades);
     setCuts(nextCuts);
   };
 
@@ -289,6 +298,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     setRestoreNote('');
     setNames([]);
     namesRef.current = [];
+    const audioFades = createFades(1);
+    setFades(audioFades);
+    fadesRef.current = audioFades;
     setPlayingClip(null);
     clipRangeRef.current = null;
     setPreviewCuts(null);
@@ -479,6 +491,44 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     }
     ctx.stroke();
 
+    if (hasAnyFade(fades) && cuts && cuts.total === total) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.strokeStyle = accent;
+      segments(cuts).forEach((clip, i) => {
+        const fade = fades[i];
+        if (!fade || (fade.inN <= 0 && fade.outN <= 0)) return;
+        const x0 = xAtSample(v, clip.start, deviceWidth);
+        const x1 = xAtSample(v, clip.end, deviceWidth);
+        if (x1 < 0 || x0 > deviceWidth) return;
+        if (fade.inN > 0) {
+          const xi = xAtSample(v, clip.start + fade.inN, deviceWidth);
+          ctx.beginPath();
+          ctx.moveTo(x0, 0);
+          ctx.lineTo(x0, deviceHeight);
+          ctx.lineTo(xi, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(x0, deviceHeight);
+          ctx.lineTo(xi, 0);
+          ctx.stroke();
+        }
+        if (fade.outN > 0) {
+          const xo = xAtSample(v, clip.end - fade.outN, deviceWidth);
+          ctx.beginPath();
+          ctx.moveTo(xo, 0);
+          ctx.lineTo(x1, 0);
+          ctx.lineTo(x1, deviceHeight);
+          ctx.closePath();
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(xo, 0);
+          ctx.lineTo(x1, deviceHeight);
+          ctx.stroke();
+        }
+      });
+    }
+
     if (total > 0) {
       const x = xAtSample(v, playPos, deviceWidth);
       if (x >= 0 && x <= deviceWidth) {
@@ -552,7 +602,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         ctx.fillText(formatTime(shown, rate), x + 4, 34);
       }
     }
-  }, [audio, peaks, total, width, message, view, playPos, cuts, hoverSample, sliceMode, dragPreview, shiftDown]);
+  }, [audio, peaks, total, width, message, view, playPos, cuts, hoverSample, sliceMode, dragPreview, shiftDown, fades]);
 
   useEffect(() => {
     if (playStatus !== 'playing') return undefined;
@@ -971,6 +1021,52 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     }
   };
 
+  const fadeSample = (event) => {
+    const wrap = wrapRef.current;
+    const box = wrap ? wrap.getBoundingClientRect() : null;
+    if (!box || box.width <= 0) return 0;
+    const base = viewRef.current || fullView(total);
+    return sampleAtX(base, event.clientX - box.left, box.width);
+  };
+
+  const beginFadeDrag = (event, index, which, start, end) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    fadeDragRef.current = { id: event.pointerId, index, which, start, end };
+    if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveFadeDrag = (event) => {
+    const drag = fadeDragRef.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    event.stopPropagation();
+    const sample = fadeSample(event);
+    const value = drag.which === 'in' ? sample - drag.start : drag.end - sample;
+    const next = setFade(fadesRef.current, drag.index, drag.which, value, drag.end - drag.start);
+    fadesRef.current = next;
+    setFades(next);
+    const samples = drag.which === 'in' ? next[drag.index].inN : next[drag.index].outN;
+    setFadeLabel({ index: drag.index, which: drag.which, ms: Math.round((samples / rate) * 10000) / 10 });
+  };
+
+  const endFadeDrag = (event) => {
+    const drag = fadeDragRef.current;
+    if (!drag || drag.id !== event.pointerId) return;
+    event.stopPropagation();
+    fadeDragRef.current = null;
+    setFadeLabel(null);
+    if (event.currentTarget.hasPointerCapture && event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const resetFade = (event, index, which, start, end) => {
+    event.stopPropagation();
+    const next = setFade(fadesRef.current, index, which, 0, end - start);
+    fadesRef.current = next;
+    setFades(next);
+  };
+
   const showAll = () => {
     const next = fullView(total);
     viewRef.current = next;
@@ -986,6 +1082,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     segments: cutsRef.current ? segments(cutsRef.current) : [],
     names: namesRef.current,
     texts: clipTextList,
+    fades: toExportFades(fadesRef.current),
     format: clipExportDeps.format,
     encode: clipExportDeps.encode,
     ...(only ? { only } : {}),
@@ -1001,12 +1098,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     const name = clipFileNames(namesRef.current, all.segments.length, clipExportDeps.format, clipTextList)[index];
     const mime = clipExportDeps.format === 'wav' ? 'audio/wav' : 'audio/mpeg';
     clipExportDeps.save(name, mime, async () => {
-      const { files } = await buildClipFiles({
-        ...all,
-        segments: [all.segments[index]],
-        names: [all.names[index]],
-        texts: [clipTextList[index]],
-      });
+      const { files } = await buildClipFiles({ ...all, only: [index] });
       return files.length > 0 ? files[0].bytes : new Uint8Array(0);
     }).then(exportFailed);
   };
@@ -1159,6 +1251,54 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             >
               {headVisible ? <div className="clip-playhead-handle" style={{ left: headX + 'px' }} /> : null}
             </div>
+            {cuts && cuts.markers.length >= 1 ? (
+              <div className="clip-fadelane">
+                {clipSegments.map((segment) => {
+                  const i = segment.index;
+                  const fade = fades[i] || { inN: 0, outN: 0 };
+                  const x0 = xAtSample(current, segment.start, width);
+                  const x1 = xAtSample(current, segment.end, width);
+                  if (x1 < 0 || x0 > width || x1 - x0 < 28) return null;
+                  const xi = xAtSample(current, segment.start + fade.inN, width) + (fade.inN === 0 ? 2 : 0);
+                  const xo = xAtSample(current, segment.end - fade.outN, width) - (fade.outN === 0 ? 2 : 0);
+                  const shown = fadeLabel && fadeLabel.index === i ? fadeLabel : null;
+                  return (
+                    <Fragment key={i}>
+                      {xi >= 0 && xi <= width ? (
+                        <span
+                          className="clip-fade-handle"
+                          style={{ left: xi + 'px' }}
+                          title={'Drag to set the fade-in of clip ' + (i + 1)}
+                          onPointerDown={(event) => beginFadeDrag(event, i, 'in', segment.start, segment.end)}
+                          onPointerMove={moveFadeDrag}
+                          onPointerUp={endFadeDrag}
+                          onPointerCancel={endFadeDrag}
+                          onDoubleClick={(event) => resetFade(event, i, 'in', segment.start, segment.end)}
+                        />
+                      ) : null}
+                      {shown && shown.which === 'in' ? (
+                        <span className="clip-fade-label" style={{ left: Math.max(0, Math.min(width - 50, xi + 14)) + 'px' }}>{'in ' + shown.ms + ' ms'}</span>
+                      ) : null}
+                      {xo >= 0 && xo <= width ? (
+                        <span
+                          className="clip-fade-handle"
+                          style={{ left: xo + 'px' }}
+                          title={'Drag to set the fade-out of clip ' + (i + 1)}
+                          onPointerDown={(event) => beginFadeDrag(event, i, 'out', segment.start, segment.end)}
+                          onPointerMove={moveFadeDrag}
+                          onPointerUp={endFadeDrag}
+                          onPointerCancel={endFadeDrag}
+                          onDoubleClick={(event) => resetFade(event, i, 'out', segment.start, segment.end)}
+                        />
+                      ) : null}
+                      {shown && shown.which === 'out' ? (
+                        <span className="clip-fade-label" style={{ left: Math.max(0, Math.min(width - 50, xo + 14)) + 'px' }}>{'out ' + shown.ms + ' ms'}</span>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </div>
+            ) : null}
             <canvas ref={canvasRef} />
           </div>
           <div className="clip-transport">
@@ -1299,7 +1439,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
           : audio ? <div>No cuts yet: use M or the blade tool.</div> : null}
       </div>
       <div className="clip-hints">
-        <div className="clip-hint">M: cut at the playhead. Blade: cut where you click. Delete: remove the cut nearest the playhead. Refresh: reload saved cuts. Ctrl+Z: undo. Hold Shift while cutting to snap to the quietest spot within {SNAP_RADIUS_MS} ms. Loop: play a clip's button with the loop toggle on to repeat it between its two cuts.</div>
+        <div className="clip-hint">M: cut at the playhead. Blade: cut where you click. Delete: remove the cut nearest the playhead. Refresh: reload saved cuts. Ctrl+Z: undo. Hold Shift while cutting to snap to the quietest spot within {SNAP_RADIUS_MS} ms. Loop: play a clip's button with the loop toggle on to repeat it between its two cuts. Drag the top handles to fade a clip in or out.</div>
         {restoreNote ? <div className="clip-hint clip-restore">{restoreNote}</div> : null}
       </div>
       <div className="clip-now">

@@ -305,3 +305,11 @@ test('the clip row ends with the select tick and download, and dragging tints th
   assert.ok(css.includes('.clip-row.reordering { background: var(--accent-fill); }'), 'the dragged row fades teal');
   assert.ok(css.includes('.clip-select-all .switch'), 'Select all is a switch, not a bare checkbox');
 });
+
+test('clip editor wires per-clip fade handles and exports their fades', () => {
+  assert.ok(source.includes("from './clipFades.js'"), 'ClipEditor.jsx imports the fade helpers');
+  for (const s of ['clip-fadelane', 'realignFades(', 'setFade(', 'toExportFades(', 'only: [']) {
+    assert.ok(source.includes(s), 'ClipEditor.jsx must contain ' + s);
+  }
+  assert.ok(!source.includes('fadeScope'), 'the old fade scope picker is gone');
+});

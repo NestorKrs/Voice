@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.102-beta - 2026-11-29
+- Clip editor: per-clip fade handles in a lane under the ruler, draggable fade-in/fade-out with a live ms label and double-click reset, ramp drawing on the waveform, and the same fades in the ZIP, selected ZIP and single-clip download; source tests updated
+
 ## 0.2.101-beta - 2026-11-29
 - Clip editor clip rows: the select tick and per-clip download now sit at the right end after the clip times; removed the selected-row accent line so selection is shown only by the tick, and the dragged row now fills with faded teal (--accent-fill) instead of dimming; Select all uses the Settings switch instead of a bare checkbox; source tests updated
 
