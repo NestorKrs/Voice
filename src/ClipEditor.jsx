@@ -1202,10 +1202,11 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         </>
       )}
       <div className="clip-select-all">
-        <label className="clip-select-all-toggle">
-          <input type="checkbox" checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all" />
-          <span>Select all</span>
+        <label className="switch">
+          <input type={'checkbox'} checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all" />
+          <span className="slider" />
         </label>
+        <span>Select all</span>
         <span className="clip-select-count">{selectedClips.length} selected</span>
       </div>
       <div className="clip-list" ref={listRef}>
@@ -1252,14 +1253,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                   >⋮⋮</span>
                   <button
                     type="button"
-                    className={'clip-select' + (selectedClips.includes(segment.index) ? ' selected' : '')}
-                    aria-label={'Select clip ' + (segment.index + 1)}
-                    aria-pressed={selectedClips.includes(segment.index)}
-                    title={selectedClips.includes(segment.index) ? 'Deselect clip ' + (segment.index + 1) : 'Select clip ' + (segment.index + 1)}
-                    onClick={(event) => { event.stopPropagation(); toggleClip(segment.index); }}
-                  >{selectedClips.includes(segment.index) ? '✓' : null}</button>
-                  <button
-                    type="button"
                     className={'icon-btn clip-play-btn' + (isPlaying ? ' play-active' : '')}
                     aria-label={buttonLabel}
                     title={buttonLabel}
@@ -1269,14 +1262,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                       ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 5v14M15 5v14"/></svg>
                       : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 5l11 7-11 7z"/></svg>}
                   </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={'Download clip ' + (segment.index + 1)}
-                    title={exportDisabledReason || ('Download clip ' + (segment.index + 1) + ' as ' + rowFileNames[segment.index])}
-                    disabled={Boolean(exportDisabledReason)}
-                    onClick={(e) => { e.stopPropagation(); downloadClip(segment.index); }}
-                  ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg></button>
                   <input
                     maxLength={60}
                     aria-label="Clip name"
@@ -1292,6 +1277,22 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                   />
                   <span>{formatTime(segment.start, rate)} - {formatTime(segment.end, rate)}</span>
                   <span>{((segment.end - segment.start) / rate).toFixed(3)} s</span>
+                  <button
+                    type="button"
+                    className={'clip-select' + (selectedClips.includes(segment.index) ? ' selected' : '')}
+                    aria-label={'Select clip ' + (segment.index + 1)}
+                    aria-pressed={selectedClips.includes(segment.index)}
+                    title={selectedClips.includes(segment.index) ? 'Deselect clip ' + (segment.index + 1) : 'Select clip ' + (segment.index + 1)}
+                    onClick={(event) => { event.stopPropagation(); toggleClip(segment.index); }}
+                  >{selectedClips.includes(segment.index) ? '✓' : null}</button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={'Download clip ' + (segment.index + 1)}
+                    title={exportDisabledReason || ('Download clip ' + (segment.index + 1) + ' as ' + rowFileNames[segment.index])}
+                    disabled={Boolean(exportDisabledReason)}
+                    onClick={(e) => { e.stopPropagation(); downloadClip(segment.index); }}
+                  ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg></button>
                 </div>
               );
             })

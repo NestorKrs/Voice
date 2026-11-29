@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.101-beta - 2026-11-29
+- Clip editor clip rows: the select tick and per-clip download now sit at the right end after the clip times; removed the selected-row accent line so selection is shown only by the tick, and the dragged row now fills with faded teal (--accent-fill) instead of dimming; Select all uses the Settings switch instead of a bare checkbox; source tests updated
+
 ## 0.2.100-beta - 2026-11-29
 - Clip editor header: export buttons (Download all, Download selected, Download CSV) render into the Reader head slot next to a plain-text Close button; per-clip round selection toggles, Select all and a selected count; Download selected exports only the selected clips; the old fade toggles and All/Selected scope picker are removed, so exported audio has no fades until per-clip handles land; source tests updated
 

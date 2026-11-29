@@ -169,7 +169,8 @@ test('ClipEditor has per-clip selection toggles and no old fade UI', () => {
   assert.ok(source.includes('Select all'));
   assert.ok(source.includes('clip-select'));
   assert.ok(source.includes("aria-label={'Select clip '"));
-  assert.ok(source.includes("type=\"checkbox\" checked={allClipsSelected}"));
+  assert.ok(source.includes("type={'checkbox'} checked={allClipsSelected}"));
+  assert.ok(source.includes('className="switch"'));
 });
 
 test('ClipEditor maps each clip to its own spoken text', () => {
@@ -292,4 +293,15 @@ test('the editor head exports and the old fade UI are gone', () => {
   assert.ok(appSource.includes('aria-label="Close editor"'), 'the Close control lives in the App.jsx reader head');
   assert.ok(appSource.includes('className="reader-head-slot"'));
   assert.ok(appSource.includes('headSlot={headSlot}'));
+});
+
+test('the clip row ends with the select tick and download, and dragging tints the row', () => {
+  const duration = source.indexOf('{((segment.end - segment.start) / rate).toFixed(3)} s</span>');
+  const select = source.indexOf("className={'clip-select'", duration);
+  const download = source.indexOf("aria-label={'Download clip '", duration);
+  assert.ok(duration > -1 && select > duration && download > select, 'select and download follow the clip times');
+  assert.ok(!css.includes('.clip-row.selected'), 'no selected-row highlight line remains');
+  assert.ok(!css.includes('opacity: 0.55'), 'the dragged row is no longer dimmed');
+  assert.ok(css.includes('.clip-row.reordering { background: var(--accent-fill); }'), 'the dragged row fades teal');
+  assert.ok(css.includes('.clip-select-all .switch'), 'Select all is a switch, not a bare checkbox');
 });
