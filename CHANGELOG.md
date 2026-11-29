@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.103-beta - 2026-11-29
+- Clip editor header: the standalone Download CSV button and its handler are gone (the cut list is already inside both ZIPs); Download all and Download selected are right-aligned next to the Close button, and only Close gets the Settings-style hover highlight; source tests updated
+
 ## 0.2.102-beta - 2026-11-29
 - Clip editor: per-clip fade handles in a lane under the ruler, draggable fade-in/fade-out with a live ms label and double-click reset, ramp drawing on the waveform, and the same fades in the ZIP, selected ZIP and single-clip download; source tests updated
 

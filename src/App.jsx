@@ -1793,7 +1793,7 @@ export default function App() {
             <span className="panel-title">Reader</span>
             <span className="now" style={{color:"var(--accent)"}}>{settings.voice || provider.label}</span>
             {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
-            {editorOpen ? (<button type="button" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">Close</button>) : null}
+            {editorOpen ? (<button type="button" className="close-editor-btn" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">Close</button>) : null}
           </div>
           <div className="chunk-list">
             {chunks.map((c, i) => {

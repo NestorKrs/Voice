@@ -107,7 +107,7 @@ test('ClipEditor wires the clip export controls', () => {
   assert.ok(source.includes("from './clipExport.js'"));
   assert.ok(source.includes('Download all'));
   assert.ok(source.includes('Download selected'));
-  assert.ok(source.includes('Download CSV'));
+  assert.ok(!source.includes('Download CSV'), 'the standalone CSV button is gone; the cut list ships inside both ZIPs');
   assert.ok(!source.includes('Download all clips (ZIP)'));
   assert.ok(!source.includes('Download cut list (CSV)'));
   assert.ok(source.includes('Add at least one cut first'));
@@ -115,12 +115,13 @@ test('ClipEditor wires the clip export controls', () => {
 });
 
 test('export click handlers call save before any await', () => {
-  for (const name of ['downloadClip', 'exportZip', 'exportCsv']) {
+  for (const name of ['downloadClip', 'exportZip']) {
     const start = source.indexOf('const ' + name + ' =');
     const save = source.indexOf('clipExportDeps.save(', start);
     assert.ok(save > start, name + ' calls save');
     assert.ok(!source.slice(start, save).includes('await'), name + ' has no await before save');
   }
+  assert.ok(!source.includes('const exportCsv ='), 'the standalone CSV handler is gone');
 });
 
 test('editor body order is tools, waveform, transport, list, hint, now', () => {
@@ -284,10 +285,10 @@ test('the editor highlight needs a cut and a playing or paused player', () => {
 });
 
 test('the editor head exports and the old fade UI are gone', () => {
-  for (const s of ['createPortal', 'headSlot', 'Download all', 'Download selected', 'Download CSV', 'clip-select', 'Select all']) {
+  for (const s of ['createPortal', 'headSlot', 'Download all', 'Download selected', 'clip-select', 'Select all']) {
     assert.ok(source.includes(s), 'ClipEditor.jsx must contain ' + s);
   }
-  for (const s of ['fadeScope', 'fadeOn', 'Apply fades to']) {
+  for (const s of ['fadeScope', 'fadeOn', 'Apply fades to', 'Download CSV', 'exportCsv']) {
     assert.ok(!source.includes(s), 'ClipEditor.jsx must not contain ' + s);
   }
   assert.ok(appSource.includes('aria-label="Close editor"'), 'the Close control lives in the App.jsx reader head');
@@ -312,4 +313,10 @@ test('clip editor wires per-clip fade handles and exports their fades', () => {
     assert.ok(source.includes(s), 'ClipEditor.jsx must contain ' + s);
   }
   assert.ok(!source.includes('fadeScope'), 'the old fade scope picker is gone');
+});
+
+test('the reader head right-aligns the export buttons and highlights only Close', () => {
+  assert.ok(css.includes('.reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end;'), 'the export slot is right-aligned next to Close');
+  assert.ok(css.includes('.close-editor-btn:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }'), 'only Close gets the settings-style hover highlight');
+  assert.ok(appSource.includes('className="close-editor-btn" onClick={closeClipEditor}'), 'the Close button carries that class');
 });

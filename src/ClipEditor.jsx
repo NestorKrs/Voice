@@ -3,7 +3,7 @@ import { buildPeaks, peaksForRange } from './waveformPeaks.js';
 import { createCuts, addMarker, moveMarker, deleteMarker, undo, redo, segments, formatTime, nearestMarkerIndex } from './clipCuts.js';
 import { realignNames, firstSentence } from './clipNames.js';
 import { defaultClipName } from './clipSlices.js';
-import { buildClipFiles, buildZipEntries, buildCutListFile, clipFileNames } from './clipExport.js';
+import { buildClipFiles, buildZipEntries, clipFileNames } from './clipExport.js';
 import { compensateKeyPress, snapToQuiet, SNAP_RADIUS_MS } from './clipSnap.js';
 import { createMarkerStore } from './clipMarkerStore.js';
 import { createClipPlayer } from './clipPlayer.js';
@@ -1112,19 +1112,12 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     }).then(exportFailed);
   };
 
-  const exportCsv = () => {
-    setExportMsg('');
-    clipExportDeps.save('cut-list.csv', 'text/csv', async () => buildCutListFile(exportArgs()).bytes)
-      .then(exportFailed);
-  };
-
   return (
     <div className="clip-editor" ref={rootRef} onPointerDown={(event) => { if (!event.target.closest('.clip-time-input')) setTimeMsg(''); }}>
       {headSlot ? createPortal(
         <div className="clip-head-actions">
           <button type="button" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Download all clips as one ZIP file, with the cut list inside'} onClick={() => exportZip()}>Download all</button>
           <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download only the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download selected</button>
-          <button type="button" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Download the cut list as a CSV file: clip names and times'} onClick={exportCsv}>Download CSV</button>
         </div>, headSlot) : null}
       <div className="clip-editor-head">
         <span className="panel-title">Clip editor</span>
