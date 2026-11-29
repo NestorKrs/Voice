@@ -331,7 +331,7 @@ export default function App() {
   const [resizing, setResizing] = useState(false);
   const columnsRef = useRef(null);
   const resizeRef = useRef(null);
-  const [playerState, setPlayerState] = useState({ total: 0, index: 0, status: 'stopped', rate: 1, volume: 1, buffering: false, position: 0, duration: 0 });
+  const [playerState, setPlayerState] = useState({ total: 0, index: 0, status: 'stopped', rate: 1, volume: 0.8, buffering: false, position: 0, duration: 0 });
   const audioRef = useRef(null);
   const playerEngineRef = useRef(null);
   const spaceRef = useRef(null);

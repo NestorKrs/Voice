@@ -11,7 +11,7 @@ export function createPlayerEngine({ getBytes, createAudio, makeUrl, revokeUrl, 
   if (!revokeUrl) revokeUrl = (u) => { globalThis.URL.revokeObjectURL(u); };
 
   let state = createInitialState({ total: 0 });
-  let volume = 1;
+  let volume = 0.8;
   let destroyed = false;
   let loadToken = 0;
 

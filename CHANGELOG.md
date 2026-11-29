@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.117-beta - 2026-11-29
+- Default volume is now 80% (player engine and the App's initial player state) instead of 100%
+
 ## 0.2.116-beta - 2026-11-29
 - Mobile layout: player-bar top/bottom padding halved (30px -> 15px) with a bigger gap between the player buttons and the sliders; text panel and editor left/right padding trimmed to gain width
 
