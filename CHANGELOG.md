@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.121-beta - 2026-11-29
+- Highlight now paints only each line's non-whitespace core (per line), so the empty space at the start of wrapped rows in the clip editor is no longer highlighted; the `.text-hl` horizontal padding blob is removed
+
 ## 0.2.120-beta - 2026-11-29
 - Fix: the clip editor was blank because four leftover setRestoreNote calls referenced the removed state (one ran on open); all are gone. The highlight trim is now a shared trimRange applied at render too, so no path (including the clip editor's static range) paints surrounding empty space
 

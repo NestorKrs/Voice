@@ -159,6 +159,27 @@ function mixToMono(channels) {
 // Read-only view of the chunk being read. It polls the player engine with
 // requestAnimationFrame because the engine emits position updates only about
 // 4 times a second, which made the word highlight lag the voice.
+// Highlights only the non-whitespace core of each line in the range, so the
+// empty space at the start of wrapped rows is never painted.
+function renderHighlighted(text, range, hlRef) {
+  const hlNodes = [];
+  const hlLines = text.slice(range.start, range.end).split('\n');
+  let firstSpan = true;
+  for (let li = 0; li < hlLines.length; li++) {
+    if (li > 0) hlNodes.push('\n');
+    const hlLine = hlLines[li];
+    const hlLead = hlLine.length - hlLine.trimStart().length;
+    const hlCoreEnd = hlLine.trimEnd().length;
+    if (hlLead > 0) hlNodes.push(hlLine.slice(0, hlLead));
+    if (hlCoreEnd > hlLead) {
+      hlNodes.push(<span key={'hl' + li} ref={firstSpan ? hlRef : null} className="text-hl">{hlLine.slice(hlLead, hlCoreEnd)}</span>);
+      firstSpan = false;
+    }
+    if (hlCoreEnd < hlLine.length) hlNodes.push(hlLine.slice(hlCoreEnd));
+  }
+  return hlNodes;
+}
+
 function TextReadView({ chunk, mode, engineRef, chunkIndex, mapRef, textZoom, onZoom, onSelectText, onSelectIcon, staticRange = null }) {
   const [hlRange, setHlRange] = useState(null);
   const hlRef = useRef(null);
@@ -238,7 +259,7 @@ function TextReadView({ chunk, mode, engineRef, chunkIndex, mapRef, textZoom, on
       {mode === 'none' && !staticRange ? chunk : (
         <>
           {chunk.slice(0, r.start)}
-          {hlRange ? <span ref={hlRef} className="text-hl">{chunk.slice(r.start, r.end)}</span> : null}
+          {hlRange ? renderHighlighted(chunk, r, hlRef) : null}
           {chunk.slice(r.end)}
         </>
       )}
