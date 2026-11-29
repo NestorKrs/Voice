@@ -26,9 +26,9 @@ test('words: unknown mode behaves like words', () => {
 test('sentences: picks the sentence containing the offset', () => {
   const text = 'One. Two. Three.';
   const first = highlightRange(text, 'sentences', 0);
-  assert.equal(text.slice(first.start, first.end), 'One. ');
+  assert.equal(text.slice(first.start, first.end), 'One.');
   const second = highlightRange(text, 'sentences', 5);
-  assert.equal(text.slice(second.start, second.end), 'Two. ');
+  assert.equal(text.slice(second.start, second.end), 'Two.');
   const last = highlightRange(text, 'sentences', 999);
   assert.equal(text.slice(last.start, last.end), 'Three.');
 });
@@ -76,10 +76,14 @@ test('sentenceRanges: three sentences give three ranges that cover the text', ()
   ]);
 });
 
-test('sentenceRanges: each range equals highlightRange at its own start', () => {
+test('sentenceRanges: each range equals highlightRange at its own start, whitespace trimmed', () => {
   const text = 'One. Two. Three.';
   for (const range of sentenceRanges(text)) {
-    assert.deepEqual(highlightRange(text, 'sentences', range.start), range);
+    let start = range.start;
+    let end = range.end;
+    while (start < end && /\s/.test(text[start])) start++;
+    while (end > start && /\s/.test(text[end - 1])) end--;
+    assert.deepEqual(highlightRange(text, 'sentences', range.start), { start, end });
   }
 });
 

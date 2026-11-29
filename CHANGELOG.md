@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.120-beta - 2026-11-29
+- Fix: the clip editor was blank because four leftover setRestoreNote calls referenced the removed state (one ran on open); all are gone. The highlight trim is now a shared trimRange applied at render too, so no path (including the clip editor's static range) paints surrounding empty space
+
+## 0.2.119-beta - 2026-11-29
+- Sentence highlight no longer includes the surrounding empty space (the range is trimmed to non-whitespace); the clip editor's "restored n cuts for this audio" note is removed entirely
+
 ## 0.2.118-beta - 2026-11-29
 - Clip editor volume: the editor's volume slider is now the App's one volume element portalled into the editor transport (same identity, always updates together); the duplicate editor slider and onVolumeChange prop are gone
 

@@ -6,7 +6,7 @@ import { chunkText } from './textPipeline.js';
 import { selectionReadState } from './selectionSpeech.js';
 import { findMatches, nextIndex } from './textFind.js';
 import { scrollTextareaToIndex } from './textScroll.js';
-import { highlightRange, charWeights, charAtFraction } from './highlight.js';
+import { highlightRange, charWeights, charAtFraction, trimRange } from './highlight.js';
 import { findSilences } from './silenceMap.js';
 import { alignTimeMap } from './alignMap.js';
 import { extractPauses, hasPauses } from './pauseMarkers.js';
@@ -225,7 +225,7 @@ function TextReadView({ chunk, mode, engineRef, chunkIndex, mapRef, textZoom, on
     window.addEventListener('mouseup', onUp);
     return () => window.removeEventListener('mouseup', onUp);
   }, [onSelectText, onSelectIcon]);
-  const r = hlRange || { start: 0, end: 0 };
+  const r = hlRange ? trimRange(chunk || '', hlRange) : { start: 0, end: 0 };
   return (
     <div
       className="text-read"

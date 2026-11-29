@@ -86,8 +86,8 @@ test('ClipEditor wires clip names and per-clip play', () => {
 
 test('ClipEditor puts the shortcut hint and restore note in one footer row', () => {
   assert.ok(source.includes('className="clip-hints"'));
-  assert.ok(source.includes('className="clip-hint clip-restore"'));
-  assert.ok(!source.includes('{restoreNote ? <div className="clip-hint">'));
+  assert.ok(!source.includes('clip-restore'), 'the restore note is gone');
+  assert.ok(!source.includes('restoreNote'), 'no restore note state remains');
   assert.ok(source.indexOf('className="clip-hints"') > source.indexOf('className="clip-list"'));
 });
 

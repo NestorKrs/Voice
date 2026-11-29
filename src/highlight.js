@@ -11,6 +11,16 @@ export function sentenceRanges(text) {
   return splitSentences(text);
 }
 
+// Trims leading and trailing whitespace off a range so a highlight never
+// paints the empty space around a word or sentence.
+export function trimRange(text, range) {
+  let start = range.start;
+  let end = range.end;
+  while (start < end && /\s/.test(text[start])) start++;
+  while (end > start && /\s/.test(text[end - 1])) end--;
+  return { start, end };
+}
+
 // Picks the word or sentence range that contains charOffset in text.
 // The speech endpoint returns raw audio with no timestamps, so the caller
 // estimates charOffset from the audio position; this only chooses the range.
@@ -23,7 +33,7 @@ export function highlightRange(text, mode, charOffset) {
       if (range.start > offset) break;
       current = range;
     }
-    return current || { start: 0, end: text.length };
+    return trimRange(text, current || { start: 0, end: text.length });
   }
   const re = /\S+/g;
   let m;

@@ -61,7 +61,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const [dragPreview, setDragPreview] = useState(null);
   const [shiftDown, setShiftDown] = useState(false);
   const [storeMessage, setStoreMessage] = useState('');
-  const [restoreNote, setRestoreNote] = useState('');
   const [selectedClips, setSelectedClips] = useState([]);
   const [rowOrder, setRowOrder] = useState([]);
   const [dragIndex, setDragIndex] = useState(null);
@@ -169,7 +168,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     if (!state) return;
     const index = nearestMarkerIndex(state.markers, playPos, Math.max(1, Math.round(rate * 0.25)));
     if (index < 0) {
-      setRestoreNote('No cut within 0.25 s of the playhead.');
       return;
     }
     applyCuts(deleteMarker(state, index));
@@ -247,21 +245,16 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
 
   const refreshCuts = () => {
     if (!audio || !audioKey) {
-      setRestoreNote('Refresh needs loaded audio with a cache identity.');
       return;
     }
     const store = storeRef.current;
     if (!store) {
-      setRestoreNote('Cannot refresh cuts: browser storage is not available.');
       return;
     }
     const stored = store.load(audioKey, total);
     let fresh = createCuts(total, rate);
     if (stored && stored.markers.length > 0) {
       for (const marker of stored.markers) fresh = addMarker(fresh, marker);
-      setRestoreNote('Refreshed ' + stored.markers.length + ' cuts for this audio.');
-    } else {
-      setRestoreNote('No saved cuts found for this audio.');
     }
     restoringRef.current = true;
     setCuts({ ...fresh, past: [], future: [] });
@@ -295,7 +288,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     setSliceMode(false);
     setHoverSample(null);
     setStoreMessage('');
-    setRestoreNote('');
     setNames([]);
     namesRef.current = [];
     const audioFades = createFades(1);
@@ -312,7 +304,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if (stored && stored.markers.length > 0) {
         restoringRef.current = true;
         for (const marker of stored.markers) fresh = addMarker(fresh, marker);
-        setRestoreNote('Restored ' + stored.markers.length + ' cuts for this audio.');
       }
     }
     if (fresh) setCuts({ ...fresh, past: [], future: [] });
@@ -1430,7 +1421,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       </div>
       <div className="clip-hints">
         <div className="clip-hint">M: cut at the playhead. Blade: cut where you click. Delete: remove the cut nearest the playhead. Refresh: reload saved cuts. Ctrl+Z: undo. Hold Shift while cutting to snap to the quietest spot within {SNAP_RADIUS_MS} ms. Loop: play a clip's button with the loop toggle on to repeat it between its two cuts. Drag the top handles to fade a clip in or out.</div>
-        {restoreNote ? <div className="clip-hint clip-restore">{restoreNote}</div> : null}
       </div>
       <div className="clip-now">
         {clipTexts && nowClip ? (
