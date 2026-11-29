@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.111-beta - 2026-11-29
+- Player sliders unified: seek, volume and speed share one thicker track with a teal fill up to the current value (draggable); the pill behind the %/1x counters is removed, leaving plain teal text
+
 ## 0.2.110-beta - 2026-11-29
 - Bottom player bar: the volume and speed sliders are thicker with their value (%, 1x) shown in a small pill centered on the track, replacing the separate labels to save space; mobile player bar reworked to fit
 
