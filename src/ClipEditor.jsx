@@ -17,7 +17,7 @@ import { sentenceRanges, charWeights } from './highlight.js';
 import { createFades, setFade, realignFades, toExportFades, hasAnyFade } from './clipFades.js';
 import { createPortal } from 'react-dom';
 
-export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, volumeControl = null }) {
+export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, volumeControl = null, playerControls = null, transportRef = null, onTransportState = null }) {
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const reorderRef = useRef(null);
@@ -41,6 +41,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const restoringRef = useRef(false);
   const [width, setWidth] = useState(0);
   const [volNode, setVolNode] = useState(null);
+  const [transportNode, setTransportNode] = useState(null);
   const [view, setView] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [nearPlayhead, setNearPlayhead] = useState(false);
@@ -566,6 +567,33 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     }
   };
 
+  const stopPlayback = () => {
+    const player = playerRef.current;
+    if (!player) return;
+    player.pause();
+    player.seek(0);
+    clipRangeRef.current = null;
+    setPlayingClip(null);
+    setPlayStatus('idle');
+    setPlayPos(0);
+    const base = viewRef.current || fullView(total);
+    const next = ensureVisible(base, total, 0);
+    if (next !== base) {
+      viewRef.current = next;
+      setView(next);
+    }
+  };
+
+  useEffect(() => {
+    if (!transportRef) return undefined;
+    transportRef.current = { toggle: togglePlay, stop: stopPlayback };
+    return () => { transportRef.current = null; };
+  }, [transportRef, togglePlay, stopPlayback]);
+
+  useEffect(() => {
+    if (onTransportState) onTransportState(playStatus === 'playing');
+  }, [onTransportState, playStatus]);
+
   const playClip = (segment) => {
     const player = playerRef.current;
     if (!player) return;
@@ -1062,6 +1090,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         <>
           <div className="clip-time-row">
             <span className="clip-time">{formatTime(playPos, displayRate)} / {formatTime(total, displayRate)}</span>
+            {audio ? <span className="clip-visible clip-count">{clipSegments.length} clips</span> : null}
           </div>
           <div
             className={`clip-wave${dragging ? ' dragging' : ''}${sliceMode ? ' slice' : ''}${dragPreview ? ' marker-drag' : ''}${nearPlayhead ? ' near-playhead' : ''}`}
@@ -1133,9 +1162,17 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             ) : null}
             <canvas ref={canvasRef} />
           </div>
-          <div className="clip-rate">{rateLabel}</div>
           <div className="clip-transport">
             <div className="transport-side transport-left">
+              <button
+                type="button"
+                className={'icon-btn' + (loopOn ? ' active' : '')}
+                aria-label="Loop clips"
+                aria-pressed={loopOn}
+                title={!audio ? 'No audio loaded' : (loopOn ? "Loop clips: ON. A clip's play button repeats between its two cuts." : "Loop clips: OFF. A clip's play button plays it once.")}
+                disabled={!audio}
+                onClick={() => { setLoopOn(!loopOn); if (playerRef.current) playerRef.current.setLoop(!loopOn); }}
+              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
               <button
                 type="button"
                 className={'icon-btn' + (sliceMode ? ' active' : '')}
@@ -1177,40 +1214,13 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 disabled={!audio || !audioKey}
                 onClick={refreshCuts}
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Go to start (Home)"
-                title={!audio ? 'No audio loaded' : 'Go to start (Home)'}
-                disabled={!audio}
-                onClick={goToStart}
-              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 5v14M20 5L9 12l11 7z"/></svg></button>
               <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(current, total) ? 'Already showing the whole audio' : 'Zoom out'} disabled={!audio || isFullView(current, total)} onClick={() => zoomBy(1 / 1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/></svg></button>
               <button type="button" className="icon-btn" aria-label="Zoom in" title={!audio ? 'No audio loaded' : (current.span <= minSpan ? 'Zoomed in to the maximum (' + formatTime(minSpan, rate) + ' visible)' : 'Zoom in')} disabled={!audio || current.span <= minSpan} onClick={() => zoomBy(1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14"/></svg></button>
             </div>
-            <button
-              type="button"
-              className={'play-primary' + (playStatus === 'playing' ? ' play-active' : '')}
-              aria-label={playStatus === 'playing' ? 'Pause' : 'Play'}
-              title={!audio ? 'No audio loaded' : (playStatus === 'playing' ? 'Pause' : 'Play')}
-              disabled={!audio}
-              onClick={togglePlay}
-            >
-              {playStatus === 'playing'
-                ? <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-                : <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>}
-            </button>
+            <div className="transport-side transport-center" ref={setTransportNode}>
+              {transportNode && playerControls ? createPortal(playerControls, transportNode) : null}
+            </div>
             <div className="transport-side transport-right">
-              <button
-                type="button"
-                className={'icon-btn' + (loopOn ? ' active' : '')}
-                aria-label="Loop clips"
-                aria-pressed={loopOn}
-                title={!audio ? 'No audio loaded' : (loopOn ? "Loop clips: ON. A clip's play button repeats between its two cuts." : "Loop clips: OFF. A clip's play button plays it once.")}
-                disabled={!audio}
-                onClick={() => { setLoopOn(!loopOn); if (playerRef.current) playerRef.current.setLoop(!loopOn); }}
-              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
-              {audio ? <span className="clip-visible">{clipSegments.length} clips</span> : null}
               <span className="clip-volume-slot" ref={setVolNode}>{volNode && volumeControl ? createPortal(volumeControl, volNode) : null}</span>
             </div>
           </div>
@@ -1316,7 +1326,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       <div className="clip-now">
         {clipTexts && nowClip ? (
           <>
-            <div>{'Clip ' + (nowClipIndex + 1) + ' of ' + clipList.length + ' - chunk ' + nowClipChunkNo}</div>
+            <div>{'Clip ' + (nowClipIndex + 1) + ' of ' + clipList.length + ' - chunk ' + nowClipChunkNo + ' - ' + rateLabel}</div>
             {nowClipText && nowClipText.text ? (
               <div title={nowClipText.text + (nowClipText.estimated ? ' (estimated: no clear pause found at the cut)' : '')}>
                 {(nowClipText.estimated ? '~ ' : '') + nowClipText.text}
@@ -1325,7 +1335,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
           </>
         ) : audio && nowIndex >= 0 ? (
           <>
-            <div>{'Chunk ' + (audio.indexes[nowIndex] + 1) + ' of ' + audio.offsets.length}</div>
+            <div>{'Chunk ' + (audio.indexes[nowIndex] + 1) + ' of ' + audio.offsets.length + ' - ' + rateLabel}</div>
             {nowText ? <div>{nowText}</div> : null}
           </>
         ) : null}

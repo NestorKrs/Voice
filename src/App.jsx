@@ -415,6 +415,8 @@ export default function App() {
   const [editorAudio, setEditorAudio] = useState(null);
   const [editorScope, setEditorScope] = useState('all');
   const [editorAudioKey, setEditorAudioKey] = useState(null);
+  const [editorPlaying, setEditorPlaying] = useState(false);
+  const editorActionsRef = useRef(null);
   const editorLoadId = useRef(0);
   const statusIsError = jobError !== '' || schedState.state === 'error' || Object.keys(chunkNotes).length > 0;
 
@@ -1815,6 +1817,48 @@ export default function App() {
     if (playerEngineRef.current) playerEngineRef.current.setRate(value);
   };
 
+  const handlePlayerToggle = () => {
+    if (editorOpen) {
+      if (editorActionsRef.current) editorActionsRef.current.toggle();
+      return;
+    }
+    handlePlayPause();
+  };
+  const handlePlayerStop = () => {
+    if (editorOpen) {
+      if (editorActionsRef.current) editorActionsRef.current.stop();
+      return;
+    }
+    if (playerEngineRef.current) playerEngineRef.current.stop();
+  };
+  const transportPlaying = editorOpen ? editorPlaying : playerState.status === 'playing';
+  const transportDisabled = editorOpen ? !editorAudio : !playerState.total;
+
+  const playerControls = (
+    <>
+      <button
+        type="button"
+        className={'player-control play-primary' + (transportPlaying ? ' play-active' : '')}
+        onClick={handlePlayerToggle}
+        disabled={transportDisabled}
+        title={transportDisabled ? 'No audio loaded' : (transportPlaying ? 'Pause' : 'Play')}
+        aria-label={transportPlaying ? 'Pause' : 'Play'}
+      >
+        {transportPlaying
+          ? <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+          : <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>}
+      </button>
+      <button
+        type="button"
+        className="player-control player-stop"
+        onClick={handlePlayerStop}
+        disabled={transportDisabled}
+        title={transportDisabled ? 'No audio loaded' : 'Stop'}
+        aria-label="Stop"
+      ><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h12v12H6z"/></svg></button>
+    </>
+  );
+
   const volumeControl = (
     <div className="slider slider-volume" style={{ '--val': playerState.volume }}>
       <input type="range" min="0" max="1" step="0.01" value={playerState.volume} onChange={(e) => handleVolumeChange(Number(e.target.value))} aria-label="Volume" />
@@ -1984,7 +2028,7 @@ export default function App() {
               );
             })}
           </div>
-          {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} volumeControl={volumeControl} />) : null}
+          {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} volumeControl={volumeControl} playerControls={playerControls} transportRef={editorActionsRef} onTransportState={setEditorPlaying} />) : null}
           {(jobError || noteState) ? (
             <div className={'job-note' + (jobError || schedState.state === 'error' ? ' job-note-error' : '')}>
               {jobError ? <span>{jobError}</span> : <span>{schedState.state === 'cancelled' ? 'CANCELLED' : 'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>}
@@ -2005,10 +2049,7 @@ export default function App() {
       <footer className="playerbar">
         <button onClick={handleStart} disabled={!canStart} className="start-btn start-bar-btn" title={startReason || 'Start Reading'}><svg className="start-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><span className="start-label">Start Reading</span></button>
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.prev(); }} disabled={editorOpen || !playerState.total || playerState.index === 0} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h2v12H6zM9.5 12l8.5 6V6z'/></svg></button>
-        {playerState.status === 'playing'
-          ? <button className="play-primary play-active" onClick={handlePlayPause} disabled={editorOpen} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 5h4v14H6zM14 5h4v14h-4z'/></svg></button>
-          : <button className="play-primary" onClick={handlePlayPause} disabled={editorOpen || !playerState.total} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M8 5v14l11-7z'/></svg></button>}
-        <button onClick={() => playerEngineRef.current && playerEngineRef.current.stop()} disabled={editorOpen || !playerState.total} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h12v12H6z'/></svg></button>
+        {editorOpen ? null : playerControls}
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || !playerState.total || playerState.index >= playerState.total - 1} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
         <div className="slider slider-seek" style={{ '--val': playerState.duration ? Math.min(1, Math.max(0, playerState.position / playerState.duration)) : 0 }}>
           <input className="seek" type="range" min="0" max={playerState.duration || 0} step="any" value={Math.min(playerState.position, playerState.duration || 0)} onChange={(e) => playerEngineRef.current && playerEngineRef.current.seek(Number(e.target.value))} disabled={editorOpen || !playerState.duration} aria-label="Seek" title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''} />

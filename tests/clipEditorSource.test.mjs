@@ -34,18 +34,19 @@ test('the reader panel head owns the editor close button', () => {
   assert.ok(!source.includes('Close editor'));
 });
 
-test('the timer sits above the waveform and every tool sits below it', () => {
+test('the timer and clip count sit above the waveform and every tool sits below it', () => {
   const timeRow = source.indexOf('className="clip-time-row"');
   const wave = source.indexOf('className={`clip-wave');
   const transport = source.indexOf('className="clip-transport"');
   const left = source.indexOf('className="transport-side transport-left"');
-  const play = source.indexOf('className={\'play-primary\'');
+  const center = source.indexOf('className="transport-side transport-center"');
   const right = source.indexOf('className="transport-side transport-right"');
   const volume = source.indexOf('className="clip-volume-slot"');
-  assert.ok(timeRow > -1 && wave > -1 && transport > -1 && left > -1 && play > -1 && right > -1 && volume > -1);
+  assert.ok(timeRow > -1 && wave > -1 && transport > -1 && left > -1 && center > -1 && right > -1 && volume > -1);
   assert.ok(timeRow < wave, 'the timer row is above the waveform');
   assert.ok(wave < transport, 'the transport row is below the waveform');
-  assert.ok(transport < left && left < play && play < right && right < volume, 'the play button is centred between the tool groups and volume is rightmost');
+  assert.ok(transport < left && left < center && center < right && right < volume, 'the shared transport is centred between the tool groups and volume is rightmost');
+  assert.ok(source.indexOf('className="clip-count"') < wave, 'the clip count is in the timer row');
   assert.ok(source.includes('formatTime(playPos, displayRate)'));
 });
 
@@ -147,10 +148,11 @@ test('clip-now is the last clip-* className in the file', () => {
   assert.ok(tail.startsWith('className="clip-now"'), 'the last clip-* className is clip-now');
 });
 
-test('ClipEditor has a draggable ruler, playhead handle and Go to start', () => {
+test('ClipEditor has a draggable ruler and keeps Home without a go-to-start icon', () => {
   assert.ok(source.includes('clip-ruler'));
-  assert.ok(source.includes('Go to start (Home)'));
-  assert.ok(source.includes('Home'));
+  assert.ok(!source.includes('Go to start (Home)'));
+  assert.ok(source.includes("event.code === 'Home'"));
+  assert.ok(source.includes('goToStart()'));
   assert.ok(source.includes('stopPropagation'));
   assert.ok(source.includes('setPointerCapture'));
 });
@@ -359,17 +361,33 @@ test('the reader head carries the centred clip editor title', () => {
   assert.ok(!css.includes('.reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 1 auto;'));
 });
 
-test('the timer is a big centred dark counter and the sample rate sits under the waveform', () => {
-  assert.ok(css.includes('.clip-time-row { display: flex; justify-content: center; }'));
-  assert.ok(css.includes('font-size: 22px; font-weight: 600;'));
+test('the timer is a centred teal dark counter and the sample rate sits in the now line', () => {
+  assert.ok(css.includes('.clip-time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }'));
+  assert.ok(css.includes('font-size: 19px; font-weight: 600; color: var(--accent);'));
   assert.ok(css.includes('background: rgba(0, 0, 0, 0.55)'));
-  assert.ok(source.includes('className="clip-rate">{rateLabel}</div>'));
-  assert.ok(!source.includes('clip-info'));
+  assert.ok(source.includes("+ ' - ' + rateLabel}</div>"));
+  assert.ok(!source.includes('clip-rate'));
+  assert.ok(!css.includes('.clip-rate'));
   assert.ok(!css.includes('.clip-info'));
 });
 
-test('the play button has wide padding and Select all puts the toggle last and right', () => {
-  assert.ok(css.includes('.clip-transport .play-primary { min-width: 64px; padding: 0 24px;'));
+test('the shared transport is portalled and the play button has wide padding', () => {
+  assert.ok(appSource.includes('transportRef={editorActionsRef}'));
+  assert.ok(appSource.includes('playerControls={playerControls}'));
+  assert.ok(appSource.includes('onTransportState={setEditorPlaying}'));
+  assert.ok(source.includes('createPortal(playerControls, transportNode)'));
+  assert.ok(appSource.includes('{editorOpen ? null : playerControls}'));
+  assert.ok(appSource.includes('className="player-control player-stop"'));
+  assert.ok(css.includes('.clip-transport .play-primary { padding: 0 36px; }'));
+  assert.ok(css.includes('.player-control { min-width: 64px;'));
+});
+
+test('the clip list keeps its selectors clear of the scrollbar and the name field is 97%', () => {
+  assert.ok(css.includes('overflow-y: auto; padding-right: 12px;'));
+  assert.ok(css.includes('.clip-row input { min-width: 0; width: 97%;'));
+});
+
+test('Select all puts the toggle last and right', () => {
   assert.ok(css.includes('.clip-select-all { display: flex; justify-content: flex-end;'));
   const all = source.indexOf('className="clip-select-all"');
   const label = source.indexOf('<span>Select all</span>', all);

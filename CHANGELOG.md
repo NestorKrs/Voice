@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.126-beta - 2026-11-29
+- Clip editor: the timer is a 19px teal counter with the clip count at the right of its row; the sample rate moved into the now line. The player strip's play/pause and stop buttons are now one shared element portalled into the editor (with 36px play-button padding), the go-to-start icon is gone while Home still works, loop moved to the leading icon group, name inputs are 97% wide with downloads adjacent, and clip selectors are padded clear of the scrollbar.
+
 ## 0.2.125-beta - 2026-11-29
 - Clip editor UI: the "Clip editor" title now sits centred in the Reader head between the reader title and the export buttons; the length/chunk subtitle is gone and only the sample rate shows under the waveform. The waveform timer is a large centred dark counter, the play button has wider side padding, Select all is right-aligned with its toggle last, the shortcut hint row is gone, and clip rows put download right after the name with a dot for the selected state.
 
