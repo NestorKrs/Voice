@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.109-beta - 2026-11-29
+- Text panel: the characters/pages/chunks helper moved into the icon row on the left of the icons, centered vertically with them (icons stay put), "(about)" is gone, and the editor is one row taller
+
 ## 0.2.108-beta - 2026-11-29
 - General view tidy-up: the "Find works when reading is stopped" note and the request-needed / fits-today stats are gone; Start Reading is now the leftmost, compact button in the player controls on desktop, while the Text panel keeps it on mobile
 

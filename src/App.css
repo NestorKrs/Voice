@@ -25,6 +25,7 @@
 .find-row .find-reason { flex: none; color: var(--muted); font-size: 11px; }
 .stats { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 12px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.text-panel .row { align-items: center; }
 .start-btn.start-text-btn { display: none; }
 .reason, .notice { color: var(--muted); font-size: 12px; }
 .privacy { color: var(--muted); font-size: 11px; }
