@@ -1769,7 +1769,6 @@ export default function App() {
             <button type="button" className="find-btn" onClick={handleFindPrev} disabled={reading || matches.length === 0} title={reading ? 'Find works when reading is stopped' : (matches.length === 0 ? (findQuery ? 'No matches' : 'Type something to find') : undefined)} aria-label="Previous match">↑</button>
             <button type="button" className="find-btn" onClick={handleFindNext} disabled={reading || matches.length === 0} title={reading ? 'Find works when reading is stopped' : (matches.length === 0 ? (findQuery ? 'No matches' : 'Type something to find') : undefined)} aria-label="Next match">↓</button>
             {findQuery ? <button type="button" className="find-clear" onClick={handleFindClear} disabled={reading} title="Clear find query" aria-label="Clear find query">×</button> : null}
-            {reading ? <span className="find-reason">Find works when reading is stopped</span> : null}
             {slash.active ? (
               <div className="slash-menu" role="listbox">
                 {!slashFiltering ? (
@@ -1821,11 +1820,9 @@ export default function App() {
             <span>{plural(stats.characters, 'character')}</span>
             <span>{plural(stats.pages, 'page')} (about)</span>
             <span>{plural(stats.chunks, 'chunk')}</span>
-            <span>{plural(stats.requestsNeeded, 'request')} needed</span>
-            <span>{stats.fitsToday ? 'Fits today' : `Needs ${stats.daysNeeded} days`}</span>
           </div>
           <div className="row">
-            <button onClick={handleStart} disabled={!canStart} className="start-btn" style={{ minWidth: '300px' }}>
+            <button onClick={handleStart} disabled={!canStart} className="start-btn start-text-btn" style={{ minWidth: '300px' }}>
               <svg className="start-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
               <span className="start-label">Start Reading</span>
             </button>
@@ -1902,6 +1899,7 @@ export default function App() {
                 <div className="col-handle" role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Resize the two panels" title="Drag to resize. Keyboard: Left or Right arrow, Shift for bigger steps." style={{ gridColumn: 2, gridRow: 1 }} onPointerDown={onHandlePointerDown(0)} onPointerMove={onHandlePointerMove} onPointerUp={onHandlePointerUp} onPointerCancel={onHandlePointerUp} onKeyDown={onHandleKeyDown(0)} />
       </div>
       <footer className="playerbar">
+        <button onClick={handleStart} disabled={!canStart} className="start-btn start-bar-btn" title={startReason || 'Start Reading'}><svg className="start-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><span className="start-label">Start Reading</span></button>
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.prev(); }} disabled={editorOpen || !playerState.total || playerState.index === 0} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h2v12H6zM9.5 12l8.5 6V6z'/></svg></button>
         {playerState.status === 'playing'
           ? <button className="play-primary play-active" onClick={handlePlayPause} disabled={editorOpen} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 5h4v14H6zM14 5h4v14h-4z'/></svg></button>

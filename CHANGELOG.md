@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.108-beta - 2026-11-29
+- General view tidy-up: the "Find works when reading is stopped" note and the request-needed / fits-today stats are gone; Start Reading is now the leftmost, compact button in the player controls on desktop, while the Text panel keeps it on mobile
+
 ## 0.2.107-beta - 2026-11-29
 - Space toggles play/pause in the general layout (not while the clip editor is open, not while typing, not in the slash menu); the bottom-bar play/pause buttons and the Space key now share one handler; source test added
 
