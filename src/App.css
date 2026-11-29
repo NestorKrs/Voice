@@ -413,6 +413,20 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   transition: max-height 0.3s var(--ease), opacity 0.3s var(--ease), margin 0.3s var(--ease), padding 0.3s var(--ease), visibility 0s 0.3s;
 }
 
+/* Shortcuts panel: floats under the top bar, above fullscreen and slash-menu layers. */
+.shortcuts-panel { position: fixed; top: 56px; right: 16px; width: 380px; max-height: min(70vh, 560px); overflow-y: auto; z-index: 110; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.shortcuts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.shortcuts-title { font-size: 13px; font-weight: 600; }
+.shortcuts-panel h4 { font-size: 11px; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
+.shortcuts-now { text-transform: none; color: var(--accent); margin-left: 4px; }
+.shortcuts-row { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; padding: 3px 0; }
+.shortcuts-keys { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.shortcuts-chord, .shortcuts-alt { display: inline-flex; gap: 4px; align-items: center; }
+.shortcuts-plus, .shortcuts-or { color: var(--muted); font-size: 11px; }
+.shortcuts-panel kbd { font-family: monospace; font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; background: var(--bg); }
+.shortcuts-text { color: var(--text); font-size: 12px; }
+.shortcuts-foot { margin-top: 12px; color: var(--muted); font-size: 11px; }
+
 /* Phone layout (<=768px): stack the panels, wrap the bars and enlarge tap targets. Desktop rules above are unchanged. */
 @media (max-width: 768px) {
   html, body { overflow-x: hidden; }
@@ -420,6 +434,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 
   .columns { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; grid-template-columns: none !important; }
   .col-handle, .grip { display: none; }
+  .shortcuts-btn, .shortcuts-panel { display: none; }
 
   .text-panel { flex: 0 0 100%; min-height: 260px; }
   .reader-panel { flex: none; min-height: 0; max-height: none; }

@@ -4,7 +4,7 @@ import { createCuts, addMarker, moveMarker, deleteMarker, undo, redo, segments, 
 import { realignNames, firstSentence } from './clipNames.js';
 import { defaultClipName } from './clipSlices.js';
 import { buildClipFiles, buildZipEntries, clipFileNames } from './clipExport.js';
-import { compensateKeyPress, snapToQuiet, SNAP_RADIUS_MS } from './clipSnap.js';
+import { compensateKeyPress, snapToQuiet } from './clipSnap.js';
 import { createMarkerStore } from './clipMarkerStore.js';
 import { createClipPlayer } from './clipPlayer.js';
 import { fullView, zoomAt, wheelFactor, panByPixels, sampleAtX, xAtSample, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
@@ -1210,7 +1210,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                   onKeyDown={onMarkerTimeKey}
                   onBlur={commitMarkerTime}
                 />
-                <span className="clip-visible">arrows: 1 ms, Shift: 10 ms, Delete removes</span>
+                <span className="clip-visible">Marker {selectedMarker === null ? '' : selectedMarker + 1} at</span>
               </>
             ) : null}
           </div>
@@ -1420,7 +1420,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
           : audio ? <div>No cuts yet: use M or the blade tool.</div> : null}
       </div>
       <div className="clip-hints">
-        <div className="clip-hint">M: cut at the playhead. Blade: cut where you click. Delete: remove the cut nearest the playhead. Refresh: reload saved cuts. Ctrl+Z: undo. Hold Shift while cutting to snap to the quietest spot within {SNAP_RADIUS_MS} ms. Loop: play a clip's button with the loop toggle on to repeat it between its two cuts. Drag the top handles to fade a clip in or out.</div>
+        <div className="clip-hint">M cuts at the playhead. Press ? for all shortcuts.</div>
       </div>
       <div className="clip-now">
         {clipTexts && nowClip ? (

@@ -29,6 +29,13 @@ export const SHORTCUT_GROUPS = [
         file: 'src/App.jsx',
         token: 'onGripKeyDown',
       },
+      {
+        id: 'shortcuts-panel',
+        keys: ['?'],
+        text: 'Open or close this shortcuts list',
+        file: 'src/App.jsx',
+        token: "e.key === '?'",
+      },
     ],
   },
   {

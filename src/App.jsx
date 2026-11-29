@@ -28,6 +28,7 @@ import { stripId3, wavHeader, wavParts, joinMode, sameAs } from './joinAudio.js'
 import { DEFAULT_ORDER, movePanel, stepPanel, loadOrder, saveOrder } from './panelLayout.js';
 import { DEFAULT_WIDTHS, clampWidths, usableWidth, resizeFromHandle, columnsTemplate, loadWidths, saveWidths } from './panelWidths.js';
 import { textFileRejection } from './fileTypes.js';
+import { groupsFor } from './shortcuts.js';
 import ClipEditor from './ClipEditor.jsx';
 import { audioKeyFrom } from './clipMarkerStore.js';
 import { loadEditorAudio } from './clipEditorLoad.js';
@@ -267,11 +268,55 @@ function TextReadView({ chunk, mode, engineRef, chunkIndex, mapRef, textZoom, on
   );
 }
 
+// Shortcuts panel: floats under the top bar, lists only code-verified shortcuts.
+function ShortcutsPanel({ view, onClose }) {
+  const groups = groupsFor(view);
+  return (
+    <div className="shortcuts-panel" role="dialog" aria-modal="false" aria-label="Keyboard shortcuts">
+      <div className="shortcuts-head">
+        <span className="shortcuts-title">Shortcuts</span>
+        <button className="icon-btn" title="Close shortcuts" aria-label="Close shortcuts" onClick={onClose}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      {groups.map((group) => (
+        <div className="shortcuts-group" key={group.id}>
+          <h4>{group.title}{group.current ? <span className="shortcuts-now"> now</span> : null}</h4>
+          {group.items.map((item) => (
+            <div className="shortcuts-row" key={item.id}>
+              <span className="shortcuts-keys">
+                {item.keys.map((key, i) => (
+                  <span className="shortcuts-chord" key={key}>
+                    {i > 0 ? <span className="shortcuts-plus">+</span> : null}
+                    <kbd>{key}</kbd>
+                  </span>
+                ))}
+                {item.or ? (
+                  <span className="shortcuts-alt">
+                    <span className="shortcuts-or">or</span>
+                    {item.or.map((key, i) => (
+                      <span className="shortcuts-chord" key={key}>
+                        {i > 0 ? <span className="shortcuts-plus">+</span> : null}
+                        <kbd>{key}</kbd>
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
+              </span>
+              <span className="shortcuts-text">{item.text}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+      <div className="shortcuts-foot">Open this list with the keyboard button in the top bar or with the ? key.</div>
+    </div>
+  );
+}
+
 export default function App() {
   const [text, setText] = useState(() => (storage ? loadText(storage) : ''));
   const [settings, setSettings] = useState(() => (storage ? loadSettings(storage) : { voice: '', chunkSize: 2000, lookahead: 2, dailyLimit: 50, highlightMode: 'words' }));
   const [keySet, setKeySet] = useState(() => (storage ? hasKey(storage) : false));
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [keyInput, setKeyInput] = useState('');
   const [voiceInput, setVoiceInput] = useState(settings.voice);
   const [chunkInput, setChunkInput] = useState(settings.chunkSize);
@@ -677,6 +722,30 @@ export default function App() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
+  }, []);
+
+  // The ? key toggles the shortcuts panel; state is read through a ref so the
+  // listener keeps empty deps and never re-binds on every open/close.
+  const shortcutsOpenRef = useRef(false);
+  shortcutsOpenRef.current = shortcutsOpen;
+  useEffect(() => {
+    const onQuestionKey = (e) => {
+      if (e.key === '?') {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.repeat || e.isComposing) return;
+        const target = e.target;
+        if (target instanceof HTMLElement) {
+          const tag = target.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
+        }
+        e.preventDefault();
+        const next = !shortcutsOpenRef.current;
+        shortcutsOpenRef.current = next;
+        setShortcutsOpen(next);
+      }
+    };
+    window.addEventListener('keydown', onQuestionKey);
+    return () => window.removeEventListener('keydown', onQuestionKey);
   }, []);
 
   const handleSaveKey = () => {
@@ -1754,7 +1823,7 @@ export default function App() {
   );
 
   return (
-    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""}`} onClick={(e) => { if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape') setSelIcon(null); }}>
+    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""}`} onClick={(e) => { if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
         <span className="title">Voice</span>
         <span className="version">v{APP_VERSION}</span>
@@ -1765,6 +1834,7 @@ export default function App() {
         <span className="req-pill" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
           Requests today: {usedToday} / {settings.dailyLimit}
         </span>
+        <button className="icon-btn shortcuts-btn" aria-label="Shortcuts" aria-expanded={shortcutsOpen} title="Shortcuts and tips (press ?)" onClick={(e) => { e.stopPropagation(); const opened = !shortcutsOpen; setShortcutsOpen(opened); logEvent('Shortcuts panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
         <button className="settings-btn" onClick={() => setDrawerOpen((o) => !o)} title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.62 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.24l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.23.25.4.49.4h4c.24 0 .44-.17.49-.4l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.26.1.55 0 .69-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
       </header>
       {selIcon ? (() => {
@@ -2129,6 +2199,7 @@ export default function App() {
           {events.map((e, i) => (<div key={i}>{e}</div>))}
         </div>
       ) : null}
+      {shortcutsOpen ? <ShortcutsPanel view={editorOpen ? 'editor' : (textFullscreen ? 'text' : 'general')} onClose={() => setShortcutsOpen(false)} /> : null}
     </div>
   );
 }

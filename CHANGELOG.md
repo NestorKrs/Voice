@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.123-beta - 2026-11-29
+- Shortcuts panel in the top bar (keyboard button or the ? key) lists only code-verified shortcuts, with the group matching the open view first; the clip editor's long hint lines are replaced by one short hint
+
 ## 0.2.122-beta - 2026-11-29
 - New src/shortcuts.js lists only shortcuts verified against the code (general, text, clip editor) with groupsFor/allShortcuts helpers and a source-check test; not imported by the app yet (the panel is task 2.75b)
 
