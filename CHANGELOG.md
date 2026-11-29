@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.135-beta - 2026-11-29
+- New pure src/clipFadePlan.js builds linear gain breakpoints over a sample range from the clip fades via fadeGain, with tests/clipFadePlan.test.mjs. No app wiring yet (2.78b, 2.78c).
+
 ## 0.2.134-beta - 2026-11-29
 - Clip editor spacing: the Selected: n/N row and its Select all toggle now have a 12px top margin, separating the clip-list section from the icons, play buttons and volume slider above it. Source test updated.
 
