@@ -1141,22 +1141,19 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     <div className="clip-editor" ref={rootRef}>
       {headSlot ? createPortal(
         <div className="clip-head-actions">
-          <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download clips</button>
+          <select aria-label="Audio to edit" value={scopeValue} onChange={(event) => onScopeChange(event.target.value)}>
+            {scopeOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+          <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download clip(s)</button>
         </div>, headSlot) : null}
-      <div className="clip-editor-head">
-        <select aria-label="Audio to edit" value={scopeValue} onChange={(event) => onScopeChange(event.target.value)}>
-          {scopeOptions.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-      </div>
       {message ? (
         <div className="clip-msg">{message}</div>
       ) : (
         <>
           <div className="clip-time-row">
             <span className="clip-time">{formatTime(playPos, displayRate)} / {formatTime(total, displayRate)}</span>
-            {audio ? <span className="clip-visible clip-count">{clipSegments.length} clips</span> : null}
           </div>
           <div
             className={`clip-wave${dragging ? ' dragging' : ''}${sliceMode ? ' slice' : ''}${dragPreview ? ' marker-drag' : ''}${nearPlayhead ? ' near-playhead' : ''}`}
@@ -1333,10 +1330,30 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                   ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg></button>
                   <span>{formatTime(segment.start, rate)} - {formatTime(segment.end, rate)}</span>
                   <span>{((segment.end - segment.start) / rate).toFixed(3)} s</span>
+                  <button
+                    type="button"
+                    className={'clip-select' + (selectedClips.includes(segment.index) ? ' selected' : '')}
+                    aria-label={'Select clip ' + (segment.index + 1)}
+                    aria-pressed={selectedClips.includes(segment.index)}
+                    title={selectedClips.includes(segment.index) ? 'Deselect clip ' + (segment.index + 1) : 'Select clip ' + (segment.index + 1)}
+                    onClick={(event) => { event.stopPropagation(); toggleClip(segment.index); }}
+                  >{selectedClips.includes(segment.index) ? <span className="clip-select-dot" /> : null}</button>
                   {confirmDelete === segment.index ? (
                     <span className="clip-delete-confirm" data-clip-confirm="">
-                      <button type="button" className="clip-confirm-btn" onClick={() => removeClipCut(segment.index)}>Remove</button>
-                      <button type="button" className="clip-confirm-btn" onClick={cancelConfirm}>Keep</button>
+                      <button
+                        type="button"
+                        className="icon-btn clip-confirm-btn"
+                        aria-label={'Confirm remove clip ' + (segment.index + 1)}
+                        title={'Remove clip ' + (segment.index + 1)}
+                        onClick={() => removeClipCut(segment.index)}
+                      ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg></button>
+                      <button
+                        type="button"
+                        className="icon-btn clip-confirm-btn"
+                        aria-label={'Keep clip ' + (segment.index + 1)}
+                        title={'Keep clip ' + (segment.index + 1)}
+                        onClick={cancelConfirm}
+                      ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
                     </span>
                   ) : (
                     <button
@@ -1348,14 +1365,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                       onClick={() => startConfirm(segment.index)}
                     ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
                   )}
-                  <button
-                    type="button"
-                    className={'clip-select' + (selectedClips.includes(segment.index) ? ' selected' : '')}
-                    aria-label={'Select clip ' + (segment.index + 1)}
-                    aria-pressed={selectedClips.includes(segment.index)}
-                    title={selectedClips.includes(segment.index) ? 'Deselect clip ' + (segment.index + 1) : 'Select clip ' + (segment.index + 1)}
-                    onClick={(event) => { event.stopPropagation(); toggleClip(segment.index); }}
-                  >{selectedClips.includes(segment.index) ? <span className="clip-select-dot" /> : null}</button>
                 </div>
               );
             })

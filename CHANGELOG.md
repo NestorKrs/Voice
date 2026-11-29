@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.133-beta - 2026-11-29
+- Clip editor feedback: the selection dot now comes before the hover trash icon in each row, and the delete confirmation uses a tick and an X icon instead of text buttons while keeping the one-confirm-at-a-time and outside-click rules. The whole-text/chunk dropdown moved from the editor head into the reader head left of the renamed Download clip(s) button with a gap; the separate clip count above the waveform is gone and the top padding and row gap above the wave are reduced. Source tests updated and added.
+
 ## 0.2.132-beta - 2026-11-29
 - Clip editor rows gain a trash button that opens an inline Remove/Keep confirmation (Esc, five seconds or a click elsewhere cancels); Remove deletes the cut at the clip's start, or its end for clip 1, through the existing marker-delete path so undo and fade realignment still work. Settings font weight and leading now use the same pill-slider style as the player sliders, with live fixed-width value pills, while keeping their ranges, commit timing and persistence. Source tests added and updated.
 

@@ -34,7 +34,7 @@ test('the reader panel head owns the editor close button', () => {
   assert.ok(!source.includes('Close editor'));
 });
 
-test('the timer and clip count sit above the waveform and every tool sits below it', () => {
+test('the timer sits above the waveform and every tool sits below it', () => {
   const timeRow = source.indexOf('className="clip-time-row"');
   const wave = source.indexOf('className={`clip-wave');
   const transport = source.indexOf('className="clip-transport"');
@@ -46,7 +46,7 @@ test('the timer and clip count sit above the waveform and every tool sits below 
   assert.ok(timeRow < wave, 'the timer row is above the waveform');
   assert.ok(wave < transport, 'the transport row is below the waveform');
   assert.ok(transport < left && left < center && center < right && right < volume, 'the shared transport is centred between the tool groups and volume is rightmost');
-  assert.ok(source.indexOf('className="clip-count"') < wave, 'the clip count is in the timer row');
+  assert.ok(!source.includes('clip-count'), 'the separate clip-count text is gone');
   assert.ok(source.includes('formatTime(playPos, displayRate)'));
 });
 
@@ -112,9 +112,9 @@ test('App.css has the editor width override and centred transport', () => {
 
 test('ClipEditor wires the clip export controls', () => {
   assert.ok(source.includes("from './clipExport.js'"));
-  assert.ok(source.includes('Download clips'));
+  assert.ok(source.includes('Download clip(s)'));
   assert.ok(!source.includes('Download all'), 'the Download all button is gone; Select all covers it');
-  assert.ok(!source.includes('Download selected'), 'the button was renamed to Download clips');
+  assert.ok(!source.includes('Download selected'), 'the button was renamed to Download clip(s)');
   assert.ok(!source.includes('Download CSV'), 'the standalone CSV button is gone; the cut list ships inside both ZIPs');
   assert.ok(!source.includes('Download all clips (ZIP)'));
   assert.ok(!source.includes('Download cut list (CSV)'));
@@ -329,7 +329,7 @@ test('the editor highlight needs a cut and a playing or paused player', () => {
 });
 
 test('the editor head exports and the old fade UI are gone', () => {
-  for (const s of ['createPortal', 'headSlot', 'Download clips', 'clip-select', 'Selected: ']) {
+  for (const s of ['createPortal', 'headSlot', 'Download clip(s)', 'clip-select', 'Selected: ']) {
     assert.ok(source.includes(s), 'ClipEditor.jsx must contain ' + s);
   }
   for (const s of ['Download all', 'Download selected', 'fadeScope', 'fadeOn', 'Apply fades to', 'Download CSV', 'exportCsv']) {
@@ -439,14 +439,14 @@ test('the shared transport is portalled and the play button has wide padding', (
 
 test('the clip list reserves the scrollbar and the select-all dot matches the row dots', () => {
   assert.ok(css.includes('overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable;'), 'the list always reserves the scrollbar gutter');
-  assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col); align-items: center; gap: 12px; padding-right: calc(var(--clip-list-pad) + var(--clip-scrollbar));'), 'the header adds the one scrollbar-width variable to the list pad');
+  assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col) var(--clip-delete-col); align-items: center; gap: 12px; padding-right: calc(var(--clip-list-pad) + var(--clip-scrollbar));'), 'the header adds the scrollbar width and reserves the delete column');
   assert.ok(css.includes('--clip-scrollbar: 8px;'), 'the reserved width matches the 8px theme scrollbar');
   assert.ok(css.includes('.clip-row input { min-width: 0; width: 97%;'));
 });
 
-test('Selected n/N puts the dot last in the shared column', () => {
-  assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col);'), 'the header dot uses the same column as the row dots');
-  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 22ch 9ch var(--clip-delete-col) var(--clip-dot-col);'), 'the delete column sits before the dot column');
+test('Selected n/N puts the dot before the delete icon in the shared column', () => {
+  assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col) var(--clip-delete-col);'), 'the header dot keeps the same column as the row dots');
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 22ch 9ch var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column sits before the delete column');
   assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col);'));
   assert.ok(css.includes('.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px;'));
   const all = source.indexOf('className="clip-select-all"');
@@ -569,14 +569,20 @@ test('each clip row has a hover trash button with an inline confirm in its own c
   assert.ok(trashButton.includes('onClick={() => startConfirm(segment.index)}'), 'clicking opens the confirmation');
   assert.ok(trashButton.includes('width="18" height="18"'), 'the trash matches the row download icon size');
   assert.ok(source.includes('className="clip-delete-confirm" data-clip-confirm=""'), 'the inline confirmation is marked for outside-click handling');
-  assert.ok(source.includes('onClick={() => removeClipCut(segment.index)}>Remove</button>'), 'Remove runs the cut deletion');
-  assert.ok(source.includes('onClick={cancelConfirm}>Keep</button>'), 'Keep cancels');
+  assert.ok(source.includes('M20 6L9 17l-5-5'), 'a tick confirms the removal');
+  assert.ok(source.includes("aria-label={'Confirm remove clip ' + (segment.index + 1)}"), 'the tick names the clip it removes');
+  assert.ok(source.includes('M6 6l12 12M18 6L6 18'), 'an X cancels the confirmation');
+  assert.ok(source.includes("aria-label={'Keep clip ' + (segment.index + 1)}"), 'the X names the clip it keeps');
+  assert.ok(source.includes('className="icon-btn clip-confirm-btn"'), 'both confirmation icons use the row button style');
+  assert.ok(source.includes('onClick={() => removeClipCut(segment.index)}'), 'the tick runs the cut deletion');
+  assert.ok(source.includes('onClick={cancelConfirm}'), 'the X cancels');
   assert.ok(source.includes("confirmDelete === segment.index ? ' confirming' : ''"), 'only the confirming row is marked');
   const row = source.indexOf("className={'clip-row' +");
   const duration = source.indexOf('((segment.end - segment.start) / rate).toFixed(3)} s</span>', row);
-  assert.ok(duration < trash && trash < source.indexOf("className={'clip-select'", trash), 'trash sits between duration and the selection dot');
+  const dot = source.indexOf("className={'clip-select'", duration);
+  assert.ok(duration < dot && dot < trash, 'the selection dot sits before the trash icon');
   assert.ok(css.includes('--clip-delete-col: 64px;'), 'one variable sizes the trash column');
-  assert.ok(css.includes('9ch var(--clip-delete-col) var(--clip-dot-col);'), 'the dot column follows the fixed trash column');
+  assert.ok(css.includes('9ch var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column precedes the fixed trash column');
   assert.ok(css.includes('.clip-delete { opacity: 0; transition: opacity var(--ease); }'), 'the icon is hidden by default');
   assert.ok(css.includes('.clip-row:hover .clip-delete, .clip-row:focus-within .clip-delete { opacity: 1; }'), 'hover and focus reveal it');
   assert.ok(css.includes('.clip-delete-confirm { display: inline-flex; align-items: center; gap: 2px; opacity: 1; }'), 'the confirmation stays visible');
@@ -594,4 +600,17 @@ test('clip deletion reuses marker deletion and cancels on Escape, timeout or an 
   assert.ok(source.includes("closest('[data-clip-confirm]')"), 'clicks inside the confirmation are kept');
   assert.ok(source.includes("document.addEventListener('mousedown', onDown);"), 'clicks elsewhere are watched');
   assert.ok(source.split('if (confirmTimerRef.current !== null) clearTimeout(confirmTimerRef.current);').length - 1 >= 1, 'the pending timer is replaced when a new row confirms');
+});
+
+test('the scope dropdown sits beside Download clip(s) and the wave group starts higher', () => {
+  const head = source.indexOf('<div className="clip-head-actions">');
+  const select = source.indexOf('aria-label="Audio to edit"', head);
+  const button = source.indexOf('Download clip(s)', head);
+  assert.ok(head > -1 && select > head && button > select, 'the dropdown is left of the download button in the head slot');
+  assert.ok(source.includes('value={scopeValue}') && source.includes('onScopeChange(event.target.value)') && source.includes('{scopeOptions.map('), 'the moved select keeps the whole-text/chunk options');
+  assert.ok(!source.includes('clip-editor-head'), 'the old editor head row is gone');
+  assert.ok(css.includes('.clip-head-actions { display: inline-flex; align-items: center; gap: 12px; }'), 'a gap separates the two controls');
+  assert.ok(css.includes('gap: 4px; padding: 0 12px 12px; }'), 'the top padding and row gap above the wave are reduced');
+  assert.ok(!css.includes('.clip-count {') && !css.includes('.clip-visible {') && !css.includes('.clip-editor-head {'), 'the removed rows leave no dead CSS');
+  assert.ok(css.includes('.clip-time-row { display: grid;'), 'the timer row stays above the wave');
 });
