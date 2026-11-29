@@ -95,6 +95,37 @@ export function createClipTextMapper({ audio, chunkTexts, deps }) {
     return map;
   }
 
+  function boundsFor(position, start, end) {
+    const chunkStart = offsets[position];
+    const next = offsets[position + 1];
+    const chunkEnd = next == null ? samples.length : next;
+    if (!(chunkEnd > start && chunkStart < end)) return null;
+    const text = texts[indexes[position]];
+    if (!text) return null;
+
+    const fromEdge = start <= chunkStart;
+    const toEdge = end >= chunkEnd;
+    const map = fromEdge && toEdge ? null : mapFor(position, text, chunkStart, chunkEnd);
+    let a = fromEdge ? 0 : clampIndex(map.toIndex((start - chunkStart) / rate), text.length);
+    let b = toEdge ? text.length : clampIndex(map.toIndex((end - chunkStart) / rate), text.length);
+    if (b <= a) return null;
+
+    const boundaries = sentenceBoundaries(text, deps.sentenceRanges(text));
+    a = snapIndex(text, a, boundaries);
+    b = snapIndex(text, b, boundaries);
+    return { text, a, b, estimated: !!(map && !map.ok) };
+  }
+
+  // Spoken-text character range for one chunk position, used to highlight the
+  // clip in the read-only view without a fragile string search.
+  function rangeForPosition(startSample, endSample, position) {
+    const start = Number(startSample);
+    const end = Number(endSample);
+    if (!samples || !(end > start)) return null;
+    const bounds = boundsFor(position, start, end);
+    return bounds ? { start: bounds.a, end: bounds.b } : null;
+  }
+
   function textForRange(startSample, endSample) {
     const start = Number(startSample);
     const end = Number(endSample);
@@ -103,27 +134,12 @@ export function createClipTextMapper({ audio, chunkTexts, deps }) {
     const parts = [];
     let estimated = false;
     for (let position = 0; position < offsets.length; position += 1) {
-      const chunkStart = offsets[position];
-      const next = offsets[position + 1];
-      const chunkEnd = next == null ? samples.length : next;
-      if (!(chunkEnd > start && chunkStart < end)) continue;
-      const text = texts[indexes[position]];
-      if (!text) continue;
-
-      const fromEdge = start <= chunkStart;
-      const toEdge = end >= chunkEnd;
-      const map = fromEdge && toEdge ? null : mapFor(position, text, chunkStart, chunkEnd);
-      let a = fromEdge ? 0 : clampIndex(map.toIndex((start - chunkStart) / rate), text.length);
-      let b = toEdge ? text.length : clampIndex(map.toIndex((end - chunkStart) / rate), text.length);
-      if (b <= a) continue;
-
-      const boundaries = sentenceBoundaries(text, deps.sentenceRanges(text));
-      a = snapIndex(text, a, boundaries);
-      b = snapIndex(text, b, boundaries);
-      const part = text.slice(a, b).trim();
+      const bounds = boundsFor(position, start, end);
+      if (!bounds) continue;
+      const part = bounds.text.slice(bounds.a, bounds.b).trim();
       if (!part) continue;
       parts.push(part);
-      if (map && !map.ok) estimated = true;
+      if (bounds.estimated) estimated = true;
     }
 
     let joined = parts.join(' ').replace(/\s+/g, ' ');
@@ -131,5 +147,5 @@ export function createClipTextMapper({ audio, chunkTexts, deps }) {
     return { text: joined, estimated };
   }
 
-  return { textForRange };
+  return { textForRange, rangeForPosition };
 }

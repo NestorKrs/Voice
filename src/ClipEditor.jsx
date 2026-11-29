@@ -136,19 +136,19 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     ? (nowClipChunkPos >= 0 && audio ? audio.indexes[nowClipChunkPos] : -1)
     : nowChunk;
   const viewChunkText = viewChunkId >= 0 && spokenTexts[viewChunkId] ? spokenTexts[viewChunkId] : '';
-  const viewClipText = nowClipText && nowClipText.text
-    ? nowClipText.text.replace(/^~\s*/, '').replace(/…$/, '')
-    : '';
-  const viewAt = viewClipText && viewChunkText ? viewChunkText.indexOf(viewClipText) : -1;
-  const viewStart = viewAt >= 0 ? viewAt : 0;
-  const viewEnd = viewAt >= 0 ? viewAt + viewClipText.length : viewChunkText.length;
+  const clipRange = nowClip && textMapper && nowClipChunkPos >= 0
+    ? textMapper.rangeForPosition(nowClip.start, nowClip.end, nowClipChunkPos)
+    : null;
+  const viewStart = clipRange ? clipRange.start : -1;
+  const viewEnd = clipRange ? clipRange.end : -1;
+  const hasViewRange = viewStart >= 0 && viewEnd > viewStart;
 
   useEffect(() => {
     if (!onClipView) return;
     const hasCut = !!cuts && cuts.markers.length > 0;
     const playing = playStatus === 'playing' || playStatus === 'paused';
-    onClipView(hasCut && playing && viewChunkText ? { text: viewChunkText, start: viewStart, end: viewEnd } : null);
-  }, [onClipView, audio, viewChunkText, viewStart, viewEnd, playStatus, cuts]);
+    onClipView(hasCut && playing && viewChunkText && hasViewRange ? { text: viewChunkText, start: viewStart, end: viewEnd } : null);
+  }, [onClipView, audio, viewChunkText, viewStart, viewEnd, hasViewRange, playStatus, cuts, displayCuts, nowClipIndex]);
 
   const snapIf = (sample, shiftHeld) => (shiftHeld ? snapToQuiet(audio.samples, rate, sample) : sample);
 

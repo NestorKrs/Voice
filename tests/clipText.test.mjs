@@ -4,6 +4,7 @@ import { createClipTextMapper, SNAP_CHARS, MAX_TEXT_CHARS } from '../src/clipTex
 import { findSilences } from '../src/silenceMap.js';
 import { alignTimeMap } from '../src/alignMap.js';
 import { charWeights, sentenceRanges } from '../src/highlight.js';
+import { stripDirectives } from '../src/directives.js';
 
 // 20 characters, so the fake sentence ranges [0, 10) and [10, 20) are the two
 // halves: 'First one.' and 'Second one'.
@@ -173,4 +174,40 @@ test('the real modules map the first and the last second to their sentences', ()
   });
   assert.deepEqual(mapper.textForRange(0, 1000), { text: 'One two three.', estimated: false });
   assert.deepEqual(mapper.textForRange(1500, 2500), { text: 'Four five six.', estimated: false });
+});
+
+test('rangeForPosition gives spoken-text ranges for each half and the whole position', () => {
+  const { mapper } = makeMapper(makeAudio([0, 2000], [0], 2000), [TEXT]);
+  assert.deepEqual(mapper.rangeForPosition(0, 2000, 0), { start: 0, end: 20 });
+  assert.deepEqual(mapper.rangeForPosition(0, 1000, 0), { start: 0, end: 10 });
+  assert.deepEqual(mapper.rangeForPosition(1000, 2000, 0), { start: 10, end: 20 });
+  assert.equal(mapper.rangeForPosition(0, 2000, 1), null);
+});
+
+test('the highlight range of a long clip is not cut by the 300 character text limit', () => {
+  const big = 'word '.repeat(80);
+  const { mapper } = makeMapper(makeAudio([0, big.length], [0], big.length), [big], {
+    sentenceRanges: (text) => [{ start: 0, end: text.length }],
+  });
+  assert.equal(mapper.textForRange(0, big.length).text.length, MAX_TEXT_CHARS + 1);
+  assert.deepEqual(mapper.rangeForPosition(0, big.length, 0), { start: 0, end: big.length });
+});
+
+test('a clip spanning directives gets an exact range even though its text is absent from the raw chunk', () => {
+  const raw = '[slowly] One two three. [softly] Four five six.';
+  const spoken = stripDirectives(raw);
+  const samples = new Float32Array(2500);
+  samples.fill(0.5, 0, 1000);
+  samples.fill(0, 1000, 1500);
+  samples.fill(0.5, 1500, 2500);
+  const audio = { samples, sampleRate: RATE, offsets: [0], indexes: [0] };
+  const { mapper } = makeMapper(audio, [spoken], {
+    findSilences,
+    alignTimeMap,
+    charWeights,
+    sentenceRanges,
+  });
+  const range = mapper.rangeForPosition(0, 2500, 0);
+  assert.equal(spoken.slice(range.start, range.end), 'One two three. Four five six.');
+  assert.equal(raw.indexOf(mapper.textForRange(0, 2500).text), -1);
 });

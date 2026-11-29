@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.104-beta - 2026-11-29
+- Clip editor Text panel highlight: the clip text mapper now returns exact spoken-text character ranges, the editor highlights by range instead of by string search (no whole-chunk fallback), the highlight follows the live cut preview and the playing clip, and the main player's highlight is suppressed while the editor is open with no cuts; appended tests
+
 ## 0.2.103-beta - 2026-11-29
 - Clip editor header: the standalone Download CSV button and its handler are gone (the cut list is already inside both ZIPs); Download all and Download selected are right-aligned next to the Close button, and only Close gets the Settings-style hover highlight; source tests updated
 

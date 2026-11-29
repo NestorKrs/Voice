@@ -320,3 +320,11 @@ test('the reader head right-aligns the export buttons and highlights only Close'
   assert.ok(css.includes('.close-editor-btn:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }'), 'only Close gets the settings-style hover highlight');
   assert.ok(appSource.includes('className="close-editor-btn" onClick={closeClipEditor}'), 'the Close button carries that class');
 });
+
+test('the editor highlight uses mapper ranges and follows the live preview', () => {
+  assert.ok(source.includes('rangeForPosition('), 'the editor asks the mapper for an exact range');
+  assert.ok(!source.includes('viewChunkText.indexOf('), 'the string-search fallback is gone');
+  assert.ok(source.includes('hasViewRange'), 'no range means no highlight, not the whole chunk');
+  assert.ok(source.includes('cuts, displayCuts, nowClipIndex'), 'the highlight effect follows the preview and the playing clip');
+  assert.ok(appSource.includes("mode={editorOpen && !clipView ? 'none' : settings.highlightMode}"), 'the main player highlight is off while the editor has no clip view');
+});
