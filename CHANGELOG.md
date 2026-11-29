@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.116-beta - 2026-11-29
+- Mobile layout: player-bar top/bottom padding halved (30px -> 15px) with a bigger gap between the player buttons and the sliders; text panel and editor left/right padding trimmed to gain width
+
+## 0.2.115-beta - 2026-11-29
+- Mobile player bar: top/bottom padding tripled (10px -> 30px) so the controls no longer touch the player buttons
+
+## 0.2.114-beta - 2026-11-29
+- Player sliders spacing: extra left margin on the speed slider so it clears the volume slider on desktop, more gap between seek and speed on mobile, and top/bottom padding on the mobile player bar so it is less cramped
+
+## 0.2.113-beta - 2026-11-29
+- Player sliders spacing: more room between the sliders on desktop so the value pills never touch at maximum; tighter grid gap on mobile, and the mobile value pill is as tall as the thumb so the dot covers the whole number
+
 ## 0.2.112-beta - 2026-11-29
 - Player sliders: the value now rides on the draggable dot (a teal pill showing %/1x, and m:ss on the seek) and updates live; the track fill is aligned to the thumb centre so the dot and fill move together with no gap
 
