@@ -95,9 +95,12 @@ function FontWeightControl({ initial, onCommit }) {
   }, [value]);
   const commit = () => onCommit(value);
   return (
-    <input className="weight-slider" type="range" min="100" max="800" step="100" value={value} aria-label="Font weight"
-      onChange={(e) => setValue(Number(e.target.value))}
-      onPointerUp={commit} onKeyUp={commit} />
+    <div className="pill-slider font-weight-slider" style={{ '--val': (value - 100) / 700 }}>
+      <input className="weight-slider" type="range" min="100" max="800" step="100" value={value} aria-label="Font weight"
+        onChange={(e) => setValue(Number(e.target.value))}
+        onPointerUp={commit} onKeyUp={commit} />
+      <span className="slider-bubble">{value}</span>
+    </div>
   );
 }
 
@@ -109,9 +112,12 @@ function LeadingControl({ initial, onCommit }) {
   }, [value]);
   const commit = () => onCommit(value);
   return (
-    <input className="leading-slider" type="range" min="1" max="2.5" step="0.1" value={value} aria-label="Font leading"
-      onChange={(e) => setValue(Number(e.target.value))}
-      onPointerUp={commit} onKeyUp={commit} />
+    <div className="pill-slider font-leading-slider" style={{ '--val': (value - 1) / 1.5 }}>
+      <input className="leading-slider" type="range" min="1" max="2.5" step="0.1" value={value} aria-label="Font leading"
+        onChange={(e) => setValue(Number(e.target.value))}
+        onPointerUp={commit} onKeyUp={commit} />
+      <span className="slider-bubble">{value.toFixed(1)}</span>
+    </div>
   );
 }
 
@@ -1860,7 +1866,7 @@ export default function App() {
   );
 
   const volumeControl = (
-    <div className="slider slider-volume" style={{ '--val': playerState.volume }}>
+    <div className="slider pill-slider slider-volume" style={{ '--val': playerState.volume }}>
       <input type="range" min="0" max="1" step="0.01" value={playerState.volume} onChange={(e) => handleVolumeChange(Number(e.target.value))} aria-label="Volume" />
       <span className="slider-bubble">{Math.round(playerState.volume * 100)}%</span>
     </div>
@@ -2055,12 +2061,12 @@ export default function App() {
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.prev(); }} disabled={editorOpen || !playerState.total || playerState.index === 0} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h2v12H6zM9.5 12l8.5 6V6z'/></svg></button>
         {editorOpen ? null : playerControls}
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || !playerState.total || playerState.index >= playerState.total - 1} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
-        <div className="slider slider-seek" style={{ '--val': playerState.duration ? Math.min(1, Math.max(0, playerState.position / playerState.duration)) : 0 }}>
+        <div className="slider pill-slider slider-seek" style={{ '--val': playerState.duration ? Math.min(1, Math.max(0, playerState.position / playerState.duration)) : 0 }}>
           <input className="seek" type="range" min="0" max={playerState.duration || 0} step="any" value={Math.min(playerState.position, playerState.duration || 0)} onChange={(e) => playerEngineRef.current && playerEngineRef.current.seek(Number(e.target.value))} disabled={editorOpen || !playerState.duration} aria-label="Seek" title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''} />
           <span className="slider-bubble">{formatClock(playerState.position)}</span>
         </div>
         {editorOpen ? null : volumeControl}
-        <div className="slider slider-speed" style={{ '--val': RATES.length > 1 ? Math.max(0, RATES.indexOf(playerState.rate)) / (RATES.length - 1) : 0 }}>
+        <div className="slider pill-slider slider-speed" style={{ '--val': RATES.length > 1 ? Math.max(0, RATES.indexOf(playerState.rate)) / (RATES.length - 1) : 0 }}>
           <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(playerState.rate))} onChange={(e) => handleSpeedChange(RATES[Number(e.target.value)])} disabled={!playerState.total} aria-label="Playback speed" />
           <span className="slider-bubble">{playerState.rate}x</span>
         </div>

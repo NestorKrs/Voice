@@ -446,7 +446,7 @@ test('the clip list reserves the scrollbar and the select-all dot matches the ro
 
 test('Selected n/N puts the dot last in the shared column', () => {
   assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col);'), 'the header dot uses the same column as the row dots');
-  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 22ch 9ch var(--clip-dot-col);'));
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 22ch 9ch var(--clip-delete-col) var(--clip-dot-col);'), 'the delete column sits before the dot column');
   assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col);'));
   assert.ok(css.includes('.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px;'));
   const all = source.indexOf('className="clip-select-all"');
@@ -457,22 +457,47 @@ test('Selected n/N puts the dot last in the shared column', () => {
   assert.ok(css.includes('.clip-select-dot {'));
 });
 
-test('slider value pills have fixed widths shared with the fill offset', () => {
-  assert.ok(css.includes('.playerbar .slider { position: relative; display: inline-flex; align-items: center; flex: none; --thumb: 16px; --pill: 46px;'), 'speed uses the 46px pill');
-  assert.ok(css.includes('.playerbar .slider-seek { flex: 1 1 auto; min-width: 0; --pill: 54px; }'), 'seek uses the 54px pill');
-  assert.ok(css.includes('.slider-volume { position: relative; display: inline-flex; align-items: center; flex: none; --thumb: 16px; --pill: 46px;'), 'the portalled editor volume uses the same 46px pill');
-  for (const rule of ['.playerbar .slider-bubble {', '.slider-volume .slider-bubble {']) {
+test('one pill-slider rule set is shared by the player bar and the Settings sliders', () => {
+  assert.ok(css.includes('.pill-slider { position: relative; display: inline-flex; align-items: center; flex: none; --thumb: 16px; --pill: 46px;'), 'the shared wrapper owns the 46px pill and thumb variables');
+  assert.ok(css.includes('.playerbar .slider-seek { flex: 1 1 auto; min-width: 0; --pill: 54px; }'), 'seek keeps the 54px pill');
+  for (const rule of ['.pill-slider input[type="range"] {', '.pill-slider .slider-bubble {']) {
     const start = css.indexOf(rule);
     const end = css.indexOf('\n', start);
     const line = css.slice(start, end);
-    assert.ok(line.includes('width: var(--pill); height: 18px; box-sizing: border-box;'), rule + ' has a fixed box');
-    assert.ok(line.includes('text-align: center;'), rule + ' centres the text');
-    assert.ok(line.includes('font-variant-numeric: tabular-nums;'), rule + ' uses tabular numerals');
+    if (rule.includes('bubble')) {
+      assert.ok(line.includes('width: var(--pill); height: 18px; box-sizing: border-box;'), rule + ' has a fixed box');
+      assert.ok(line.includes('text-align: center;'), rule + ' centres the text');
+      assert.ok(line.includes('font-variant-numeric: tabular-nums;'), rule + ' uses tabular numerals');
+    }
+    assert.ok(line.includes('calc(var(--pill) / 2 + var(--val, 0) * (100% - var(--pill)))'), rule + ' uses the shared pill offset');
     assert.ok(!line.includes('left: calc(var(--thumb) / 2'), rule + ' does not centre on the native thumb size');
   }
-  assert.ok(css.includes('calc(var(--pill) / 2 + var(--val, 0) * (100% - var(--pill)))'), 'the fill and pill share one width variable');
-  assert.ok(css.includes('.playerbar .slider { --thumb: 20px; margin: 0; }'), 'the mobile thumb height rule stays');
-  assert.ok(css.includes('.playerbar .slider-bubble { font-size: 10px; height: 20px; line-height: 20px;'), 'the mobile pill keeps its 20px height');
+  assert.ok(css.includes('.pill-slider input[type="range"]::-webkit-slider-thumb') && css.includes('.pill-slider input[type="range"]::-moz-range-thumb') && css.includes('.pill-slider input[type="range"]::-moz-range-track'), 'the thick track and thumb are shared');
+  assert.equal(css.split('.slider-bubble { position: absolute').length - 1, 1, 'one bubble rule serves every pill slider');
+  assert.ok(!css.includes('.playerbar .slider-bubble {') && !css.includes('.slider-volume .slider-bubble {'), 'the player-only bubble rules are gone');
+  assert.ok(!css.includes('.playerbar .slider {'), 'the player-only wrapper rule is gone');
+  assert.ok(css.includes('.pill-slider { --thumb: 20px; margin: 0; }'), 'the shared mobile thumb height stays');
+  assert.ok(css.includes('.pill-slider .slider-bubble { font-size: 10px; height: 20px; line-height: 20px;'), 'the shared mobile pill keeps its 20px height');
+  assert.ok(css.includes('.drawer .slider { position: absolute; inset: 0;') && css.includes('.drawer .switch input:checked + .slider { background: var(--accent); }'), 'the drawer switch keeps its own .slider rules');
+  assert.equal(appSource.split('className="slider pill-slider ').length - 1, 3, 'seek, volume and speed all use the shared class');
+});
+
+test('Settings font weight and leading use the shared pill slider without changing their values', () => {
+  const weight = appSource.slice(appSource.indexOf('function FontWeightControl'), appSource.indexOf('function LeadingControl'));
+  const leading = appSource.slice(appSource.indexOf('function LeadingControl'), appSource.indexOf('function TextToggle'));
+  assert.ok(weight.includes('className="pill-slider font-weight-slider"'), 'weight uses the shared wrapper');
+  assert.ok(leading.includes('className="pill-slider font-leading-slider"'), 'leading uses the shared wrapper');
+  assert.ok(weight.includes('type="range" min="100" max="800" step="100"') && weight.includes('aria-label="Font weight"'), 'weight keeps its range and label');
+  assert.ok(leading.includes('type="range" min="1" max="2.5" step="0.1"') && leading.includes('aria-label="Font leading"'), 'leading keeps its range and label');
+  assert.ok(weight.includes("style={{ '--val': (value - 100) / 700 }}") && leading.includes("style={{ '--val': (value - 1) / 1.5 }}"), 'the fill follows each slider value');
+  assert.ok(weight.includes('<span className="slider-bubble">{value}</span>') && leading.includes('<span className="slider-bubble">{value.toFixed(1)}</span>'), 'the pills show the live values');
+  for (const block of [weight, leading]) {
+    assert.ok(block.includes('onChange={(e) => setValue(Number(e.target.value))}'), 'dragging updates only local state');
+    assert.ok(block.includes('onPointerUp={commit} onKeyUp={commit}'), 'the value is still applied at once on release');
+    assert.ok(block.includes('style.setProperty('), 'the reading styles still follow local state');
+  }
+  assert.ok(css.includes('.drawer .pill-slider { flex: 1; min-width: 144px; }'), 'the drawer wrapper keeps the old control width');
+  assert.ok(css.includes('.drawer .pill-slider { flex: 0 1 55%; width: 55%; min-width: 0; margin: 0; }'), 'the 768px block keeps the 55% control contract');
 });
 
 test('Refresh is gone while restore-on-open and autosave stay', () => {
@@ -529,4 +554,44 @@ test('highlighted rows keep the normal text, button and dot colours', () => {
   assert.ok(css.includes('.clip-row > span { white-space: normal; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }'), 'times and duration keep their muted colour');
   assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col); padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel);'), 'an unselected dot stays unfilled');
   assert.ok(css.includes('.icon-btn { width: 28px; height: 28px; border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }'), 'row buttons keep their normal look');
+});
+
+test('each clip row has a hover trash button with an inline confirm in its own column', () => {
+  assert.ok(source.includes("const [confirmDelete, setConfirmDelete] = useState(null);"), 'one row confirms at a time');
+  assert.ok(source.includes('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'), 'the toolbar trash SVG is reused');
+  const trash = source.indexOf('className="icon-btn clip-delete"');
+  const trashButton = source.slice(trash, source.indexOf('</button>', trash));
+  assert.ok(trashButton.includes("aria-label={'Remove clip ' + (segment.index + 1)}"), 'the button names its clip');
+  assert.ok(trashButton.includes('Only one clip: no cuts to remove'), 'the one-clip case gives the exact reason');
+  assert.ok(trashButton.includes("Remove this clip's cut (its audio joins the "), 'the title names the join direction');
+  assert.ok(trashButton.includes("'next' : 'previous'"), 'clip 1 joins the next clip and the rest join the previous one');
+  assert.ok(trashButton.includes('disabled={clipSegments.length === 1}'), 'a single clip disables the icon');
+  assert.ok(trashButton.includes('onClick={() => startConfirm(segment.index)}'), 'clicking opens the confirmation');
+  assert.ok(trashButton.includes('width="18" height="18"'), 'the trash matches the row download icon size');
+  assert.ok(source.includes('className="clip-delete-confirm" data-clip-confirm=""'), 'the inline confirmation is marked for outside-click handling');
+  assert.ok(source.includes('onClick={() => removeClipCut(segment.index)}>Remove</button>'), 'Remove runs the cut deletion');
+  assert.ok(source.includes('onClick={cancelConfirm}>Keep</button>'), 'Keep cancels');
+  assert.ok(source.includes("confirmDelete === segment.index ? ' confirming' : ''"), 'only the confirming row is marked');
+  const row = source.indexOf("className={'clip-row' +");
+  const duration = source.indexOf('((segment.end - segment.start) / rate).toFixed(3)} s</span>', row);
+  assert.ok(duration < trash && trash < source.indexOf("className={'clip-select'", trash), 'trash sits between duration and the selection dot');
+  assert.ok(css.includes('--clip-delete-col: 64px;'), 'one variable sizes the trash column');
+  assert.ok(css.includes('9ch var(--clip-delete-col) var(--clip-dot-col);'), 'the dot column follows the fixed trash column');
+  assert.ok(css.includes('.clip-delete { opacity: 0; transition: opacity var(--ease); }'), 'the icon is hidden by default');
+  assert.ok(css.includes('.clip-row:hover .clip-delete, .clip-row:focus-within .clip-delete { opacity: 1; }'), 'hover and focus reveal it');
+  assert.ok(css.includes('.clip-delete-confirm { display: inline-flex; align-items: center; gap: 2px; opacity: 1; }'), 'the confirmation stays visible');
+});
+
+test('clip deletion reuses marker deletion and cancels on Escape, timeout or an outside click', () => {
+  const remove = source.slice(source.indexOf('const removeClipCut ='), source.indexOf('useEffect(() => {', source.indexOf('const removeClipCut =')));
+  assert.ok(remove.includes('const markerIndex = index === 0 ? 0 : index - 1;'), 'clip 1 removes its end cut and later clips remove the cut at their start');
+  assert.ok(remove.includes('deleteMarkerAt(markerIndex);'), 'it uses the same deleteMarker/applyCuts path as the toolbar');
+  assert.ok(remove.includes('cancelConfirm();'), 'a confirmed deletion clears the state');
+  const start = source.slice(source.indexOf('const startConfirm ='), source.indexOf('const removeClipCut ='));
+  assert.ok(start.includes('}, 5000);'), 'the confirmation times out after five seconds');
+  const escape = source.slice(source.indexOf("if (event.code === 'Escape')"), source.indexOf("if ((event.code === 'Delete'"));
+  assert.ok(escape.includes('cancelConfirm();'), 'Escape cancels the confirmation');
+  assert.ok(source.includes("closest('[data-clip-confirm]')"), 'clicks inside the confirmation are kept');
+  assert.ok(source.includes("document.addEventListener('mousedown', onDown);"), 'clicks elsewhere are watched');
+  assert.ok(source.split('if (confirmTimerRef.current !== null) clearTimeout(confirmTimerRef.current);').length - 1 >= 1, 'the pending timer is replaced when a new row confirms');
 });

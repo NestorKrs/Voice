@@ -39,6 +39,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const cutsRef = useRef(null);
   const storeRef = useRef(null);
   const saveTimerRef = useRef(null);
+  const confirmTimerRef = useRef(null);
   const restoringRef = useRef(false);
   const [width, setWidth] = useState(0);
   const [volNode, setVolNode] = useState(null);
@@ -68,6 +69,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const [dropIndex, setDropIndex] = useState(null);
   const [exportMsg, setExportMsg] = useState('');
   const [selectedMarker, setSelectedMarker] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(null);
   fadesRef.current = fades;
 
   const total = audio ? audio.samples.length : 0;
@@ -183,6 +185,32 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     deleteMarkerAt(index);
   };
 
+  const cancelConfirm = () => {
+    if (confirmTimerRef.current !== null) {
+      clearTimeout(confirmTimerRef.current);
+      confirmTimerRef.current = null;
+    }
+    setConfirmDelete(null);
+  };
+
+  const startConfirm = (index) => {
+    if (confirmTimerRef.current !== null) clearTimeout(confirmTimerRef.current);
+    setConfirmDelete(index);
+    confirmTimerRef.current = setTimeout(() => {
+      confirmTimerRef.current = null;
+      setConfirmDelete(null);
+    }, 5000);
+  };
+
+  const removeClipCut = (index) => {
+    const state = cutsRef.current;
+    if (!state) return;
+    const markerIndex = index === 0 ? 0 : index - 1;
+    if (markerIndex >= state.markers.length) return;
+    cancelConfirm();
+    deleteMarkerAt(markerIndex);
+  };
+
   useEffect(() => {
     try {
       storeRef.current = createMarkerStore(window.localStorage);
@@ -260,6 +288,24 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     setDragIndex(null);
     setDropIndex(null);
   }, [cuts]);
+
+  useEffect(() => {
+    cancelConfirm();
+  }, [audio, cuts]);
+
+  useEffect(() => () => {
+    if (confirmTimerRef.current !== null) clearTimeout(confirmTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (confirmDelete === null) return undefined;
+    const onDown = (event) => {
+      if (event.target instanceof Element && event.target.closest('[data-clip-confirm]')) return;
+      cancelConfirm();
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [confirmDelete, cancelConfirm]);
 
   useEffect(() => {
     if (!cuts || selectedMarker === null || selectedMarker >= cuts.markers.length) {
@@ -689,6 +735,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       }
       if (event.code === 'Escape') {
         if (event.type === 'keydown') {
+          cancelConfirm();
           setSelectedClips([]);
           setSelectedMarker(null);
         }
@@ -1228,7 +1275,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 : '';
               return (
                 <div
-                  className={'clip-row' + (isLooping ? ' looping' : '') + (selectedClips.includes(segment.index) ? ' selected' : '') + (dragIndex === segment.index ? ' reordering' : '') + (dropIndex === segment.index && dragIndex !== segment.index ? ' drop-target' : '')}
+                  className={'clip-row' + (isLooping ? ' looping' : '') + (selectedClips.includes(segment.index) ? ' selected' : '') + (dragIndex === segment.index ? ' reordering' : '') + (dropIndex === segment.index && dragIndex !== segment.index ? ' drop-target' : '') + (confirmDelete === segment.index ? ' confirming' : '')}
                   key={segment.index}
                   data-index={segment.index}
                 >
@@ -1286,6 +1333,21 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                   ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg></button>
                   <span>{formatTime(segment.start, rate)} - {formatTime(segment.end, rate)}</span>
                   <span>{((segment.end - segment.start) / rate).toFixed(3)} s</span>
+                  {confirmDelete === segment.index ? (
+                    <span className="clip-delete-confirm" data-clip-confirm="">
+                      <button type="button" className="clip-confirm-btn" onClick={() => removeClipCut(segment.index)}>Remove</button>
+                      <button type="button" className="clip-confirm-btn" onClick={cancelConfirm}>Keep</button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="icon-btn clip-delete"
+                      aria-label={'Remove clip ' + (segment.index + 1)}
+                      title={clipSegments.length === 1 ? 'Only one clip: no cuts to remove' : "Remove this clip's cut (its audio joins the " + (segment.index === 0 ? 'next' : 'previous') + ' clip)'}
+                      disabled={clipSegments.length === 1}
+                      onClick={() => startConfirm(segment.index)}
+                    ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+                  )}
                   <button
                     type="button"
                     className={'clip-select' + (selectedClips.includes(segment.index) ? ' selected' : '')}

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.132-beta - 2026-11-29
+- Clip editor rows gain a trash button that opens an inline Remove/Keep confirmation (Esc, five seconds or a click elsewhere cancels); Remove deletes the cut at the clip's start, or its end for clip 1, through the existing marker-delete path so undo and fade realignment still work. Settings font weight and leading now use the same pill-slider style as the player sliders, with live fixed-width value pills, while keeping their ranges, commit timing and persistence. Source tests added and updated.
+
 ## 0.2.131-beta - 2026-11-29
 - Clip editor fixes: the Refresh button, handler and empty-store message are gone while restore-on-open and autosave stay; right-click turns the blade off on the waveform or its icon only while it is on; a marker drag clears marker selection on pointerup and pointercancel while a plain click keeps the marker teal; the Select all dot lines up with row dots by reserving one scrollbar width; reorder and drop-target rows use a subtle teal fill that keeps times, buttons and unselected dots readable; clicking a row body no longer changes clip selection. Source tests updated and added.
 
