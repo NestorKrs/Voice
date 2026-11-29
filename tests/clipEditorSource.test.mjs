@@ -104,7 +104,7 @@ test('App.css has the editor width override and centred transport', () => {
   assert.ok(css.includes('.columns:has(.reader-panel.editor-open)'));
   assert.ok(!css.includes('rgba(255, 111, 111, 0.10)'));
   assert.ok(!css.includes('.clip-hint'));
-  assert.ok(css.includes('.clip-transport { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 4px 0; }'));
+  assert.ok(css.includes('.clip-transport { --editor-control-width: 64px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 4px 0; }'));
   assert.ok(css.includes('.drawer .close-btn') && !css.includes('.reader-close-editor'));
   assert.ok(css.includes('.clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto;'));
   assert.ok(!css.includes('max-height: 430px'));
@@ -174,10 +174,11 @@ test('ClipEditor has per-clip selection toggles and no old fade UI', () => {
   assert.ok(!source.includes('fadeScope'));
   assert.ok(!source.includes('fadeOn'));
   assert.ok(source.includes('Select clips in the list first'));
-  assert.ok(source.includes('Select all'));
+  assert.ok(source.includes('Selected: '), 'the select row shows n/N as plain dim text');
+  assert.ok(!source.includes('>Select all<'), 'the old Select all label is gone');
   assert.ok(source.includes('clip-select'));
   assert.ok(source.includes("aria-label={'Select clip '"));
-  assert.ok(source.includes("aria-label=\"Select all\""));
+  assert.ok(source.includes('aria-label="Select all clips"'));
   assert.ok(source.includes('className="clip-select-all"'));
 });
 
@@ -307,7 +308,7 @@ test('the editor highlight needs a cut and a playing or paused player', () => {
 });
 
 test('the editor head exports and the old fade UI are gone', () => {
-  for (const s of ['createPortal', 'headSlot', 'Download clips', 'clip-select', 'Select all']) {
+  for (const s of ['createPortal', 'headSlot', 'Download clips', 'clip-select', 'Selected: ']) {
     assert.ok(source.includes(s), 'ClipEditor.jsx must contain ' + s);
   }
   for (const s of ['Download all', 'Download selected', 'fadeScope', 'fadeOn', 'Apply fades to', 'Download CSV', 'exportCsv']) {
@@ -329,7 +330,9 @@ test('the clip row puts download after the name and ends with the select dot', (
   assert.ok(!source.includes('✓'));
   assert.ok(!css.includes('.clip-row.selected'), 'no selected-row highlight line remains');
   assert.ok(!css.includes('opacity: 0.55'), 'the dragged row is no longer dimmed');
-  assert.ok(css.includes('.clip-row.reordering { background: var(--accent-fill);'), 'the dragged row fades teal');
+  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--accent); border-color: var(--accent); border-radius: 10px; }'), 'both drag states use the settings-hover colour and cover the whole row');
+  assert.ok(!css.includes('.clip-row.reordering { background: var(--accent-fill);'), 'the old faded-teal rule is gone');
+  assert.ok(!css.includes('inset 0 2px 0 var(--accent)'), 'the teal drop line is gone');
   assert.ok(!css.includes('.clip-select-all .switch'), 'Select all is a dot, not a switch');
   assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px'), 'the name field is equal width and the download icon is a fixed column');
 });
@@ -358,9 +361,13 @@ test('the editor highlight uses mapper ranges and follows the live preview', () 
 
 test('the reader head carries the clip editor subtitle', () => {
   assert.ok(appSource.includes('className="editor-subtitle">Clip Editor</span>'));
+  assert.ok(appSource.includes('className="reader-head-titles"'));
+  assert.ok(appSource.includes('<div className="reader-head-line">'));
   assert.ok(!appSource.includes('editor-head-title'), 'the old centred head title is gone');
   assert.ok(!source.includes('className="panel-title">Clip editor'), 'the editor no longer owns a head title');
-  assert.ok(css.includes('.editor-subtitle { margin: 0 auto;'));
+  assert.ok(css.includes('.editor-subtitle { margin: 2px 0 0; font-size: 10px; line-height: 1.2; color: var(--muted);'));
+  assert.ok(!css.includes('.editor-subtitle { margin: 0 auto;'), 'the subtitle no longer centres itself');
+  assert.ok(css.includes('.reader-head-line { display: inline-flex; align-items: center; gap: 8px;'));
   assert.ok(!css.includes('.editor-head-title'));
   assert.ok(!css.includes('.reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 1 auto;'));
 });
@@ -382,20 +389,43 @@ test('the shared transport is portalled and the play button has wide padding', (
   assert.ok(source.includes('createPortal(playerControls, transportNode)'));
   assert.ok(appSource.includes('{editorOpen ? null : playerControls}'));
   assert.ok(appSource.includes('className="player-control player-stop"'));
-  assert.ok(css.includes('.clip-transport .play-primary { padding: 6px 36px; }'));
+  assert.ok(css.includes('.clip-transport .player-control { width: var(--editor-control-width); min-width: 0; padding: 6px 0; }'), 'Play and Stop share one editor width and keep the 6px vertical padding');
+  assert.ok(css.includes('.clip-transport { --editor-control-width: 64px;'));
   assert.ok(css.includes('.player-control { min-width: 64px;'));
 });
 
 test('the clip list keeps its selectors clear of the scrollbar and the name field is 97%', () => {
-  assert.ok(css.includes('overflow-y: auto; padding-right: 12px;'));
+  assert.ok(css.includes('overflow-y: auto; padding-right: var(--clip-list-pad);'));
   assert.ok(css.includes('.clip-row input { min-width: 0; width: 97%;'));
 });
 
-test('Select all puts the dot last and right', () => {
-  assert.ok(css.includes('.clip-select-all { display: flex; justify-content: flex-end;'));
+test('Selected n/N puts the dot last in the shared column', () => {
+  assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col);'), 'the header dot uses the same column as the row dots');
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 22ch 9ch var(--clip-dot-col);'));
+  assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col);'));
+  assert.ok(css.includes('.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px;'));
   const all = source.indexOf('className="clip-select-all"');
-  const label = source.indexOf('<span>Select all</span>', all);
+  const label = source.indexOf('Selected: ', all);
   const toggle = source.indexOf("className={'clip-select'", label);
   assert.ok(all > -1 && label > all && toggle > label, 'the text comes before the dot');
+  assert.ok(source.includes('aria-label="Select all clips"') && source.includes('title="Select all clips"'));
   assert.ok(css.includes('.clip-select-dot {'));
+});
+
+test('slider value pills have fixed widths shared with the fill offset', () => {
+  assert.ok(css.includes('.playerbar .slider { position: relative; display: inline-flex; align-items: center; flex: none; --thumb: 16px; --pill: 46px;'), 'speed uses the 46px pill');
+  assert.ok(css.includes('.playerbar .slider-seek { flex: 1 1 auto; min-width: 0; --pill: 54px; }'), 'seek uses the 54px pill');
+  assert.ok(css.includes('.slider-volume { position: relative; display: inline-flex; align-items: center; flex: none; --thumb: 16px; --pill: 46px;'), 'the portalled editor volume uses the same 46px pill');
+  for (const rule of ['.playerbar .slider-bubble {', '.slider-volume .slider-bubble {']) {
+    const start = css.indexOf(rule);
+    const end = css.indexOf('\n', start);
+    const line = css.slice(start, end);
+    assert.ok(line.includes('width: var(--pill); height: 18px; box-sizing: border-box;'), rule + ' has a fixed box');
+    assert.ok(line.includes('text-align: center;'), rule + ' centres the text');
+    assert.ok(line.includes('font-variant-numeric: tabular-nums;'), rule + ' uses tabular numerals');
+    assert.ok(!line.includes('left: calc(var(--thumb) / 2'), rule + ' does not centre on the native thumb size');
+  }
+  assert.ok(css.includes('calc(var(--pill) / 2 + var(--val, 0) * (100% - var(--pill)))'), 'the fill and pill share one width variable');
+  assert.ok(css.includes('.playerbar .slider { --thumb: 20px; margin: 0; }'), 'the mobile thumb height rule stays');
+  assert.ok(css.includes('.playerbar .slider-bubble { font-size: 10px; height: 20px; line-height: 20px;'), 'the mobile pill keeps its 20px height');
 });

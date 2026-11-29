@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.128-beta - 2026-11-29
+- Clip editor visual tweaks: the Reader head keeps Reader left with the voice name beside it and puts a small dim "Clip Editor" subtitle on a second left-aligned line; slider value pills have fixed widths (46px volume/speed, 54px seek) shared with the track fill offset; the select row reads "Selected: n/N" with its dot in the same column as the clip dots; dragged and drop-target rows use the Settings-cog hover colour with 10px corners and no teal drop line; editor Play and Stop share one 64px width. Source tests updated.
+
 ## 0.2.127-beta - 2026-11-29
 - Clip editor UI: the Download all button is gone and Download selected is renamed Download clips (Select all covers the whole list); a "Clip Editor" subtitle shows under the Reader title while the editor is open and the floating centred title is gone; Stop and Play are swapped in both the editor and the general controls, and only in the editor the Play button matches the Stop height; clip name fields are equal width with the per-clip download icons in a fixed column aligned vertically; B toggles the blade tool (hint and shortcuts updated) and right-click turns it off; a reordered row shows a faded teal rectangle and the drop target is tinted; Select all is now the same dot as each row. General: the Requests pill is renamed "Requests:" and its border is removed on desktop and mobile.
 

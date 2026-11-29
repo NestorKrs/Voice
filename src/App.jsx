@@ -1987,9 +1987,13 @@ export default function App() {
         <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '')} style={{ gridColumn: order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
           <div className="panel-head">
             <span className="grip" role="button" tabIndex={0} draggable="true" title="Drag to move this panel. Keyboard: Alt+Left or Alt+Right." aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
-            <span className="panel-title">Reader</span>
-            {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
-            <span className="now" style={{color:"var(--accent)"}}>{settings.voice || provider.label}</span>
+            <div className="reader-head-titles">
+              <div className="reader-head-line">
+                <span className="panel-title">Reader</span>
+                <span className="now" style={{color:"var(--accent)"}}>{settings.voice || provider.label}</span>
+              </div>
+              {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
+            </div>
             {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
             {editorOpen ? (<button type="button" className="close-editor-btn" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">Close</button>) : null}
           </div>

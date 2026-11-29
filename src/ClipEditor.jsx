@@ -1232,14 +1232,13 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         </>
       )}
       <div className="clip-select-all">
-        <span>Select all</span>
-        <span className="clip-select-count">{selectedClips.length} selected</span>
+        <span className="clip-select-count">Selected: {selectedClips.length}/{clipSegments.length}</span>
         <button
           type="button"
           className={'clip-select' + (allClipsSelected ? ' selected' : '')}
-          aria-label="Select all"
+          aria-label="Select all clips"
           aria-pressed={allClipsSelected}
-          title={allClipsSelected ? 'Deselect all clips' : 'Select all clips'}
+          title="Select all clips"
           onClick={toggleSelectAll}
         >{allClipsSelected ? <span className="clip-select-dot" /> : null}</button>
       </div>
