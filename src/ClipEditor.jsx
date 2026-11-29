@@ -1075,6 +1075,52 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     }).then(exportFailed);
   };
 
+  const fadeRows = cuts && cuts.markers.length >= 1
+    ? clipSegments.map((segment) => {
+        const i = segment.index;
+        const fade = fades[i] || { inN: 0, outN: 0 };
+        const x0 = xAtSample(current, segment.start, width);
+        const x1 = xAtSample(current, segment.end, width);
+        if (x1 < 0 || x0 > width || x1 - x0 < 28) return null;
+        const xi = xAtSample(current, segment.start + fade.inN, width) + (fade.inN === 0 ? 2 : 0);
+        const xo = xAtSample(current, segment.end - fade.outN, width) - (fade.outN === 0 ? 2 : 0);
+        const shown = fadeLabel && fadeLabel.index === i ? fadeLabel : null;
+        return {
+          i,
+          inHandle: xi >= 0 && xi <= width ? (
+            <span
+              className="clip-fade-handle"
+              style={{ left: xi + 'px' }}
+              title={'Drag to set the fade-in of clip ' + (i + 1)}
+              onPointerDown={(event) => beginFadeDrag(event, i, 'in', segment.start, segment.end)}
+              onPointerMove={moveFadeDrag}
+              onPointerUp={endFadeDrag}
+              onPointerCancel={endFadeDrag}
+              onDoubleClick={(event) => resetFade(event, i, 'in', segment.start, segment.end)}
+            />
+          ) : null,
+          inLabel: shown && shown.which === 'in' ? (
+            <span className="clip-fade-label" style={{ left: Math.max(0, Math.min(width - 50, xi + 14)) + 'px' }}>{'in ' + shown.ms + ' ms'}</span>
+          ) : null,
+          outHandle: xo >= 0 && xo <= width ? (
+            <span
+              className="clip-fade-handle"
+              style={{ left: xo + 'px' }}
+              title={'Drag to set the fade-out of clip ' + (i + 1)}
+              onPointerDown={(event) => beginFadeDrag(event, i, 'out', segment.start, segment.end)}
+              onPointerMove={moveFadeDrag}
+              onPointerUp={endFadeDrag}
+              onPointerCancel={endFadeDrag}
+              onDoubleClick={(event) => resetFade(event, i, 'out', segment.start, segment.end)}
+            />
+          ) : null,
+          outLabel: shown && shown.which === 'out' ? (
+            <span className="clip-fade-label" style={{ left: Math.max(0, Math.min(width - 50, xo + 14)) + 'px' }}>{'out ' + shown.ms + ' ms'}</span>
+          ) : null,
+        };
+      }).filter(Boolean)
+    : [];
+
   return (
     <div className="clip-editor" ref={rootRef}>
       {headSlot ? createPortal(
@@ -1118,50 +1164,12 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             </div>
             {cuts && cuts.markers.length >= 1 ? (
               <div className="clip-fadelane">
-                {clipSegments.map((segment) => {
-                  const i = segment.index;
-                  const fade = fades[i] || { inN: 0, outN: 0 };
-                  const x0 = xAtSample(current, segment.start, width);
-                  const x1 = xAtSample(current, segment.end, width);
-                  if (x1 < 0 || x0 > width || x1 - x0 < 28) return null;
-                  const xi = xAtSample(current, segment.start + fade.inN, width) + (fade.inN === 0 ? 2 : 0);
-                  const xo = xAtSample(current, segment.end - fade.outN, width) - (fade.outN === 0 ? 2 : 0);
-                  const shown = fadeLabel && fadeLabel.index === i ? fadeLabel : null;
-                  return (
-                    <Fragment key={i}>
-                      {xi >= 0 && xi <= width ? (
-                        <span
-                          className="clip-fade-handle"
-                          style={{ left: xi + 'px' }}
-                          title={'Drag to set the fade-in of clip ' + (i + 1)}
-                          onPointerDown={(event) => beginFadeDrag(event, i, 'in', segment.start, segment.end)}
-                          onPointerMove={moveFadeDrag}
-                          onPointerUp={endFadeDrag}
-                          onPointerCancel={endFadeDrag}
-                          onDoubleClick={(event) => resetFade(event, i, 'in', segment.start, segment.end)}
-                        />
-                      ) : null}
-                      {shown && shown.which === 'in' ? (
-                        <span className="clip-fade-label" style={{ left: Math.max(0, Math.min(width - 50, xi + 14)) + 'px' }}>{'in ' + shown.ms + ' ms'}</span>
-                      ) : null}
-                      {xo >= 0 && xo <= width ? (
-                        <span
-                          className="clip-fade-handle"
-                          style={{ left: xo + 'px' }}
-                          title={'Drag to set the fade-out of clip ' + (i + 1)}
-                          onPointerDown={(event) => beginFadeDrag(event, i, 'out', segment.start, segment.end)}
-                          onPointerMove={moveFadeDrag}
-                          onPointerUp={endFadeDrag}
-                          onPointerCancel={endFadeDrag}
-                          onDoubleClick={(event) => resetFade(event, i, 'out', segment.start, segment.end)}
-                        />
-                      ) : null}
-                      {shown && shown.which === 'out' ? (
-                        <span className="clip-fade-label" style={{ left: Math.max(0, Math.min(width - 50, xo + 14)) + 'px' }}>{'out ' + shown.ms + ' ms'}</span>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
+                <div className="clip-fadelane-in">
+                  {fadeRows.map((row) => <Fragment key={row.i}>{row.inHandle}{row.inLabel}</Fragment>)}
+                </div>
+                <div className="clip-fadelane-out">
+                  {fadeRows.map((row) => <Fragment key={row.i}>{row.outHandle}{row.outLabel}</Fragment>)}
+                </div>
               </div>
             ) : null}
             <canvas ref={canvasRef} />

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.129-beta - 2026-11-29
+- Clip editor fade handles: the fade lane is split into an upper fade-in sub-lane and a lower fade-out sub-lane so both handles at a cut are grabbable; the lane is taller (40px), the waveform is 20px shorter, and a hovered or dragged handle lifts above its neighbours. Drag, double-click reset, the live ms label and the ramp drawing are unchanged. Source test added.
+
 ## 0.2.128-beta - 2026-11-29
 - Clip editor visual tweaks: the Reader head keeps Reader left with the voice name beside it and puts a small dim "Clip Editor" subtitle on a second left-aligned line; slider value pills have fixed widths (46px volume/speed, 54px seek) shared with the track fill offset; the select row reads "Selected: n/N" with its dot in the same column as the clip dots; dragged and drop-target rows use the Settings-cog hover colour with 10px corners and no teal drop line; editor Play and Stop share one 64px width. Source tests updated.
 

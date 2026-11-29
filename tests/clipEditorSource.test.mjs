@@ -345,6 +345,26 @@ test('clip editor wires per-clip fade handles and exports their fades', () => {
   assert.ok(!source.includes('fadeScope'), 'the old fade scope picker is gone');
 });
 
+test('fade handles split into upper in and lower out sub-lanes', () => {
+  const inLane = source.indexOf('className="clip-fadelane-in"');
+  const outLane = source.indexOf('className="clip-fadelane-out"');
+  assert.ok(inLane > -1 && outLane > inLane, 'both sub-lanes render, in first');
+  const inMap = source.indexOf('{row.inHandle}{row.inLabel}', inLane);
+  const outMap = source.indexOf('{row.outHandle}{row.outLabel}', outLane);
+  assert.ok(inMap > inLane && inMap < outLane && outMap > outLane, 'in handles render in the first sub-lane and out handles in the second');
+  const inHelper = source.indexOf('inHandle: xi >= 0');
+  const outHelper = source.indexOf('outHandle: xo >= 0');
+  const inDrag = source.indexOf("beginFadeDrag(event, i, 'in',", inHelper);
+  const outDrag = source.indexOf("beginFadeDrag(event, i, 'out',", outHelper);
+  assert.ok(inHelper > -1 && outHelper > inHelper && inDrag > inHelper && inDrag < outHelper && outDrag > outHelper, 'the in handle keeps the in drag and the out handle keeps the out drag');
+  assert.ok(css.includes('.clip-fadelane-in, .clip-fadelane-out { position: absolute;'));
+  assert.ok(css.includes('.clip-fadelane-in { top: 0; }'));
+  assert.ok(css.includes('.clip-fadelane-out { top: 20px; }'));
+  assert.ok(css.includes('.clip-fadelane { position: absolute; left: 0; right: 0; top: 20px; height: 40px;'));
+  assert.ok(css.includes('.clip-wave { position: relative; width: 100%; height: 140px;'));
+  assert.ok(css.includes('.clip-fade-handle:hover, .clip-fade-handle:active { z-index: 5; }'));
+});
+
 test('the reader head right-aligns the export buttons and highlights only Close', () => {
   assert.ok(css.includes('.reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end;'), 'the export slot is right-aligned next to Close');
   assert.ok(css.includes('.close-editor-btn:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }'), 'only Close gets the settings-style hover highlight');
