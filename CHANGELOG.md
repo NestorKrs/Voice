@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.122-beta - 2026-11-29
+- New src/shortcuts.js lists only shortcuts verified against the code (general, text, clip editor) with groupsFor/allShortcuts helpers and a source-check test; not imported by the app yet (the panel is task 2.75b)
+
 ## 0.2.121-beta - 2026-11-29
 - Highlight now paints only each line's non-whitespace core (per line), so the empty space at the start of wrapped rows in the clip editor is no longer highlighted; the `.text-hl` horizontal padding blob is removed
 

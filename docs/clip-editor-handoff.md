@@ -1,7 +1,7 @@
 # Clip editor handoff
 
 Scope: ONLY the clip editor feature. The general project status stays in docs/handoff.md (stale at 0.2.19-beta; do not use it for this feature).
-Owner: @Eleven. Updated 2026-11-29. Version when written: 0.2.121-beta. Agents: Hermes (code), Claude (planning, task texts).
+Owner: @Eleven. Updated 2026-11-29. Version when written: 0.2.122-beta. Agents: Hermes (code), Claude (planning, task texts).
 
 ## Goal
 Cut one generated audio (one chunk, or the whole joined audio) into many clips by time, locally, with ZERO extra requests. The owner pastes unrelated sentences, generates once, then cuts them into separate files. Used mainly for voiceover for animation and video. Meant for all visitors of the site, desktop only in v1.
@@ -28,6 +28,7 @@ Rejected by the owner: it costs credits (50 per day free, 1000 with credits, 20 
 - Desktop only in v1: show the exact reason on phones.
 - Cuts are made at sample level on decoded audio, then encoded with the existing encoders (cutting MP3 bytes is not exact).
 - Unnamed clips are named from the first six words of their text, joined with hyphens, 50 characters max (src/clipSlices.js nameFromText); a typed name always wins.
+- Shortcuts are listed in src/shortcuts.js, verified against the code by a test; the panel (task 2.75b) reads it.
 
 ## Ideas taken from storytold/soundcraft and storytold/filmcraft (Rust, inspiration only, no code reuse)
 Integer time; every edit a pure command with undo; peak overviews; tiny fades at cut edges against clicks; cut list CSV export; markers saved per audio in the browser; nudge steps. Not wanted: plugins, MIDI, multitrack, automation.
@@ -60,6 +61,7 @@ Integer time; every edit a pure command with undo; peak overviews; tiny fades at
 2.72b fix: the Text panel highlight uses exact spoken-text ranges from the clip text mapper instead of a string search (no whole-chunk fallback), follows cut previews and the playing clip live, and the main player highlight is suppressed while the editor is open with no cuts - DONE 0.2.104-beta (src/clipText.js, src/ClipEditor.jsx, src/App.jsx and appended tests; clips spanning chunks highlight their start chunk only; arrow nudge still unwired; untested live)
 2.71c fix: one speed control is owned by App and portalled into the editor slot while the editor is open, so the bottom bar and editor use the same element, handler and style rules; the duplicate editor slider and onSpeedChange prop are gone - DONE 0.2.105-beta (App.jsx, ClipEditor.jsx, App.css and source tests; volume slider stays separate; untested live); 2.71c follow-up: the speed slider is removed from the clip editor entirely (portal, slot, prop and CSS gone); the bottom bar keeps its original working slider and the clip player still follows the shared rate - DONE 0.2.106-beta (App.jsx, ClipEditor.jsx, App.css and source tests; no speed control while the editor is open; untested live)
 2.71c volume follow-up: the editor's volume slider is now the App's one volume element portalled into the editor transport (same identity, updates together); the duplicate editor slider and onVolumeChange prop are gone - DONE 0.2.118-beta (App.jsx, ClipEditor.jsx, App.css and source tests; untested live); 2.71c restore-note follow-up: the "restored n cuts for this audio" note is removed from the editor footer (state, setters and display gone) - DONE 0.2.119-beta (ClipEditor.jsx and source tests; untested live); 2.71c fix: the blank clip editor was four leftover setRestoreNote calls (one in the open effect) referencing the removed state - removed; the highlight trim is a shared trimRange applied at render so no path paints empty space - DONE 0.2.120-beta (ClipEditor.jsx, highlight.js, App.jsx and source tests; untested live); 2.71c highlight-lines fix: the clip editor's multi-line highlight now paints only each line's non-whitespace core (per line) and the .text-hl horizontal padding blob is gone - DONE 0.2.121-beta (App.jsx, App.css and source tests; untested live)
+2.75a new pure src/shortcuts.js (SHORTCUT_GROUPS, groupsFor, allShortcuts) listing only shortcuts verified against the code, with tests/shortcuts.test.mjs source-check guard - DONE 0.2.122-beta (no UI, App.jsx and ClipEditor.jsx untouched; not imported by the app yet; test import is the wiring proof; arrow-key nudge and a general Esc drawer/menu handler were not found and are left out)
 Next: none — all earlier planned items are DONE: orient 2.32a (docs only, no bump); E4d 2.33a/2.33b 0.2.45-beta/0.2.46-beta; E4e 2.34a 0.2.47-beta; E5 2.34c 0.2.48-beta; E6 2.35a 0.2.49-beta; E7 2.36a-2.36c 0.2.50-beta/0.2.51-beta/0.2.52-beta; E8 2.37a/2.37b 0.2.55-beta/0.2.56-beta.
 
 ## Known gaps
@@ -94,6 +96,7 @@ Next: none — all earlier planned items are DONE: orient 2.32a (docs only, no b
 Follow AGENTS.md and the voice skill. One task per message. Touch only named files. App.jsx is one big component: exact anchors and the duplicate check. New pure modules go in src/*.js with tests/*.test.mjs (node cannot import .jsx). Mock everything; no real audio or IndexedDB here, so the owner tests live. EVERY clip-editor task ends by updating this file in place (task log, known gaps, verified, version) and lists it in READY TO COMMIT with its own git add line.
 
 ## Verified
-- npm test: 823 pass, 0 fail (2026-11-29, 0.2.121-beta; full raw run in the task report).
-- node --check clean on tests/clipEditorSource.test.mjs; the App.jsx duplicate check shows only the two known false positives (const chunks, const commit); no speedControl, speedSlot or speed-slider rule remains in the editor path, and createPortal is used only to portal the App's volume element into the editor. .jsx and .css cannot be compiled here, so the owner's vship build is the real check.
+- npm test: 831 pass, 0 fail (2026-11-29, 0.2.122-beta; full raw run in the task report).
+- node --check clean on src/shortcuts.js and tests/shortcuts.test.mjs; the App.jsx duplicate check shows only the two known false positives (const chunks, const commit); no speedControl, speedSlot or speed-slider rule remains in the editor path, and createPortal is used only to portal the App's volume element into the editor. .jsx and .css cannot be compiled here, so the owner's vship build is the real check.
+- src/shortcuts.js is not imported by the app yet (the panel is task 2.75b): there is nothing to test live until it is wired; then check that the panel lists only working shortcuts and that groupsFor puts the current view first.
 - Owner must test live in Brave (desktop): the editor volume control is the same element as the bottom bar's (change it in either place and both update); the editor transport has no speed slider and the clip player still follows the shared rate.
