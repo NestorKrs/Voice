@@ -230,7 +230,7 @@ test('the highlight is rounded across line breaks and the grip is styled', () =>
   assert.ok(css.includes('.clip-grip { cursor: grab; touch-action: none;'));
 });
 
-test('marker selection, delete and refresh are wired', () => {
+test('marker selection and delete are wired', () => {
   assert.ok(source.includes('nearestMarkerIndex'));
   assert.ok(source.includes('deleteMarker(state, index)'));
   assert.ok(source.includes('aria-label="Delete cut"'));
@@ -240,20 +240,9 @@ test('marker selection, delete and refresh are wired', () => {
   assert.ok(source.includes("'Select a cut first, or move the playhead within 0.25 s of one'"));
   assert.ok(source.includes('setSelectedMarker(null)'));
   assert.ok(source.includes('}, [playStatus, playPos, rate, selectedMarker]);'));
-  assert.ok(source.includes('aria-label="Refresh cuts"'));
-  assert.ok(source.includes('const refreshCuts ='));
-  assert.ok(source.includes('store.load(audioKey, total)'));
 });
 
-test('refresh and restore realign fades and the fade drag read is safe', () => {
-  const refreshStart = source.indexOf('const refreshCuts =');
-  const refreshEnd = source.indexOf('\n  useEffect(() => {', refreshStart);
-  const refresh = source.slice(refreshStart, refreshEnd);
-  assert.ok(refresh.includes('realignFades(fadesRef.current, oldMarkers, newMarkers, total)'), 'Refresh realigns fades');
-  assert.ok(refresh.includes('fadesRef.current = nextFades') && refresh.includes('setFades(nextFades)'), 'Refresh keeps fadesRef in sync');
-  assert.ok(refresh.indexOf('clearTimeout(saveTimerRef.current)') < refresh.indexOf('store.load(audioKey, total)'), 'a pending save is cancelled before the store is read');
-  assert.ok(refresh.includes('setSelectedMarker(null)'), 'Refresh clears marker selection');
-  assert.ok(refresh.includes('No saved cuts for this audio yet.'), 'an empty store leaves cuts alone and shows the message');
+test('restore realigns fades and the fade drag read is safe', () => {
   const restoreStart = source.indexOf('const next = audio ? fullView');
   const restoreEnd = source.indexOf('\n  useEffect(() => {', restoreStart);
   const restore = source.slice(restoreStart, restoreEnd);
@@ -351,7 +340,7 @@ test('the editor head exports and the old fade UI are gone', () => {
   assert.ok(appSource.includes('headSlot={headSlot}'));
 });
 
-test('the clip row puts download after the name and ends with the select dot', () => {
+test('the clip row puts download after the name, ends with the select dot and uses a subtle drag highlight', () => {
   const name = source.indexOf('aria-label="Clip name"');
   const download = source.indexOf("aria-label={'Download clip '", name);
   const times = source.indexOf('{formatTime(segment.start, rate)} - ', download);
@@ -362,7 +351,9 @@ test('the clip row puts download after the name and ends with the select dot', (
   assert.ok(!source.includes('✓'));
   assert.ok(!css.includes('.clip-row.selected'), 'no selected-row highlight line remains');
   assert.ok(!css.includes('opacity: 0.55'), 'the dragged row is no longer dimmed');
-  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--accent); border-color: var(--accent); border-radius: 10px; }'), 'both drag states use the settings-hover colour and cover the whole row');
+  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--clip-row-hl); border-color: var(--clip-row-hl); border-radius: 10px; }'), 'both drag states use the same subtle highlight and keep the 10px radius');
+  assert.ok(css.includes('--clip-row-hl: rgba(79, 169, 162, 0.32);'), 'one variable holds the highlight colour');
+  assert.ok(!css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--accent);'), 'the solid accent fill is gone');
   assert.ok(!css.includes('.clip-row.reordering { background: var(--accent-fill);'), 'the old faded-teal rule is gone');
   assert.ok(!css.includes('inset 0 2px 0 var(--accent)'), 'the teal drop line is gone');
   assert.ok(!css.includes('.clip-select-all .switch'), 'Select all is a dot, not a switch');
@@ -446,8 +437,10 @@ test('the shared transport is portalled and the play button has wide padding', (
   assert.ok(css.includes('.player-control { min-width: 64px;'));
 });
 
-test('the clip list keeps its selectors clear of the scrollbar and the name field is 97%', () => {
-  assert.ok(css.includes('overflow-y: auto; padding-right: var(--clip-list-pad);'));
+test('the clip list reserves the scrollbar and the select-all dot matches the row dots', () => {
+  assert.ok(css.includes('overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable;'), 'the list always reserves the scrollbar gutter');
+  assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col); align-items: center; gap: 12px; padding-right: calc(var(--clip-list-pad) + var(--clip-scrollbar));'), 'the header adds the one scrollbar-width variable to the list pad');
+  assert.ok(css.includes('--clip-scrollbar: 8px;'), 'the reserved width matches the 8px theme scrollbar');
   assert.ok(css.includes('.clip-row input { min-width: 0; width: 97%;'));
 });
 
@@ -480,4 +473,60 @@ test('slider value pills have fixed widths shared with the fill offset', () => {
   assert.ok(css.includes('calc(var(--pill) / 2 + var(--val, 0) * (100% - var(--pill)))'), 'the fill and pill share one width variable');
   assert.ok(css.includes('.playerbar .slider { --thumb: 20px; margin: 0; }'), 'the mobile thumb height rule stays');
   assert.ok(css.includes('.playerbar .slider-bubble { font-size: 10px; height: 20px; line-height: 20px;'), 'the mobile pill keeps its 20px height');
+});
+
+test('Refresh is gone while restore-on-open and autosave stay', () => {
+  for (const token of ['refreshCuts', 'Refresh cuts', 'No saved cuts for this audio yet.']) {
+    assert.ok(!source.includes(token), token + ' is gone');
+  }
+  assert.ok(source.includes('storeRef.current.load(audioKey, audio.samples.length)'), 'restore-on-open still reads saved cuts');
+  const restoreStart = source.indexOf('const next = audio ? fullView');
+  const restoreEnd = source.indexOf('\n  useEffect(() => {', restoreStart);
+  const restore = source.slice(restoreStart, restoreEnd);
+  assert.ok(restore.includes('realignFades(audioFades, [], fresh.markers, audio.samples.length)'), 'restore realigns fades');
+  assert.ok(restore.includes('fadesRef.current = nextFades') && restore.includes('setFades(nextFades)'), 'restore keeps fadesRef in sync');
+  assert.ok(source.includes('saveTimerRef.current = timer') && source.includes('clearTimeout(timer)'), 'the autosave timer and its cleanup stay');
+});
+
+test('right-click turns the blade off on the waveform and on the icon only while it is on', () => {
+  const helper = source.slice(source.indexOf('const turnOffBlade ='), source.indexOf('const togglePlay ='));
+  assert.ok(helper.includes('if (!sliceMode) return;'), 'the browser menu stays while the blade is off');
+  assert.ok(helper.includes('event.preventDefault();') && helper.includes('setSliceMode(false);') && helper.includes('setHoverSample(null);'), 'right-click cancels the menu and clears blade and hover state');
+  assert.equal(source.split('onContextMenu={turnOffBlade}').length - 1, 2, 'the one handler is wired to both the waveform and the blade icon');
+  const waveStart = source.indexOf('className={`clip-wave');
+  assert.ok(source.slice(waveStart, source.indexOf('clip-fadelane', waveStart)).includes('onContextMenu={turnOffBlade}'), 'right-click the waveform turns the blade off');
+  const blade = source.indexOf('aria-label="Blade tool"');
+  assert.ok(source.slice(blade, source.indexOf('</button>', blade)).includes('onContextMenu={turnOffBlade}'), 'right-click the icon turns the blade off');
+  assert.ok(source.includes("setSliceMode((on) => !on)"), 'the icon and B still toggle the blade');
+});
+
+test('a marker drag clears the selection but a plain click keeps it teal', () => {
+  const down = source.slice(source.indexOf('const onPointerDown ='), source.indexOf('const onPointerMove ='));
+  assert.ok(down.includes('setSelectedMarker(index)'), 'a click on a cut selects it, so Delete and trash act on it');
+  assert.ok(down.includes('markerDragRef.current = { index, sample, id: event.pointerId, x: event.clientX, moved: 0 }'), 'the drag records its start position');
+  const move = source.slice(source.indexOf('const onPointerMove ='), source.indexOf('const endDrag ='));
+  assert.ok(move.includes('markerDrag.moved += Math.abs(event.clientX - markerDrag.x);') && move.includes('markerDrag.x = event.clientX;'), 'pointer travel is measured');
+  const end = source.slice(source.indexOf('const endDrag ='), source.indexOf('const fadeSample ='));
+  assert.ok(end.includes('const dragged = markerDrag.moved >= 4;'), 'a click without movement is not a drag');
+  assert.ok(end.includes("if (dragged || event.type === 'pointercancel') setSelectedMarker(null);"), 'drag and cancel clear the selection');
+  assert.ok(end.includes('setDragPreview(null);') && end.includes('setPreviewCuts(null);'), 'the drag state is cleared on release');
+});
+
+test('clip selection changes only through the dots and the count or audio resets', () => {
+  assert.ok(!source.includes('onRowClick'), 'the row-level click handler is gone');
+  const row = source.indexOf("className={'clip-row' +");
+  const rowTag = source.slice(row, source.indexOf('>', row) + 1);
+  assert.ok(!rowTag.includes('onClick='), 'the row body has no click handler');
+  assert.ok(source.includes('onClick={(event) => { event.stopPropagation(); toggleClip(segment.index); }}'), 'the per-clip dot toggles selection');
+  assert.ok(source.includes('onClick={toggleSelectAll}'), 'the Select all dot toggles the whole list');
+  assert.equal(source.split('setSelectedClips(').length - 1, 5, 'only the two resets, the clip dot, Select all and the existing Escape shortcut call it');
+});
+
+test('highlighted rows keep the normal text, button and dot colours', () => {
+  const highlightAt = css.indexOf('.clip-row.reordering,');
+  const highlight = css.slice(highlightAt, css.indexOf('\n', highlightAt));
+  assert.ok(!highlight.includes(' color:'), 'the highlight rule does not repaint the row text');
+  assert.ok(css.includes('.clip-row > span { white-space: normal; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }'), 'times and duration keep their muted colour');
+  assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col); padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel);'), 'an unselected dot stays unfilled');
+  assert.ok(css.includes('.icon-btn { width: 28px; height: 28px; border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }'), 'row buttons keep their normal look');
 });

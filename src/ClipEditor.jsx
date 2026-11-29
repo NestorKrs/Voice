@@ -183,48 +183,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     deleteMarkerAt(index);
   };
 
-  const refreshCuts = () => {
-    if (!audio || !audioKey) {
-      return;
-    }
-    const store = storeRef.current;
-    if (!store) {
-      return;
-    }
-    if (saveTimerRef.current !== null) {
-      clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-    const stored = store.load(audioKey, total);
-    if (!stored || stored.markers.length === 0) {
-      setStoreMessage('No saved cuts for this audio yet.');
-      return;
-    }
-    const oldMarkers = cutsRef.current ? cutsRef.current.markers : [];
-    const newMarkers = stored.markers;
-    let fresh = createCuts(total, rate);
-    for (const marker of newMarkers) fresh = addMarker(fresh, marker);
-    const nextFades = realignFades(fadesRef.current, oldMarkers, newMarkers, total);
-    fadesRef.current = nextFades;
-    setFades(nextFades);
-    restoringRef.current = true;
-    setCuts({ ...fresh, past: [], future: [] });
-    setNames([]);
-    namesRef.current = [];
-    setSelectedClips([]);
-    setSelectedMarker(null);
-    anchorRef.current = null;
-    setRowOrder([]);
-    setDragIndex(null);
-    setDropIndex(null);
-    setPreviewCuts(null);
-    setDragPreview(null);
-    markerDragRef.current = null;
-    setPlayingClip(null);
-    clipRangeRef.current = null;
-    setStoreMessage('');
-  };
-
   useEffect(() => {
     try {
       storeRef.current = createMarkerStore(window.localStorage);
@@ -574,6 +532,13 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     return () => cancelAnimationFrame(raf);
   }, [playStatus, total]);
 
+  const turnOffBlade = (event) => {
+    if (!sliceMode) return;
+    event.preventDefault();
+    setSliceMode(false);
+    setHoverSample(null);
+  };
+
   const togglePlay = () => {
     const player = playerRef.current;
     if (!player) return;
@@ -632,27 +597,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     setPlayingClip(segment.index);
     setPlayStatus('playing');
     setPlayPos(segment.start);
-  };
-
-  const onRowClick = (event, index) => {
-    if (event.target.closest('button, input')) return;
-    if (event.shiftKey && anchorRef.current !== null) {
-      const from = Math.min(anchorRef.current, index);
-      const to = Math.max(anchorRef.current, index);
-      const range = [];
-      for (let i = from; i <= to; i += 1) range.push(i);
-      setSelectedClips(range);
-      return;
-    }
-    if (event.ctrlKey || event.metaKey) {
-      setSelectedClips((prev) => (prev.includes(index)
-        ? prev.filter((i) => i !== index)
-        : [...prev, index].sort((a, b) => a - b)));
-      anchorRef.current = index;
-      return;
-    }
-    setSelectedClips([index]);
-    anchorRef.current = index;
   };
 
   const toggleClip = (index) => {
@@ -884,7 +828,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if (index !== -1) {
         const sample = cutsRef.current.markers[index];
         setSelectedMarker(index);
-        markerDragRef.current = { index, sample, id: event.pointerId };
+        markerDragRef.current = { index, sample, id: event.pointerId, x: event.clientX, moved: 0 };
         setDragPreview({ index, sample });
         setHoverSample(null);
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -915,6 +859,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       const wrap = wrapRef.current;
       const box = wrap ? wrap.getBoundingClientRect() : null;
       if (box && box.width > 0) {
+        markerDrag.moved += Math.abs(event.clientX - markerDrag.x);
+        markerDrag.x = event.clientX;
         const base = viewRef.current || fullView(total);
         markerDrag.sample = sampleAtX(base, event.clientX - box.left, box.width);
         const at = snapIf(markerDrag.sample, event.shiftKey);
@@ -968,12 +914,14 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     }
     const markerDrag = markerDragRef.current;
     if (markerDrag && markerDrag.id === event.pointerId) {
+      const dragged = markerDrag.moved >= 4;
       markerDragRef.current = null;
       setDragPreview(null);
       setPreviewCuts(null);
       if (event.type === 'pointerup' && cutsRef.current) {
         applyCuts(moveMarker(cutsRef.current, markerDrag.index, snapIf(markerDrag.sample, event.shiftKey)));
       }
+      if (dragged || event.type === 'pointercancel') setSelectedMarker(null);
       if (event.currentTarget.hasPointerCapture(event.pointerId)) {
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
@@ -1171,6 +1119,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
+            onContextMenu={turnOffBlade}
             onPointerLeave={() => { setHoverSample(null); setNearPlayhead(false); }}
             onDoubleClick={showAll}
           >
@@ -1214,7 +1163,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 title={!audio ? 'No audio loaded' : (sliceMode ? 'Blade tool: click the waveform to cut there (on). Right-click to turn it off.' : 'Blade tool: click the waveform to cut there (off). Shortcut: B.')}
                 disabled={!audio}
                 onClick={() => { setSliceMode((on) => !on); setHoverSample(null); }}
-                onContextMenu={(event) => { event.preventDefault(); setSliceMode(false); setHoverSample(null); }}
+                onContextMenu={turnOffBlade}
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v12M16 6v12M3 12h18"/></svg></button>
               <button
                 type="button"
@@ -1240,14 +1189,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 disabled={!audio || deleteIndex < 0}
                 onClick={deleteNearestMarker}
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Refresh cuts"
-                title={!audio ? 'No audio loaded' : (!audioKey ? 'No audio identity for this audio yet' : 'Reload saved cuts, clips and the list from this browser')}
-                disabled={!audio || !audioKey}
-                onClick={refreshCuts}
-              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
               <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(current, total) ? 'Already showing the whole audio' : 'Zoom out'} disabled={!audio || isFullView(current, total)} onClick={() => zoomBy(1 / 1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/></svg></button>
               <button type="button" className="icon-btn" aria-label="Zoom in" title={!audio ? 'No audio loaded' : (current.span <= minSpan ? 'Zoomed in to the maximum (' + formatTime(minSpan, rate) + ' visible)' : 'Zoom in')} disabled={!audio || current.span <= minSpan} onClick={() => zoomBy(1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14"/></svg></button>
             </div>
@@ -1290,7 +1231,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                   className={'clip-row' + (isLooping ? ' looping' : '') + (selectedClips.includes(segment.index) ? ' selected' : '') + (dragIndex === segment.index ? ' reordering' : '') + (dropIndex === segment.index && dragIndex !== segment.index ? ' drop-target' : '')}
                   key={segment.index}
                   data-index={segment.index}
-                  onClick={(event) => onRowClick(event, segment.index)}
                 >
                   <span
                     className="clip-grip"
@@ -1311,7 +1251,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                       const to = ids[pos + (event.key === 'ArrowUp' ? -1 : 1)];
                       if (to !== undefined) setRowOrder(reorderIds(ids, segment.index, to));
                     }}
-                    onClick={(event) => event.stopPropagation()}
                   >⋮⋮</span>
                   <button
                     type="button"

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.131-beta - 2026-11-29
+- Clip editor fixes: the Refresh button, handler and empty-store message are gone while restore-on-open and autosave stay; right-click turns the blade off on the waveform or its icon only while it is on; a marker drag clears marker selection on pointerup and pointercancel while a plain click keeps the marker teal; the Select all dot lines up with row dots by reserving one scrollbar width; reorder and drop-target rows use a subtle teal fill that keeps times, buttons and unselected dots readable; clicking a row body no longer changes clip selection. Source tests updated and added.
+
 ## 0.2.130-beta - 2026-11-29
 - Clip editor fixes: Refresh and restore-on-open/audio change now realign fades to the new clip count and keep fadesRef in sync; Refresh cancels a pending save before reading the store, clears marker selection, and leaves cuts untouched with a message when no saved cuts exist; the fade drag label reads from a zero-fade fallback instead of an undefined entry. The select dot has no transition and stays teal while selected on hover or active. Source tests added.
 
