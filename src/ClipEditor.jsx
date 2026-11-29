@@ -16,10 +16,9 @@ import { alignTimeMap } from './alignMap.js';
 import { sentenceRanges, charWeights } from './highlight.js';
 import { parseTime } from './clipTime.js';
 import { createFades, setFade, realignFades, toExportFades, hasAnyFade } from './clipFades.js';
-import { RATES } from './playerCore.js';
 import { createPortal } from 'react-dom';
 
-export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, onSpeedChange, volume = 1, onVolumeChange }) {
+export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, onVolumeChange }) {
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const reorderRef = useRef(null);
@@ -1329,8 +1328,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             <span className="clip-time">{formatTime(playPos, displayRate)} / {formatTime(total, displayRate)}</span>
             <input type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => onVolumeChange(Number(event.target.value))} aria-label="Volume" />
             <span className="now rate-label">{Math.round(volume * 100)}%</span>
-            <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(speed))} onChange={(event) => onSpeedChange(RATES[Number(event.target.value)])} disabled={!audio} aria-label="Playback speed" />
-            <span className="now rate-label">{speed}x</span>
           </div>
         </>
       )}

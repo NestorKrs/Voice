@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.106-beta - 2026-11-29
+- Clip editor: removed the speed slider from the editor transport entirely (including the portal attempt); the bottom bar keeps its original working slider, and the clip player still follows the shared rate; source tests updated
+
+## 0.2.105-beta - 2026-11-29
+- Clip editor speed slider: App now owns one speed control and portals it into the editor while it is open, so the two sliders are the same element with one handler and one shared style rule set; the duplicated editor slider and its old prop are gone; source tests updated
+
 ## 0.2.104-beta - 2026-11-29
 - Clip editor Text panel highlight: the clip text mapper now returns exact spoken-text character ranges, the editor highlights by range instead of by string search (no whole-chunk fallback), the highlight follows the live cut preview and the playing clip, and the main player's highlight is suppressed while the editor is open with no cuts; appended tests
 

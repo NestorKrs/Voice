@@ -255,13 +255,12 @@ test('ClipEditor strips directives for the spoken text', () => {
   assert.ok(src.includes('spokenTexts'), 'missing spokenTexts');
 });
 
-test('ClipEditor takes speed and volume from the shared bottom-bar state', () => {
-  assert.ok(source.includes('onSpeedChange'), 'missing onSpeedChange');
+test('ClipEditor has no speed slider and keeps volume from App', () => {
+  assert.ok(!source.includes('Playback speed'), 'the speed slider is gone from the editor');
+  assert.ok(!source.includes('speedSlot'), 'no portal slot remains');
   assert.ok(source.includes('onVolumeChange'), 'missing onVolumeChange');
-  assert.ok(source.includes('setRate('), 'missing setRate(');
+  assert.ok(source.includes('setRate('), 'the clip player still follows the shared rate');
   assert.ok(source.includes('setVolume('), 'missing setVolume(');
-  assert.ok(source.includes("from './playerCore.js'"), 'missing shared speed list import');
-  assert.ok(source.includes('RATES'), 'missing RATES');
 });
 
 test('ClipEditor no longer keeps its own speed and volume local state', () => {
@@ -270,11 +269,20 @@ test('ClipEditor no longer keeps its own speed and volume local state', () => {
   assert.ok(!source.includes('const [speed, setSpeed]'), 'old speed state still present');
 });
 
-test('App wires the shared speed and volume handlers to the editor', () => {
-  assert.ok(appSource.includes('onSpeedChange={handleSpeedChange}'), 'App must pass onSpeedChange');
-  assert.ok(appSource.includes('onVolumeChange={handleVolumeChange}'), 'App must pass onVolumeChange');
-  assert.ok(appSource.includes('speed={playerState.rate}'), 'App must pass speed');
-  assert.ok(appSource.includes('volume={playerState.volume}'), 'App must pass volume');
+test('the bottom bar owns the only speed slider', () => {
+  assert.ok(appSource.includes('aria-label="Playback speed"'), 'the bottom bar keeps its slider');
+  assert.ok(appSource.includes('handleSpeedChange(RATES['), 'it uses the App handler');
+  assert.ok(!appSource.includes('speedControl'), 'the shared element is gone');
+  assert.ok(!appSource.includes('createPortal'), 'no portal remains');
+  assert.ok(appSource.includes('onVolumeChange={handleVolumeChange}'), 'volume stays shared');
+  assert.ok(appSource.includes('speed={playerState.rate}'), 'the clip player still follows the shared rate');
+});
+
+test('the editor has no speed slider styles', () => {
+  assert.ok(css.includes('.playerbar input[aria-label="Playback speed"] { width: 80px; }'));
+  assert.ok(!css.includes('.rate-control'));
+  assert.ok(!css.includes('.clip-speed-slot'));
+  assert.ok(!css.includes('.clip-transport input[aria-label="Playback speed"]'));
 });
 
 test('the editor highlight needs a cut and a playing or paused player', () => {
