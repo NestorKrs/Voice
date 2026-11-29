@@ -38,6 +38,11 @@ const services = storage ? createServices({ storage }) : null;
 
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 
+function formatClock(seconds) {
+  const secs = Math.max(0, Math.floor(seconds || 0));
+  return Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+}
+
 // Top-right corner of the textarea selection: the end of the first selected
 // line (the newline when the selection wraps, otherwise the selection end).
 function selectionTopRight(ta) {
@@ -1906,14 +1911,17 @@ export default function App() {
           : <button className="play-primary" onClick={handlePlayPause} disabled={editorOpen || !playerState.total} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M8 5v14l11-7z'/></svg></button>}
         <button onClick={() => playerEngineRef.current && playerEngineRef.current.stop()} disabled={editorOpen || !playerState.total} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h12v12H6z'/></svg></button>
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || !playerState.total || playerState.index >= playerState.total - 1} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
-        <input className="seek" type="range" min="0" max={playerState.duration || 0} step="any" value={Math.min(playerState.position, playerState.duration || 0)} onChange={(e) => playerEngineRef.current && playerEngineRef.current.seek(Number(e.target.value))} disabled={editorOpen || !playerState.duration} aria-label="Seek" title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''} style={{ '--fill': (playerState.duration ? Math.min(100, Math.max(0, (playerState.position / playerState.duration) * 100)) : 0) + '%' }} />
-        <div className="slider slider-volume">
-          <input type="range" min="0" max="1" step="0.01" value={playerState.volume} onChange={(e) => handleVolumeChange(Number(e.target.value))} aria-label="Volume" style={{ '--fill': (playerState.volume * 100) + '%' }} />
-          <span className="slider-pill">{Math.round(playerState.volume * 100)}%</span>
+        <div className="slider slider-seek" style={{ '--val': playerState.duration ? Math.min(1, Math.max(0, playerState.position / playerState.duration)) : 0 }}>
+          <input className="seek" type="range" min="0" max={playerState.duration || 0} step="any" value={Math.min(playerState.position, playerState.duration || 0)} onChange={(e) => playerEngineRef.current && playerEngineRef.current.seek(Number(e.target.value))} disabled={editorOpen || !playerState.duration} aria-label="Seek" title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''} />
+          <span className="slider-bubble">{formatClock(playerState.position)}</span>
         </div>
-        <div className="slider slider-speed">
-          <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(playerState.rate))} onChange={(e) => handleSpeedChange(RATES[Number(e.target.value)])} disabled={!playerState.total} aria-label="Playback speed" style={{ '--fill': (RATES.length > 1 ? (Math.max(0, RATES.indexOf(playerState.rate)) / (RATES.length - 1)) * 100 : 0) + '%' }} />
-          <span className="slider-pill">{playerState.rate}x</span>
+        <div className="slider slider-volume" style={{ '--val': playerState.volume }}>
+          <input type="range" min="0" max="1" step="0.01" value={playerState.volume} onChange={(e) => handleVolumeChange(Number(e.target.value))} aria-label="Volume" />
+          <span className="slider-bubble">{Math.round(playerState.volume * 100)}%</span>
+        </div>
+        <div className="slider slider-speed" style={{ '--val': RATES.length > 1 ? Math.max(0, RATES.indexOf(playerState.rate)) / (RATES.length - 1) : 0 }}>
+          <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(playerState.rate))} onChange={(e) => handleSpeedChange(RATES[Number(e.target.value)])} disabled={!playerState.total} aria-label="Playback speed" />
+          <span className="slider-bubble">{playerState.rate}x</span>
         </div>
 
         <span style={{flex:1,textAlign:'center'}}>{notice}</span>

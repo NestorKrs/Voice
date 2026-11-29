@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.112-beta - 2026-11-29
+- Player sliders: the value now rides on the draggable dot (a teal pill showing %/1x, and m:ss on the seek) and updates live; the track fill is aligned to the thumb centre so the dot and fill move together with no gap
+
 ## 0.2.111-beta - 2026-11-29
 - Player sliders unified: seek, volume and speed share one thicker track with a teal fill up to the current value (draggable); the pill behind the %/1x counters is removed, leaving plain teal text
 
