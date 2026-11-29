@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.107-beta - 2026-11-29
+- Space toggles play/pause in the general layout (not while the clip editor is open, not while typing, not in the slash menu); the bottom-bar play/pause buttons and the Space key now share one handler; source test added
+
 ## 0.2.106-beta - 2026-11-29
 - Clip editor: removed the speed slider from the editor transport entirely (including the portal attempt); the bottom bar keeps its original working slider, and the clip player still follows the shared rate; source tests updated
 

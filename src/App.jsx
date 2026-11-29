@@ -329,6 +329,7 @@ export default function App() {
   const [playerState, setPlayerState] = useState({ total: 0, index: 0, status: 'stopped', rate: 1, volume: 1, buffering: false, position: 0, duration: 0 });
   const audioRef = useRef(null);
   const playerEngineRef = useRef(null);
+  const spaceRef = useRef(null);
   const playerDataRef = useRef({ text, settings, chunks: [] });
   const schedulerRef = useRef(null);
   const readySeenRef = useRef([]);
@@ -599,6 +600,58 @@ export default function App() {
       mapRef.current.delete(index);
     }
   };
+
+  const handlePlayPause = () => {
+    if (playerState.status === 'playing') {
+      if (playerEngineRef.current) playerEngineRef.current.pause();
+      return;
+    }
+    stopSelectionAudio();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      if (audioUrl) { URL.revokeObjectURL(audioUrl); setAudioUrl(null); }
+    }
+    if (playerEngineRef.current) playerEngineRef.current.play();
+  };
+
+  // Space toggles play/pause in the general layout. The latest closure lives in
+  // a ref assigned every render, so the window listener below keeps empty deps.
+  spaceRef.current = (event, type) => {
+    const isSpace = event.code === 'Space';
+    if (!isSpace) return;
+    if (event.repeat || event.isComposing) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (editorOpen) return;
+    const target = event.target;
+    if (target instanceof HTMLElement) {
+      const tag = target.tagName;
+      if (tag === 'INPUT') {
+        if ((target.getAttribute('type') || 'text').toLowerCase() !== 'range') return;
+      } else if (tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) {
+        return;
+      }
+      if (target.closest('.slash-menu')) return;
+    }
+    event.preventDefault();
+    if (type !== 'keydown') return;
+    const playing = playerState.status === 'playing';
+    const disabled = playing ? editorOpen : (editorOpen || !playerState.total);
+    const reason = editorOpen ? 'The clip editor is open: use the play button under the waveform.' : '';
+    if (disabled) { setNotice(reason); logEvent(reason); return; }
+    handlePlayPause();
+    logEvent(playing ? 'Space: pause' : 'Space: play');
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event) => spaceRef.current?.(event, 'keydown');
+    const onKeyUp = (event) => spaceRef.current?.(event, 'keyup');
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, []);
 
   const handleSaveKey = () => {
     logEvent('Save key pressed');
@@ -1851,8 +1904,8 @@ export default function App() {
       <footer className="playerbar">
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.prev(); }} disabled={editorOpen || !playerState.total || playerState.index === 0} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h2v12H6zM9.5 12l8.5 6V6z'/></svg></button>
         {playerState.status === 'playing'
-          ? <button className="play-primary play-active" onClick={() => playerEngineRef.current && playerEngineRef.current.pause()} disabled={editorOpen} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 5h4v14H6zM14 5h4v14h-4z'/></svg></button>
-          : <button className="play-primary" onClick={() => { stopSelectionAudio(); if (audioRef.current) { audioRef.current.pause(); if (audioUrl) { URL.revokeObjectURL(audioUrl); setAudioUrl(null); } } if (playerEngineRef.current) playerEngineRef.current.play(); }} disabled={editorOpen || !playerState.total} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M8 5v14l11-7z'/></svg></button>}
+          ? <button className="play-primary play-active" onClick={handlePlayPause} disabled={editorOpen} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 5h4v14H6zM14 5h4v14h-4z'/></svg></button>
+          : <button className="play-primary" onClick={handlePlayPause} disabled={editorOpen || !playerState.total} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M8 5v14l11-7z'/></svg></button>}
         <button onClick={() => playerEngineRef.current && playerEngineRef.current.stop()} disabled={editorOpen || !playerState.total} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h12v12H6z'/></svg></button>
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || !playerState.total || playerState.index >= playerState.total - 1} title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
         <input className="seek" type="range" min="0" max={playerState.duration || 0} step="any" value={Math.min(playerState.position, playerState.duration || 0)} onChange={(e) => playerEngineRef.current && playerEngineRef.current.seek(Number(e.target.value))} disabled={editorOpen || !playerState.duration} aria-label="Seek" title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''} />
