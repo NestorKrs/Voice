@@ -89,19 +89,20 @@ test('ClipEditor wires clip names and per-clip play', () => {
   assert.equal(/setCuts\((addMarker|moveMarker|deleteMarker|nudgeMarker|undo|redo)\(/.test(source), false);
 });
 
-test('ClipEditor puts the shortcut hint and restore note in one footer row', () => {
-  assert.ok(source.includes('className="clip-hints"'));
-  assert.ok(!source.includes('clip-restore'), 'the restore note is gone');
-  assert.ok(!source.includes('restoreNote'), 'no restore note state remains');
-  assert.ok(source.indexOf('className="clip-hints"') > source.indexOf('className="clip-list"'));
+test('ClipEditor has no shortcut hint footer or restore note', () => {
+  assert.ok(!source.includes('clip-hints'));
+  assert.ok(!source.includes('clip-hint'));
+  assert.ok(!source.includes('Press ? for all shortcuts.'));
+  assert.ok(!source.includes('clip-restore'));
+  assert.ok(!source.includes('restoreNote'));
 });
 
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('App.css has the editor width override, centred transport and a dimmed teal hint row', () => {
+test('App.css has the editor width override and centred transport', () => {
   assert.ok(css.includes('.columns:has(.reader-panel.editor-open)'));
   assert.ok(!css.includes('rgba(255, 111, 111, 0.10)'));
-  assert.ok(css.includes('.clip-hint { font-size: 11px; color: var(--accent); opacity: 0.75; }'));
+  assert.ok(!css.includes('.clip-hint'));
   assert.ok(css.includes('.clip-transport { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 4px 0; }'));
   assert.ok(css.includes('.drawer .close-btn') && !css.includes('.reader-close-editor'));
   assert.ok(css.includes('.clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto;'));
@@ -129,15 +130,13 @@ test('export click handlers call save before any await', () => {
   assert.ok(!source.includes('const exportCsv ='), 'the standalone CSV handler is gone');
 });
 
-test('editor body order is tools, waveform, transport, list, hint, now', () => {
+test('editor body ends at the clip list and now row', () => {
   const list = source.indexOf('className="clip-list"');
   const exp = source.indexOf('className="clip-export"');
-  const hint = source.indexOf('className="clip-hints"');
   const now = source.indexOf('className="clip-now"');
-  assert.ok(list > -1 && hint > -1 && now > -1);
+  assert.ok(list > -1 && now > -1);
   assert.equal(exp, -1, 'the old export row is gone');
-  assert.ok(list < hint, 'clip-list is before clip-hints');
-  assert.ok(hint < now, 'clip-hint is before clip-now');
+  assert.ok(list < now, 'clip-list is before clip-now');
 });
 
 test('clip-now is the last clip-* className in the file', () => {
@@ -316,11 +315,15 @@ test('the editor head exports and the old fade UI are gone', () => {
   assert.ok(appSource.includes('headSlot={headSlot}'));
 });
 
-test('the clip row ends with the select tick and download, and dragging tints the row', () => {
-  const duration = source.indexOf('{((segment.end - segment.start) / rate).toFixed(3)} s</span>');
+test('the clip row puts download after the name and ends with the select dot', () => {
+  const name = source.indexOf('aria-label="Clip name"');
+  const download = source.indexOf("aria-label={'Download clip '", name);
+  const times = source.indexOf('{formatTime(segment.start, rate)} - ', download);
+  const duration = source.indexOf('{((segment.end - segment.start) / rate).toFixed(3)} s</span>', times);
   const select = source.indexOf("className={'clip-select'", duration);
-  const download = source.indexOf("aria-label={'Download clip '", duration);
-  assert.ok(duration > -1 && select > duration && download > select, 'select and download follow the clip times');
+  assert.ok(name > -1 && download > name && times > download && duration > times && select > duration, 'download follows the name and the select control is last');
+  assert.ok(source.includes('clip-select-dot'));
+  assert.ok(!source.includes('✓'));
   assert.ok(!css.includes('.clip-row.selected'), 'no selected-row highlight line remains');
   assert.ok(!css.includes('opacity: 0.55'), 'the dragged row is no longer dimmed');
   assert.ok(css.includes('.clip-row.reordering { background: var(--accent-fill); }'), 'the dragged row fades teal');
@@ -347,4 +350,30 @@ test('the editor highlight uses mapper ranges and follows the live preview', () 
   assert.ok(source.includes('hasViewRange'), 'no range means no highlight, not the whole chunk');
   assert.ok(source.includes('cuts, displayCuts, nowClipIndex'), 'the highlight effect follows the preview and the playing clip');
   assert.ok(appSource.includes("mode={editorOpen && !clipView ? 'none' : settings.highlightMode}"), 'the main player highlight is off while the editor has no clip view');
+});
+
+test('the reader head carries the centred clip editor title', () => {
+  assert.ok(appSource.includes('className="editor-head-title">Clip editor</span>'));
+  assert.ok(!source.includes('className="panel-title">Clip editor'), 'the editor no longer owns a head title');
+  assert.ok(css.includes('.editor-head-title { margin: 0 auto;'));
+  assert.ok(!css.includes('.reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 1 auto;'));
+});
+
+test('the timer is a big centred dark counter and the sample rate sits under the waveform', () => {
+  assert.ok(css.includes('.clip-time-row { display: flex; justify-content: center; }'));
+  assert.ok(css.includes('font-size: 22px; font-weight: 600;'));
+  assert.ok(css.includes('background: rgba(0, 0, 0, 0.55)'));
+  assert.ok(source.includes('className="clip-rate">{rateLabel}</div>'));
+  assert.ok(!source.includes('clip-info'));
+  assert.ok(!css.includes('.clip-info'));
+});
+
+test('the play button has wide padding and Select all puts the toggle last and right', () => {
+  assert.ok(css.includes('.clip-transport .play-primary { min-width: 64px; padding: 0 24px;'));
+  assert.ok(css.includes('.clip-select-all { display: flex; justify-content: flex-end;'));
+  const all = source.indexOf('className="clip-select-all"');
+  const label = source.indexOf('<span>Select all</span>', all);
+  const toggle = source.indexOf('className="switch"', label);
+  assert.ok(all > -1 && label > all && toggle > label, 'the text comes before the toggle');
+  assert.ok(css.includes('.clip-select-dot {'));
 });

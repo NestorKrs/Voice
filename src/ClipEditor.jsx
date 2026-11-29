@@ -71,6 +71,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const total = audio ? audio.samples.length : 0;
   const rate = audio ? audio.sampleRate : 0;
   const displayRate = rate || 1;
+  const rateLabel = rate ? String(Math.round(rate / 100) / 10) + ' kHz' : '';
   const peaks = useMemo(() => (audio ? buildPeaks(audio.samples) : null), [audio]);
   const message = loading ? 'Decoding audio...' : playbackError || storeMessage || exportMsg || error || (total === 0 ? 'No ready chunks to edit yet.' : '');
   const current = view || fullView(total);
@@ -1049,16 +1050,12 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
           <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download only the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download selected</button>
         </div>, headSlot) : null}
       <div className="clip-editor-head">
-        <span className="panel-title">Clip editor</span>
         <select aria-label="Audio to edit" value={scopeValue} onChange={(event) => onScopeChange(event.target.value)}>
           {scopeOptions.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}
         </select>
       </div>
-      {total > 0 && (
-        <span className="clip-info">Length {formatTime(total, rate)} - {rate} Hz - {audio.offsets.length} chunk(s)</span>
-      )}
       {message ? (
         <div className="clip-msg">{message}</div>
       ) : (
@@ -1136,6 +1133,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             ) : null}
             <canvas ref={canvasRef} />
           </div>
+          <div className="clip-rate">{rateLabel}</div>
           <div className="clip-transport">
             <div className="transport-side transport-left">
               <button
@@ -1219,12 +1217,12 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         </>
       )}
       <div className="clip-select-all">
+        <span>Select all</span>
+        <span className="clip-select-count">{selectedClips.length} selected</span>
         <label className="switch">
           <input type={'checkbox'} checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all" />
           <span className="slider" />
         </label>
-        <span>Select all</span>
-        <span className="clip-select-count">{selectedClips.length} selected</span>
       </div>
       <div className="clip-list" ref={listRef}>
         {audio && clipSegments.length > 0
@@ -1292,6 +1290,14 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                       setNames(next);
                     }}
                   />
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={'Download clip ' + (segment.index + 1)}
+                    title={exportDisabledReason || ('Download clip ' + (segment.index + 1) + ' as ' + rowFileNames[segment.index])}
+                    disabled={Boolean(exportDisabledReason)}
+                    onClick={(e) => { e.stopPropagation(); downloadClip(segment.index); }}
+                  ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg></button>
                   <span>{formatTime(segment.start, rate)} - {formatTime(segment.end, rate)}</span>
                   <span>{((segment.end - segment.start) / rate).toFixed(3)} s</span>
                   <button
@@ -1301,22 +1307,11 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                     aria-pressed={selectedClips.includes(segment.index)}
                     title={selectedClips.includes(segment.index) ? 'Deselect clip ' + (segment.index + 1) : 'Select clip ' + (segment.index + 1)}
                     onClick={(event) => { event.stopPropagation(); toggleClip(segment.index); }}
-                  >{selectedClips.includes(segment.index) ? '✓' : null}</button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={'Download clip ' + (segment.index + 1)}
-                    title={exportDisabledReason || ('Download clip ' + (segment.index + 1) + ' as ' + rowFileNames[segment.index])}
-                    disabled={Boolean(exportDisabledReason)}
-                    onClick={(e) => { e.stopPropagation(); downloadClip(segment.index); }}
-                  ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg></button>
+                  >{selectedClips.includes(segment.index) ? <span className="clip-select-dot" /> : null}</button>
                 </div>
               );
             })
           : audio ? <div>No cuts yet: use M or the blade tool.</div> : null}
-      </div>
-      <div className="clip-hints">
-        <div className="clip-hint">M cuts at the playhead. Press ? for all shortcuts.</div>
       </div>
       <div className="clip-now">
         {clipTexts && nowClip ? (

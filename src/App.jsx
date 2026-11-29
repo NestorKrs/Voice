@@ -1945,6 +1945,7 @@ export default function App() {
             <span className="grip" role="button" tabIndex={0} draggable="true" title="Drag to move this panel. Keyboard: Alt+Left or Alt+Right." aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
             <span className="panel-title">Reader</span>
             <span className="now" style={{color:"var(--accent)"}}>{settings.voice || provider.label}</span>
+            {editorOpen ? <span className="editor-head-title">Clip editor</span> : null}
             {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
             {editorOpen ? (<button type="button" className="close-editor-btn" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">Close</button>) : null}
           </div>

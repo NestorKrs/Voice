@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.125-beta - 2026-11-29
+- Clip editor UI: the "Clip editor" title now sits centred in the Reader head between the reader title and the export buttons; the length/chunk subtitle is gone and only the sample rate shows under the waveform. The waveform timer is a large centred dark counter, the play button has wider side padding, Select all is right-aligned with its toggle last, the shortcut hint row is gone, and clip rows put download right after the name with a dot for the selected state.
+
 ## 0.2.124-beta - 2026-11-29
 - Clip editor: the typed-time row above the waveform (Cut at, marker dropdown, marker time) is gone; clicking a cut selects it and Delete/Backspace or the trash button deletes the selected cut, with the nearest-to-playhead fallback kept. The timer is now above the waveform at the right; every tool sits below it around a centred play button, with volume rightmost.
 

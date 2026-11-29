@@ -16,8 +16,8 @@ test('App.jsx imports groupsFor and renders the shortcuts panel', () => {
   assert.ok(app.includes('isComposing'));
 });
 
-test('ClipEditor.jsx keeps the short hint and drops the removed marker parenthetical', () => {
-  assert.ok(editor.includes('Press ? for all shortcuts.'));
+test('ClipEditor.jsx drops the removed shortcut hint and marker parenthetical', () => {
+  assert.ok(!editor.includes('Press ? for all shortcuts.'));
   assert.ok(!editor.includes('arrows: 1 ms'));
 });
 
