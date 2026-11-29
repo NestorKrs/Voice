@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.118-beta - 2026-11-29
+- Clip editor volume: the editor's volume slider is now the App's one volume element portalled into the editor transport (same identity, always updates together); the duplicate editor slider and onVolumeChange prop are gone
+
 ## 0.2.117-beta - 2026-11-29
 - Default volume is now 80% (player engine and the App's initial player state) instead of 100%
 

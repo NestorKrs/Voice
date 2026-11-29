@@ -18,7 +18,7 @@ import { parseTime } from './clipTime.js';
 import { createFades, setFade, realignFades, toExportFades, hasAnyFade } from './clipFades.js';
 import { createPortal } from 'react-dom';
 
-export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, onVolumeChange }) {
+export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, volumeControl = null }) {
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const reorderRef = useRef(null);
@@ -41,6 +41,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const storeRef = useRef(null);
   const restoringRef = useRef(false);
   const [width, setWidth] = useState(0);
+  const [volNode, setVolNode] = useState(null);
   const [view, setView] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [nearPlayhead, setNearPlayhead] = useState(false);
@@ -1326,8 +1327,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               onClick={() => { setLoopOn(!loopOn); if (playerRef.current) playerRef.current.setLoop(!loopOn); }}
             ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
             <span className="clip-time">{formatTime(playPos, displayRate)} / {formatTime(total, displayRate)}</span>
-            <input type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => onVolumeChange(Number(event.target.value))} aria-label="Volume" />
-            <span className="now rate-label">{Math.round(volume * 100)}%</span>
+            <span className="clip-volume-slot" ref={setVolNode}>{volNode && volumeControl ? createPortal(volumeControl, volNode) : null}</span>
           </div>
         </>
       )}

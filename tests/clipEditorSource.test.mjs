@@ -258,7 +258,7 @@ test('ClipEditor strips directives for the spoken text', () => {
 test('ClipEditor has no speed slider and keeps volume from App', () => {
   assert.ok(!source.includes('Playback speed'), 'the speed slider is gone from the editor');
   assert.ok(!source.includes('speedSlot'), 'no portal slot remains');
-  assert.ok(source.includes('onVolumeChange'), 'missing onVolumeChange');
+  assert.ok(source.includes('volumeControl'), 'missing volumeControl');
   assert.ok(source.includes('setRate('), 'the clip player still follows the shared rate');
   assert.ok(source.includes('setVolume('), 'missing setVolume(');
 });
@@ -273,8 +273,8 @@ test('the bottom bar owns the only speed slider', () => {
   assert.ok(appSource.includes('aria-label="Playback speed"'), 'the bottom bar keeps its slider');
   assert.ok(appSource.includes('handleSpeedChange(RATES['), 'it uses the App handler');
   assert.ok(!appSource.includes('speedControl'), 'the shared element is gone');
-  assert.ok(!appSource.includes('createPortal'), 'no portal remains');
-  assert.ok(appSource.includes('onVolumeChange={handleVolumeChange}'), 'volume stays shared');
+  assert.ok(appSource.includes('const volumeControl ='), 'the shared volume element is defined in App');
+  assert.ok(appSource.includes('volumeControl={volumeControl}'), 'volume stays shared');
   assert.ok(appSource.includes('speed={playerState.rate}'), 'the clip player still follows the shared rate');
 });
 

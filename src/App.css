@@ -230,6 +230,13 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .playerbar input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: transparent; }
 .playerbar .slider-volume input[type="range"] { width: 120px; }
 .playerbar .slider-bubble { position: absolute; top: 50%; left: calc(var(--thumb) / 2 + var(--val, 0) * (100% - var(--thumb))); transform: translate(-50%, -50%); pointer-events: none; background: var(--accent); color: var(--bg); border-radius: 999px; padding: 0 6px; font-size: 11px; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; }
+.slider-volume { position: relative; display: inline-flex; align-items: center; flex: none; --thumb: 16px; margin: 0 8px; }
+.slider-volume input[type="range"] { -webkit-appearance: none; appearance: none; width: 120px; height: 8px; border-radius: 999px; background: linear-gradient(to right, var(--accent) 0%, var(--accent) calc(var(--thumb) / 2 + var(--val, 0) * (100% - var(--thumb))), var(--line) calc(var(--thumb) / 2 + var(--val, 0) * (100% - var(--thumb))), var(--line) 100%); cursor: pointer; }
+.slider-volume input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--thumb); height: var(--thumb); border-radius: 50%; background: var(--accent); cursor: pointer; }
+.slider-volume input[type="range"]::-moz-range-thumb { width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--accent); cursor: pointer; }
+.slider-volume input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: transparent; }
+.slider-volume .slider-bubble { position: absolute; top: 50%; left: calc(var(--thumb) / 2 + var(--val, 0) * (100% - var(--thumb))); transform: translate(-50%, -50%); pointer-events: none; background: var(--accent); color: var(--bg); border-radius: 999px; padding: 0 6px; font-size: 11px; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: center; }
+.clip-volume-slot { display: inline-flex; align-items: center; }
 
 .playerbar .notice { color: var(--accent); }
 .job-toggle { min-width: 88px; transition: border-color var(--ease), color var(--ease), box-shadow var(--ease); }
