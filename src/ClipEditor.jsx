@@ -38,6 +38,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const markerCountRef = useRef(0);
   const cutsRef = useRef(null);
   const storeRef = useRef(null);
+  const saveTimerRef = useRef(null);
   const restoringRef = useRef(false);
   const [width, setWidth] = useState(0);
   const [volNode, setVolNode] = useState(null);
@@ -190,16 +191,28 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     if (!store) {
       return;
     }
-    const stored = store.load(audioKey, total);
-    let fresh = createCuts(total, rate);
-    if (stored && stored.markers.length > 0) {
-      for (const marker of stored.markers) fresh = addMarker(fresh, marker);
+    if (saveTimerRef.current !== null) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
     }
+    const stored = store.load(audioKey, total);
+    if (!stored || stored.markers.length === 0) {
+      setStoreMessage('No saved cuts for this audio yet.');
+      return;
+    }
+    const oldMarkers = cutsRef.current ? cutsRef.current.markers : [];
+    const newMarkers = stored.markers;
+    let fresh = createCuts(total, rate);
+    for (const marker of newMarkers) fresh = addMarker(fresh, marker);
+    const nextFades = realignFades(fadesRef.current, oldMarkers, newMarkers, total);
+    fadesRef.current = nextFades;
+    setFades(nextFades);
     restoringRef.current = true;
     setCuts({ ...fresh, past: [], future: [] });
     setNames([]);
     namesRef.current = [];
     setSelectedClips([]);
+    setSelectedMarker(null);
     anchorRef.current = null;
     setRowOrder([]);
     setDragIndex(null);
@@ -243,6 +256,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if (stored && stored.markers.length > 0) {
         restoringRef.current = true;
         for (const marker of stored.markers) fresh = addMarker(fresh, marker);
+        const nextFades = realignFades(audioFades, [], fresh.markers, audio.samples.length);
+        fadesRef.current = nextFades;
+        setFades(nextFades);
       }
     }
     if (fresh) setCuts({ ...fresh, past: [], future: [] });
@@ -265,7 +281,11 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if (ok) setStoreMessage('');
       else setStoreMessage('Cannot save cut markers: browser storage is full or blocked.');
     }, 400);
-    return () => clearTimeout(timer);
+    saveTimerRef.current = timer;
+    return () => {
+      clearTimeout(timer);
+      if (saveTimerRef.current === timer) saveTimerRef.current = null;
+    };
   }, [cuts, audioKey, audio]);
 
   useEffect(() => {
@@ -1008,7 +1028,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     const next = setFade(fadesRef.current, drag.index, drag.which, value, drag.end - drag.start);
     fadesRef.current = next;
     setFades(next);
-    const samples = drag.which === 'in' ? next[drag.index].inN : next[drag.index].outN;
+    const base = next[drag.index] || { inN: 0, outN: 0 };
+    const samples = drag.which === 'in' ? base.inN : base.outN;
     setFadeLabel({ index: drag.index, which: drag.which, ms: Math.round((samples / rate) * 10000) / 10 });
   };
 

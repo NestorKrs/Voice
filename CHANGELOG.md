@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.130-beta - 2026-11-29
+- Clip editor fixes: Refresh and restore-on-open/audio change now realign fades to the new clip count and keep fadesRef in sync; Refresh cancels a pending save before reading the store, clears marker selection, and leaves cuts untouched with a message when no saved cuts exist; the fade drag label reads from a zero-fade fallback instead of an undefined entry. The select dot has no transition and stays teal while selected on hover or active. Source tests added.
+
 ## 0.2.129-beta - 2026-11-29
 - Clip editor fade handles: the fade lane is split into an upper fade-in sub-lane and a lower fade-out sub-lane so both handles at a cut are grabbable; the lane is taller (40px), the waveform is 20px shorter, and a hovered or dragged handle lifts above its neighbours. Drag, double-click reset, the live ms label and the ramp drawing are unchanged. Source test added.
 

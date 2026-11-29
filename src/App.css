@@ -349,8 +349,10 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .clip-row > span { white-space: normal; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }
 .clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col); align-items: center; gap: 12px; padding-right: var(--clip-list-pad); border: 1px solid transparent; font-size: 11px; color: var(--muted); }
 .clip-select-count { color: var(--muted); }
-.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col); padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; cursor: pointer; transition: background var(--ease), border-color var(--ease); }
+.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col); padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; cursor: pointer; transition: none; }
 .clip-select.selected { background: var(--accent); border-color: var(--accent); }
+.clip-select.selected:hover:not(:disabled), .clip-select.selected:active:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+.clip-select:hover:not(:disabled):not(.selected) { border-color: var(--accent-hover); background: transparent; }
 .clip-select-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bg); }
 .clip-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .reader-head-titles { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }

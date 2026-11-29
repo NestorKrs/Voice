@@ -245,6 +245,38 @@ test('marker selection, delete and refresh are wired', () => {
   assert.ok(source.includes('store.load(audioKey, total)'));
 });
 
+test('refresh and restore realign fades and the fade drag read is safe', () => {
+  const refreshStart = source.indexOf('const refreshCuts =');
+  const refreshEnd = source.indexOf('\n  useEffect(() => {', refreshStart);
+  const refresh = source.slice(refreshStart, refreshEnd);
+  assert.ok(refresh.includes('realignFades(fadesRef.current, oldMarkers, newMarkers, total)'), 'Refresh realigns fades');
+  assert.ok(refresh.includes('fadesRef.current = nextFades') && refresh.includes('setFades(nextFades)'), 'Refresh keeps fadesRef in sync');
+  assert.ok(refresh.indexOf('clearTimeout(saveTimerRef.current)') < refresh.indexOf('store.load(audioKey, total)'), 'a pending save is cancelled before the store is read');
+  assert.ok(refresh.includes('setSelectedMarker(null)'), 'Refresh clears marker selection');
+  assert.ok(refresh.includes('No saved cuts for this audio yet.'), 'an empty store leaves cuts alone and shows the message');
+  const restoreStart = source.indexOf('const next = audio ? fullView');
+  const restoreEnd = source.indexOf('\n  useEffect(() => {', restoreStart);
+  const restore = source.slice(restoreStart, restoreEnd);
+  assert.ok(restore.includes('realignFades(audioFades, [], fresh.markers, audio.samples.length)'), 'restore realigns fades');
+  assert.ok(restore.includes('fadesRef.current = nextFades') && restore.includes('setFades(nextFades)'), 'restore keeps fadesRef in sync');
+  assert.ok(source.includes('const base = next[drag.index] || { inN: 0, outN: 0 };'));
+  assert.ok(!source.includes('next[drag.index].inN'), 'the unguarded fade read is gone');
+});
+
+test('select dot has no transition and stays teal when hovered while selected', () => {
+  const selectAt = css.indexOf('.clip-select {');
+  const selectLine = css.slice(selectAt, css.indexOf('\n', selectAt));
+  assert.ok(selectLine.includes('transition: none;'), 'the dot button has no transition');
+  assert.ok(!selectLine.includes('transition: background var(--ease)'), 'the old transition is gone');
+  const selectedHover = '.clip-select.selected:hover:not(:disabled), .clip-select.selected:active:not(:disabled) { background: var(--accent); border-color: var(--accent); }';
+  const plainHover = '.clip-select:hover:not(:disabled):not(.selected) { border-color: var(--accent-hover); background: transparent; }';
+  assert.ok(css.includes(selectedHover), 'selected hover and active stay teal');
+  assert.ok(css.includes(plainHover), 'unselected hover uses the accent hover colour');
+  assert.equal(css.split('.clip-select.selected:hover:not(:disabled)').length - 1, 1, 'selected hover appears once');
+  assert.equal(css.split('.clip-select.selected:active:not(:disabled)').length - 1, 1, 'selected active appears once');
+  assert.equal(css.split('.clip-select:hover:not(:disabled):not(.selected)').length - 1, 1, 'unselected hover appears once');
+});
+
 test('the clip list follows the cut preview during a marker drag', () => {
   assert.ok(source.includes('const [previewCuts, setPreviewCuts]'));
   assert.ok(source.includes('const displayCuts = previewCuts'));
