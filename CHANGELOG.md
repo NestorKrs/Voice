@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.127-beta - 2026-11-29
+- Clip editor UI: the Download all button is gone and Download selected is renamed Download clips (Select all covers the whole list); a "Clip Editor" subtitle shows under the Reader title while the editor is open and the floating centred title is gone; Stop and Play are swapped in both the editor and the general controls, and only in the editor the Play button matches the Stop height; clip name fields are equal width with the per-clip download icons in a fixed column aligned vertically; B toggles the blade tool (hint and shortcuts updated) and right-click turns it off; a reordered row shows a faded teal rectangle and the drop target is tinted; Select all is now the same dot as each row. General: the Requests pill is renamed "Requests:" and its border is removed on desktop and mobile.
+
 ## 0.2.126-beta - 2026-11-29
 - Clip editor: the timer is a 19px teal counter with the clip count at the right of its row; the sample rate moved into the now line. The player strip's play/pause and stop buttons are now one shared element portalled into the editor (with 36px play-button padding), the go-to-start icon is gone while Home still works, loop moved to the leading icon group, name inputs are 97% wide with downloads adjacent, and clip selectors are padded clear of the scrollbar.
 

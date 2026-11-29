@@ -173,8 +173,8 @@ export const SHORTCUT_GROUPS = [
       },
       {
         id: 'editor-blade-cut',
-        keys: ['Blade tool click'],
-        text: 'Cut where you click with the blade tool',
+        keys: ['B'],
+        text: 'Toggle the blade tool; click the waveform to cut there',
         file: 'src/ClipEditor.jsx',
         token: 'sliceMode',
       },

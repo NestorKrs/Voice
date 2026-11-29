@@ -112,8 +112,9 @@ test('App.css has the editor width override and centred transport', () => {
 
 test('ClipEditor wires the clip export controls', () => {
   assert.ok(source.includes("from './clipExport.js'"));
-  assert.ok(source.includes('Download all'));
-  assert.ok(source.includes('Download selected'));
+  assert.ok(source.includes('Download clips'));
+  assert.ok(!source.includes('Download all'), 'the Download all button is gone; Select all covers it');
+  assert.ok(!source.includes('Download selected'), 'the button was renamed to Download clips');
   assert.ok(!source.includes('Download CSV'), 'the standalone CSV button is gone; the cut list ships inside both ZIPs');
   assert.ok(!source.includes('Download all clips (ZIP)'));
   assert.ok(!source.includes('Download cut list (CSV)'));
@@ -176,8 +177,8 @@ test('ClipEditor has per-clip selection toggles and no old fade UI', () => {
   assert.ok(source.includes('Select all'));
   assert.ok(source.includes('clip-select'));
   assert.ok(source.includes("aria-label={'Select clip '"));
-  assert.ok(source.includes("type={'checkbox'} checked={allClipsSelected}"));
-  assert.ok(source.includes('className="switch"'));
+  assert.ok(source.includes("aria-label=\"Select all\""));
+  assert.ok(source.includes('className="clip-select-all"'));
 });
 
 test('ClipEditor maps each clip to its own spoken text', () => {
@@ -306,10 +307,10 @@ test('the editor highlight needs a cut and a playing or paused player', () => {
 });
 
 test('the editor head exports and the old fade UI are gone', () => {
-  for (const s of ['createPortal', 'headSlot', 'Download all', 'Download selected', 'clip-select', 'Select all']) {
+  for (const s of ['createPortal', 'headSlot', 'Download clips', 'clip-select', 'Select all']) {
     assert.ok(source.includes(s), 'ClipEditor.jsx must contain ' + s);
   }
-  for (const s of ['fadeScope', 'fadeOn', 'Apply fades to', 'Download CSV', 'exportCsv']) {
+  for (const s of ['Download all', 'Download selected', 'fadeScope', 'fadeOn', 'Apply fades to', 'Download CSV', 'exportCsv']) {
     assert.ok(!source.includes(s), 'ClipEditor.jsx must not contain ' + s);
   }
   assert.ok(appSource.includes('aria-label="Close editor"'), 'the Close control lives in the App.jsx reader head');
@@ -328,8 +329,9 @@ test('the clip row puts download after the name and ends with the select dot', (
   assert.ok(!source.includes('✓'));
   assert.ok(!css.includes('.clip-row.selected'), 'no selected-row highlight line remains');
   assert.ok(!css.includes('opacity: 0.55'), 'the dragged row is no longer dimmed');
-  assert.ok(css.includes('.clip-row.reordering { background: var(--accent-fill); }'), 'the dragged row fades teal');
-  assert.ok(css.includes('.clip-select-all .switch'), 'Select all is a switch, not a bare checkbox');
+  assert.ok(css.includes('.clip-row.reordering { background: var(--accent-fill);'), 'the dragged row fades teal');
+  assert.ok(!css.includes('.clip-select-all .switch'), 'Select all is a dot, not a switch');
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px'), 'the name field is equal width and the download icon is a fixed column');
 });
 
 test('clip editor wires per-clip fade handles and exports their fades', () => {
@@ -354,10 +356,12 @@ test('the editor highlight uses mapper ranges and follows the live preview', () 
   assert.ok(appSource.includes("mode={editorOpen && !clipView ? 'none' : settings.highlightMode}"), 'the main player highlight is off while the editor has no clip view');
 });
 
-test('the reader head carries the centred clip editor title', () => {
-  assert.ok(appSource.includes('className="editor-head-title">Clip editor</span>'));
+test('the reader head carries the clip editor subtitle', () => {
+  assert.ok(appSource.includes('className="editor-subtitle">Clip Editor</span>'));
+  assert.ok(!appSource.includes('editor-head-title'), 'the old centred head title is gone');
   assert.ok(!source.includes('className="panel-title">Clip editor'), 'the editor no longer owns a head title');
-  assert.ok(css.includes('.editor-head-title { margin: 0 auto;'));
+  assert.ok(css.includes('.editor-subtitle { margin: 0 auto;'));
+  assert.ok(!css.includes('.editor-head-title'));
   assert.ok(!css.includes('.reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 1 1 auto;'));
 });
 
@@ -378,7 +382,7 @@ test('the shared transport is portalled and the play button has wide padding', (
   assert.ok(source.includes('createPortal(playerControls, transportNode)'));
   assert.ok(appSource.includes('{editorOpen ? null : playerControls}'));
   assert.ok(appSource.includes('className="player-control player-stop"'));
-  assert.ok(css.includes('.clip-transport .play-primary { padding: 0 36px; }'));
+  assert.ok(css.includes('.clip-transport .play-primary { padding: 6px 36px; }'));
   assert.ok(css.includes('.player-control { min-width: 64px;'));
 });
 
@@ -387,11 +391,11 @@ test('the clip list keeps its selectors clear of the scrollbar and the name fiel
   assert.ok(css.includes('.clip-row input { min-width: 0; width: 97%;'));
 });
 
-test('Select all puts the toggle last and right', () => {
+test('Select all puts the dot last and right', () => {
   assert.ok(css.includes('.clip-select-all { display: flex; justify-content: flex-end;'));
   const all = source.indexOf('className="clip-select-all"');
   const label = source.indexOf('<span>Select all</span>', all);
-  const toggle = source.indexOf('className="switch"', label);
-  assert.ok(all > -1 && label > all && toggle > label, 'the text comes before the toggle');
+  const toggle = source.indexOf("className={'clip-select'", label);
+  assert.ok(all > -1 && label > all && toggle > label, 'the text comes before the dot');
   assert.ok(css.includes('.clip-select-dot {'));
 });

@@ -735,6 +735,11 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         deleteNearestMarker();
         return;
       }
+      if (event.code === 'KeyB') {
+        event.preventDefault();
+        if (event.type === 'keydown') { setSliceMode((on) => !on); setHoverSample(null); }
+        return;
+      }
       if (event.type !== 'keydown' || !cutsRef.current) return;
       if (event.code === 'KeyM') {
         event.preventDefault();
@@ -1074,8 +1079,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     <div className="clip-editor" ref={rootRef}>
       {headSlot ? createPortal(
         <div className="clip-head-actions">
-          <button type="button" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Download all clips as one ZIP file, with the cut list inside'} onClick={() => exportZip()}>Download all</button>
-          <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download only the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download selected</button>
+          <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download clips</button>
         </div>, headSlot) : null}
       <div className="clip-editor-head">
         <select aria-label="Audio to edit" value={scopeValue} onChange={(event) => onScopeChange(event.target.value)}>
@@ -1178,9 +1182,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 className={'icon-btn' + (sliceMode ? ' active' : '')}
                 aria-label="Blade tool"
                 aria-pressed={sliceMode}
-                title={!audio ? 'No audio loaded' : (sliceMode ? 'Blade tool: click the waveform to cut there (on)' : 'Blade tool: click the waveform to cut there (off)')}
+                title={!audio ? 'No audio loaded' : (sliceMode ? 'Blade tool: click the waveform to cut there (on). Right-click to turn it off.' : 'Blade tool: click the waveform to cut there (off). Shortcut: B.')}
                 disabled={!audio}
                 onClick={() => { setSliceMode((on) => !on); setHoverSample(null); }}
+                onContextMenu={(event) => { event.preventDefault(); setSliceMode(false); setHoverSample(null); }}
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v12M16 6v12M3 12h18"/></svg></button>
               <button
                 type="button"
@@ -1229,10 +1234,14 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       <div className="clip-select-all">
         <span>Select all</span>
         <span className="clip-select-count">{selectedClips.length} selected</span>
-        <label className="switch">
-          <input type={'checkbox'} checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all" />
-          <span className="slider" />
-        </label>
+        <button
+          type="button"
+          className={'clip-select' + (allClipsSelected ? ' selected' : '')}
+          aria-label="Select all"
+          aria-pressed={allClipsSelected}
+          title={allClipsSelected ? 'Deselect all clips' : 'Select all clips'}
+          onClick={toggleSelectAll}
+        >{allClipsSelected ? <span className="clip-select-dot" /> : null}</button>
       </div>
       <div className="clip-list" ref={listRef}>
         {audio && clipSegments.length > 0
@@ -1321,7 +1330,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 </div>
               );
             })
-          : audio ? <div>No cuts yet: use M or the blade tool.</div> : null}
+          : audio ? <div>No cuts yet: use M, the blade tool (B), or typed times.</div> : null}
       </div>
       <div className="clip-now">
         {clipTexts && nowClip ? (

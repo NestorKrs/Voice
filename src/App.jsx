@@ -1838,6 +1838,14 @@ export default function App() {
     <>
       <button
         type="button"
+        className="player-control player-stop"
+        onClick={handlePlayerStop}
+        disabled={transportDisabled}
+        title={transportDisabled ? 'No audio loaded' : 'Stop'}
+        aria-label="Stop"
+      ><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h12v12H6z"/></svg></button>
+      <button
+        type="button"
         className={'player-control play-primary' + (transportPlaying ? ' play-active' : '')}
         onClick={handlePlayerToggle}
         disabled={transportDisabled}
@@ -1848,14 +1856,6 @@ export default function App() {
           ? <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
           : <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>}
       </button>
-      <button
-        type="button"
-        className="player-control player-stop"
-        onClick={handlePlayerStop}
-        disabled={transportDisabled}
-        title={transportDisabled ? 'No audio loaded' : 'Stop'}
-        aria-label="Stop"
-      ><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h12v12H6z"/></svg></button>
     </>
   );
 
@@ -1876,7 +1876,7 @@ export default function App() {
         </select>
         {switchLocked ? <span className="provider-reason">Wait for the request or press Cancel.</span> : null}
         <span className="req-pill" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
-          Requests today: {usedToday} / {settings.dailyLimit}
+          Requests: {usedToday} / {settings.dailyLimit}
         </span>
         <button className="icon-btn shortcuts-btn" aria-label="Shortcuts" aria-expanded={shortcutsOpen} title="Shortcuts and tips (press ?)" onClick={(e) => { e.stopPropagation(); const opened = !shortcutsOpen; setShortcutsOpen(opened); logEvent('Shortcuts panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
         <button className="settings-btn" onClick={() => setDrawerOpen((o) => !o)} title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.62 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.24l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.23.25.4.49.4h4c.24 0 .44-.17.49-.4l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.26.1.55 0 .69-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
@@ -1988,8 +1988,8 @@ export default function App() {
           <div className="panel-head">
             <span className="grip" role="button" tabIndex={0} draggable="true" title="Drag to move this panel. Keyboard: Alt+Left or Alt+Right." aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
             <span className="panel-title">Reader</span>
+            {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
             <span className="now" style={{color:"var(--accent)"}}>{settings.voice || provider.label}</span>
-            {editorOpen ? <span className="editor-head-title">Clip editor</span> : null}
             {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
             {editorOpen ? (<button type="button" className="close-editor-btn" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">Close</button>) : null}
           </div>
@@ -2067,7 +2067,7 @@ export default function App() {
           <div className="drawer-header">
             <h3>Settings</h3>
             <span className="req-pill mobile-only" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
-              Requests today: {usedToday} / {settings.dailyLimit}
+              Requests: {usedToday} / {settings.dailyLimit}
             </span>
             <button className="close-btn" onClick={() => setDrawerOpen(false)} aria-label="Close settings" title="Close settings">×</button>
           </div>
