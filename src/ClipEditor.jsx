@@ -14,7 +14,6 @@ import { stripDirectives } from './directives.js';
 import { findSilences } from './silenceMap.js';
 import { alignTimeMap } from './alignMap.js';
 import { sentenceRanges, charWeights } from './highlight.js';
-import { parseTime } from './clipTime.js';
 import { createFades, setFade, realignFades, toExportFades, hasAnyFade } from './clipFades.js';
 import { createPortal } from 'react-dom';
 
@@ -66,9 +65,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const [dragIndex, setDragIndex] = useState(null);
   const [dropIndex, setDropIndex] = useState(null);
   const [exportMsg, setExportMsg] = useState('');
-  const [cutText, setCutText] = useState('');
-  const [markerText, setMarkerText] = useState('');
-  const [timeMsg, setTimeMsg] = useState('');
   const [selectedMarker, setSelectedMarker] = useState(null);
   fadesRef.current = fades;
 
@@ -86,7 +82,11 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const displayCuts = previewCuts && previewCuts.total === total && previewCuts.rate === rate ? previewCuts : cutsRefCurrent;
   const clipSegments = displayCuts ? segments(displayCuts) : [];
   const deleteTolerance = Math.max(1, Math.round(rate * 0.25));
-  const deleteIndex = cutsRefCurrent ? nearestMarkerIndex(cutsRefCurrent.markers, playPos, deleteTolerance) : -1;
+  const deleteIndex = cutsRefCurrent
+    ? (selectedMarker !== null && selectedMarker < cutsRefCurrent.markers.length
+      ? selectedMarker
+      : nearestMarkerIndex(cutsRefCurrent.markers, playPos, deleteTolerance))
+    : -1;
   const orderedSegments = rowOrder.length === clipSegments.length
     ? rowOrder.map((index) => clipSegments.find((s) => s.index === index))
     : null;
@@ -163,84 +163,21 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     setCuts(nextCuts);
   };
 
+  const deleteMarkerAt = (index) => {
+    const state = cutsRef.current;
+    if (!state || index < 0 || index >= state.markers.length) return;
+    applyCuts(deleteMarker(state, index));
+    setSelectedMarker(null);
+  };
+
   const deleteNearestMarker = () => {
     const state = cutsRef.current;
     if (!state) return;
-    const index = nearestMarkerIndex(state.markers, playPos, Math.max(1, Math.round(rate * 0.25)));
-    if (index < 0) {
-      return;
-    }
-    applyCuts(deleteMarker(state, index));
-  };
-
-  const commitCutAt = () => {
-    const state = cutsRef.current;
-    if (!state) {
-      setTimeMsg('No audio loaded.');
-      return;
-    }
-    const result = parseTime(cutText, rate, total);
-    if (!result.ok) {
-      setTimeMsg(result.reason);
-      return;
-    }
-    if (state.markers.includes(result.sample)) {
-      setTimeMsg('There is already a cut at ' + formatTime(result.sample, rate) + '.');
-      return;
-    }
-    applyCuts(addMarker(state, result.sample));
-    setCutText('');
-    setTimeMsg('');
-  };
-
-  const onCutAtKey = (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      commitCutAt();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      setCutText('');
-      setTimeMsg('');
-    }
-  };
-
-  const commitMarkerTime = () => {
-    const state = cutsRef.current;
-    if (!state || selectedMarker === null || selectedMarker >= state.markers.length) {
-      setMarkerText('');
-      return;
-    }
-    const current = state.markers[selectedMarker];
-    const result = parseTime(markerText, rate, total);
-    if (!result.ok) {
-      setTimeMsg(result.reason);
-      setMarkerText(formatTime(current, rate));
-      return;
-    }
-    const prev = selectedMarker > 0 ? state.markers[selectedMarker - 1] : 0;
-    const next = selectedMarker < state.markers.length - 1 ? state.markers[selectedMarker + 1] : total;
-    if (result.sample <= prev || result.sample >= next) {
-      setTimeMsg('The cut must stay between ' + formatTime(prev, rate) + ' and ' + formatTime(next, rate) + '.');
-      setMarkerText(formatTime(current, rate));
-      return;
-    }
-    setTimeMsg('');
-    setMarkerText(formatTime(result.sample, rate));
-    if (result.sample !== current) applyCuts(moveMarker(state, selectedMarker, result.sample));
-  };
-
-  const onMarkerTimeKey = (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      commitMarkerTime();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      const state = cutsRef.current;
-      setMarkerText(state && selectedMarker !== null && selectedMarker < state.markers.length
-        ? formatTime(state.markers[selectedMarker], rate)
-        : '');
-      setTimeMsg('');
-    }
+    const index = selectedMarker !== null && selectedMarker < state.markers.length
+      ? selectedMarker
+      : nearestMarkerIndex(state.markers, playPos, Math.max(1, Math.round(rate * 0.25)));
+    if (index < 0) return;
+    deleteMarkerAt(index);
   };
 
   const refreshCuts = () => {
@@ -311,10 +248,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   }, [audio, audioKey]);
 
   useEffect(() => {
-    setTimeMsg('');
-  }, [audio]);
-
-  useEffect(() => {
     if (!cuts || !audioKey || !audio) return undefined;
     if (restoringRef.current) {
       restoringRef.current = false;
@@ -349,13 +282,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   }, [cuts]);
 
   useEffect(() => {
-    if (selectedMarker === null || !cuts || selectedMarker >= cuts.markers.length) {
+    if (!cuts || selectedMarker === null || selectedMarker >= cuts.markers.length) {
       if (selectedMarker !== null) setSelectedMarker(null);
-      setMarkerText('');
-      return;
     }
-    setMarkerText(formatTime(cuts.markers[selectedMarker], rate));
-  }, [selectedMarker, cuts, rate]);
+  }, [selectedMarker, cuts]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -542,6 +472,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         if (dragPreview && i === dragPreview.index) return;
         const x = xAtSample(v, marker, deviceWidth);
         if (x < 0 || x > deviceWidth) return;
+        const selected = i === selectedMarker;
+        ctx.strokeStyle = selected ? accent : '#ff6f6f';
+        ctx.fillStyle = selected ? accent : '#ff6f6f';
+        ctx.lineWidth = selected ? 3 : 2;
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, deviceHeight);
@@ -593,7 +527,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         ctx.fillText(formatTime(shown, rate), x + 4, 34);
       }
     }
-  }, [audio, peaks, total, width, message, view, playPos, cuts, hoverSample, sliceMode, dragPreview, shiftDown, fades]);
+  }, [audio, peaks, total, width, message, view, playPos, cuts, selectedMarker, hoverSample, sliceMode, dragPreview, shiftDown, fades]);
 
   useEffect(() => {
     if (playStatus !== 'playing') return undefined;
@@ -761,7 +695,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         return;
       }
       if (event.code === 'Escape') {
-        if (event.type === 'keydown') setSelectedClips([]);
+        if (event.type === 'keydown') {
+          setSelectedClips([]);
+          setSelectedMarker(null);
+        }
         return;
       }
       if ((event.code === 'Delete' || event.code === 'Backspace') && event.type === 'keydown') {
@@ -791,7 +728,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       document.removeEventListener('keyup', onKey);
       window.removeEventListener('blur', onBlur);
     };
-  }, [playStatus, playPos, rate]);
+  }, [playStatus, playPos, rate, selectedMarker]);
 
   const applySpan = (targetSpan, anchorSample) => {
     const base = viewRef.current || fullView(total);
@@ -892,6 +829,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       });
       if (index !== -1) {
         const sample = cutsRef.current.markers[index];
+        setSelectedMarker(index);
         markerDragRef.current = { index, sample, id: event.pointerId };
         setDragPreview({ index, sample });
         setHoverSample(null);
@@ -1104,7 +1042,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   };
 
   return (
-    <div className="clip-editor" ref={rootRef} onPointerDown={(event) => { if (!event.target.closest('.clip-time-input')) setTimeMsg(''); }}>
+    <div className="clip-editor" ref={rootRef}>
       {headSlot ? createPortal(
         <div className="clip-head-actions">
           <button type="button" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason || 'Download all clips as one ZIP file, with the cut list inside'} onClick={() => exportZip()}>Download all</button>
@@ -1125,96 +1063,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         <div className="clip-msg">{message}</div>
       ) : (
         <>
-          <div className="clip-tools">
-            <button
-              type="button"
-              className={'icon-btn' + (sliceMode ? ' active' : '')}
-              aria-label="Blade tool"
-              aria-pressed={sliceMode}
-              title={!audio ? 'No audio loaded' : (sliceMode ? 'Blade tool: click the waveform to cut there (on)' : 'Blade tool: click the waveform to cut there (off)')}
-              disabled={!audio}
-              onClick={() => { setSliceMode((on) => !on); setHoverSample(null); }}
-            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v12M16 6v12M3 12h18"/></svg></button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Undo"
-              title={!audio ? 'No audio loaded' : (!cuts || cuts.past.length === 0 ? 'Nothing to undo' : 'Undo (Ctrl+Z)')}
-              disabled={!audio || !cuts || cuts.past.length === 0}
-              onClick={() => applyCuts(undo(cutsRef.current))}
-            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Redo"
-              title={!audio ? 'No audio loaded' : (!cuts || cuts.future.length === 0 ? 'Nothing to redo' : 'Redo (Ctrl+Shift+Z)')}
-              disabled={!audio || !cuts || cuts.future.length === 0}
-              onClick={() => applyCuts(redo(cutsRef.current))}
-            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Delete cut"
-              title={!audio ? 'No audio loaded' : (deleteIndex < 0 ? 'Move the playhead within 0.25 s of a cut first' : 'Delete the cut nearest the playhead (Delete or Backspace)')}
-              disabled={!audio || deleteIndex < 0}
-              onClick={deleteNearestMarker}
-            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Refresh cuts"
-              title={!audio ? 'No audio loaded' : (!audioKey ? 'No audio identity for this audio yet' : 'Reload saved cuts, clips and the list from this browser')}
-              disabled={!audio || !audioKey}
-              onClick={refreshCuts}
-            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
-            {audio ? <span className="clip-visible">{clipSegments.length} clips</span> : null}
-            {audio ? (
-              <>
-                <label className="clip-visible" htmlFor="clip-cut-at">Cut at</label>
-                <input
-                  id="clip-cut-at"
-                  type="text"
-                  className="clip-time-input"
-                  aria-label="Cut at time"
-                  placeholder="m:ss.mmm"
-                  size={9}
-                  value={cutText}
-                  disabled={!audio}
-                  title={!audio ? 'No audio loaded' : undefined}
-                  onChange={(event) => setCutText(event.target.value)}
-                  onKeyDown={onCutAtKey}
-                />
-                <select
-                  aria-label="Selected marker"
-                  value={selectedMarker === null ? '' : String(selectedMarker)}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    setSelectedMarker(value === '' ? null : Number(value));
-                    setTimeMsg('');
-                  }}
-                >
-                  <option value="">No marker</option>
-                  {(cutsRefCurrent ? cutsRefCurrent.markers : []).map((marker, index) => (
-                    <option key={index} value={index}>{'Marker ' + (index + 1) + ' - ' + formatTime(marker, rate)}</option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  className="clip-time-input"
-                  aria-label="Marker time"
-                  size={9}
-                  value={markerText}
-                  disabled={!audio || selectedMarker === null}
-                  title={!audio ? 'No audio loaded' : (selectedMarker === null ? 'Select a marker first' : 'Type a new time for this cut')}
-                  onChange={(event) => setMarkerText(event.target.value)}
-                  onKeyDown={onMarkerTimeKey}
-                  onBlur={commitMarkerTime}
-                />
-                <span className="clip-visible">Marker {selectedMarker === null ? '' : selectedMarker + 1} at</span>
-              </>
-            ) : null}
+          <div className="clip-time-row">
+            <span className="clip-time">{formatTime(playPos, displayRate)} / {formatTime(total, displayRate)}</span>
           </div>
-          {timeMsg ? <div className="clip-time-msg">{timeMsg}</div> : null}
           <div
             className={`clip-wave${dragging ? ' dragging' : ''}${sliceMode ? ' slice' : ''}${dragPreview ? ' marker-drag' : ''}${nearPlayhead ? ' near-playhead' : ''}`}
             ref={wrapRef}
@@ -1286,16 +1137,59 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             <canvas ref={canvasRef} />
           </div>
           <div className="clip-transport">
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Go to start (Home)"
-              title={!audio ? 'No audio loaded' : 'Go to start (Home)'}
-              disabled={!audio}
-              onClick={goToStart}
-            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 5v14M20 5L9 12l11 7z"/></svg></button>
-            <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(current, total) ? 'Already showing the whole audio' : 'Zoom out'} disabled={!audio || isFullView(current, total)} onClick={() => zoomBy(1 / 1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/></svg></button>
-            <button type="button" className="icon-btn" aria-label="Zoom in" title={!audio ? 'No audio loaded' : (current.span <= minSpan ? 'Zoomed in to the maximum (' + formatTime(minSpan, rate) + ' visible)' : 'Zoom in')} disabled={!audio || current.span <= minSpan} onClick={() => zoomBy(1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14"/></svg></button>
+            <div className="transport-side transport-left">
+              <button
+                type="button"
+                className={'icon-btn' + (sliceMode ? ' active' : '')}
+                aria-label="Blade tool"
+                aria-pressed={sliceMode}
+                title={!audio ? 'No audio loaded' : (sliceMode ? 'Blade tool: click the waveform to cut there (on)' : 'Blade tool: click the waveform to cut there (off)')}
+                disabled={!audio}
+                onClick={() => { setSliceMode((on) => !on); setHoverSample(null); }}
+              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v12M16 6v12M3 12h18"/></svg></button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Undo"
+                title={!audio ? 'No audio loaded' : (!cuts || cuts.past.length === 0 ? 'Nothing to undo' : 'Undo (Ctrl+Z)')}
+                disabled={!audio || !cuts || cuts.past.length === 0}
+                onClick={() => applyCuts(undo(cutsRef.current))}
+              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Redo"
+                title={!audio ? 'No audio loaded' : (!cuts || cuts.future.length === 0 ? 'Nothing to redo' : 'Redo (Ctrl+Shift+Z)')}
+                disabled={!audio || !cuts || cuts.future.length === 0}
+                onClick={() => applyCuts(redo(cutsRef.current))}
+              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Delete cut"
+                title={!audio ? 'No audio loaded' : (deleteIndex < 0 ? 'Select a cut first, or move the playhead within 0.25 s of one' : (selectedMarker !== null ? 'Delete the selected cut (Delete or Backspace)' : 'Delete the cut nearest the playhead (Delete or Backspace)'))}
+                disabled={!audio || deleteIndex < 0}
+                onClick={deleteNearestMarker}
+              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Refresh cuts"
+                title={!audio ? 'No audio loaded' : (!audioKey ? 'No audio identity for this audio yet' : 'Reload saved cuts, clips and the list from this browser')}
+                disabled={!audio || !audioKey}
+                onClick={refreshCuts}
+              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Go to start (Home)"
+                title={!audio ? 'No audio loaded' : 'Go to start (Home)'}
+                disabled={!audio}
+                onClick={goToStart}
+              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 5v14M20 5L9 12l11 7z"/></svg></button>
+              <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(current, total) ? 'Already showing the whole audio' : 'Zoom out'} disabled={!audio || isFullView(current, total)} onClick={() => zoomBy(1 / 1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/></svg></button>
+              <button type="button" className="icon-btn" aria-label="Zoom in" title={!audio ? 'No audio loaded' : (current.span <= minSpan ? 'Zoomed in to the maximum (' + formatTime(minSpan, rate) + ' visible)' : 'Zoom in')} disabled={!audio || current.span <= minSpan} onClick={() => zoomBy(1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14"/></svg></button>
+            </div>
             <button
               type="button"
               className={'play-primary' + (playStatus === 'playing' ? ' play-active' : '')}
@@ -1308,17 +1202,19 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 ? <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
                 : <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>}
             </button>
-            <button
-              type="button"
-              className={'icon-btn' + (loopOn ? ' active' : '')}
-              aria-label="Loop clips"
-              aria-pressed={loopOn}
-              title={!audio ? 'No audio loaded' : (loopOn ? "Loop clips: ON. A clip's play button repeats between its two cuts." : "Loop clips: OFF. A clip's play button plays it once.")}
-              disabled={!audio}
-              onClick={() => { setLoopOn(!loopOn); if (playerRef.current) playerRef.current.setLoop(!loopOn); }}
-            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
-            <span className="clip-time">{formatTime(playPos, displayRate)} / {formatTime(total, displayRate)}</span>
-            <span className="clip-volume-slot" ref={setVolNode}>{volNode && volumeControl ? createPortal(volumeControl, volNode) : null}</span>
+            <div className="transport-side transport-right">
+              <button
+                type="button"
+                className={'icon-btn' + (loopOn ? ' active' : '')}
+                aria-label="Loop clips"
+                aria-pressed={loopOn}
+                title={!audio ? 'No audio loaded' : (loopOn ? "Loop clips: ON. A clip's play button repeats between its two cuts." : "Loop clips: OFF. A clip's play button plays it once.")}
+                disabled={!audio}
+                onClick={() => { setLoopOn(!loopOn); if (playerRef.current) playerRef.current.setLoop(!loopOn); }}
+              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
+              {audio ? <span className="clip-visible">{clipSegments.length} clips</span> : null}
+              <span className="clip-volume-slot" ref={setVolNode}>{volNode && volumeControl ? createPortal(volumeControl, volNode) : null}</span>
+            </div>
           </div>
         </>
       )}

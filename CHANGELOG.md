@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.124-beta - 2026-11-29
+- Clip editor: the typed-time row above the waveform (Cut at, marker dropdown, marker time) is gone; clicking a cut selects it and Delete/Backspace or the trash button deletes the selected cut, with the nearest-to-playhead fallback kept. The timer is now above the waveform at the right; every tool sits below it around a centred play button, with volume rightmost.
+
 ## 0.2.123-beta - 2026-11-29
 - Shortcuts panel in the top bar (keyboard button or the ? key) lists only code-verified shortcuts, with the group matching the open view first; the clip editor's long hint lines are replaced by one short hint
 

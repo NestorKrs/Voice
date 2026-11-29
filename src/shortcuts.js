@@ -124,7 +124,7 @@ export const SHORTCUT_GROUPS = [
         id: 'editor-delete-cut',
         keys: ['Delete'],
         or: ['Backspace'],
-        text: 'Delete the cut nearest the playhead',
+        text: 'Delete the selected cut, or the one nearest the playhead',
         file: 'src/ClipEditor.jsx',
         token: 'deleteNearestMarker()',
       },

@@ -34,13 +34,18 @@ test('the reader panel head owns the editor close button', () => {
   assert.ok(!source.includes('Close editor'));
 });
 
-test('zoom tools sit above the waveform and the transport play button below it', () => {
-  const tools = source.indexOf('className="clip-tools"');
+test('the timer sits above the waveform and every tool sits below it', () => {
+  const timeRow = source.indexOf('className="clip-time-row"');
   const wave = source.indexOf('className={`clip-wave');
   const transport = source.indexOf('className="clip-transport"');
-  assert.ok(tools > -1 && wave > -1 && transport > -1);
-  assert.ok(tools < wave, 'tools row is above the waveform');
-  assert.ok(wave < transport, 'transport row is below the waveform');
+  const left = source.indexOf('className="transport-side transport-left"');
+  const play = source.indexOf('className={\'play-primary\'');
+  const right = source.indexOf('className="transport-side transport-right"');
+  const volume = source.indexOf('className="clip-volume-slot"');
+  assert.ok(timeRow > -1 && wave > -1 && transport > -1 && left > -1 && play > -1 && right > -1 && volume > -1);
+  assert.ok(timeRow < wave, 'the timer row is above the waveform');
+  assert.ok(wave < transport, 'the transport row is below the waveform');
+  assert.ok(transport < left && left < play && play < right && right < volume, 'the play button is centred between the tool groups and volume is rightmost');
   assert.ok(source.includes('formatTime(playPos, displayRate)'));
 });
 
@@ -93,11 +98,11 @@ test('ClipEditor puts the shortcut hint and restore note in one footer row', () 
 
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('App.css has the editor width override, centred tools and a dimmed teal hint row', () => {
+test('App.css has the editor width override, centred transport and a dimmed teal hint row', () => {
   assert.ok(css.includes('.columns:has(.reader-panel.editor-open)'));
   assert.ok(!css.includes('rgba(255, 111, 111, 0.10)'));
   assert.ok(css.includes('.clip-hint { font-size: 11px; color: var(--accent); opacity: 0.75; }'));
-  assert.ok(css.includes('.clip-tools { display: flex; align-items: center; gap: 8px; justify-self: center; }'));
+  assert.ok(css.includes('.clip-transport { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 4px 0; }'));
   assert.ok(css.includes('.drawer .close-btn') && !css.includes('.reader-close-editor'));
   assert.ok(css.includes('.clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto;'));
   assert.ok(!css.includes('max-height: 430px'));
@@ -222,11 +227,16 @@ test('the highlight is rounded across line breaks and the grip is styled', () =>
   assert.ok(css.includes('.clip-grip { cursor: grab; touch-action: none;'));
 });
 
-test('marker delete and refresh are wired', () => {
+test('marker selection, delete and refresh are wired', () => {
   assert.ok(source.includes('nearestMarkerIndex'));
   assert.ok(source.includes('deleteMarker(state, index)'));
   assert.ok(source.includes('aria-label="Delete cut"'));
   assert.ok(source.includes("event.code === 'Delete'"));
+  assert.ok(source.includes('setSelectedMarker(index)'));
+  assert.ok(source.includes('selectedMarker !== null'));
+  assert.ok(source.includes("'Select a cut first, or move the playhead within 0.25 s of one'"));
+  assert.ok(source.includes('setSelectedMarker(null)'));
+  assert.ok(source.includes('}, [playStatus, playPos, rate, selectedMarker]);'));
   assert.ok(source.includes('aria-label="Refresh cuts"'));
   assert.ok(source.includes('const refreshCuts ='));
   assert.ok(source.includes('store.load(audioKey, total)'));
@@ -240,13 +250,15 @@ test('the clip list follows the cut preview during a marker drag', () => {
   assert.ok(source.includes('setPreviewCuts(null)'));
 });
 
-test('typed cut times are wired into the editor', () => {
-  assert.ok(source.includes("from './clipTime.js'"));
-  assert.ok(source.includes('aria-label="Cut at time"'));
-  assert.ok(source.includes('aria-label="Marker time"'));
-  assert.ok(source.includes('parseTime'));
-  assert.ok(source.includes('The cut must stay between'));
-  assert.ok(source.includes('There is already a cut at'));
+test('the typed cut time controls are gone from the editor', () => {
+  assert.ok(!source.includes("from './clipTime.js'"));
+  assert.ok(!source.includes('clip-cut-at'));
+  assert.ok(!source.includes('aria-label="Cut at time"'));
+  assert.ok(!source.includes('aria-label="Marker time"'));
+  assert.ok(!source.includes('parseTime'));
+  assert.ok(!source.includes('clip-time-msg'));
+  assert.ok(!source.includes('setTimeMsg'));
+  assert.ok(!css.includes('.clip-tools .clip-time-input'));
 });
 
 test('ClipEditor strips directives for the spoken text', () => {
