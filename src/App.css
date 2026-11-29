@@ -339,7 +339,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .clip-row:hover .clip-delete, .clip-row:focus-within .clip-delete { opacity: 1; }
 .clip-row:hover .clip-delete:disabled, .clip-row:focus-within .clip-delete:disabled { opacity: 0.35; }
 .clip-delete-confirm { display: inline-flex; align-items: center; gap: 2px; opacity: 1; }
-.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col) var(--clip-delete-col); align-items: center; gap: 12px; padding-right: calc(var(--clip-list-pad) + var(--clip-scrollbar)); border: 1px solid transparent; font-size: 11px; color: var(--muted); }
+.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col) var(--clip-delete-col); align-items: center; gap: 12px; padding-right: calc(var(--clip-list-pad) + var(--clip-scrollbar)); border: 1px solid transparent; font-size: 11px; color: var(--muted); margin-top: 12px; }
 .clip-select-count { color: var(--muted); }
 .clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col); padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; cursor: pointer; transition: none; }
 .clip-select.selected { background: var(--accent); border-color: var(--accent); }

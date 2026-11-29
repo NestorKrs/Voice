@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.134-beta - 2026-11-29
+- Clip editor spacing: the Selected: n/N row and its Select all toggle now have a 12px top margin, separating the clip-list section from the icons, play buttons and volume slider above it. Source test updated.
+
 ## 0.2.133-beta - 2026-11-29
 - Clip editor feedback: the selection dot now comes before the hover trash icon in each row, and the delete confirmation uses a tick and an X icon instead of text buttons while keeping the one-confirm-at-a-time and outside-click rules. The whole-text/chunk dropdown moved from the editor head into the reader head left of the renamed Download clip(s) button with a gap; the separate clip count above the waveform is gone and the top padding and row gap above the wave are reduced. Source tests updated and added.
 

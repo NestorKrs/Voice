@@ -437,9 +437,9 @@ test('the shared transport is portalled and the play button has wide padding', (
   assert.ok(css.includes('.player-control { min-width: 64px;'));
 });
 
-test('the clip list reserves the scrollbar and the select-all dot matches the row dots', () => {
+test('the clip list reserves the scrollbar, aligns the select-all dot and leaves a margin above it', () => {
   assert.ok(css.includes('overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable;'), 'the list always reserves the scrollbar gutter');
-  assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col) var(--clip-delete-col); align-items: center; gap: 12px; padding-right: calc(var(--clip-list-pad) + var(--clip-scrollbar));'), 'the header adds the scrollbar width and reserves the delete column');
+  assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col) var(--clip-delete-col); align-items: center; gap: 12px; padding-right: calc(var(--clip-list-pad) + var(--clip-scrollbar)); border: 1px solid transparent; font-size: 11px; color: var(--muted); margin-top: 12px; }'), 'the select-all row belongs to the list section with a margin above it');
   assert.ok(css.includes('--clip-scrollbar: 8px;'), 'the reserved width matches the 8px theme scrollbar');
   assert.ok(css.includes('.clip-row input { min-width: 0; width: 97%;'));
 });
