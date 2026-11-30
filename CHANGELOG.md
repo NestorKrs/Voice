@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.145-beta - 2026-11-30
+- New project: a Text panel + button and a Projects card button save the current text, reset the session and clear the editor; Clear now saves the text first. Both new buttons show why they are disabled; six appended source tests.
+
 ## 0.2.144-beta - 2026-11-30
 - The Settings drawer now has a Projects card: stored projects with lazy cached-audio counts, inline Recall with a session reset that keeps the audio cache, inline Forget and Forget all. Source-wiring tests added; one import assertion updated.
 

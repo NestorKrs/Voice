@@ -195,3 +195,71 @@ test('every new name has a definition and a use', () => {
     assert.ok(uses >= 2, name + ' appears ' + uses + ' time(s)');
   }
 });
+
+const newProjectBody = between('  const newProject = () => {', '  const panelClass = (id, extra) =>');
+const clearBody = between('  const handleClearText = () => {', '  const handleDropFile = (e) => {');
+const plusButton = between('<button className="icon-btn" aria-label="New project"', '<button className="icon-btn" title="Clear text"');
+
+test('both entry points call newProject', () => {
+  assert.ok(card.includes('onClick={newProject}'));
+  assert.ok(plusButton.includes('onClick={newProject}'));
+  assert.equal((src.match(/onClick=\{newProject\}/g) || []).length, 2);
+});
+
+test('newProject saves first, resets the session and touches no cache', () => {
+  assert.ok(newProjectBody.includes("if (text !== '') saveCurrentProject();"));
+  const save = newProjectBody.indexOf('saveCurrentProject();');
+  const text = newProjectBody.indexOf("setText('');");
+  const reset = newProjectBody.indexOf('resetForNewText();');
+  assert.ok(save !== -1 && text !== -1 && reset !== -1);
+  assert.ok(save < text);
+  assert.ok(reset < text);
+  assert.ok(newProjectBody.includes("if (storage) saveText(storage, '');"));
+  assert.ok(newProjectBody.includes("setNotice('New project started. The previous one is in Settings > Projects.');"));
+  assert.ok(newProjectBody.includes("logEvent('New project');"));
+  assert.equal(/services\.cache|setCacheSize|handleClearCache|cache\.clear/.test(newProjectBody), false);
+});
+
+test('Clear saves the current text before clearing and keeps all its resets', () => {
+  assert.ok(clearBody.startsWith("  const handleClearText = () => {\n    if (text !== '') saveCurrentProject();"));
+  const save = clearBody.indexOf('saveCurrentProject();');
+  const text = clearBody.indexOf("setText('');");
+  assert.ok(save !== -1 && text !== -1 && save < text);
+  assert.ok(clearBody.includes('mapRef.current.clear();'));
+  assert.ok(clearBody.includes('setPauseNotes({});'));
+  assert.ok(clearBody.includes('setSelIcon(null);'));
+  assert.ok(clearBody.includes('stopSelectionAudio();'));
+  assert.ok(clearBody.includes("if (storage) saveText(storage, '');"));
+  assert.equal(/services\.cache|setCacheSize|handleClearCache|cache\.clear/.test(clearBody), false);
+});
+
+test('both entry points are disabled with the exact reasons', () => {
+  assert.ok(src.includes("'Stop reading to start a new project.'"));
+  assert.ok(src.includes("'Close the clip editor to start a new project.'"));
+  assert.ok(src.includes('const newProjectReason = recallWorkBlocked ?'));
+  assert.ok(src.includes("editorOpen ? 'Close the clip editor to start a new project.'"));
+  assert.ok(card.includes('disabled={!!newProjectReason}'));
+  assert.ok(plusButton.includes('disabled={!!newProjectReason}'));
+  assert.ok(card.includes('title={newProjectReason ||'));
+  assert.ok(plusButton.includes("title={newProjectReason || 'New project'}"));
+  assert.ok(card.includes('{newProjectReason ? <span className="helper project-reason">'));
+});
+
+test('the plus button copies the icon-row markup and sits left of Clear', () => {
+  assert.ok(plusButton.includes('aria-label="New project"'));
+  assert.ok(plusButton.includes('className="icon-btn"'));
+  assert.ok(plusButton.includes('width="16" height="16"'));
+  assert.ok(plusButton.includes('stroke="currentColor"'));
+  assert.ok(plusButton.includes('strokeWidth="2"'));
+  assert.ok(plusButton.includes('<path d="M12 5v14M5 12h14"/>'));
+  const plus = src.indexOf('<button className="icon-btn" aria-label="New project"');
+  const clear = src.indexOf('<button className="icon-btn" title="Clear text"');
+  assert.ok(plus !== -1 && clear !== -1 && plus < clear);
+});
+
+test('the two new names have a definition and a use', () => {
+  for (const name of ['newProject', 'newProjectReason']) {
+    const uses = (src.match(new RegExp('\\b' + name + '\\b', 'g')) || []).length;
+    assert.ok(uses >= 2, name + ' appears ' + uses + ' time(s)');
+  }
+});
