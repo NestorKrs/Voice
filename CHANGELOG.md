@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.141-beta - 2026-11-30
+- New src/projectStore.js: a separate IndexedDB `voice-projects` store with commit-safe writes, cap enforcement and tests with a hand-written fake; App.jsx untouched, not wired yet.
+
 ## 0.2.140-beta - 2026-11-30
 - New pure src/projectHistory.js (project id, title, records, upsert with eviction, touch/remove/normalize, local date format) with tests and a projects handoff; App.jsx untouched, not wired yet.
 
