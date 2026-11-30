@@ -30,6 +30,20 @@ export const SHORTCUT_GROUPS = [
         token: 'onGripKeyDown',
       },
       {
+        id: 'general-seek-back',
+        keys: ['Left'],
+        text: 'Seek back 5 s; Shift seeks 10 s',
+        file: 'src/App.jsx',
+        token: 'seekNudgeRef',
+      },
+      {
+        id: 'general-seek-forward',
+        keys: ['Right'],
+        text: 'Seek forward 5 s; Shift seeks 10 s',
+        file: 'src/App.jsx',
+        token: 'seekNudgeRef',
+      },
+      {
         id: 'shortcuts-panel',
         keys: ['?'],
         text: 'Open or close this shortcuts list',

@@ -101,7 +101,6 @@
 .drawer .settings-row.buttons-row { padding: 6px 0 0; }
 .drawer .buttons-row .row { flex: 1; display: flex; gap: 8px; }
 .drawer .buttons-row button { flex: 1; min-width: 0; }
-.drawer .storage-btn { width: 144px; flex: none; }
 .drawer .short-input { width: 144px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font: inherit; font-size: 12px; color: inherit; }
 .drawer .tiny-input { width: 60px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font: inherit; font-size: 12px; color: inherit; text-align: right; }
 /* Chunk size and lookahead share one row */
@@ -112,7 +111,6 @@
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.drawer .short-btn { width: 144px; flex: none; }
 .drawer .settings-footer { position: sticky; bottom: 0; margin-top: 8px; padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--line); z-index: 1; display: flex; align-items: center; justify-content: center; }
 .drawer .footer-save { width: 100%; }
 .drawer .btn-primary { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border-color: var(--accent); }
@@ -136,7 +134,10 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .drawer .project-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
 .drawer .project-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .drawer .project-confirm .helper { flex: 1 1 100%; }
-.drawer .projects-card .projects-note { margin: 10px 0 0; }
+.drawer .project-foot { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+.drawer .project-foot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.drawer .project-foot-row button { width: auto; min-width: 0; min-height: 32px; padding: 8px 12px; }
+.drawer .projects-card .projects-note { margin: 0; }
 
 /* Segmented text picker - one style for provider, daily limit, highlight and downloads */
 .drawer .segmented-text-picker {
@@ -190,12 +191,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   font: inherit;
   font-size: 12px;
   color: inherit;
-}
-
-/* Short button - matches Clear key button width */
-.drawer .short-btn {
-  width: 144px;
-  flex: none;
 }
 
 .grip { flex: none; width: 24px; height: 24px; cursor: grab; color: #79c7c0; opacity: 0.35; background-color: #171a1d; background-image: radial-gradient(circle, currentColor 2px, transparent 2.5px); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; border: 1px solid #4fa9a2; border-radius: 4px; transition: opacity var(--ease), color var(--ease); }
@@ -282,7 +277,12 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 /* Mouse exit for fullscreen: same floating round button as play/pause, bottom-right. */
 .fullscreen-exit { position: fixed; right: 24px; bottom: 32px; z-index: 102; width: 48px; height: 48px; }
 
-/* Fullscreen keeps only the play/pause button, floating clear of the edges. */
+/* Fullscreen play/pause: sibling of the exit button, so no transitioned ancestor moves it. */
+.fullscreen-play { position: fixed; left: 24px; bottom: 32px; z-index: 102; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; transition: none; animation: none; }
+.fullscreen-play.play-active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.fullscreen-play:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+
+/* Fullscreen keeps only the Text panel; the playerbar and its controls stay hidden. */
 .app.text-fullscreen-mode .playerbar {
   position: fixed;
   left: 24px;
@@ -293,21 +293,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   background: transparent;
   border: 0;
 }
-.app.text-fullscreen-mode .playerbar > *:not(.play-primary) { display: none; }
-.app.text-fullscreen-mode .playerbar .play-primary {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: none;
-  animation: none;
-}
+.app.text-fullscreen-mode .playerbar > * { display: none; }
 
 .app.text-fullscreen-mode .sel-speaker {
     z-index: 101;
@@ -526,8 +512,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   .drawer .settings-row.buttons-row { padding: 6px 0 0; }
   .drawer .settings-row.buttons-row .row { flex: 1; display: flex; gap: 8px; }
   .drawer .buttons-row button { flex: 1; min-width: 0; }
-  .drawer .storage-btn,
-  .drawer .short-btn { flex: 0 0 144px; width: 144px; }
   .drawer .check-row { flex: 0 0 auto; }
   .drawer .settings-row.mobile-hide { display: none; }
   .drawer .footnote { margin-top: 4px; font-size: 10px; }
@@ -539,6 +523,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   .drawer .segmented-text-button { min-height: 44px; padding: 10px 4px; font-size: 11px; }
   .drawer .settings-row.project-row { flex-wrap: wrap; align-items: flex-start; }
   .drawer .project-btn { min-height: 44px; min-width: 64px; padding: 10px 12px; }
+  .drawer .project-foot-row button { min-height: 44px; padding: 10px 8px; }
 
   .statusbar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .statusbar:not(.err) { display: none; }

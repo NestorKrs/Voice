@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.153-beta - 2026-11-30
+- Fullscreen Play is now a sibling of the exit button so the playerbar transition no longer slides it; the Cache section is merged into the Projects card footer as a 50/50 Forget all / Clear cache row with the note "Stored in this browser only."; Left/Right seek 5 s (Shift 10 s) via the new pure src/seekNudge.js. Four source assertions retargeted, six tests added.
+
 ## 0.2.152-beta - 2026-11-30
 - Projects card: Recall and Forget are one press (Recall saves the current text first), the duplicate Text panel + button is gone, the fullscreen Play button no longer slides, and every card button uses the drawer button states. Four source assertions retargeted, four tests added.
 

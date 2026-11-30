@@ -25,10 +25,35 @@ test('the projects card reuses the settings-card markup with one text-button fam
   assert.ok(card.includes('className="settings-row project-row"'));
   assert.ok(card.includes('className="row-text"'));
   assert.ok(card.includes('className="project-list"'));
-  assert.equal((card.match(/project-btn/g) || []).length >= 6, true);
+  assert.ok(card.includes('className="project-foot-row"'));
+  assert.ok(card.includes('className="btn-primary project-btn"'));
+  assert.equal((card.match(/project-btn/g) || []).length >= 3, true);
   assert.equal(card.includes('segmented-text-button'), false);
   assert.equal(card.includes('<svg'), false);
   assert.equal(/section-title|row-divider|bordered-picker/.test(card), false);
+});
+
+test('the Cache card is gone and the size shows once in the card footer', () => {
+  assert.equal(src.includes('row-label">Cache ('), false);
+  assert.equal((src.match(/Audio cache: /g) || []).length, 1);
+  assert.ok(card.includes('<div className="footnote project-cache-line">Audio cache: {(cacheSize / 1024 / 1024).toFixed(2)} MB</div>'));
+  assert.equal((src.match(/handleClearCache/g) || []).length, 2);
+});
+
+test('the card footer row is two 50/50 buttons with the drawer danger states', () => {
+  const foot = between('              <div className="project-foot-row">', '              <div className="footnote projects-note"');
+  assert.equal((foot.match(/<button/g) || []).length, 2);
+  assert.ok(foot.includes('className="btn-danger"'));
+  assert.ok(foot.includes('>Forget all</button>'));
+  assert.ok(foot.includes('>Clear cache</button>'));
+  assert.ok(css.includes('.drawer .project-foot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }'));
+  assert.ok(css.includes('.drawer .project-foot-row button { width: auto; min-width: 0; min-height: 32px; padding: 8px 12px; }'));
+});
+
+test('the note text is the new sentence, once, and the old sentence is gone', () => {
+  assert.equal((src.match(/Stored in this browser only\./g) || []).length, 1);
+  assert.equal(src.includes('Saved projects keep your text in this browser only.'), false);
+  assert.ok(card.trimEnd().endsWith('</section>'));
 });
 
 test('each row shows the title, date, characters, provider label and voice', () => {
@@ -256,19 +281,39 @@ test('the New project button keeps the drawer button states and never moves', ()
   assert.ok(css.includes('.drawer .segmented-text-button:focus-visible'));
 });
 
-test('the saved-projects note is the last line inside the Projects card', () => {
-  assert.ok(card.includes('<div className="footnote projects-note">Saved projects keep your text in this browser only.</div>'));
+test('the note text is the last line inside the Projects card', () => {
+  assert.ok(card.includes('<div className="footnote projects-note" data-project-confirm="">'));
   assert.ok(card.trimEnd().endsWith('</section>'));
-  assert.ok(css.includes('.drawer .projects-card .projects-note { margin: 10px 0 0; }'));
+  assert.ok(css.includes('.drawer .projects-card .projects-note { margin: 0; }'));
 });
 
-test('the fullscreen play button has no transition or animation', () => {
-  const start = css.indexOf('.app.text-fullscreen-mode .playerbar .play-primary {');
+test('the fullscreen play button is a sibling of the exit button, not inside .playerbar', () => {
+  const play = src.indexOf('className={\'icon-btn fullscreen-play\'');
+  const exit = src.indexOf('className="icon-btn fullscreen-exit"');
+  const bar = src.indexOf('<footer className="playerbar">');
+  assert.ok(play !== -1 && exit !== -1 && bar !== -1);
+  assert.ok(play < bar, 'the fullscreen play button must render above the playerbar');
+  assert.ok(Math.abs(play - exit) < 2000, 'the play button sits next to the exit button');
+  const start = css.indexOf('.fullscreen-play {');
   assert.notEqual(start, -1, 'missing the fullscreen play rule');
   const rule = css.slice(start, css.indexOf('}', start));
   assert.ok(rule.includes('transition: none;'));
   assert.ok(rule.includes('animation: none;'));
-  assert.ok(rule.includes('transition: none') && rule.includes('animation: none'));
+  assert.ok(rule.includes('position: fixed;'));
+  assert.equal(css.includes('.app.text-fullscreen-mode .playerbar .play-primary {'), false);
+});
+
+test('the Left/Right seek handler shares the Space guards and calls nudgeTarget', () => {
+  const nudge = between('  seekNudgeRef.current = (event) => {', '  useEffect(() => {\n    const onKeyDown = (event) => seekNudgeRef.current?.(event);');
+  assert.ok(nudge.includes('if (event.ctrlKey || event.metaKey || event.altKey) return;'));
+  assert.ok(nudge.includes('if (editorOpen) return;'));
+  assert.ok(nudge.includes("if (tag === 'INPUT') return;"));
+  assert.ok(nudge.includes("if (tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;"));
+  assert.ok(nudge.includes("if (target.closest('.slash-menu')) return;"));
+  assert.ok(nudge.includes('const next = nudgeTarget(from, playerState.duration, delta);'));
+  assert.ok(nudge.includes('playerEngineRef.current?.seek(next);'));
+  assert.ok(nudge.includes('event.preventDefault();'));
+  assert.ok(src.includes("import { nudgeTarget } from './seekNudge.js';"));
 });
 
 test('the two new names have a definition and a use', () => {

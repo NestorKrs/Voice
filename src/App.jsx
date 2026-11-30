@@ -30,6 +30,7 @@ import { DEFAULT_ORDER, movePanel, stepPanel, loadOrder, saveOrder } from './pan
 import { DEFAULT_WIDTHS, clampWidths, usableWidth, resizeFromHandle, columnsTemplate, loadWidths, saveWidths } from './panelWidths.js';
 import { textFileRejection } from './fileTypes.js';
 import { groupsFor } from './shortcuts.js';
+import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
 import { audioKeyFrom } from './clipMarkerStore.js';
 import { loadEditorAudio } from './clipEditorLoad.js';
@@ -416,6 +417,7 @@ export default function App() {
   const audioRef = useRef(null);
   const playerEngineRef = useRef(null);
   const spaceRef = useRef(null);
+  const seekNudgeRef = useRef(null);
   const playerDataRef = useRef({ text, settings, chunks: [] });
   const schedulerRef = useRef(null);
   const readySeenRef = useRef([]);
@@ -829,6 +831,41 @@ export default function App() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
+  }, []);
+
+  // Left/Right nudge the playhead 5 s (Shift 10 s) in the general layout only.
+  // Same guards as Space, plus: a focused range input keeps its native arrows.
+  seekNudgeRef.current = (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    if (event.repeat || event.isComposing) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (editorOpen) return;
+    const target = event.target;
+    if (target instanceof HTMLElement) {
+      const tag = target.tagName;
+      if (tag === 'INPUT') return;
+      if (tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
+      if (target.closest('.slash-menu')) return;
+    }
+    if (playerState.status !== 'playing' && playerState.status !== 'paused') return;
+    if (!playerState.duration) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 10 : 5;
+    const delta = event.key === 'ArrowLeft' ? -step : step;
+    const from = playerState.position;
+    const next = nudgeTarget(from, playerState.duration, delta);
+    if (next === from) {
+      logEvent('Seek ' + (delta > 0 ? '+' : '') + delta + ' s: clamped to ' + (delta > 0 ? 'the end' : '0'));
+      return;
+    }
+    playerEngineRef.current?.seek(next);
+    logEvent('Seek ' + (delta > 0 ? '+' : '') + delta + ' s');
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event) => seekNudgeRef.current?.(event);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   // The ? key toggles the shortcuts panel; state is read through a ref so the
@@ -2234,6 +2271,9 @@ export default function App() {
           {textFullscreen ? (
             <button className="icon-btn fullscreen-exit" title="Exit fullscreen (Ctrl+Shift+Space)" aria-label="Exit text fullscreen" onClick={(e) => { e.stopPropagation(); setTextFullscreen(false); }}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
           ) : null}
+          {textFullscreen ? (
+            <button type="button" className={'icon-btn fullscreen-play' + (transportPlaying ? ' play-active' : '')} onClick={handlePlayerToggle} disabled={transportDisabled} title={transportDisabled ? 'No audio loaded' : (transportPlaying ? 'Pause' : 'Play')} aria-label={transportPlaying ? 'Pause' : 'Play'}><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">{transportPlaying ? <path d="M6 5h4v14H6zM14 5h4v14h-4z"/> : <path d="M8 5v14l11-7z"/>}</svg></button>
+          ) : null}
         </section>
         <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '')} style={{ gridColumn: order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
           <div className="panel-head">
@@ -2478,12 +2518,6 @@ export default function App() {
               </div>
             </div>
           </section>
-          <section className="settings-card">
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">Cache ({(cacheSize / 1024 / 1024).toFixed(2)} MB)</span></div>
-              <button className="btn-danger storage-btn short-btn" onClick={handleClearCache}>Clear</button>
-            </div>
-          </section>
           <section className="settings-card projects-card">
             <div className="settings-row">
               <div className="row-text"><span className="row-label">Projects</span></div>
@@ -2515,23 +2549,22 @@ export default function App() {
                 })}
               </div>
             )}
-            <div className="settings-row">
-              <span className="project-actions" data-project-confirm="">
+            <div className="project-foot">
+              <div className="footnote project-cache-line">Audio cache: {(cacheSize / 1024 / 1024).toFixed(2)} MB</div>
+              <div className="project-foot-row">
+                <button type="button" className="btn-danger" disabled={!projectList.length} title={projectList.length ? 'Remove every saved project. Audio stays in the cache.' : 'No saved projects to forget.'} onClick={() => startProjectConfirm({ kind: 'forgetAll', id: null })}>Forget all</button>
+                <button type="button" className="btn-danger" onClick={handleClearCache}>Clear cache</button>
+              </div>
+              <div className="footnote projects-note" data-project-confirm="">
                 {projectConfirm && projectConfirm.kind === 'forgetAll' ? (
                   <span className="project-confirm">
                     <span className="helper">{'Forget all ' + projectList.length + ' projects? Audio stays in the cache.'}</span>
                     <button type="button" className="btn-danger project-btn" onClick={forgetAllProjects}>Forget all</button>
                     <button type="button" className="btn-secondary project-btn" onClick={cancelProjectConfirm}>Keep</button>
                   </span>
-                ) : (
-                  <>
-                    <button type="button" className="btn-danger project-btn" disabled={!projectList.length} title={projectList.length ? 'Remove every saved project. Audio stays in the cache.' : 'No saved projects to forget.'} onClick={() => startProjectConfirm({ kind: 'forgetAll', id: null })}>Forget all</button>
-                    {projectList.length === 0 ? <span className="helper">No saved projects to forget.</span> : null}
-                  </>
-                )}
-              </span>
+                ) : 'Stored in this browser only.'}
+              </div>
             </div>
-            <div className="footnote projects-note">Saved projects keep your text in this browser only.</div>
           </section>
           <div className="settings-footer">
             <button className="btn-primary footer-save" onClick={() => { handleSaveSettings(); setDrawerOpen(false); }}>Save settings</button>
