@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClipPlayer } from '../src/clipPlayer.js';
 
@@ -782,7 +782,7 @@ test('a loop repeats fade passes at loop-length offsets and caps the repeats', (
   capped.player.setFades({ segments: [{ start: 0, end: 30000 }], fades: [{ inN: 100, outN: 0 }] });
   capped.player.play(0, 4000, { loop: true });
   const events = fadeEvents(capped.ctx);
-  assert.equal(events.length, 1 + 3 + 300 * 3);
+  assert.equal(events.length, 1 + 3 + 30 * 3);
   assertEvents(events.slice(0, 4), [
     { op: 'cancel', time: 0 },
     { op: 'set', value: 0, time: 0 },
@@ -790,20 +790,20 @@ test('a loop repeats fade passes at loop-length offsets and caps the repeats', (
     { op: 'ramp', value: 1, time: 4 },
   ]);
   const starts = events.filter((event) => event.op === 'set').map((event) => event.time);
-  assert.equal(starts.length, 301);
+  assert.equal(starts.length, 31);
   assert.ok(Math.abs(starts[1] - 4) < 1e-6);
   assert.ok(Math.abs(starts[2] - 8) < 1e-6);
-  assert.ok(Math.abs(starts[starts.length - 1] - 1200) < 1e-6);
+  assert.ok(Math.abs(starts[starts.length - 1] - 120) < 1e-6);
 
   const secondsCapped = recordingHarness();
   load(secondsCapped.player, 30000);
   secondsCapped.player.setFades({ segments: [{ start: 0, end: 30000 }], fades: [{ inN: 100, outN: 0 }] });
   secondsCapped.player.play(0, 20000, { loop: true });
   const longer = fadeEvents(secondsCapped.ctx);
-  assert.equal(longer.length, 1 + 3 + 180 * 3);
+  assert.equal(longer.length, 1 + 3 + 6 * 3);
   const longerStarts = longer.filter((event) => event.op === 'set').map((event) => event.time);
-  assert.equal(longerStarts.length, 181);
-  assert.ok(Math.abs(longerStarts[longerStarts.length - 1] - 3600) < 1e-6);
+  assert.equal(longerStarts.length, 7);
+  assert.ok(Math.abs(longerStarts[longerStarts.length - 1] - 120) < 1e-6);
 });
 
 test('pause cancels the fade automation and leaves gain at 1', () => {
@@ -820,4 +820,152 @@ test('pause cancels the fade automation and leaves gain at 1', () => {
     { op: 'set', value: 1, time: 0.1 },
   ]);
   assert.equal(ctx.gains[1].gain.value, 1);
+});
+
+const fadeInput = (inN, outN) => ({ segments: [{ start: 0, end: 3000 }], fades: [{ inN, outN }] });
+const setTimes = (events) => events.filter((event) => event.op === 'set').map((event) => event.time);
+
+test('setFades mid-loop schedules the first repeat at the native wrap, not a full loop later', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 30000);
+  player.play(0, 3000, { loop: true });
+  ctx.currentTime = 1;
+  const events = fadeEvents(ctx);
+  events.length = 0;
+  player.setFades(fadeInput(200, 0));
+  const sets = setTimes(events);
+  assert.ok(Math.abs(sets[2] - 3) < 1e-6);
+  assert.ok(Math.abs(sets[3] - 6) < 1e-6);
+});
+
+test('the mid-loop repeat offsets halve at speed 2', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 30000);
+  player.setRate(2);
+  player.play(0, 3000, { loop: true });
+  ctx.currentTime = 0.5;
+  const events = fadeEvents(ctx);
+  events.length = 0;
+  player.setFades(fadeInput(200, 0));
+  const sets = setTimes(events);
+  assert.ok(Math.abs(sets[2] - 1.5) < 1e-6);
+  assert.ok(Math.abs(sets[3] - 3) < 1e-6);
+});
+
+test('setFades at the loop start schedules the first repeat one loop later', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 30000);
+  player.play(0, 3000, { loop: true });
+  const events = fadeEvents(ctx);
+  events.length = 0;
+  player.setFades(fadeInput(200, 0));
+  const sets = setTimes(events);
+  assert.ok(Math.abs(sets[1] - 3) < 1e-6);
+});
+
+test('the loop fade refresh keeps one timer until pause, stop, close or loop-off', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const nativeSetTimeout = globalThis.setTimeout;
+  const nativeClearTimeout = globalThis.clearTimeout;
+  const timers = new Set();
+  globalThis.setTimeout = (fn, delay, ...args) => {
+    const id = nativeSetTimeout(fn, delay, ...args);
+    if (delay === 60000) timers.add(id);
+    return id;
+  };
+  globalThis.clearTimeout = (id) => {
+    timers.delete(id);
+    return nativeClearTimeout(id);
+  };
+  const cancels = (events) => events.filter((event) => event.op === 'cancel').length;
+  try {
+    const running = recordingHarness();
+    load(running.player, 30000);
+    running.player.setFades(fadeInput(200, 0));
+    running.player.play(0, 3000, { loop: true });
+    assert.equal(timers.size, 1);
+    const events = fadeEvents(running.ctx);
+    const before = cancels(events);
+    mock.timers.tick(60000);
+    assert.equal(cancels(events), before + 1);
+    assert.equal(timers.size, 1);
+    running.player.pause();
+    assert.equal(timers.size, 0);
+    const paused = cancels(events);
+    mock.timers.tick(60000);
+    assert.equal(cancels(events), paused);
+
+    const stopped = recordingHarness();
+    load(stopped.player, 30000);
+    stopped.player.setFades(fadeInput(200, 0));
+    stopped.player.play(0, 3000, { loop: true });
+    assert.equal(timers.size, 1);
+    stopped.player.pause();
+    stopped.player.seek(0);
+    assert.equal(timers.size, 0);
+    const stoppedEvents = fadeEvents(stopped.ctx);
+    const stoppedCount = cancels(stoppedEvents);
+    mock.timers.tick(60000);
+    assert.equal(cancels(stoppedEvents), stoppedCount);
+
+    const closed = recordingHarness();
+    load(closed.player, 30000);
+    closed.player.setFades(fadeInput(200, 0));
+    closed.player.play(0, 3000, { loop: true });
+    assert.equal(timers.size, 1);
+    closed.player.close();
+    assert.equal(timers.size, 0);
+    const closedEvents = fadeEvents(closed.ctx);
+    const closedCount = cancels(closedEvents);
+    mock.timers.tick(60000);
+    assert.equal(cancels(closedEvents), closedCount);
+
+    const toggled = recordingHarness();
+    load(toggled.player, 30000);
+    toggled.player.setFades(fadeInput(200, 0));
+    toggled.player.play(0, 3000, { loop: true });
+    assert.equal(timers.size, 1);
+    toggled.player.setLoop(false);
+    assert.equal(timers.size, 0);
+    const toggledEvents = fadeEvents(toggled.ctx);
+    const toggledCount = cancels(toggledEvents);
+    mock.timers.tick(60000);
+    assert.equal(cancels(toggledEvents), toggledCount);
+  } finally {
+    globalThis.setTimeout = nativeSetTimeout;
+    globalThis.clearTimeout = nativeClearTimeout;
+    mock.timers.reset();
+  }
+});
+
+test('a 3 s loop with two fades keeps the event count under 400', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 30000);
+  player.setFades(fadeInput(200, 200));
+  player.play(0, 3000, { loop: true });
+  const events = fadeEvents(ctx);
+  assert.equal(events.length, 165);
+  assert.ok(events.length < 400);
+});
+
+test('a non-loop play never arms the fade refresh timer', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const nativeSetTimeout = globalThis.setTimeout;
+  const timers = [];
+  globalThis.setTimeout = (fn, delay, ...args) => {
+    const id = nativeSetTimeout(fn, delay, ...args);
+    if (delay === 60000) timers.push(id);
+    return id;
+  };
+  try {
+    const { ctx, player } = recordingHarness();
+    load(player, 30000);
+    player.setFades(fadeInput(200, 0));
+    player.play(0, 3000);
+    assert.equal(timers.length, 0);
+    assert.ok(fadeEvents(ctx).length > 0);
+  } finally {
+    globalThis.setTimeout = nativeSetTimeout;
+    mock.timers.reset();
+  }
 });

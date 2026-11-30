@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.138-beta - 2026-11-30
+- Loop fade preview in src/clipPlayer.js now starts repeats at the native wrap from the current position, plans about two minutes ahead and refreshes on a 60 s timer; tests updated and added. ClipEditor.jsx and App.jsx untouched.
+
 ## 0.2.137-beta - 2026-11-29
 - Clip editor pushes fades and segments to the player from one effect, throttled to 30 ms with a pointerup flush; committed cuts are used except during a marker drag. App.jsx untouched; source tests added.
 

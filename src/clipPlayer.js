@@ -26,6 +26,13 @@ export function createClipPlayer({ createContext }) {
   let master = null;
   let fade = null;
   let fadesInput = null;
+  let fadeTimer = null;
+
+  function clearFadeTimer() {
+    if (fadeTimer === null) return;
+    clearTimeout(fadeTimer);
+    fadeTimer = null;
+  }
 
   // AudioContext-like objects may expose only gain.value; plain playback must
   // still work there, while a recording param gets every automation call.
@@ -43,6 +50,7 @@ export function createClipPlayer({ createContext }) {
   }
 
   function resetFade() {
+    clearFadeTimer();
     if (!ctx || !fade) return;
     const now = ctx.currentTime;
     cancelGain(now);
@@ -63,6 +71,7 @@ export function createClipPlayer({ createContext }) {
   }
 
   function scheduleFades() {
+    clearFadeTimer();
     if (!ctx || !fade) return;
     const now = ctx.currentTime;
     cancelGain(now);
@@ -80,12 +89,15 @@ export function createClipPlayer({ createContext }) {
     if (looping && rangeStart !== null && rangeEnd !== null && rangeEnd > rangeStart) {
       const loopSeconds = (rangeEnd - rangeStart) / rate / speed;
       if (loopSeconds > 0) {
-        // Cap repeats at 300 passes and 3600 s of audio so a short loop
-        // cannot grow the automation queue without bound.
-        const repeats = Math.min(300, Math.floor(3600 / loopSeconds));
+        const firstWrap = (rangeEnd - p) / rate / speed;
+        // Keep about two minutes ahead: enough time for a slow tab to refresh,
+        // without queueing fade automation for the loop's whole lifetime.
+        const repeats = Math.max(1, Math.min(300, Math.ceil(120 / loopSeconds)));
         for (let k = 1; k <= repeats; k += 1) {
-          schedulePass(rangeStart, k * loopSeconds, now);
+          schedulePass(rangeStart, firstWrap + (k - 1) * loopSeconds, now);
         }
+        fadeTimer = setTimeout(() => scheduleFades(), 60000);
+        if (fadeTimer && typeof fadeTimer.unref === 'function') fadeTimer.unref();
       }
     }
   }
@@ -218,6 +230,7 @@ export function createClipPlayer({ createContext }) {
     const next = Boolean(on);
     if (status !== 'playing') {
       looping = next;
+      if (!next) clearFadeTimer();
       return;
     }
     const from = getPosition();
@@ -257,6 +270,7 @@ export function createClipPlayer({ createContext }) {
   }
 
   function close() {
+    clearFadeTimer();
     stopCurrent();
     if (ctx) ctx.close();
     ctx = null;
