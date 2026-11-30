@@ -34,7 +34,7 @@ import { audioKeyFrom } from './clipMarkerStore.js';
 import { loadEditorAudio } from './clipEditorLoad.js';
 import { toMono } from './waveformPeaks.js';
 import { createProjectStore } from './projectStore.js';
-import { makeRecord, upsertRecord } from './projectHistory.js';
+import { makeRecord, upsertRecord, touchRecord, removeRecord, formatDate } from './projectHistory.js';
 
 const storage = typeof localStorage !== 'undefined' ? localStorage : null;
 const services = storage ? createServices({ storage }) : null;
@@ -386,6 +386,11 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [cacheSize, setCacheSize] = useState(0);
   const [projectList, setProjectList] = useState([]);
+  const [projectCacheCounts, setProjectCacheCounts] = useState({});
+  const [projectConfirm, setProjectConfirm] = useState(null);
+  const cachedCountTokenRef = useRef(0);
+  const cacheSizeSeenRef = useRef(cacheSize);
+  const confirmTimerRef = useRef(null);
   const [audioUrl, setAudioUrl] = useState(null);
   const [events, setEvents] = useState([]);
   const [showEvents, setShowEvents] = useState(false);
@@ -494,6 +499,50 @@ export default function App() {
   const slashGridItems = slashEntriesList.filter((item) => item.kind !== 'group');
   const switchLocked = schedState.state === 'generating';
 
+  // Count cached chunks only while the drawer is open, one project at a time.
+  // The token makes an in-flight run stop as soon as the drawer, the list or
+  // the cache size changes; a cached result survives closing the drawer.
+  useEffect(() => {
+    cachedCountTokenRef.current += 1;
+    const token = cachedCountTokenRef.current;
+    if (cacheSizeSeenRef.current !== cacheSize) {
+      cacheSizeSeenRef.current = cacheSize;
+      setProjectCacheCounts({});
+    }
+    if (!drawerOpen || !services) return undefined;
+    const run = async () => {
+      for (const record of projectList) {
+        if (cachedCountTokenRef.current !== token) return;
+        try {
+          const p = getProvider(providers, record.provider);
+          const list = chunkText(record.text, record.chunkSize);
+          let hit = 0;
+          for (const chunk of list) {
+            const key = await services.makeKey({ text: chunk, voice: record.voice, provider: p });
+            if (cachedCountTokenRef.current !== token) return;
+            let found = await services.cache.has(key);
+            if (!found && hasPauses(chunk)) {
+              const clean = extractPauses(chunk).clean;
+              found = await services.cache.has(await services.makeKey({ text: clean, voice: record.voice, provider: p }));
+            }
+            if (cachedCountTokenRef.current !== token) return;
+            if (found) hit += 1;
+          }
+          if (cachedCountTokenRef.current === token) {
+            setProjectCacheCounts((prev) => ({ ...prev, [record.id]: { hit, total: list.length } }));
+          }
+        } catch (e) {
+          const m = e && e.message ? e.message : 'error';
+          if (cachedCountTokenRef.current === token) {
+            setProjectCacheCounts((prev) => ({ ...prev, [record.id]: { error: m } }));
+          }
+        }
+      }
+    };
+    run();
+    return () => { cachedCountTokenRef.current += 1; };
+  }, [drawerOpen, projectList, cacheSize]);
+
   const canStart = !editorOpen && text.trim() !== '' && keySet && usedToday < settings.dailyLimit;
   const startReason = editorOpen
     ? 'Close the clip editor before starting to read.'
@@ -592,6 +641,10 @@ export default function App() {
 
   useEffect(() => {
     refreshProjectList();
+  }, []);
+
+  useEffect(() => () => {
+    if (confirmTimerRef.current !== null) clearTimeout(confirmTimerRef.current);
   }, []);
 
   const handleStart = async () => {
@@ -1825,6 +1878,125 @@ export default function App() {
     const r = applyPauses({ samples: mono, rate: sampleRate, text: mapped.text, pauses: mapped.pauses, silence, align, fineSilences: fine, options: { snapRadiusSec: 0.3 } });
     return { bytes: encodeWav([r.samples], sampleRate), report: r.report };
   };
+  // Recall replaces the session, so it is blocked while audio or the editor owns playback.
+  const recallWorkBlocked = playerState.status === 'playing' || playerState.status === 'paused'
+    || schedState.state === 'generating' || schedState.state === 'paused';
+  const recallBlockReason = recallWorkBlocked ? 'Stop reading to recall a project.'
+    : (editorOpen ? 'Close the clip editor to recall a project.' : '');
+
+  const resetForNewText = () => {
+    if (schedulerRef.current) {
+      try { schedulerRef.current.cancel(); } catch {}
+      schedulerRef.current = null;
+      readySeenRef.current = [];
+      lastPlayheadRef.current = null;
+    }
+    setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
+    setJobError('');
+    if (playerEngineRef.current) playerEngineRef.current.reset();
+    mapRef.current.clear();
+    setPauseNotes({});
+    setChunkNotes({});
+    setSelIcon(null);
+    stopSelectionAudio();
+  };
+
+  const cancelProjectConfirm = () => {
+    if (confirmTimerRef.current !== null) {
+      clearTimeout(confirmTimerRef.current);
+      confirmTimerRef.current = null;
+    }
+    setProjectConfirm(null);
+  };
+
+  const startProjectConfirm = (next) => {
+    if (confirmTimerRef.current !== null) clearTimeout(confirmTimerRef.current);
+    setProjectConfirm(next);
+    confirmTimerRef.current = setTimeout(() => {
+      confirmTimerRef.current = null;
+      setProjectConfirm(null);
+    }, 8000);
+  };
+
+  const recallReason = (record) => {
+    if (getProvider(providers, record.provider).id !== record.provider) return 'provider not available';
+    return recallBlockReason;
+  };
+
+  const recallPrompt = (record) => {
+    const cached = projectCacheCounts[record.id];
+    if (!cached || cached.error) return 'Replace the current text? Cached audio unknown.';
+    const needed = cached.total - cached.hit;
+    return needed === 0 ? 'Replace the current text? All audio is cached.'
+      : 'Replace the current text? ' + needed + ' requests needed.';
+  };
+
+  const recallProject = async (record) => {
+    try {
+      cancelProjectConfirm();
+      if (text !== '' && text !== record.text) saveCurrentProject();
+      const next = { ...settings, provider: record.provider, voice: record.voice === '' ? undefined : record.voice, chunkSize: record.chunkSize > 0 ? record.chunkSize : settings.chunkSize };
+      if (!saveSettings(storage, next)) {
+        setNotice('Could not save the settings in this browser.');
+        logEvent('Could not save the settings in this browser.');
+        return;
+      }
+      const loaded = loadSettings(storage);
+      setSettings(loaded);
+      setVoiceInput(loaded.voice);
+      setChunkInput(loaded.chunkSize);
+      setText(record.text);
+      resetForNewText();
+      const store = projectStoreRef.current;
+      const current = store ? await store.list() : projectList;
+      const touched = touchRecord(current, record.id, Date.now());
+      const updated = touched.find((item) => item.id === record.id);
+      if (store && updated) await store.put(updated);
+      refreshProjectList();
+      setDrawerOpen(false);
+      logEvent('Recalled project: ' + record.chars + ' characters');
+      setNotice('Project recalled. Press Start Reading to continue.');
+    } catch (e) {
+      const m = e && e.message ? e.message : 'error';
+      setNotice(m);
+      setJobError(m);
+      logEvent(m);
+    }
+  };
+
+  const forgetProject = async (record) => {
+    try {
+      cancelProjectConfirm();
+      const remaining = removeRecord(projectList, record.id);
+      const store = projectStoreRef.current;
+      if (store) await store.remove(record.id);
+      setProjectList(remaining);
+      refreshProjectList();
+      logEvent('Project forgotten: ' + record.chars + ' characters');
+    } catch (e) {
+      const m = e && e.message ? e.message : 'error';
+      setNotice(m);
+      setJobError(m);
+      logEvent(m);
+    }
+  };
+
+  const forgetAllProjects = async () => {
+    try {
+      cancelProjectConfirm();
+      const store = projectStoreRef.current;
+      if (store) await store.clear();
+      setProjectList([]);
+      refreshProjectList();
+      logEvent('All projects forgotten');
+    } catch (e) {
+      const m = e && e.message ? e.message : 'error';
+      setNotice(m);
+      setJobError(m);
+      logEvent(m);
+    }
+  };
+
   const panelClass = (id, extra) =>
     'panel ' + extra + (dragId === id ? ' dragging' : '') + (drop && drop.id === id ? ' drop-' + drop.side : '');
 
@@ -1917,7 +2089,7 @@ export default function App() {
   );
 
   return (
-    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""}`} onClick={(e) => { if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); return; } if (e.key === 'Escape') setSelIcon(null); }}>
+    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
         <span className="title">Voice</span>
         <span className="version">v{APP_VERSION}</span>
@@ -2282,6 +2454,71 @@ export default function App() {
               <button className="btn-danger storage-btn short-btn" onClick={handleClearCache}>Clear</button>
             </div>
           </section>
+          <section className="settings-card">
+            <div className="settings-row">
+              <div className="row-text"><span className="row-label">Projects</span></div>
+            </div>
+            {projectList.length === 0 ? (
+              <div className="footnote">No saved projects yet. A project is saved when you press Start Reading.</div>
+            ) : (
+              <div className="project-list">
+                {projectList.map((record) => {
+                  const cached = projectCacheCounts[record.id];
+                  const source = getProvider(providers, record.provider);
+                  const unavailable = source.id !== record.provider;
+                  const reason = recallReason(record);
+                  const active = projectConfirm && projectConfirm.id === record.id;
+                  return (
+                    <div className="settings-row project-row" key={record.id}>
+                      <div className="row-text">
+                        <span className="row-label">{record.title}</span>
+                        <span className="helper">{formatDate(record.savedAt)} · {record.chars} characters · {providerLabel(source)} · {record.voice || 'default voice'}</span>
+                        <span className="helper">{unavailable ? 'provider not available' : (cached ? (cached.error ? cached.error : 'audio cached ' + cached.hit + '/' + cached.total) : 'checking...')}</span>
+                        {reason ? <span className="helper project-reason">{reason}</span> : null}
+                      </div>
+                      <div className="project-actions" data-project-confirm="">
+                        {active && projectConfirm.kind === 'recall' ? (
+                          <span className="project-confirm">
+                            <span className="helper">{recallPrompt(record)}</span>
+                            <button type="button" className="segmented-text-button project-btn" disabled={!!reason} title={reason || 'Replace the current text with this project.'} onClick={() => recallProject(record)}>Recall</button>
+                            <button type="button" className="segmented-text-button project-btn" onClick={cancelProjectConfirm}>Keep</button>
+                          </span>
+                        ) : active && projectConfirm.kind === 'forget' ? (
+                          <span className="project-confirm">
+                            <span className="helper">Forget this project? Its audio stays in the cache.</span>
+                            <button type="button" className="segmented-text-button project-btn" onClick={() => forgetProject(record)}>Forget</button>
+                            <button type="button" className="segmented-text-button project-btn" onClick={cancelProjectConfirm}>Keep</button>
+                          </span>
+                        ) : (
+                          <>
+                            <button type="button" className="segmented-text-button project-btn" disabled={!!reason} title={reason || 'Replace the current text with this project.'} onClick={() => startProjectConfirm({ kind: 'recall', id: record.id })}>Recall</button>
+                            <button type="button" className="segmented-text-button project-btn" onClick={() => startProjectConfirm({ kind: 'forget', id: record.id })}>Forget</button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="settings-row">
+              <span className="project-actions" data-project-confirm="">
+                {projectConfirm && projectConfirm.kind === 'forgetAll' ? (
+                  <span className="project-confirm">
+                    <span className="helper">{'Forget all ' + projectList.length + ' projects? Audio stays in the cache.'}</span>
+                    <button type="button" className="segmented-text-button project-btn" onClick={forgetAllProjects}>Forget all</button>
+                    <button type="button" className="segmented-text-button project-btn" onClick={cancelProjectConfirm}>Keep</button>
+                  </span>
+                ) : (
+                  <>
+                    <button type="button" className="segmented-text-button project-btn" disabled={!projectList.length} title={projectList.length ? 'Remove every saved project. Audio stays in the cache.' : 'No saved projects to forget.'} onClick={() => startProjectConfirm({ kind: 'forgetAll', id: null })}>Forget all</button>
+                    {projectList.length === 0 ? <span className="helper">No saved projects to forget.</span> : null}
+                  </>
+                )}
+              </span>
+            </div>
+          </section>
+          <div className="footnote projects-note">Saved projects keep your text in this browser only.</div>
           <div className="settings-footer">
             <button className="btn-primary footer-save" onClick={() => { handleSaveSettings(); setDrawerOpen(false); }}>Save settings</button>
           </div>

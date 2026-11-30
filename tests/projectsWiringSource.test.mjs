@@ -18,7 +18,7 @@ const startBody = between('  const handleStart = async () => {', '  const handle
 
 test('App imports the project modules', () => {
   assert.ok(src.includes("import { createProjectStore } from './projectStore.js';"));
-  assert.ok(src.includes("import { makeRecord, upsertRecord } from './projectHistory.js';"));
+  assert.ok(src.includes("import { makeRecord, upsertRecord, touchRecord, removeRecord, formatDate } from './projectHistory.js';"));
   assert.ok(src.includes("import { chunkText, cleanText } from './textPipeline.js';"));
 });
 

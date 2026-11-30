@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.144-beta - 2026-11-30
+- The Settings drawer now has a Projects card: stored projects with lazy cached-audio counts, inline Recall with a session reset that keeps the audio cache, inline Forget and Forget all. Source-wiring tests added; one import assertion updated.
+
 ## 0.2.143-beta - 2026-11-30
 - Cache existence checks are now cheap: IndexedDB `has` uses `store.count` in a readonly transaction that resolves on commit, the memory store has `has`, and the facade prefers it with the old get-based fallback. No caller changes; six appended tests.
 

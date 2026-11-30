@@ -129,6 +129,14 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .drawer .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
 .drawer .weight-label { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; flex: none; color: var(--accent); }
 
+.drawer .project-list { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.drawer .settings-row.project-row { align-items: flex-start; gap: 8px 12px; flex-wrap: wrap; min-height: 0; padding: 10px 0; }
+.drawer .project-row .row-text { flex: 1 1 100%; margin-right: 0; gap: 2px; }
+.drawer .project-row .helper { overflow-wrap: anywhere; min-width: 0; }
+.drawer .project-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
+.drawer .project-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.drawer .project-confirm .helper { flex: 1 1 100%; }
+
 /* Segmented text picker - one style for provider, daily limit, highlight and downloads */
 .drawer .segmented-text-picker {
   display: flex;
@@ -168,6 +176,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+.drawer .project-btn { flex: 0 0 auto; min-width: 64px; min-height: 32px; }
 
 /* Short input - matches Clear key button width */
 .drawer .short-input {
@@ -516,6 +525,9 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   /* Segmented picker: larger tap targets */
   .drawer .segmented-text-picker { gap: 6px; }
   .drawer .segmented-text-button { min-height: 44px; padding: 10px 4px; font-size: 11px; }
+  .drawer .settings-row.project-row { flex-wrap: wrap; align-items: flex-start; }
+  .drawer .project-btn { min-height: 44px; min-width: 64px; }
+  .drawer .projects-note { margin: 6px 12px 0; }
 
   .statusbar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .statusbar:not(.err) { display: none; }
