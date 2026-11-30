@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.148-beta - 2026-11-30
+- The Reader note strip's Resume button and its CANCELLED panel are hidden while the clip editor is open; note text, paused/cap/error messages and handleResume are unchanged. One appended source test.
+
 ## 0.2.147-beta - 2026-11-30
 - Edit clips opens as soon as one chunk has audio: new pure editorScopes builds the ready leading run, ready chunks and whole-text options; the loader joins the leading run and an open editor keeps its scope while generation continues.
 

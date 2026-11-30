@@ -674,3 +674,19 @@ test('restore-on-open feeds saved names and fades into the editor', () => {
   assert.ok(restore.includes('realignFades(audioFades, [], fresh.markers, audio.samples.length)'), 'old entries without fades keep the prior path');
   assert.ok(restore.includes('fadesRef.current = nextFades') && restore.includes('setFades(nextFades)'), 'fades reach the ref and state');
 });
+
+test('the Reader note Resume button is hidden only while the clip editor is open', () => {
+  const lines = appSource.split('\n');
+  assert.ok(appSource.includes("(jobError || (noteState && !(editorOpen && schedState.state === 'cancelled')))"), 'the cancelled note panel is hidden while the editor is open');
+  assert.ok(appSource.includes("'PAUSED (chunk #'") && appSource.includes('job-note-error'), 'paused, cap and error notes stay visible');
+  const noteLine = lines.find((line) => line.includes('>Resume</button>'));
+  assert.ok(noteLine, 'the Resume button is still in the Reader note strip');
+  assert.ok(noteLine.includes('{canResume && !editorOpen ? <div className="reader-actions">'), 'the note render is gated on the editor being closed');
+  assert.ok(noteLine.includes('title={resumeReason}') && noteLine.includes('onClick={handleResume}'), 'the note strip keeps its reason and handler');
+  const start = lines.findIndex((line) => line.startsWith('  const handleResume ='));
+  let end = start;
+  while (end < lines.length && !/^  };$/.test(lines[end])) end += 1;
+  assert.ok(start !== -1 && end < lines.length, 'handleResume still exists');
+  assert.equal(end - start + 1, 17, 'handleResume still has its original 17 lines');
+  assert.ok(lines.slice(start, end + 1).some((line) => line.includes("logEvent('Resume pressed')")), 'the handler still logs Resume pressed');
+});
