@@ -155,7 +155,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     if (!onClipView) return;
     const hasCut = !!cuts && cuts.markers.length > 0;
     const playing = playStatus === 'playing' || playStatus === 'paused';
-    onClipView(hasCut && playing && viewChunkText && hasViewRange ? { text: viewChunkText, start: viewStart, end: viewEnd } : null);
+    onClipView(hasCut && playing && viewChunkText && hasViewRange ? { chunkIndex: viewChunkId, text: viewChunkText, start: viewStart, end: viewEnd } : null);
   }, [onClipView, audio, viewChunkText, viewStart, viewEnd, hasViewRange, playStatus, cuts, displayCuts, nowClipIndex]);
 
   const snapIf = (sample, shiftHeld) => (shiftHeld ? snapToQuiet(audio.samples, rate, sample) : sample);

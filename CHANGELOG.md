@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.149-beta - 2026-11-30
+- The Text panel now follows the clip editor's chunk scope: onClipView carries the real chunk index, the panel renders that chunk's spoken text even with zero cuts or an idle clip player, and a scope switch clears the old highlight. One appended source test and one updated assertion.
+
 ## 0.2.148-beta - 2026-11-30
 - The Reader note strip's Resume button and its CANCELLED panel are hidden while the clip editor is open; note text, paused/cap/error messages and handleResume are unchanged. One appended source test.
 

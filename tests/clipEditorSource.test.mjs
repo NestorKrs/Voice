@@ -399,7 +399,7 @@ test('the editor highlight uses mapper ranges and follows the live preview', () 
   assert.ok(!source.includes('viewChunkText.indexOf('), 'the string-search fallback is gone');
   assert.ok(source.includes('hasViewRange'), 'no range means no highlight, not the whole chunk');
   assert.ok(source.includes('cuts, displayCuts, nowClipIndex'), 'the highlight effect follows the preview and the playing clip');
-  assert.ok(appSource.includes("mode={editorOpen && !clipView ? 'none' : settings.highlightMode}"), 'the main player highlight is off while the editor has no clip view');
+  assert.ok(appSource.includes("mode={editorOpen && (clipView || editorTextIndex !== null) ? 'none' : settings.highlightMode}"), 'the editor chunk scope turns off the main player highlight');
 });
 
 test('the reader head carries the clip editor subtitle', () => {
@@ -689,4 +689,16 @@ test('the Reader note Resume button is hidden only while the clip editor is open
   assert.ok(start !== -1 && end < lines.length, 'handleResume still exists');
   assert.equal(end - start + 1, 17, 'handleResume still has its original 17 lines');
   assert.ok(lines.slice(start, end + 1).some((line) => line.includes("logEvent('Resume pressed')")), 'the handler still logs Resume pressed');
+});
+
+test('the Text panel follows the editor chunk scope', () => {
+  assert.ok(source.includes('{ chunkIndex: viewChunkId, text: viewChunkText'), 'the editor sends the real chunk index with the range');
+  assert.ok(appSource.includes("editorScope.startsWith('chunk-') ? Number(editorScope.slice(6)) : null"), 'the scope selects the chunk index');
+  assert.ok(appSource.includes('stripDirectives(chunks[editorTextIndex])'), 'the panel uses the same chunking and spoken text');
+  assert.ok(appSource.includes('stripDirectives(chunks[clipView.chunkIndex])'), 'the range text follows the clip chunk');
+  assert.ok(appSource.includes('const editorPanelShown = reading ||'), 'the read view opens for a single-chunk scope without cuts or playback');
+  assert.ok(appSource.includes('display: editorPanelShown ?'), 'the textarea yields to the scoped read view');
+  assert.ok(appSource.includes('chunk={editorPanelText}'), 'the read view uses the derived text');
+  assert.ok(appSource.includes('setEditorScope(v); setClipView(null); loadEditor(v);'), 'a scope change clears the stale range');
+  assert.ok(appSource.includes('staticRange={editorOpen && clipView'), 'the exact clip range is still applied');
 });
