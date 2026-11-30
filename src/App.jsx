@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { APP_VERSION } from './version.js';
 import { loadSettings, saveSettings, loadText, saveText, hasKey, saveKey, clearKey } from './settingsStore.js';
 import { computeStats } from './textStats.js';
-import { chunkText } from './textPipeline.js';
+import { chunkText, cleanText } from './textPipeline.js';
 import { selectionReadState } from './selectionSpeech.js';
 import { findMatches, nextIndex } from './textFind.js';
 import { scrollTextareaToIndex } from './textScroll.js';
@@ -33,6 +33,8 @@ import ClipEditor from './ClipEditor.jsx';
 import { audioKeyFrom } from './clipMarkerStore.js';
 import { loadEditorAudio } from './clipEditorLoad.js';
 import { toMono } from './waveformPeaks.js';
+import { createProjectStore } from './projectStore.js';
+import { makeRecord, upsertRecord } from './projectHistory.js';
 
 const storage = typeof localStorage !== 'undefined' ? localStorage : null;
 const services = storage ? createServices({ storage }) : null;
@@ -383,6 +385,7 @@ export default function App() {
   const [jobError, setJobError] = useState('');
   const [notice, setNotice] = useState('');
   const [cacheSize, setCacheSize] = useState(0);
+  const [projectList, setProjectList] = useState([]);
   const [audioUrl, setAudioUrl] = useState(null);
   const [events, setEvents] = useState([]);
   const [showEvents, setShowEvents] = useState(false);
@@ -412,6 +415,7 @@ export default function App() {
   const readySeenRef = useRef([]);
   const lastPlayheadRef = useRef(null);
   const mapRef = useRef(new Map());
+  const projectStoreRef = useRef(null);
   const timer = useRef(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [headSlot, setHeadSlot] = useState(null);
@@ -551,6 +555,45 @@ export default function App() {
     setPauseNotes((prev) => ({ ...prev, [index]: noteParts.join(' ') }));
   };
 
+  const refreshProjectList = async () => {
+    const store = projectStoreRef.current;
+    if (!store) { setProjectList([]); return; }
+    try {
+      const list = await store.list();
+      setProjectList(Array.isArray(list) ? list : []);
+    } catch (e) {
+      logEvent(e && e.message ? e.message : 'error');
+    }
+  };
+
+  const saveCurrentProject = async () => {
+    if (cleanText(text) === '') return;
+    try {
+      if (!projectStoreRef.current) projectStoreRef.current = createProjectStore();
+      const store = projectStoreRef.current;
+      const record = makeRecord({
+        text,
+        provider: provider.id,
+        voice: settings.voice || '',
+        chunkSize: settings.chunkSize,
+        now: Date.now(),
+      });
+      const { evicted } = upsertRecord(await store.list(), record);
+      await store.put(record);
+      logEvent('Saved project: ' + record.chars + ' characters');
+      if (evicted.length) logEvent('Project history is full: dropped ' + evicted.length + ' oldest');
+    } catch (e) {
+      const m = e && e.message ? e.message : 'error';
+      setNotice(m);
+      logEvent(m);
+    }
+    refreshProjectList();
+  };
+
+  useEffect(() => {
+    refreshProjectList();
+  }, []);
+
   const handleStart = async () => {
     stopSelectionAudio();
     logEvent('Start Reading pressed');
@@ -609,6 +652,7 @@ export default function App() {
     lastPlayheadRef.current = playerState.index;
     if (playerState.index > 0) sched.setPlayhead(playerState.index);
     setJobError('');
+    saveCurrentProject();
     try {
       await sched.start();
     } catch (e) {

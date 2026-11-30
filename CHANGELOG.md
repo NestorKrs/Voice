@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.142-beta - 2026-11-30
+- Start Reading now saves the current text to the separate project store (fire-and-forget, counts only in the event log) and keeps a project list state for a later UI; source-wiring tests added. No UI or cache changes.
+
 ## 0.2.141-beta - 2026-11-30
 - New src/projectStore.js: a separate IndexedDB `voice-projects` store with commit-safe writes, cap enforcement and tests with a hand-written fake; App.jsx untouched, not wired yet.
 
