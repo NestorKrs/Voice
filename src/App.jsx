@@ -16,6 +16,7 @@ import { stripWithMap } from './directives.js';
 import { createServices } from './wiring.js';
 import { createPlayerEngine } from './playerEngine.js';
 import { newlyReady, readyFlags, playheadToSend } from './followPlayback.js';
+import { readyRun, editorScopeOptions } from './editorScopes.js';
 import { RATES, activeRowIndex } from './playerCore.js';
 import { allProviders, loadCustomProviders, getProvider, providerLabel, directiveSupport } from './providers.js';
 import { parseSlashInput, moveHighlight, slashGroupNames, slashEntries, slashContext } from './slashMenu.js';
@@ -544,6 +545,7 @@ export default function App() {
   }, [drawerOpen, projectList, cacheSize]);
 
   const canStart = !editorOpen && text.trim() !== '' && keySet && usedToday < settings.dailyLimit;
+  const editorChunkLabel = (i) => 'Chunk ' + (i + 1);
   const startReason = editorOpen
     ? 'Close the clip editor before starting to read.'
     : !text.trim()
@@ -1774,7 +1776,9 @@ export default function App() {
     const id = ++editorLoadId.current;
     setEditorLoading(true);
     setEditorError('');
-    const indexes = scope === 'all' ? chunks.map((_, i) => i) : [Number(scope.slice(6))];
+    const indexes = scope === 'all' ? chunks.map((_, i) => i)
+      : scope === 'ready' ? chunks.map((_, i) => i).slice(0, readyRun(readyFlags(schedState.chunks)))
+      : [Number(scope.slice(6))];
     const keysUsed = [];
     const getBytes = async (index) => {
       const key = await services.makeKey({ text: chunks[index], voice: settings.voice, provider });
@@ -1800,12 +1804,13 @@ export default function App() {
   };
 
   const openClipEditor = () => {
+    const scope = editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel)[0]?.value || 'all';
     if (playerEngineRef.current) try { playerEngineRef.current.pause(); } catch {}
-    setEditorScope('all');
+    setEditorScope(scope);
     setClipView(null);
     setEditorOpen(true);
     logEvent('Clip editor opened');
-    loadEditor('all');
+    loadEditor(scope);
   };
 
   const saveClipFile = async (suggestedName, mime, makeBytes) => {
@@ -2037,7 +2042,12 @@ export default function App() {
   }
   const allChunksReady = notReadyChunks.length === 0;
   const notReadyTitle = 'Chunks ' + notReadyChunks.slice(0, 5).join(', ') + (notReadyChunks.length > 5 ? ' and ' + (notReadyChunks.length - 5) + ' more' : '') + ' are not ready yet.';
-  const scopeOptions = [{ value: 'all', label: 'Whole text (joined)' }, ...chunks.map((_, i) => ({ value: 'chunk-' + i, label: 'Chunk ' + (i + 1) }))];
+  const noReadyReason = 'No chunk is ready yet. The editor opens as soon as the first chunk has audio.';
+  const chunkReady = readyFlags(schedState.chunks);
+  const editorScopes = editorScopeOptions(chunkReady, editorChunkLabel);
+  const scopeOptions = editorOpen && !editorScopes.some((o) => o.value === editorScope) && (editorScope === 'ready' || editorScope.startsWith('chunk-'))
+    ? [...editorScopes, { value: editorScope, label: editorScope === 'ready' ? 'Ready chunks 1 to ' + readyRun(chunkReady) + ' (joined)' : editorChunkLabel(Number(editorScope.slice(6))) }]
+    : editorScopes;
   const canPause = jobLive && (schedState.state === 'generating' || schedState.state === 'idle');
   const canResume = ['paused', 'cancelled', 'waiting_reset', 'error'].includes(schedState.state);
   const canCancel = jobLive && ['generating', 'idle', 'paused'].includes(schedState.state);
@@ -2236,6 +2246,7 @@ export default function App() {
                 <span className="now" style={{color:"var(--accent)"}}>{settings.voice || provider.label}</span>
               </div>
               {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
+              {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
             </div>
             {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
             {editorOpen ? (<button type="button" className="close-editor-btn" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">Close</button>) : null}
@@ -2287,7 +2298,7 @@ export default function App() {
             <div className="reader-actions">
               <button onClick={handleDownloadZip} disabled={zipRunning || joinedRunning || readyCount === 0} title={zipRunning || joinedRunning ? 'A download is being prepared.' : readyCount === 0 ? 'No chunk has audio in the cache yet.' : 'Download the ready chunks as one ZIP.'}>All chunks</button>
               <button onClick={handleDownloadJoined} disabled={zipRunning || joinedRunning || !allChunksReady} title={zipRunning || joinedRunning ? 'A download is being prepared.' : allChunksReady ? 'Download the whole text as one joined audio file.' : notReadyTitle}>All joined</button>
-              <button onClick={openClipEditor} disabled={zipRunning || joinedRunning || !allChunksReady || window.matchMedia('(max-width: 768px)').matches} title={window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : allChunksReady ? 'Open the clip editor to cut the audio into separate clips' : notReadyTitle}>Edit clips</button>
+              <button onClick={openClipEditor} disabled={zipRunning || joinedRunning || editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0 || window.matchMedia('(max-width: 768px)').matches} title={window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'}>Edit clips</button>
             </div>
           </div>
         </section>

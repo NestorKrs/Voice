@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.147-beta - 2026-11-30
+- Edit clips opens as soon as one chunk has audio: new pure editorScopes builds the ready leading run, ready chunks and whole-text options; the loader joins the leading run and an open editor keeps its scope while generation continues.
+
 ## 0.2.146-beta - 2026-11-30
 - Clip names and per-clip fades are saved with the markers, restored on open, and a name or fade edit now triggers the debounced save; old entries still load. Four expected literals updated, five tests added.
 
