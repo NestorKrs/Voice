@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.151-beta - 2026-11-30
+- The clip editor's chunk dropdown text now uses the same faded gray as disabled buttons instead of near-white. One source assertion added.
+
+## 0.2.150-beta - 2026-11-30
+- Clip editor Select all is now a real app-style switch with a "Select all" label beside the Selected n/N counter, and the row has 20px of space above it. Five changed assertions were retargeted and one source test added.
+
 ## 0.2.149-beta - 2026-11-30
 - The Text panel now follows the clip editor's chunk scope: onClipView carries the real chunk index, the panel renders that chunk's spoken text even with zero cuts or an idle clip player, and a scope switch clears the old highlight. One appended source test and one updated assertion.
 

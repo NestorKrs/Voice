@@ -175,7 +175,7 @@ test('ClipEditor has per-clip selection toggles and no old fade UI', () => {
   assert.ok(!source.includes('fadeOn'));
   assert.ok(source.includes('Select clips in the list first'));
   assert.ok(source.includes('Selected: '), 'the select row shows n/N as plain dim text');
-  assert.ok(!source.includes('>Select all<'), 'the old Select all label is gone');
+  assert.ok(source.includes('>Select all<'), 'the Select all label sits in front of the toggle');
   assert.ok(source.includes('clip-select'));
   assert.ok(source.includes("aria-label={'Select clip '"));
   assert.ok(source.includes('aria-label="Select all clips"'));
@@ -356,7 +356,7 @@ test('the clip row puts download after the name, ends with the select dot and us
   assert.ok(!css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--accent);'), 'the solid accent fill is gone');
   assert.ok(!css.includes('.clip-row.reordering { background: var(--accent-fill);'), 'the old faded-teal rule is gone');
   assert.ok(!css.includes('inset 0 2px 0 var(--accent)'), 'the teal drop line is gone');
-  assert.ok(!css.includes('.clip-select-all .switch'), 'Select all is a dot, not a switch');
+  assert.ok(css.includes('.clip-select-all .switch'), 'Select all uses the app switch design');
   assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px'), 'the name field is equal width and the download icon is a fixed column');
 });
 
@@ -437,22 +437,23 @@ test('the shared transport is portalled and the play button has wide padding', (
   assert.ok(css.includes('.player-control { min-width: 64px;'));
 });
 
-test('the clip list reserves the scrollbar, aligns the select-all dot and leaves a margin above it', () => {
+test('the clip list reserves the scrollbar and the select-all row leaves a margin above it', () => {
   assert.ok(css.includes('overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable;'), 'the list always reserves the scrollbar gutter');
-  assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col) var(--clip-delete-col); align-items: center; gap: 12px; padding-right: calc(var(--clip-list-pad) + var(--clip-scrollbar)); border: 1px solid transparent; font-size: 11px; color: var(--muted); margin-top: 12px; }'), 'the select-all row belongs to the list section with a margin above it');
+  assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 12px; padding-right: calc(var(--clip-list-pad) + var(--clip-scrollbar)); font-size: 11px; color: var(--muted); margin-top: 20px; }'), 'the select-all row follows the counter with the switch and keeps a 20px margin above it');
   assert.ok(css.includes('--clip-scrollbar: 8px;'), 'the reserved width matches the 8px theme scrollbar');
   assert.ok(css.includes('.clip-row input { min-width: 0; width: 97%;'));
 });
 
-test('Selected n/N puts the dot before the delete icon in the shared column', () => {
-  assert.ok(css.includes('.clip-select-all { display: grid; grid-template-columns: minmax(0, 1fr) var(--clip-dot-col) var(--clip-delete-col);'), 'the header dot keeps the same column as the row dots');
+test('Selected n/N sits before the Select all switch', () => {
+  assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 12px;'), 'the counter, label and switch share one row');
   assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 22ch 9ch var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column sits before the delete column');
   assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col);'));
   assert.ok(css.includes('.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px;'));
   const all = source.indexOf('className="clip-select-all"');
-  const label = source.indexOf('Selected: ', all);
-  const toggle = source.indexOf("className={'clip-select'", label);
-  assert.ok(all > -1 && label > all && toggle > label, 'the text comes before the dot');
+  const count = source.indexOf('Selected: ', all);
+  const labelText = source.indexOf('>Select all<', count);
+  const toggle = source.indexOf('className="switch"', labelText);
+  assert.ok(all > -1 && count > all && labelText > count && toggle > labelText, 'the counter comes before the label and the switch');
   assert.ok(source.includes('aria-label="Select all clips"') && source.includes('title="Select all clips"'));
   assert.ok(css.includes('.clip-select-dot {'));
 });
@@ -543,7 +544,7 @@ test('clip selection changes only through the dots and the count or audio resets
   const rowTag = source.slice(row, source.indexOf('>', row) + 1);
   assert.ok(!rowTag.includes('onClick='), 'the row body has no click handler');
   assert.ok(source.includes('onClick={(event) => { event.stopPropagation(); toggleClip(segment.index); }}'), 'the per-clip dot toggles selection');
-  assert.ok(source.includes('onClick={toggleSelectAll}'), 'the Select all dot toggles the whole list');
+  assert.ok(source.includes('onChange={toggleSelectAll}'), 'the Select all switch toggles the whole list');
   assert.equal(source.split('setSelectedClips(').length - 1, 5, 'only the two resets, the clip dot, Select all and the existing Escape shortcut call it');
 });
 
@@ -610,6 +611,7 @@ test('the scope dropdown sits beside Download clip(s) and the wave group starts 
   assert.ok(source.includes('value={scopeValue}') && source.includes('onScopeChange(event.target.value)') && source.includes('{scopeOptions.map('), 'the moved select keeps the whole-text/chunk options');
   assert.ok(!source.includes('clip-editor-head'), 'the old editor head row is gone');
   assert.ok(css.includes('.clip-head-actions { display: inline-flex; align-items: center; gap: 12px; }'), 'a gap separates the two controls');
+  assert.ok(css.includes('.clip-head-actions select { color: var(--muted); }'), 'the dropdown text uses the disabled-button gray');
   assert.ok(css.includes('gap: 4px; padding: 0 12px 12px; }'), 'the top padding and row gap above the wave are reduced');
   assert.ok(!css.includes('.clip-count {') && !css.includes('.clip-visible {') && !css.includes('.clip-editor-head {'), 'the removed rows leave no dead CSS');
   assert.ok(css.includes('.clip-time-row { display: grid;'), 'the timer row stays above the wave');
@@ -701,4 +703,16 @@ test('the Text panel follows the editor chunk scope', () => {
   assert.ok(appSource.includes('chunk={editorPanelText}'), 'the read view uses the derived text');
   assert.ok(appSource.includes('setEditorScope(v); setClipView(null); loadEditor(v);'), 'a scope change clears the stale range');
   assert.ok(appSource.includes('staticRange={editorOpen && clipView'), 'the exact clip range is still applied');
+});
+
+test('Select all is a real app-style switch beside the counter', () => {
+  assert.ok(source.includes('<span className="clip-select-label">Select all</span>'), 'the label sits in front of the toggle');
+  assert.ok(source.includes('<label className="switch" title="Select all clips">'), 'the toggle uses the app switch markup');
+  assert.ok(source.includes('<input type="checkbox" checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all clips" />'), 'the checkbox is bound to the select-all state');
+  assert.ok(!source.includes('aria-pressed={allClipsSelected}'), 'the old dot button is gone');
+  assert.ok(css.includes('.clip-select-all .switch input:checked + .slider { background: var(--accent); }'), 'checked state matches the drawer switch');
+  assert.ok(css.includes('.clip-select-all .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }'), 'the focus ring matches the drawer switch');
+  const rowAt = css.indexOf('.clip-select-all {');
+  const row = css.slice(rowAt, css.indexOf('\n', rowAt));
+  assert.ok(row.includes('margin-top: 20px;'), 'extra space sits above the row and the clip list');
 });

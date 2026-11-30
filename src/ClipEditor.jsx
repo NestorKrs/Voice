@@ -1279,14 +1279,11 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       )}
       <div className="clip-select-all">
         <span className="clip-select-count">Selected: {selectedClips.length}/{clipSegments.length}</span>
-        <button
-          type="button"
-          className={'clip-select' + (allClipsSelected ? ' selected' : '')}
-          aria-label="Select all clips"
-          aria-pressed={allClipsSelected}
-          title="Select all clips"
-          onClick={toggleSelectAll}
-        >{allClipsSelected ? <span className="clip-select-dot" /> : null}</button>
+        <span className="clip-select-label">Select all</span>
+        <label className="switch" title="Select all clips">
+          <input type="checkbox" checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all clips" />
+          <span className="slider" />
+        </label>
       </div>
       <div className="clip-list" ref={listRef}>
         {audio && clipSegments.length > 0
