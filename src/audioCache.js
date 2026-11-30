@@ -11,6 +11,7 @@ export function createMemoryStore() {
   const map = new Map();
   return {
     async get(key) { return map.has(key) ? map.get(key) : null; },
+    async has(key) { return map.has(key); },
     async put(key, bytes) { map.set(key, bytes); },
     async delete(key) { map.delete(key); },
     async clear() { map.clear(); },
@@ -48,6 +49,20 @@ export function createIdbStore(dbName = 'voice-audio', openTimeoutMs = 5000) {
           r.onerror = () => reject(new Error('IndexedDB unavailable'));
         });
       } catch (e) { throw new Error(e && e.message ? e.message : 'IndexedDB unavailable'); }
+    },
+    async has(key) {
+      const db = await openDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('chunks', 'readonly');
+        const os = tx.objectStore('chunks');
+        let found = false;
+        const r = os.count(key);
+        r.onsuccess = () => { found = r.result > 0; };
+        r.onerror = () => reject(r.error || new Error('IndexedDB unavailable'));
+        tx.oncomplete = () => resolve(found);
+        tx.onerror = () => reject(tx.error || new Error('IndexedDB unavailable'));
+        tx.onabort = () => reject(tx.error || new Error('IndexedDB unavailable'));
+      });
     },
     async put(key, bytes) {
       const db = await openDb();
@@ -123,6 +138,7 @@ export function createAudioCache(store) {
       await store.put(key, bytes);
     },
     async has(key) {
+      if (typeof store.has === 'function') return await store.has(key);
       const v = await this.get(key);
       return v !== null;
     },

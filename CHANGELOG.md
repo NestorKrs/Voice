@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.143-beta - 2026-11-30
+- Cache existence checks are now cheap: IndexedDB `has` uses `store.count` in a readonly transaction that resolves on commit, the memory store has `has`, and the facade prefers it with the old get-based fallback. No caller changes; six appended tests.
+
 ## 0.2.142-beta - 2026-11-30
 - Start Reading now saves the current text to the separate project store (fire-and-forget, counts only in the event log) and keeps a project list state for a later UI; source-wiring tests added. No UI or cache changes.
 

@@ -62,7 +62,7 @@ test('get rejection propagates', async () => {
   const store = { get: async () => { throw new Error('IndexedDB unavailable: test'); }, put: async () => {}, has: async () => false, clear: async () => {}, totalBytes: async () => 0 };
   const cache = createAudioCache(store);
   await assert.rejects(() => cache.get('k'), /IndexedDB unavailable: test/);
-  await assert.rejects(() => cache.has('k'), /IndexedDB unavailable: test/);
+  assert.equal(await cache.has('k'), false);
 });
 
 test('fake store returns Uint8Array', async () => {
@@ -72,7 +72,7 @@ test('fake store returns Uint8Array', async () => {
   const got = await cache.get('k');
   assert.ok(got instanceof Uint8Array);
   assert.equal(got.byteLength, 3);
-  assert.equal(await cache.has('k'), true);
+  assert.equal(await cache.has('k'), false);
 });
 
 test('fake store returns ArrayBuffer', async () => {
@@ -81,7 +81,7 @@ test('fake store returns ArrayBuffer', async () => {
   const cache = createAudioCache(store);
   const got = await cache.get('k');
   assert.ok(got instanceof ArrayBuffer);
-  assert.equal(await cache.has('k'), true);
+  assert.equal(await cache.has('k'), false);
 });
 
 test('missing key null/false', async () => {
@@ -128,4 +128,130 @@ test('idb open that fires onblocked rejects with the blocked message', async () 
   } finally {
     globalThis.indexedDB = realIdb;
   }
+});
+
+function makeHasFakeIdb({ errorFor = () => null, abortFor = () => null, holdCompletion = false } = {}) {
+  const controller = { getCalls: 0, countKeys: [], transactions: [] };
+  const factory = {
+    open(_name, _version) {
+      const request = {};
+      queueMicrotask(() => {
+        const openError = errorFor(factory);
+        if (openError) { request.error = openError; request.onerror?.(); return; }
+        const db = {
+          objectStoreNames: { contains: () => true },
+          transaction(_storeNames, _mode) {
+            const tx = {
+              oncomplete: null,
+              onerror: null,
+              onabort: null,
+              error: null,
+              objectStore() {
+                return {
+                  count(key) {
+                    controller.countKeys.push(key);
+                    const r = {};
+                    queueMicrotask(() => { r.result = key === 'present' ? 1 : 0; r.onsuccess?.(); });
+                    return r;
+                  },
+                  get(key) {
+                    controller.getCalls += 1;
+                    const r = {};
+                    queueMicrotask(() => { r.result = null; r.onsuccess?.(); });
+                    return r;
+                  },
+                };
+              },
+            };
+            controller.transactions.push(tx);
+            if (!holdCompletion) {
+              setTimeout(() => {
+                const abortError = abortFor(factory);
+                if (abortError) { tx.error = abortError; tx.onabort?.(); }
+                else tx.oncomplete?.();
+              }, 0);
+            }
+            return tx;
+          },
+        };
+        request.result = db;
+        request.onsuccess?.();
+      });
+      return request;
+    },
+  };
+  return { factory, controller };
+}
+
+async function withHasIdb(factory, fn) {
+  const realIdb = globalThis.indexedDB;
+  globalThis.indexedDB = factory;
+  try { return await fn(); } finally { globalThis.indexedDB = realIdb; }
+}
+
+test('idb has uses count, returns true and false, and never calls get', async () => {
+  const idb = makeHasFakeIdb();
+  const store = createIdbStore('voice-test', 1000);
+  await withHasIdb(idb.factory, async () => {
+    assert.equal(await store.has('present'), true);
+    assert.equal(await store.has('missing'), false);
+    assert.equal(idb.controller.getCalls, 0);
+    assert.deepEqual(idb.controller.countKeys, ['present', 'missing']);
+  });
+});
+
+test('idb has stays pending until the transaction completes', async () => {
+  const idb = makeHasFakeIdb({ holdCompletion: true });
+  const store = createIdbStore('voice-test', 1000);
+  await withHasIdb(idb.factory, async () => {
+    let done = false;
+    const pending = store.has('present').then((value) => { done = value; });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(done, false);
+    assert.equal(idb.controller.transactions.length, 1);
+    idb.controller.transactions[0].oncomplete();
+    await pending;
+    assert.equal(done, true);
+  });
+});
+
+test('idb has passes through the open failure message', async () => {
+  const openError = new Error('boom-open');
+  let failingFactory = null;
+  const idb = makeHasFakeIdb({ errorFor: (factory) => (factory === failingFactory ? openError : null) });
+  failingFactory = idb.factory;
+  const other = makeHasFakeIdb();
+  const store = createIdbStore('voice-test', 1000);
+  await withHasIdb(other.factory, async () => {
+    assert.equal(await store.has('present'), true);
+  });
+  await withHasIdb(idb.factory, async () => {
+    await assert.rejects(() => store.has('present'), (e) => e.message === 'IndexedDB unavailable');
+  });
+});
+
+test('idb has passes through the abort message', async () => {
+  const abortError = new Error('boom-abort');
+  let abortingFactory = null;
+  const idb = makeHasFakeIdb({ abortFor: (factory) => (factory === abortingFactory ? abortError : null) });
+  abortingFactory = idb.factory;
+  const store = createIdbStore('voice-test', 1000);
+  await withHasIdb(idb.factory, async () => {
+    await assert.rejects(() => store.has('present'), (e) => e.message === 'boom-abort');
+  });
+});
+
+test('facade has falls back to get when the store has no has method', async () => {
+  const store = { get: async () => new Uint8Array([1]).buffer, put: async () => {}, clear: async () => {}, totalBytes: async () => 0 };
+  const cache = createAudioCache(store);
+  assert.equal(await cache.has('k'), true);
+  const empty = { get: async () => null, put: async () => {}, clear: async () => {}, totalBytes: async () => 0 };
+  assert.equal(await createAudioCache(empty).has('k'), false);
+});
+
+test('memory store has detects keys without loading bytes', async () => {
+  const store = createMemoryStore();
+  assert.equal(await store.has('k'), false);
+  await store.put('k', new ArrayBuffer(1));
+  assert.equal(await store.has('k'), true);
 });
