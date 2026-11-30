@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.146-beta - 2026-11-30
+- Clip names and per-clip fades are saved with the markers, restored on open, and a name or fade edit now triggers the debounced save; old entries still load. Four expected literals updated, five tests added.
+
 ## 0.2.145-beta - 2026-11-30
 - New project: a Text panel + button and a Projects card button save the current text, reset the session and clear the editor; Clear now saves the text first. Both new buttons show why they are disabled; six appended source tests.
 

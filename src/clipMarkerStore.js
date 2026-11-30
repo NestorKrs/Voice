@@ -46,11 +46,37 @@ function writeState(storage, state) {
   }
 }
 
-function cleanNames(names) {
-  if (!Array.isArray(names)) return [];
-  return names
-    .filter((name) => typeof name === 'string')
-    .map((name) => name.slice(0, MAX_NAME_LENGTH));
+function cleanNames(names, count) {
+  const source = Array.isArray(names) ? names : [];
+  const out = [];
+  for (let i = 0; i < count; i += 1) {
+    const name = source[i];
+    out.push(typeof name === 'string' ? name.slice(0, MAX_NAME_LENGTH) : '');
+  }
+  return out;
+}
+
+function cleanFades(fades, count) {
+  const source = Array.isArray(fades) ? fades : [];
+  const out = [];
+  for (let i = 0; i < count; i += 1) {
+    const fade = source[i];
+    out.push(fade && Number.isInteger(fade.inN) && Number.isInteger(fade.outN)
+      && fade.inN >= 0 && fade.outN >= 0 ? { inN: fade.inN, outN: fade.outN } : { inN: 0, outN: 0 });
+  }
+  return out;
+}
+
+function validNames(names, count) {
+  return Array.isArray(names) && names.length === count
+    && names.every((name) => typeof name === 'string');
+}
+
+function validFades(fades, count) {
+  return Array.isArray(fades) && fades.length === count
+    && fades.every((fade) => fade && typeof fade === 'object'
+      && Number.isInteger(fade.inN) && Number.isInteger(fade.outN)
+      && fade.inN >= 0 && fade.outN >= 0);
 }
 
 function validMarkers(markers, total) {
@@ -68,7 +94,12 @@ export function createMarkerStore(storage) {
   function load(audioKey, total) {
     const item = readState(storage).items.find((entry) => entry.k === audioKey);
     if (!item || item.total !== total || !validMarkers(item.markers, total)) return null;
-    return { markers: item.markers.slice(), names: cleanNames(item.names) };
+    const count = item.markers.length + 1;
+    return {
+      markers: item.markers.slice(),
+      names: validNames(item.names, count) ? item.names.slice() : [],
+      fades: validFades(item.fades, count) ? item.fades.map((fade) => ({ inN: fade.inN, outN: fade.outN })) : [],
+    };
   }
 
   function remove(audioKey) {
@@ -81,8 +112,9 @@ export function createMarkerStore(storage) {
     return writeState(storage, emptyState());
   }
 
-  function save(audioKey, total, rate, markers, names) {
+  function save(audioKey, total, rate, markers, names, fades) {
     if (!Array.isArray(markers) || markers.length === 0) return remove(audioKey);
+    const count = markers.length + 1;
     const state = readState(storage);
     state.items = state.items.filter((entry) => entry.k !== audioKey);
     state.items.push({
@@ -90,7 +122,8 @@ export function createMarkerStore(storage) {
       total,
       rate,
       markers: markers.slice(),
-      names: cleanNames(names),
+      names: cleanNames(names, count),
+      fades: cleanFades(fades, count),
     });
     if (state.items.length > MAX_ENTRIES) {
       state.items = state.items.slice(state.items.length - MAX_ENTRIES);

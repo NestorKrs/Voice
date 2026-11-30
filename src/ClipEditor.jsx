@@ -246,7 +246,12 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if (stored && stored.markers.length > 0) {
         restoringRef.current = true;
         for (const marker of stored.markers) fresh = addMarker(fresh, marker);
-        const nextFades = realignFades(audioFades, [], fresh.markers, audio.samples.length);
+        const nextNames = stored.names.slice();
+        namesRef.current = nextNames;
+        setNames(nextNames);
+        const nextFades = stored.fades.length
+          ? realignFades(stored.fades, fresh.markers, fresh.markers, audio.samples.length)
+          : realignFades(audioFades, [], fresh.markers, audio.samples.length);
         fadesRef.current = nextFades;
         setFades(nextFades);
       }
@@ -267,7 +272,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         setStoreMessage('Cannot save cut markers: browser storage is not available.');
         return;
       }
-      const ok = store.save(audioKey, total, rate, cuts.markers, []);
+      const ok = store.save(audioKey, total, rate, cuts.markers, namesRef.current, fadesRef.current);
       if (ok) setStoreMessage('');
       else setStoreMessage('Cannot save cut markers: browser storage is full or blocked.');
     }, 400);
@@ -276,7 +281,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       clearTimeout(timer);
       if (saveTimerRef.current === timer) saveTimerRef.current = null;
     };
-  }, [cuts, audioKey, audio]);
+  }, [cuts, audioKey, audio, names, fades]);
 
   useEffect(() => {
     const count = cuts && cuts.markers ? cuts.markers.length : 0;

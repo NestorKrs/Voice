@@ -649,3 +649,28 @@ test('the export path still takes the same fades and committed segments', () => 
   assert.ok(exportArgs.includes('segments: cutsRef.current ? segments(cutsRef.current) : [],'), 'export uses committed cuts');
   assert.ok(!exportArgs.includes('dragFadeSegments'), 'the live drag preview never reaches export');
 });
+
+test('the debounced save stores names and fades alongside the markers', () => {
+  const start = source.indexOf('  useEffect(() => {\n    if (!cuts || !audioKey || !audio) return undefined;');
+  assert.notEqual(start, -1, 'the save effect exists');
+  const end = source.indexOf('\n  }, [cuts, audioKey, audio, names, fades]);', start);
+  assert.ok(end > start, 'name and fade edits are in the save dependencies');
+  const effect = source.slice(start, end);
+  assert.ok(effect.includes('store.save(audioKey, total, rate, cuts.markers, namesRef.current, fadesRef.current)'), 'both current refs are saved');
+  assert.equal(effect.includes('cuts.markers, [])'), false, 'the empty names array is gone');
+  assert.ok(effect.includes('restoringRef.current)'), 'the 2.77d restore guard stays');
+  assert.ok(source.indexOf('const [names, setNames]') < start, 'names is declared above the save effect');
+  assert.ok(source.indexOf('const [fades, setFades]') < start, 'fades is declared above the save effect');
+});
+
+test('restore-on-open feeds saved names and fades into the editor', () => {
+  const restoreStart = source.indexOf('const next = audio ? fullView');
+  const restoreEnd = source.indexOf('\n  useEffect(() => {', restoreStart);
+  const restore = source.slice(restoreStart, restoreEnd);
+  assert.ok(restore.includes('restoringRef.current = true;'), 'the one-cycle save guard is kept');
+  assert.ok(restore.includes('namesRef.current = nextNames;') && restore.includes('setNames(nextNames);'), 'names reach the ref and state');
+  assert.ok(restore.includes('const nextNames = stored.names.slice();'), 'names come from the store');
+  assert.ok(restore.includes('realignFades(stored.fades, fresh.markers, fresh.markers, audio.samples.length)'), 'saved fades go through realignFades');
+  assert.ok(restore.includes('realignFades(audioFades, [], fresh.markers, audio.samples.length)'), 'old entries without fades keep the prior path');
+  assert.ok(restore.includes('fadesRef.current = nextFades') && restore.includes('setFades(nextFades)'), 'fades reach the ref and state');
+});

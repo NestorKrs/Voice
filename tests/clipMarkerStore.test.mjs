@@ -41,10 +41,17 @@ test('save and load round trip, and the stored shape is oldest-first with rate',
   const storage = fakeStorage();
   const store = createMarkerStore(storage);
   assert.equal(store.save('key-1', 12, 1.25, [2, 5, 8], ['one', 'two']), true);
-  assert.deepEqual(store.load('key-1', 12), { markers: [2, 5, 8], names: ['one', 'two'] });
+  assert.deepEqual(store.load('key-1', 12), {
+    markers: [2, 5, 8],
+    names: ['one', 'two', '', ''],
+    fades: [{ inN: 0, outN: 0 }, { inN: 0, outN: 0 }, { inN: 0, outN: 0 }, { inN: 0, outN: 0 }],
+  });
   assert.deepEqual(stored(storage), {
     v: 1,
-    items: [{ k: 'key-1', total: 12, rate: 1.25, markers: [2, 5, 8], names: ['one', 'two'] }],
+    items: [{
+      k: 'key-1', total: 12, rate: 1.25, markers: [2, 5, 8], names: ['one', 'two', '', ''],
+      fades: [{ inN: 0, outN: 0 }, { inN: 0, outN: 0 }, { inN: 0, outN: 0 }, { inN: 0, outN: 0 }],
+    }],
   });
   assert.deepEqual(store.load('missing', 12), null);
 });
@@ -113,7 +120,7 @@ test('re-saving an entry moves it to the newest', () => {
   store.save('a', 10, 1, [4], []);
   assert.deepEqual(stored(storage).items.map((item) => item.k), ['b', 'a']);
   for (let i = 0; i < MAX_ENTRIES - 1; i += 1) store.save('n' + i, 10, 1, [1], []);
-  assert.deepEqual(store.load('a', 10), { markers: [4], names: [] });
+  assert.deepEqual(store.load('a', 10), { markers: [4], names: ['', ''], fades: [{ inN: 0, outN: 0 }, { inN: 0, outN: 0 }] });
   assert.deepEqual(store.load('b', 10), null);
 });
 
@@ -125,7 +132,10 @@ test('corrupt JSON is an empty store and a later save writes fresh', () => {
   assert.equal(store.save('a', 10, 1, [2], ['x']), true);
   assert.deepEqual(stored(storage), {
     v: 1,
-    items: [{ k: 'a', total: 10, rate: 1, markers: [2], names: ['x'] }],
+    items: [{
+      k: 'a', total: 10, rate: 1, markers: [2], names: ['x', ''],
+      fades: [{ inN: 0, outN: 0 }, { inN: 0, outN: 0 }],
+    }],
   });
 });
 
@@ -149,7 +159,8 @@ test('names longer than 60 characters are cut', () => {
   store.save('a', 10, 1, [2], ['x'.repeat(70), 5, null, 'ok']);
   assert.deepEqual(store.load('a', 10), {
     markers: [2],
-    names: ['x'.repeat(60), 'ok'],
+    names: ['x'.repeat(60), ''],
+    fades: [{ inN: 0, outN: 0 }, { inN: 0, outN: 0 }],
   });
 });
 
@@ -160,4 +171,50 @@ test('setItem throwing makes save, remove and clear return false without throwin
   assert.equal(store.save('a', 10, 1, [2], []), false);
   assert.equal(store.remove('a'), false);
   assert.equal(store.clear(), false);
+});
+
+test('names and fades round trip with the markers', () => {
+  const storage = fakeStorage();
+  const store = createMarkerStore(storage);
+  const names = ['intro', '', 'outro'];
+  const fades = [{ inN: 100, outN: 0 }, { inN: 0, outN: 250 }, { inN: 33, outN: 44 }];
+  assert.equal(store.save('n', 12, 1, [3, 8], names, fades), true);
+  assert.deepEqual(store.load('n', 12), { markers: [3, 8], names, fades });
+  assert.deepEqual(stored(storage).items[0].fades, fades);
+  assert.deepEqual(stored(storage).items[0].names, names);
+});
+
+test('an entry saved before names and fades still loads with empty fields', () => {
+  const storage = fakeStorage();
+  storage.setItem(STORE_KEY, JSON.stringify({
+    v: 1,
+    items: [{ k: 'old', total: 10, rate: 1, markers: [2, 5], names: ['a', 'b', 'c'] }],
+  }));
+  const store = createMarkerStore(storage);
+  assert.deepEqual(store.load('old', 10), { markers: [2, 5], names: ['a', 'b', 'c'], fades: [] });
+  storage.setItem(STORE_KEY, JSON.stringify({
+    v: 1,
+    items: [{ k: 'older', total: 10, rate: 1, markers: [2, 5] }],
+  }));
+  assert.deepEqual(store.load('older', 10), { markers: [2, 5], names: [], fades: [] });
+});
+
+test('a corrupted fades array is dropped but markers and names still load', () => {
+  const storage = fakeStorage();
+  const store = createMarkerStore(storage);
+  const entry = { k: 'c', total: 10, rate: 1, markers: [2, 5], names: ['a', 'b', 'c'] };
+  const loadWith = (fades) => {
+    storage.setItem(STORE_KEY, JSON.stringify({ v: 1, items: [{ ...entry, fades }] }));
+    return store.load('c', 10);
+  };
+  assert.deepEqual(loadWith([{ inN: 1, outN: 0 }, { inN: 0, outN: -2 }, { inN: 1.5, outN: 0 }]), {
+    markers: [2, 5], names: ['a', 'b', 'c'], fades: [],
+  });
+  assert.deepEqual(loadWith([{ inN: 1, outN: 0 }]), {
+    markers: [2, 5], names: ['a', 'b', 'c'], fades: [],
+  });
+  assert.deepEqual(loadWith([{ inN: 1, outN: 0 }, { inN: 0, outN: 2 }, { inN: 3, outN: 4 }]), {
+    markers: [2, 5], names: ['a', 'b', 'c'],
+    fades: [{ inN: 1, outN: 0 }, { inN: 0, outN: 2 }, { inN: 3, outN: 4 }],
+  });
 });
