@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.137-beta - 2026-11-29
+- Clip editor pushes fades and segments to the player from one effect, throttled to 30 ms with a pointerup flush; committed cuts are used except during a marker drag. App.jsx untouched; source tests added.
+
+## 0.2.136-beta - 2026-11-29
+- src/clipPlayer.js schedules fade gain automation through a new fade GainNode before the master gain; setFades re-schedules on play, seek, rate, loop and loop repeats. App.jsx and ClipEditor.jsx untouched; appended tests with a locally wrapped fake.
+
 ## 0.2.135-beta - 2026-11-29
 - New pure src/clipFadePlan.js builds linear gain breakpoints over a sample range from the clip fades via fadeGain, with tests/clipFadePlan.test.mjs. No app wiring yet (2.78b, 2.78c).
 

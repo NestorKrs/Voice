@@ -31,6 +31,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const scrubRef = useRef(null);
   const namesRef = useRef([]);
   const fadesRef = useRef([]);
+  const fadeSyncRef = useRef({ time: 0 });
+  const fadeAudioRef = useRef(null);
   const clipRangeRef = useRef(null);
   const playerRef = useRef(null);
   const loopOnRef = useRef(false);
@@ -86,6 +88,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   cutsRef.current = cutsRefCurrent;
   const displayCuts = previewCuts && previewCuts.total === total && previewCuts.rate === rate ? previewCuts : cutsRefCurrent;
   const clipSegments = displayCuts ? segments(displayCuts) : [];
+  const committedFadeSegments = cutsRefCurrent ? segments(cutsRefCurrent) : [];
+  const dragFadeSegments = previewCuts && previewCuts.total === total && previewCuts.rate === rate ? segments(previewCuts) : null;
   const deleteTolerance = Math.max(1, Math.round(rate * 0.25));
   const deleteIndex = cutsRefCurrent
     ? (selectedMarker !== null && selectedMarker < cutsRefCurrent.markers.length
@@ -370,6 +374,19 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   }, [audio]);
 
   useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    if (fadeAudioRef.current !== audio) {
+      fadeAudioRef.current = audio;
+      player.setFades(null);
+    }
+    if (Date.now() - fadeSyncRef.current.time >= 30) {
+      fadeSyncRef.current.time = Date.now();
+      player.setFades({ segments: dragFadeSegments || committedFadeSegments, fades });
+    }
+  }, [fades, cuts, previewCuts, audio]);
+
+  useEffect(() => {
     if (playerRef.current) {
       playerRef.current.setRate(speed);
       playerRef.current.setVolume(volume);
@@ -377,7 +394,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   }, [speed, volume]);
 
   useEffect(() => () => {
-    if (playerRef.current) playerRef.current.close();
+    if (playerRef.current) {
+      playerRef.current.setFades(null);
+      playerRef.current.close();
+    }
   }, []);
 
   useEffect(() => {
@@ -1034,6 +1054,13 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     event.stopPropagation();
     fadeDragRef.current = null;
     setFadeLabel(null);
+    if (playerRef.current) {
+      playerRef.current.setFades({
+        segments: dragFadeSegments || committedFadeSegments,
+        fades: fadesRef.current,
+      });
+      fadeSyncRef.current.time = Date.now();
+    }
     if (event.currentTarget.hasPointerCapture && event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }

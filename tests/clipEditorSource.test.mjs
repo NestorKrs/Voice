@@ -614,3 +614,38 @@ test('the scope dropdown sits beside Download clip(s) and the wave group starts 
   assert.ok(!css.includes('.clip-count {') && !css.includes('.clip-visible {') && !css.includes('.clip-editor-head {'), 'the removed rows leave no dead CSS');
   assert.ok(css.includes('.clip-time-row { display: grid;'), 'the timer row stays above the wave');
 });
+
+test('one effect feeds fades and segments to the player, throttled to 30 ms', () => {
+  const start = source.indexOf('useEffect(() => {\n    const player = playerRef.current;');
+  const end = source.indexOf('\n  }, [fades, cuts, previewCuts, audio]);', start);
+  assert.ok(start > -1 && end > start, 'the preview effect exists');
+  const effect = source.slice(start, end);
+  assert.ok(effect.includes('player.setFades(null);'), 'an audio change clears the old automation');
+  assert.ok(effect.includes('player.setFades({ segments: dragFadeSegments || committedFadeSegments, fades });'), 'committed cuts are used except during a marker drag');
+  assert.ok(effect.includes('Date.now() - fadeSyncRef.current.time >= 30'), 'player calls are throttled to 30 ms');
+  assert.equal(source.split('}, [fades, cuts, previewCuts, audio]);').length - 1, 1, 'one effect owns the preview');
+  for (const name of ['fadeSyncRef', 'fadeAudioRef', 'committedFadeSegments', 'dragFadeSegments']) {
+    assert.ok(source.indexOf('const ' + name) < start, name + ' is declared above the effect');
+  }
+  assert.ok(source.indexOf('const [fades, setFades]') < start, 'fades is declared above the effect');
+  assert.ok(source.indexOf('const [cuts, setCuts]') < start, 'cuts is declared above the effect');
+  assert.ok(source.indexOf('const [previewCuts, setPreviewCuts]') < start, 'previewCuts is declared above the effect');
+  assert.ok(source.indexOf('export default function ClipEditor({ audio') < start, 'audio is declared above the effect');
+});
+
+test('unmount clears fades and pointerup always lands the last drag value', () => {
+  const cleanupStart = source.indexOf('useEffect(() => () => {', source.indexOf('}, [speed, volume]);'));
+  const cleanup = source.slice(cleanupStart, source.indexOf('}, []);', cleanupStart));
+  assert.ok(cleanup.includes('playerRef.current.setFades(null);'), 'the unmount cleanup clears automation');
+  const endDrag = source.slice(source.indexOf('const endFadeDrag ='), source.indexOf('const resetFade ='));
+  assert.ok(endDrag.includes('fades: fadesRef.current'), 'pointerup reads the latest fades from the ref');
+  assert.ok(endDrag.includes('fadeSyncRef.current.time = Date.now();'), 'the flush resets the throttle');
+});
+
+test('the export path still takes the same fades and committed segments', () => {
+  assert.ok(source.includes("import { createFades, setFade, realignFades, toExportFades, hasAnyFade } from './clipFades.js';"));
+  const exportArgs = source.slice(source.indexOf('const exportArgs ='), source.indexOf('const exportFailed ='));
+  assert.ok(exportArgs.includes('fades: toExportFades(fadesRef.current),'));
+  assert.ok(exportArgs.includes('segments: cutsRef.current ? segments(cutsRef.current) : [],'), 'export uses committed cuts');
+  assert.ok(!exportArgs.includes('dragFadeSegments'), 'the live drag preview never reaches export');
+});

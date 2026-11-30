@@ -1,4 +1,6 @@
-// Buffer-backed playback over an AudioContext-like object. No imports, no DOM.
+// Buffer-backed playback over an AudioContext-like object. No DOM.
+import { fadePlan } from './clipFadePlan.js';
+import { hasAnyFade } from './clipFades.js';
 
 function clampSample(value, total) {
   return Math.min(Math.max(value, 0), total);
@@ -22,11 +24,77 @@ export function createClipPlayer({ createContext }) {
   let volume = 1;
   let speed = 1;
   let master = null;
+  let fade = null;
+  let fadesInput = null;
+
+  // AudioContext-like objects may expose only gain.value; plain playback must
+  // still work there, while a recording param gets every automation call.
+  function cancelGain(time) {
+    if (typeof fade.gain.cancelScheduledValues === 'function') fade.gain.cancelScheduledValues(time);
+  }
+
+  function setGain(value, time) {
+    if (typeof fade.gain.setValueAtTime === 'function') fade.gain.setValueAtTime(value, time);
+    else fade.gain.value = value;
+  }
+
+  function rampGain(value, time) {
+    if (typeof fade.gain.linearRampToValueAtTime === 'function') fade.gain.linearRampToValueAtTime(value, time);
+  }
+
+  function resetFade() {
+    if (!ctx || !fade) return;
+    const now = ctx.currentTime;
+    cancelGain(now);
+    setGain(1, now);
+  }
+
+  function schedulePass(from, offset, now) {
+    const to = rangeEnd === null ? total : rangeEnd;
+    const points = fadePlan(fadesInput.segments, fadesInput.fades, from, to);
+    let previous = null;
+    for (const point of points) {
+      const time = now + offset + (point.sample - from) / rate / speed;
+      if (previous && point.sample === previous.sample) setGain(point.gain, time);
+      else if (previous) rampGain(point.gain, time);
+      else setGain(point.gain, time);
+      previous = point;
+    }
+  }
+
+  function scheduleFades() {
+    if (!ctx || !fade) return;
+    const now = ctx.currentTime;
+    cancelGain(now);
+    if (!fadesInput || !fadesInput.fades || !hasAnyFade(fadesInput.fades)) {
+      setGain(1, now);
+      return;
+    }
+    const to = rangeEnd === null ? total : rangeEnd;
+    const p = getPosition();
+    if (p >= to) {
+      setGain(1, now);
+      return;
+    }
+    schedulePass(p, 0, now);
+    if (looping && rangeStart !== null && rangeEnd !== null && rangeEnd > rangeStart) {
+      const loopSeconds = (rangeEnd - rangeStart) / rate / speed;
+      if (loopSeconds > 0) {
+        // Cap repeats at 300 passes and 3600 s of audio so a short loop
+        // cannot grow the automation queue without bound.
+        const repeats = Math.min(300, Math.floor(3600 / loopSeconds));
+        for (let k = 1; k <= repeats; k += 1) {
+          schedulePass(rangeStart, k * loopSeconds, now);
+        }
+      }
+    }
+  }
 
   function stopCurrent() {
     if (!currentSource) return;
     const source = currentSource;
     currentSource = null;
+    resetFade();
     source.onended = null;
     source.stop();
   }
@@ -38,7 +106,7 @@ export function createClipPlayer({ createContext }) {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = speed;
-    source.connect(master);
+    source.connect(fade);
     source.loop = loop;
     if (loop) {
       source.loopStart = start / rate;
@@ -60,6 +128,7 @@ export function createClipPlayer({ createContext }) {
       position = endSample;
       rangeStart = null;
       rangeEnd = null;
+      resetFade();
       if (typeof onEnd === 'function') onEnd();
     };
   }
@@ -102,6 +171,7 @@ export function createClipPlayer({ createContext }) {
       }
     }
     begin(start, end, looping);
+    scheduleFades();
     return true;
   }
 
@@ -118,6 +188,7 @@ export function createClipPlayer({ createContext }) {
     if (status === 'playing') {
       if (insideRange) {
         begin(at, rangeEnd, true);
+        scheduleFades();
         return;
       }
       if (looping) {
@@ -125,9 +196,13 @@ export function createClipPlayer({ createContext }) {
         rangeStart = null;
         rangeEnd = null;
         begin(at, total, false);
+        scheduleFades();
         return;
       }
-      if (endSample > at) begin(at, endSample, false);
+      if (endSample > at) {
+        begin(at, endSample, false);
+        scheduleFades();
+      }
       return;
     }
     if (!insideRange && looping) {
@@ -148,6 +223,7 @@ export function createClipPlayer({ createContext }) {
     const from = getPosition();
     looping = next;
     begin(from, rangeEnd, looping);
+    scheduleFades();
   }
 
   function setVolume(v) {
@@ -164,6 +240,12 @@ export function createClipPlayer({ createContext }) {
     if (!wasPlaying) return;
     if (rangeStart !== null && rangeEnd !== null) begin(from, rangeEnd, looping);
     else begin(from, total, false);
+    scheduleFades();
+  }
+
+  function setFades(input) {
+    fadesInput = input || null;
+    if (status === 'playing') scheduleFades();
   }
 
   function getState() {
@@ -180,6 +262,7 @@ export function createClipPlayer({ createContext }) {
     ctx = null;
     buffer = null;
     master = null;
+    fade = null;
     total = 0;
     rate = 0;
     status = 'idle';
@@ -204,6 +287,8 @@ export function createClipPlayer({ createContext }) {
     master = ctx.createGain();
     master.gain.value = volume;
     master.connect(ctx.destination);
+    fade = ctx.createGain();
+    fade.connect(master);
     total = length;
     rate = sampleRate;
     position = 0;
@@ -216,5 +301,7 @@ export function createClipPlayer({ createContext }) {
     looping = false;
   }
 
-  return { load, play, pause, seek, getPosition, getState, setOnEnd, setLoop, setVolume, setRate, close };
+  return {
+    load, play, pause, seek, getPosition, getState, setOnEnd, setLoop, setVolume, setRate, setFades, close,
+  };
 }

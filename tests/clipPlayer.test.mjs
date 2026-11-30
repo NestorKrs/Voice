@@ -106,7 +106,8 @@ test('play from zero starts with the whole buffer as its duration', () => {
   assert.equal(player.play(), true);
   const source = ctx.sources[0];
   assert.strictEqual(source.buffer, ctx.buffers[0]);
-  assert.deepEqual(source.connects, [ctx.gains[0]]);
+  assert.deepEqual(source.connects, [ctx.gains[1]]);
+  assert.deepEqual(ctx.gains[1].connects, [ctx.gains[0]]);
   assert.deepEqual(ctx.gains[0].connects, [ctx.destination]);
   assert.deepEqual(source.starts[0], [0, 0, 2]);
   assert.equal(player.getState().status, 'playing');
@@ -600,4 +601,223 @@ test('setRate while paused stores the speed without creating a source', () => {
   assert.equal(player.getState().status, 'paused');
   player.play();
   assert.equal(player.getState().status, 'playing');
+});
+
+// Wrap the existing fake locally: decorate createGain so its AudioParam
+// records automation. The shared makeContext above stays untouched.
+function recordingContext() {
+  const ctx = makeContext();
+  const createGain = ctx.createGain.bind(ctx);
+  ctx.createGain = () => {
+    const gain = createGain();
+    const events = [];
+    gain.events = events;
+    const param = gain.gain;
+    param.cancelScheduledValues = (time) => { events.push({ op: 'cancel', time }); };
+    param.setValueAtTime = (value, time) => {
+      events.push({ op: 'set', value, time });
+      param.value = value;
+    };
+    param.linearRampToValueAtTime = (value, time) => { events.push({ op: 'ramp', value, time }); };
+    return gain;
+  };
+  return ctx;
+}
+
+function recordingHarness() {
+  const ctx = recordingContext();
+  const player = createClipPlayer({ createContext() { return ctx; } });
+  return { ctx, player };
+}
+
+function fadeEvents(ctx) {
+  return ctx.gains[1].events;
+}
+
+function assertEvents(actual, expected) {
+  assert.equal(actual.length, expected.length, `event count ${actual.length} vs ${expected.length}`);
+  for (let i = 0; i < expected.length; i += 1) {
+    assert.equal(actual[i].op, expected[i].op, `event ${i} op`);
+    if (expected[i].value !== undefined) {
+      assert.ok(
+        Math.abs(actual[i].value - expected[i].value) < 1e-6,
+        `event ${i} value ${actual[i].value} vs ${expected[i].value}`,
+      );
+    }
+    assert.ok(
+      Math.abs(actual[i].time - expected[i].time) < 1e-6,
+      `event ${i} time ${actual[i].time} vs ${expected[i].time}`,
+    );
+  }
+}
+
+test('no fades input leaves the fade gain at 1 with no ramps', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 1000);
+  assert.equal(player.play(), true);
+  assertEvents(fadeEvents(ctx), [
+    { op: 'cancel', time: 0 },
+    { op: 'set', value: 1, time: 0 },
+  ]);
+  ctx.currentTime = 0.3;
+  player.setFades(null);
+  assertEvents(fadeEvents(ctx), [
+    { op: 'cancel', time: 0 },
+    { op: 'set', value: 1, time: 0 },
+    { op: 'cancel', time: 0.3 },
+    { op: 'set', value: 1, time: 0.3 },
+  ]);
+});
+
+test('one clip with a fade-in schedules a set then ramps at exact times at rate 1', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 1000);
+  player.setFades({ segments: [{ start: 0, end: 1000 }], fades: [{ inN: 200, outN: 0 }] });
+  assert.equal(player.play(0, 1000), true);
+  assertEvents(fadeEvents(ctx), [
+    { op: 'cancel', time: 0 },
+    { op: 'set', value: 0, time: 0 },
+    { op: 'ramp', value: 1, time: 0.2 },
+    { op: 'ramp', value: 1, time: 1 },
+  ]);
+});
+
+test('the same fade-in halves its times at rate 2 and doubles them at rate 0.5', () => {
+  const input = { segments: [{ start: 0, end: 1000 }], fades: [{ inN: 200, outN: 0 }] };
+  const fast = recordingHarness();
+  load(fast.player, 1000);
+  fast.player.setRate(2);
+  fast.player.setFades(input);
+  assert.equal(fast.player.play(0, 1000), true);
+  assertEvents(fadeEvents(fast.ctx), [
+    { op: 'cancel', time: 0 },
+    { op: 'set', value: 0, time: 0 },
+    { op: 'ramp', value: 1, time: 0.1 },
+    { op: 'ramp', value: 1, time: 0.5 },
+  ]);
+
+  const slow = recordingHarness();
+  load(slow.player, 1000);
+  slow.player.setRate(0.5);
+  slow.player.setFades(input);
+  assert.equal(slow.player.play(0, 1000), true);
+  assertEvents(fadeEvents(slow.ctx), [
+    { op: 'cancel', time: 0 },
+    { op: 'set', value: 0, time: 0 },
+    { op: 'ramp', value: 1, time: 0.4 },
+    { op: 'ramp', value: 1, time: 2 },
+  ]);
+});
+
+test('play from the middle of a fade-in starts at the interpolated gain', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 1000);
+  player.setFades({ segments: [{ start: 0, end: 1000 }], fades: [{ inN: 200, outN: 0 }] });
+  assert.equal(player.play(50, 1000), true);
+  assertEvents(fadeEvents(ctx), [
+    { op: 'cancel', time: 0 },
+    { op: 'set', value: 0.25, time: 0 },
+    { op: 'ramp', value: 1, time: 0.15 },
+    { op: 'ramp', value: 1, time: 0.95 },
+  ]);
+});
+
+test('seek while playing re-schedules the fade from the new position', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 1000);
+  player.setFades({ segments: [{ start: 0, end: 1000 }], fades: [{ inN: 200, outN: 0 }] });
+  player.play(0, 1000);
+  const events = fadeEvents(ctx);
+  events.length = 0;
+  ctx.currentTime = 0.1;
+  player.seek(600);
+  assertEvents(events, [
+    { op: 'cancel', time: 0.1 },
+    { op: 'set', value: 1, time: 0.1 },
+    { op: 'cancel', time: 0.1 },
+    { op: 'set', value: 1, time: 0.1 },
+    { op: 'set', value: 1, time: 0.1 },
+    { op: 'ramp', value: 1, time: 0.5 },
+  ]);
+});
+
+test('setFades while playing cancels first and schedules from the current gain', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 1000);
+  player.play(0, 1000);
+  const events = fadeEvents(ctx);
+  events.length = 0;
+  ctx.currentTime = 0.1;
+  player.setFades({ segments: [{ start: 0, end: 1000 }], fades: [{ inN: 200, outN: 0 }] });
+  assertEvents(events, [
+    { op: 'cancel', time: 0.1 },
+    { op: 'set', value: 0.5, time: 0.1 },
+    { op: 'ramp', value: 1, time: 0.2 },
+    { op: 'ramp', value: 1, time: 1 },
+  ]);
+});
+
+test('two adjacent clips step at the cut with a same-time setValueAtTime', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 1000);
+  player.setFades({
+    segments: [{ start: 0, end: 500 }, { start: 500, end: 1000 }],
+    fades: [{ inN: 0, outN: 100 }, { inN: 100, outN: 0 }],
+  });
+  player.play(0, 1000);
+  assertEvents(fadeEvents(ctx), [
+    { op: 'cancel', time: 0 },
+    { op: 'set', value: 1, time: 0 },
+    { op: 'ramp', value: 1, time: 0.4 },
+    { op: 'ramp', value: 0, time: 0.5 },
+    { op: 'set', value: 0, time: 0.5 },
+    { op: 'ramp', value: 1, time: 0.6 },
+    { op: 'ramp', value: 1, time: 1 },
+  ]);
+});
+
+test('a loop repeats fade passes at loop-length offsets and caps the repeats', () => {
+  const capped = recordingHarness();
+  load(capped.player, 30000);
+  capped.player.setFades({ segments: [{ start: 0, end: 30000 }], fades: [{ inN: 100, outN: 0 }] });
+  capped.player.play(0, 4000, { loop: true });
+  const events = fadeEvents(capped.ctx);
+  assert.equal(events.length, 1 + 3 + 300 * 3);
+  assertEvents(events.slice(0, 4), [
+    { op: 'cancel', time: 0 },
+    { op: 'set', value: 0, time: 0 },
+    { op: 'ramp', value: 1, time: 0.1 },
+    { op: 'ramp', value: 1, time: 4 },
+  ]);
+  const starts = events.filter((event) => event.op === 'set').map((event) => event.time);
+  assert.equal(starts.length, 301);
+  assert.ok(Math.abs(starts[1] - 4) < 1e-6);
+  assert.ok(Math.abs(starts[2] - 8) < 1e-6);
+  assert.ok(Math.abs(starts[starts.length - 1] - 1200) < 1e-6);
+
+  const secondsCapped = recordingHarness();
+  load(secondsCapped.player, 30000);
+  secondsCapped.player.setFades({ segments: [{ start: 0, end: 30000 }], fades: [{ inN: 100, outN: 0 }] });
+  secondsCapped.player.play(0, 20000, { loop: true });
+  const longer = fadeEvents(secondsCapped.ctx);
+  assert.equal(longer.length, 1 + 3 + 180 * 3);
+  const longerStarts = longer.filter((event) => event.op === 'set').map((event) => event.time);
+  assert.equal(longerStarts.length, 181);
+  assert.ok(Math.abs(longerStarts[longerStarts.length - 1] - 3600) < 1e-6);
+});
+
+test('pause cancels the fade automation and leaves gain at 1', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 1000);
+  player.setFades({ segments: [{ start: 0, end: 1000 }], fades: [{ inN: 200, outN: 0 }] });
+  player.play(0, 1000);
+  const events = fadeEvents(ctx);
+  events.length = 0;
+  ctx.currentTime = 0.1;
+  player.pause();
+  assertEvents(events, [
+    { op: 'cancel', time: 0.1 },
+    { op: 'set', value: 1, time: 0.1 },
+  ]);
+  assert.equal(ctx.gains[1].gain.value, 1);
 });
