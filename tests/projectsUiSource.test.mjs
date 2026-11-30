@@ -16,18 +16,17 @@ function between(startMarker, endMarker) {
 const countBody = between('  useEffect(() => {\n    cachedCountTokenRef.current += 1;', '  const canStart =');
 const resetBody = between('  const resetForNewText = () => {', '  const cancelProjectConfirm = () => {');
 const confirmBody = between('  const cancelProjectConfirm = () => {', '  const recallReason = (record) => {');
-const promptBody = between('  const recallPrompt = (record) => {', '  const recallProject = async (record) => {');
 const recallBody = between('  const recallProject = async (record) => {', '  const forgetProject = async (record) => {');
-const card = between('          <section className="settings-card">\n            <div className="settings-row">\n              <div className="row-text"><span className="row-label">Projects</span></div>', '          <div className="footnote projects-note">');
+const card = between('          <section className="settings-card projects-card">\n            <div className="settings-row">\n              <div className="row-text"><span className="row-label">Projects</span></div>', '          <div className="settings-footer">');
 const rootLine = src.slice(src.indexOf('    <div className={`app '), src.indexOf('      <header className="topbar">'));
 
 test('the projects card reuses the settings-card markup with one text-button family', () => {
-  assert.ok(card.includes('<section className="settings-card">'));
+  assert.ok(card.includes('<section className="settings-card projects-card">'));
   assert.ok(card.includes('className="settings-row project-row"'));
   assert.ok(card.includes('className="row-text"'));
   assert.ok(card.includes('className="project-list"'));
-  assert.equal((card.match(/segmented-text-button project-btn/g) || []).length >= 6, true);
-  assert.equal(card.includes('btn-danger'), false);
+  assert.equal((card.match(/project-btn/g) || []).length >= 6, true);
+  assert.equal(card.includes('segmented-text-button'), false);
   assert.equal(card.includes('<svg'), false);
   assert.equal(/section-title|row-divider|bordered-picker/.test(card), false);
 });
@@ -79,12 +78,19 @@ test('a missing provider disables Recall with the exact reason in the row', () =
   assert.ok(card.includes('{reason ? <span className="helper project-reason">'));
 });
 
-test('the recall prompts use the cached count only when it is known', () => {
-  assert.ok(promptBody.includes('cached.total - cached.hit'));
-  assert.ok(promptBody.includes("'Replace the current text? All audio is cached.'"));
-  assert.ok(promptBody.includes("'Replace the current text? ' + needed + ' requests needed.'"));
-  assert.ok(promptBody.includes("'Replace the current text? Cached audio unknown.'"));
-  assert.ok(promptBody.includes('if (!cached || cached.error)'));
+test('Recall is one press and saves the current text before loading the record', () => {
+  assert.equal(src.includes('const recallPrompt = (record) => {'), false);
+  assert.equal(src.includes('Replace the current text?'), false);
+  assert.equal((card.match(/onClick={cancelProjectConfirm}>Keep/g) || []).length, 1);
+  assert.equal(card.includes('Forget this project?'), false);
+  assert.ok(card.includes('onClick={() => recallProject(record)}'));
+  assert.ok(card.includes('onClick={() => forgetProject(record)}'));
+  assert.equal(card.includes("startProjectConfirm({ kind: 'recall'"), false);
+  assert.equal(card.includes("startProjectConfirm({ kind: 'forget'"), false);
+  assert.ok(recallBody.includes("if (text !== '') saveCurrentProject();"));
+  const save = recallBody.indexOf('saveCurrentProject();');
+  const load = recallBody.indexOf('setText(record.text);');
+  assert.ok(save !== -1 && load !== -1 && save < load);
 });
 
 test('Recall saves the current text before loading the record and resetting the session', () => {
@@ -148,23 +154,19 @@ test('Recall is disabled while reading and while the clip editor is open', () =>
   assert.ok(src.includes("editorOpen ? 'Close the clip editor to recall a project.'"));
 });
 
-test('both inline confirmations are row-local and can be cancelled', () => {
-  assert.ok(card.includes('data-project-confirm=""'));
-  assert.ok(card.includes("closest('[data-project-confirm]')") === false);
+test('only Forget all keeps an inline confirmation, and it can be cancelled', () => {
   assert.ok(rootLine.includes("closest('[data-project-confirm]')"));
   assert.ok(rootLine.includes('e.key === \'Escape\' && projectConfirm'));
   assert.ok(confirmBody.includes('}, 8000);'));
   assert.ok(confirmBody.includes('clearTimeout(confirmTimerRef.current)'));
   assert.ok(confirmBody.includes('setProjectConfirm(next);'));
-  assert.ok(card.includes("startProjectConfirm({ kind: 'recall', id: record.id })"));
-  assert.ok(card.includes("startProjectConfirm({ kind: 'forget', id: record.id })"));
   assert.ok(card.includes("startProjectConfirm({ kind: 'forgetAll', id: null })"));
-  assert.ok(card.includes('Forget this project? Its audio stays in the cache.'));
+  assert.ok(card.includes('Forget this project? Its audio stays in the cache.') === false);
   assert.ok(card.includes("'Forget all ' + projectList.length + ' projects? Audio stays in the cache.'"));
 });
 
 test('there is no modal, alert or native confirm in the new code', () => {
-  const added = countBody + resetBody + confirmBody + promptBody + recallBody + card;
+  const added = countBody + resetBody + confirmBody + recallBody + card;
   assert.equal(/alert\s*\(/.test(added), false);
   assert.equal(/confirm\s*\(/.test(added), false);
   assert.equal(/modal/i.test(added), false);
@@ -181,13 +183,13 @@ test('Forget removes only its record and Forget all has an empty-list reason', (
 test('the phone rules wrap rows and keep 44px tap targets', () => {
   assert.ok(css.includes('.drawer .settings-row.project-row { align-items: flex-start; gap: 8px 12px; flex-wrap: wrap;'));
   assert.ok(css.includes('.drawer .project-row .helper { overflow-wrap: anywhere; min-width: 0; }'));
-  assert.ok(css.includes('.drawer .project-btn { flex: 0 0 auto; min-width: 64px; min-height: 32px; }'));
-  assert.ok(css.includes('.drawer .project-btn { min-height: 44px; min-width: 64px; }'));
+  assert.ok(css.includes('.drawer .project-btn { flex: 0 0 auto; width: auto; min-width: 64px; min-height: 32px; padding: 8px 12px; }'));
+  assert.ok(css.includes('.drawer .project-btn { min-height: 44px; min-width: 64px; padding: 10px 12px; }'));
 });
 
 test('every new name has a definition and a use', () => {
   const names = ['projectCacheCounts', 'cachedCountTokenRef', 'cacheSizeSeenRef', 'projectConfirm',
-    'confirmTimerRef', 'recallWorkBlocked', 'recallBlockReason', 'recallReason', 'recallPrompt',
+    'confirmTimerRef', 'recallWorkBlocked', 'recallBlockReason', 'recallReason',
     'recallProject', 'forgetProject', 'forgetAllProjects', 'cancelProjectConfirm',
     'startProjectConfirm', 'resetForNewText'];
   for (const name of names) {
@@ -198,12 +200,13 @@ test('every new name has a definition and a use', () => {
 
 const newProjectBody = between('  const newProject = () => {', '  const panelClass = (id, extra) =>');
 const clearBody = between('  const handleClearText = () => {', '  const handleDropFile = (e) => {');
-const plusButton = between('<button className="icon-btn" aria-label="New project"', '<button className="icon-btn" title="Clear text"');
+const newProjectButton = between('<button type="button" className="btn-primary project-btn"', '</button>');
 
-test('both entry points call newProject', () => {
+test('the Text panel has exactly one New project button and it calls newProject', () => {
   assert.ok(card.includes('onClick={newProject}'));
-  assert.ok(plusButton.includes('onClick={newProject}'));
-  assert.equal((src.match(/onClick=\{newProject\}/g) || []).length, 2);
+  assert.ok(newProjectButton.includes('onClick={newProject}'));
+  assert.equal((src.match(/onClick=\{newProject\}/g) || []).length, 1);
+  assert.equal(src.includes('aria-label="New project"'), false);
 });
 
 test('newProject saves first, resets the session and touches no cache', () => {
@@ -233,28 +236,39 @@ test('Clear saves the current text before clearing and keeps all its resets', ()
   assert.equal(/services\.cache|setCacheSize|handleClearCache|cache\.clear/.test(clearBody), false);
 });
 
-test('both entry points are disabled with the exact reasons', () => {
+test('the one New project button is disabled with the exact reason in its title', () => {
   assert.ok(src.includes("'Stop reading to start a new project.'"));
   assert.ok(src.includes("'Close the clip editor to start a new project.'"));
   assert.ok(src.includes('const newProjectReason = recallWorkBlocked ?'));
   assert.ok(src.includes("editorOpen ? 'Close the clip editor to start a new project.'"));
   assert.ok(card.includes('disabled={!!newProjectReason}'));
-  assert.ok(plusButton.includes('disabled={!!newProjectReason}'));
+  assert.ok(newProjectButton.includes('disabled={!!newProjectReason}'));
   assert.ok(card.includes('title={newProjectReason ||'));
-  assert.ok(plusButton.includes("title={newProjectReason || 'New project'}"));
-  assert.ok(card.includes('{newProjectReason ? <span className="helper project-reason">'));
+  assert.ok(card.includes('Stop reading to start a new project.') === false);
+  assert.ok(card.includes('Start a new project.') === false);
 });
 
-test('the plus button copies the icon-row markup and sits left of Clear', () => {
-  assert.ok(plusButton.includes('aria-label="New project"'));
-  assert.ok(plusButton.includes('className="icon-btn"'));
-  assert.ok(plusButton.includes('width="16" height="16"'));
-  assert.ok(plusButton.includes('stroke="currentColor"'));
-  assert.ok(plusButton.includes('strokeWidth="2"'));
-  assert.ok(plusButton.includes('<path d="M12 5v14M5 12h14"/>'));
-  const plus = src.indexOf('<button className="icon-btn" aria-label="New project"');
-  const clear = src.indexOf('<button className="icon-btn" title="Clear text"');
-  assert.ok(plus !== -1 && clear !== -1 && plus < clear);
+test('the New project button keeps the drawer button states and never moves', () => {
+  assert.ok(newProjectButton.includes('className="btn-primary project-btn"'));
+  assert.ok(css.includes('.drawer .project-btn { flex: 0 0 auto; width: auto;'));
+  assert.ok(css.includes('.drawer .btn-primary { color: var(--accent);'));
+  assert.ok(css.includes('.drawer button:hover:not(:disabled)'));
+  assert.ok(css.includes('.drawer .segmented-text-button:focus-visible'));
+});
+
+test('the saved-projects note is the last line inside the Projects card', () => {
+  assert.ok(card.includes('<div className="footnote projects-note">Saved projects keep your text in this browser only.</div>'));
+  assert.ok(card.trimEnd().endsWith('</section>'));
+  assert.ok(css.includes('.drawer .projects-card .projects-note { margin: 10px 0 0; }'));
+});
+
+test('the fullscreen play button has no transition or animation', () => {
+  const start = css.indexOf('.app.text-fullscreen-mode .playerbar .play-primary {');
+  assert.notEqual(start, -1, 'missing the fullscreen play rule');
+  const rule = css.slice(start, css.indexOf('}', start));
+  assert.ok(rule.includes('transition: none;'));
+  assert.ok(rule.includes('animation: none;'));
+  assert.ok(rule.includes('transition: none') && rule.includes('animation: none'));
 });
 
 test('the two new names have a definition and a use', () => {

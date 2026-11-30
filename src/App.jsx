@@ -1929,18 +1929,10 @@ export default function App() {
     return recallBlockReason;
   };
 
-  const recallPrompt = (record) => {
-    const cached = projectCacheCounts[record.id];
-    if (!cached || cached.error) return 'Replace the current text? Cached audio unknown.';
-    const needed = cached.total - cached.hit;
-    return needed === 0 ? 'Replace the current text? All audio is cached.'
-      : 'Replace the current text? ' + needed + ' requests needed.';
-  };
-
   const recallProject = async (record) => {
     try {
       cancelProjectConfirm();
-      if (text !== '' && text !== record.text) saveCurrentProject();
+      if (text !== '') saveCurrentProject();
       const next = { ...settings, provider: record.provider, voice: record.voice === '' ? undefined : record.voice, chunkSize: record.chunkSize > 0 ? record.chunkSize : settings.chunkSize };
       if (!saveSettings(storage, next)) {
         setNotice('Could not save the settings in this browser.');
@@ -2234,7 +2226,6 @@ export default function App() {
               <span>{plural(stats.chunks, 'chunk')}</span>
             </div>
             <button className="icon-btn" title="Load file (.txt .md)" onClick={() => fileInputRef.current && fileInputRef.current.click()}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></button>
-            <button className="icon-btn" aria-label="New project" title={newProjectReason || 'New project'} disabled={!!newProjectReason} onClick={newProject}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></button>
             <button className="icon-btn" title="Clear text" onClick={handleClearText}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             <button className="icon-btn" title="Fullscreen text (Ctrl+Shift+Space)" aria-label="Toggle text fullscreen" onClick={() => setTextFullscreen((v) => !v)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
           <input ref={fileInputRef} type="file" accept=".txt,.md,text/plain" style={{display:"none"}} onChange={handleLoadFile} />
@@ -2493,13 +2484,10 @@ export default function App() {
               <button className="btn-danger storage-btn short-btn" onClick={handleClearCache}>Clear</button>
             </div>
           </section>
-          <section className="settings-card">
+          <section className="settings-card projects-card">
             <div className="settings-row">
               <div className="row-text"><span className="row-label">Projects</span></div>
-              <span className="project-actions">
-                <button type="button" className="segmented-text-button project-btn" disabled={!!newProjectReason} title={newProjectReason || 'Save the current text and start a new project.'} onClick={newProject}>New project</button>
-                {newProjectReason ? <span className="helper project-reason">{newProjectReason}</span> : null}
-              </span>
+              <button type="button" className="btn-primary project-btn" disabled={!!newProjectReason} title={newProjectReason || 'Save the current text and start a new project.'} onClick={newProject}>New project</button>
             </div>
             {projectList.length === 0 ? (
               <div className="footnote">No saved projects yet. A project is saved when you press Start Reading.</div>
@@ -2510,7 +2498,6 @@ export default function App() {
                   const source = getProvider(providers, record.provider);
                   const unavailable = source.id !== record.provider;
                   const reason = recallReason(record);
-                  const active = projectConfirm && projectConfirm.id === record.id;
                   return (
                     <div className="settings-row project-row" key={record.id}>
                       <div className="row-text">
@@ -2519,25 +2506,9 @@ export default function App() {
                         <span className="helper">{unavailable ? 'provider not available' : (cached ? (cached.error ? cached.error : 'audio cached ' + cached.hit + '/' + cached.total) : 'checking...')}</span>
                         {reason ? <span className="helper project-reason">{reason}</span> : null}
                       </div>
-                      <div className="project-actions" data-project-confirm="">
-                        {active && projectConfirm.kind === 'recall' ? (
-                          <span className="project-confirm">
-                            <span className="helper">{recallPrompt(record)}</span>
-                            <button type="button" className="segmented-text-button project-btn" disabled={!!reason} title={reason || 'Replace the current text with this project.'} onClick={() => recallProject(record)}>Recall</button>
-                            <button type="button" className="segmented-text-button project-btn" onClick={cancelProjectConfirm}>Keep</button>
-                          </span>
-                        ) : active && projectConfirm.kind === 'forget' ? (
-                          <span className="project-confirm">
-                            <span className="helper">Forget this project? Its audio stays in the cache.</span>
-                            <button type="button" className="segmented-text-button project-btn" onClick={() => forgetProject(record)}>Forget</button>
-                            <button type="button" className="segmented-text-button project-btn" onClick={cancelProjectConfirm}>Keep</button>
-                          </span>
-                        ) : (
-                          <>
-                            <button type="button" className="segmented-text-button project-btn" disabled={!!reason} title={reason || 'Replace the current text with this project.'} onClick={() => startProjectConfirm({ kind: 'recall', id: record.id })}>Recall</button>
-                            <button type="button" className="segmented-text-button project-btn" onClick={() => startProjectConfirm({ kind: 'forget', id: record.id })}>Forget</button>
-                          </>
-                        )}
+                      <div className="project-actions">
+                        <button type="button" className="btn-secondary project-btn" disabled={!!reason} title={reason || 'Replace the current text with this project.'} onClick={() => recallProject(record)}>Recall</button>
+                        <button type="button" className="btn-danger project-btn" onClick={() => forgetProject(record)}>Forget</button>
                       </div>
                     </div>
                   );
@@ -2549,19 +2520,19 @@ export default function App() {
                 {projectConfirm && projectConfirm.kind === 'forgetAll' ? (
                   <span className="project-confirm">
                     <span className="helper">{'Forget all ' + projectList.length + ' projects? Audio stays in the cache.'}</span>
-                    <button type="button" className="segmented-text-button project-btn" onClick={forgetAllProjects}>Forget all</button>
-                    <button type="button" className="segmented-text-button project-btn" onClick={cancelProjectConfirm}>Keep</button>
+                    <button type="button" className="btn-danger project-btn" onClick={forgetAllProjects}>Forget all</button>
+                    <button type="button" className="btn-secondary project-btn" onClick={cancelProjectConfirm}>Keep</button>
                   </span>
                 ) : (
                   <>
-                    <button type="button" className="segmented-text-button project-btn" disabled={!projectList.length} title={projectList.length ? 'Remove every saved project. Audio stays in the cache.' : 'No saved projects to forget.'} onClick={() => startProjectConfirm({ kind: 'forgetAll', id: null })}>Forget all</button>
+                    <button type="button" className="btn-danger project-btn" disabled={!projectList.length} title={projectList.length ? 'Remove every saved project. Audio stays in the cache.' : 'No saved projects to forget.'} onClick={() => startProjectConfirm({ kind: 'forgetAll', id: null })}>Forget all</button>
                     {projectList.length === 0 ? <span className="helper">No saved projects to forget.</span> : null}
                   </>
                 )}
               </span>
             </div>
+            <div className="footnote projects-note">Saved projects keep your text in this browser only.</div>
           </section>
-          <div className="footnote projects-note">Saved projects keep your text in this browser only.</div>
           <div className="settings-footer">
             <button className="btn-primary footer-save" onClick={() => { handleSaveSettings(); setDrawerOpen(false); }}>Save settings</button>
           </div>

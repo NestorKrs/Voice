@@ -136,6 +136,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .drawer .project-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
 .drawer .project-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .drawer .project-confirm .helper { flex: 1 1 100%; }
+.drawer .projects-card .projects-note { margin: 10px 0 0; }
 
 /* Segmented text picker - one style for provider, daily limit, highlight and downloads */
 .drawer .segmented-text-picker {
@@ -176,7 +177,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.drawer .project-btn { flex: 0 0 auto; min-width: 64px; min-height: 32px; }
+.drawer .project-btn { flex: 0 0 auto; width: auto; min-width: 64px; min-height: 32px; padding: 8px 12px; }
 
 /* Short input - matches Clear key button width */
 .drawer .short-input {
@@ -304,6 +305,8 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: none;
+  animation: none;
 }
 
 .app.text-fullscreen-mode .sel-speaker {
@@ -535,8 +538,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   .drawer .segmented-text-picker { gap: 6px; }
   .drawer .segmented-text-button { min-height: 44px; padding: 10px 4px; font-size: 11px; }
   .drawer .settings-row.project-row { flex-wrap: wrap; align-items: flex-start; }
-  .drawer .project-btn { min-height: 44px; min-width: 64px; }
-  .drawer .projects-note { margin: 6px 12px 0; }
+  .drawer .project-btn { min-height: 44px; min-width: 64px; padding: 10px 12px; }
 
   .statusbar { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .statusbar:not(.err) { display: none; }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.152-beta - 2026-11-30
+- Projects card: Recall and Forget are one press (Recall saves the current text first), the duplicate Text panel + button is gone, the fullscreen Play button no longer slides, and every card button uses the drawer button states. Four source assertions retargeted, four tests added.
+
 ## 0.2.151-beta - 2026-11-30
 - The clip editor's chunk dropdown text now uses the same faded gray as disabled buttons instead of near-white. One source assertion added.
 
