@@ -15,13 +15,19 @@ export function fadePlan(segments, fades, fromSample, toSample) {
 
     const fade = fades[i] || { inN: 0, outN: 0 };
     const length = end - start;
-    const edges = [];
-    if (fade.inN > 0) edges.push(start, start + fade.inN);
-    if (fade.outN > 0) edges.push(end - fade.outN, end);
-    for (const edge of edges) {
-      const sample = Math.min(toSample, Math.max(fromSample, edge));
+    const clamp = (sample) => Math.min(toSample, Math.max(fromSample, sample));
+    // Every overlapping clip gets explicit edges, so a clip with no fades
+    // returns to gain 1 at the cut instead of inheriting the previous ramp.
+    points.push({ sample: clamp(start), gain: fadeGain(fade, length, clamp(start) - start) });
+    if (fade.inN > 0) {
+      const sample = clamp(start + fade.inN);
       points.push({ sample, gain: fadeGain(fade, length, sample - start) });
     }
+    if (fade.outN > 0) {
+      const sample = clamp(end - fade.outN);
+      points.push({ sample, gain: fadeGain(fade, length, sample - start) });
+    }
+    points.push({ sample: clamp(end), gain: fadeGain(fade, length, clamp(end) - start) });
   }
 
   if (!points.some((point) => point.sample === fromSample)) {
@@ -33,5 +39,12 @@ export function fadePlan(segments, fades, fromSample, toSample) {
 
   const indexed = points.map((point, index) => ({ point, index }));
   indexed.sort((a, b) => a.point.sample - b.point.sample || a.index - b.index);
-  return indexed.map(({ point }) => point);
+  const merged = [];
+  for (const { point } of indexed) {
+    const previous = merged[merged.length - 1];
+    if (!previous || previous.sample !== point.sample || previous.gain !== point.gain) {
+      merged.push(point);
+    }
+  }
+  return merged;
 }

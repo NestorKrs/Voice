@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.140-beta - 2026-11-30
+- New pure src/projectHistory.js (project id, title, records, upsert with eviction, touch/remove/normalize, local date format) with tests and a projects handoff; App.jsx untouched, not wired yet.
+
+## 0.2.139-beta - 2026-11-30
+- fadePlan now emits explicit start and end gain points for every overlapping clip, so a clip with no fades returns to gain 1 at the cut after a fade-out; tests added and exact point/event expectations updated. App.jsx, ClipEditor.jsx and the export path untouched.
+
 ## 0.2.138-beta - 2026-11-30
 - Loop fade preview in src/clipPlayer.js now starts repeats at the native wrap from the current position, plans about two minutes ahead and refreshes on a 60 s timer; tests updated and added. ClipEditor.jsx and App.jsx untouched.
 

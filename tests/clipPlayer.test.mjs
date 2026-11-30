@@ -736,7 +736,6 @@ test('seek while playing re-schedules the fade from the new position', () => {
     { op: 'set', value: 1, time: 0.1 },
     { op: 'cancel', time: 0.1 },
     { op: 'set', value: 1, time: 0.1 },
-    { op: 'set', value: 1, time: 0.1 },
     { op: 'ramp', value: 1, time: 0.5 },
   ]);
 });
@@ -770,7 +769,6 @@ test('two adjacent clips step at the cut with a same-time setValueAtTime', () =>
     { op: 'set', value: 1, time: 0 },
     { op: 'ramp', value: 1, time: 0.4 },
     { op: 'ramp', value: 0, time: 0.5 },
-    { op: 'set', value: 0, time: 0.5 },
     { op: 'ramp', value: 1, time: 0.6 },
     { op: 'ramp', value: 1, time: 1 },
   ]);
@@ -834,8 +832,8 @@ test('setFades mid-loop schedules the first repeat at the native wrap, not a ful
   events.length = 0;
   player.setFades(fadeInput(200, 0));
   const sets = setTimes(events);
-  assert.ok(Math.abs(sets[2] - 3) < 1e-6);
-  assert.ok(Math.abs(sets[3] - 6) < 1e-6);
+  assert.ok(Math.abs(sets[1] - 3) < 1e-6);
+  assert.ok(Math.abs(sets[2] - 6) < 1e-6);
 });
 
 test('the mid-loop repeat offsets halve at speed 2', () => {
@@ -848,8 +846,8 @@ test('the mid-loop repeat offsets halve at speed 2', () => {
   events.length = 0;
   player.setFades(fadeInput(200, 0));
   const sets = setTimes(events);
-  assert.ok(Math.abs(sets[2] - 1.5) < 1e-6);
-  assert.ok(Math.abs(sets[3] - 3) < 1e-6);
+  assert.ok(Math.abs(sets[1] - 1.5) < 1e-6);
+  assert.ok(Math.abs(sets[2] - 3) < 1e-6);
 });
 
 test('setFades at the loop start schedules the first repeat one loop later', () => {
@@ -967,5 +965,29 @@ test('a non-loop play never arms the fade refresh timer', () => {
   } finally {
     globalThis.setTimeout = nativeSetTimeout;
     mock.timers.reset();
+  }
+});
+
+test('a cut after a fade-out sets gain 1 for the next clip instead of ramping it up', () => {
+  const { ctx, player } = recordingHarness();
+  load(player, 800);
+  player.setFades({
+    segments: [{ start: 0, end: 400 }, { start: 400, end: 800 }],
+    fades: [{ inN: 0, outN: 100 }, { inN: 0, outN: 0 }],
+  });
+  player.play(0, 800);
+  const events = fadeEvents(ctx);
+  assert.ok(events.some((event) => event.op === 'set'
+    && Math.abs(event.time - 0.4) < 1e-6
+    && Math.abs(event.value - 1) < 1e-6));
+  let value = 1;
+  for (const event of events) {
+    if (event.op === 'set') value = event.value;
+    else if (event.op === 'ramp') {
+      if (event.time > 0.4 && event.time <= 0.8) {
+        assert.ok(Math.abs(value - 1) < 1e-6, `ramp into clip B starts from ${value}`);
+      }
+      value = event.value;
+    }
   }
 });
