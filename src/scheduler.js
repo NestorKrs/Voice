@@ -1,11 +1,11 @@
 import { nextResetUtcMs } from './requestCounter.js';
 
-export function createScheduler({ chunks, voice, lookahead, cache, speak, counter, makeKey, pauses, nowFn = Date.now, onChange = () => {}, onLog = () => {} }) {
+export function createScheduler({ chunks, voice, lookahead, cache, speak, counter, makeKey, pauses, playhead = 0, nowFn = Date.now, onChange = () => {}, onLog = () => {} }) {
   const list = Array.isArray(chunks) ? chunks.slice() : [];
   const state = {
     state: 'idle',
     resetAt: null,
-    playhead: 0,
+    playhead,
     note: null,
     chunks: list.map(() => ({ status: 'queued', error: null, key: null, failedKey: null })),
   };

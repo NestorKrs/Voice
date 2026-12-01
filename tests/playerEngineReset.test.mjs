@@ -71,3 +71,27 @@ test('reset: state is stopped, and reset after destroy does not throw', async ()
   t.engine.destroy();
   t.engine.reset();
 });
+
+test('stop: keeps the index and zeroes the position', async () => {
+  const t = setup();
+  t.engine.setTotal(3);
+  t.engine.jump(2);
+  await tick();
+  assert.equal(t.engine.getState().index, 2);
+  t.engine.stop();
+  const st = t.engine.getState();
+  assert.equal(st.status, 'stopped');
+  assert.equal(st.index, 2);
+  assert.equal(st.position, 0);
+});
+
+test('reset: returns the index to 0', async () => {
+  const t = setup();
+  t.engine.setTotal(3);
+  t.engine.jump(2);
+  await tick();
+  assert.equal(t.engine.getState().index, 2);
+  t.engine.reset();
+  assert.equal(t.engine.getState().index, 0);
+  assert.equal(t.engine.getState().status, 'stopped');
+});

@@ -6,6 +6,7 @@ import { chunkText, cleanText } from './textPipeline.js';
 import { selectionReadState } from './selectionSpeech.js';
 import { findMatches, nextIndex } from './textFind.js';
 import { scrollTextareaToIndex } from './textScroll.js';
+import { chunkStartInText } from './chunkOffset.js';
 import { highlightRange, charWeights, charAtFraction, trimRange } from './highlight.js';
 import { findSilences } from './silenceMap.js';
 import { alignTimeMap } from './alignMap.js';
@@ -405,6 +406,7 @@ export default function App() {
   const dismissedSlashRef = useRef('');
   const flashTimerRef = useRef(null);
   const lastSelRef = useRef({ start: 0, end: 0 });
+  const wasReadingRef = useRef(false);
   const [customProviders] = useState(() => (storage ? loadCustomProviders(storage) : []));
   const [dragId, setDragId] = useState(null);
   const [drop, setDrop] = useState(null);
@@ -662,8 +664,24 @@ export default function App() {
     }
   const chunks = chunkText(text, settings.chunkSize);
     logEvent(`Split into ${chunks.length} chunks`);
-    if (lastRunChunksRef.current && (lastRunChunksRef.current.length !== chunks.length
-      || lastRunChunksRef.current.some((c, i) => c !== chunks[i]))) {
+    const prevChunks = lastRunChunksRef.current;
+    const chunksChanged = Boolean(prevChunks) && (prevChunks.length !== chunks.length
+      || prevChunks.some((c, i) => c !== chunks[i]));
+    // Start Reading begins at the first chunk that changed since the last run.
+    // With no previous run it starts at chunk 1; with chunks identical to the
+    // last run it continues from the chunk the player stopped on.
+    let start = 0;
+    if (prevChunks) {
+      const len = Math.max(prevChunks.length, chunks.length);
+      let firstChanged = -1;
+      for (let i = 0; i < len; i++) {
+        if (prevChunks[i] !== chunks[i]) { firstChanged = i; break; }
+      }
+      start = firstChanged === -1 ? playerState.index : firstChanged;
+    }
+    if (chunks.length > 0) start = Math.max(0, Math.min(chunks.length - 1, start));
+    else start = 0;
+    if (chunksChanged) {
       // The chunk texts changed since the last run: clear the player slots and
       // the scheduler window so no chunk keeps the previous run's bytes. The
       // audio cache is kept, so unchanged chunks still cost no request.
@@ -673,8 +691,11 @@ export default function App() {
       mapRef.current.clear();
     }
     lastRunChunksRef.current = chunks;
+    // The player begins at the first changed (or stopped) chunk after the reset.
+    if (playerEngineRef.current && chunks.length > 0) playerEngineRef.current.jump(start);
     const sched = createScheduler({
       chunks,
+      playhead: start,
       voice: settings.voice,
       lookahead: settings.lookahead,
       cache: services.cache,
@@ -718,8 +739,7 @@ export default function App() {
     });
     schedulerRef.current = sched;
     readySeenRef.current = [];
-    lastPlayheadRef.current = playerState.index;
-    if (playerState.index > 0) sched.setPlayhead(playerState.index);
+    lastPlayheadRef.current = start;
     setJobError('');
     saveCurrentProject();
     try {
@@ -1279,6 +1299,26 @@ export default function App() {
       logEvent(m);
     }
   }, [playerState.index, schedState.state]);
+  // After Stop the Text panel returns to the textarea: put the caret and the
+  // scroll back at the chunk that was stopped on, so tags and breaks can be
+  // inserted into any chunk. No focus(): stealing focus would jump the page.
+  useEffect(() => {
+    const isReading = playerState.total > 0 && (playerState.status === 'playing' || playerState.status === 'paused');
+    if (wasReadingRef.current && !isReading && playerState.status === 'stopped' && !editorOpen) {
+      const offset = chunkStartInText(text, chunks, playerState.index);
+      if (offset < 0) {
+        logEvent('Could not locate chunk ' + (playerState.index + 1) + ' in the text');
+      } else {
+        const ta = textRef.current;
+        if (ta) {
+          scrollTextareaToIndex(ta, offset);
+          ta.setSelectionRange(offset, offset);
+          lastSelRef.current = { start: offset, end: offset };
+        }
+      }
+    }
+    wasReadingRef.current = isReading;
+  }, [playerState.status, playerState.total, playerState.index, editorOpen, text, chunks]);
   useEffect(() => {
     if (settings.highlightMode === 'none') return;
     const isReading = playerState.total > 0 && (playerState.status === 'playing' || playerState.status === 'paused');

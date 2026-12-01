@@ -273,7 +273,7 @@ export function createPlayerEngine({ getBytes, createAudio, makeUrl, revokeUrl, 
         s.index = null;
         s.loaded = false;
       }
-      state = reduce(state, { type: 'STOP' });
+      state = { ...reduce(state, { type: 'STOP' }), index: 0 };
       bufferingFlag = false;
       emitEvent('Player: audio cleared');
       emitChange();

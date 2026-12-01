@@ -23,7 +23,11 @@ test('PLAY/PAUSE/TOGGLE/STOP', () => {
   // TOGGLE
   assert.equal(reduce(s, { type: 'TOGGLE' }).status, 'paused');
   assert.equal(reduce(p, { type: 'TOGGLE' }).status, 'playing');
-  // STOP
+  // STOP keeps the index and only changes the status
+  const atTwo = { ...createInitialState({ total: 3 }), index: 2 };
+  const stoppedAtTwo = reduce(atTwo, { type: 'STOP' });
+  assert.equal(stoppedAtTwo.status, 'stopped');
+  assert.equal(stoppedAtTwo.index, 2);
   assert.equal(reduce(s, { type: 'STOP' }).status, 'stopped');
   // PLAY total 0 does nothing
   const z = createInitialState({ total: 0 });

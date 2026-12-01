@@ -698,3 +698,51 @@ test('pauses: a derived-key miss with the raw cached under the clean key derives
   assert.deepEqual(Array.from(cache._m.get('k:hello <break time="2s"/> world')), [7, 7]);
   assert.equal(s.getState().chunks[0].status, 'ready');
 });
+
+test('12 playhead 3 with nothing cached skips chunks 0-2 and requests 3..3+lookahead', async () => {
+  const chunks = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const cache = makeCache();
+  const calls = [];
+  const speak = async ({ input }) => { calls.push(input); return { ok: true, bytes: new ArrayBuffer(1), attempts: 1 }; };
+  const counter = { add() {}, resetAt() { return 0; } };
+  const makeKey = async ({ text }) => 'k:' + text;
+  const s = createScheduler({ chunks, voice: 'v', lookahead: 2, cache, speak, counter, makeKey, playhead: 3 });
+  await s.start();
+  await wait();
+  assert.deepEqual(calls, ['d', 'e', 'f']);
+  assert.equal(calls.includes('a'), false);
+  assert.equal(calls.includes('b'), false);
+  assert.equal(calls.includes('c'), false);
+});
+
+test('13 without the playhead option nothing changes', async () => {
+  const chunks = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const cache = makeCache();
+  const calls = [];
+  const speak = async ({ input }) => { calls.push(input); return { ok: true, bytes: new ArrayBuffer(1), attempts: 1 }; };
+  const counter = { add() {}, resetAt() { return 0; } };
+  const makeKey = async ({ text }) => 'k:' + text;
+  const s = createScheduler({ chunks, voice: 'v', lookahead: 2, cache, speak, counter, makeKey });
+  await s.start();
+  await wait();
+  assert.deepEqual(calls, ['a', 'b', 'c']);
+});
+
+test('14 no speak call happens before keys exist (playhead path)', async () => {
+  const chunks = ['a', 'b', 'c', 'd'];
+  const cache = makeCache();
+  const order = [];
+  const speak = async ({ input }) => { order.push('speak:' + input); return { ok: true, bytes: new ArrayBuffer(1), attempts: 1 }; };
+  const makeKey = async ({ text }) => { order.push('key:' + text); return 'k:' + text; };
+  const counter = { add() {}, resetAt() { return 0; } };
+  const s = createScheduler({ chunks, voice: 'v', lookahead: 1, cache, speak, counter, makeKey, playhead: 2 });
+  await s.start();
+  await wait();
+  for (let i = 0; i < order.length; i++) {
+    if (order[i].startsWith('speak:')) {
+      const text = order[i].slice('speak:'.length);
+      assert.ok(order.slice(0, i).includes('key:' + text), 'speak before key for ' + text);
+    }
+  }
+  assert.ok(order.includes('speak:c'), 'chunk 3 (index 2) must be requested');
+});

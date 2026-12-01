@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.161-beta - 2026-12-01
+- Stop now keeps the current chunk: the player index is unchanged, the Text panel returns to the editor scrolled to that chunk with the caret there (no focus), and Start Reading begins at the first chunk whose text changed since the last run (or the stopped chunk when nothing changed) instead of always at chunk 1; the scheduler takes a playhead option so chunks before it are never requested (fixes the P1-3 setPlayhead-before-start hole).
+
 ## 0.2.160-beta - 2026-12-01
 - lint cleanup, no behavior change
 
