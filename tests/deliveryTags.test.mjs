@@ -7,16 +7,31 @@ import {
   allTags,
   isKnownTag,
 } from '../src/deliveryTags.js';
+import { TAG_RE } from '../src/directives.js';
 
 test('categories hold exactly the listed names', () => {
   const lengths = TAG_CATEGORIES.map((c) => c.tags.length);
-  assert.deepEqual(lengths, [10, 5, 9, 4, 13, 4, 3, 8]);
+  assert.deepEqual(lengths, [15, 20, 12, 3, 8]);
 });
 
 test('allTags length equals the sum of the category lengths', () => {
   const sum = TAG_CATEGORIES.reduce((n, c) => n + c.tags.length, 0);
   assert.equal(allTags().length, sum);
-  assert.equal(allTags().length, 56);
+  assert.equal(allTags().length, 58);
+});
+
+test('every tag is lowercase and unique', () => {
+  const names = allTags();
+  for (const t of names) assert.equal(t, t.toLowerCase());
+  assert.equal(new Set(names).size, names.length);
+});
+
+test('TAG_RE matches every tag in every category', () => {
+  for (const c of TAG_CATEGORIES) {
+    for (const t of c.tags) {
+      assert.ok(new RegExp(TAG_RE.source).test('[' + t + ']'), 'TAG_RE must match [' + t + ']');
+    }
+  }
 });
 
 test('no duplicate names across categories', () => {
@@ -26,7 +41,7 @@ test('no duplicate names across categories', () => {
 
 test('isKnownTag is case-insensitive and trims', () => {
   assert.ok(isKnownTag('Slowly'));
-  assert.ok(isKnownTag('  under one\'s breath  '));
+  assert.ok(isKnownTag('  on the verge of tears  '));
   assert.equal(isKnownTag('nope'), false);
   assert.equal(isKnownTag(''), false);
 });

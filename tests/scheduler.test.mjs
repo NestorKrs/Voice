@@ -674,3 +674,25 @@ test('pauses: without a pauses config nothing changes', async () => {
   assert.deepEqual(Array.from(cache._m.get('k:a')), [1]);
   assert.deepEqual(Array.from(cache._m.get('k:b')), [1]);
 });
+
+test('pauses: a derived-key miss with the raw cached under the clean key derives once and never speaks', async () => {
+  const cache = makeCache();
+  const makeKey = async ({ text }) => 'k:' + text;
+  // Raw audio already cached under the clean text's key, no derived entry.
+  cache._m.set('k:clean', new Uint8Array([1, 2, 3]));
+  let derives = 0;
+  let speaks = 0;
+  const pauses = {
+    prepare: () => ({ requestText: 'clean' }),
+    derive: async () => { derives += 1; return { bytes: new Uint8Array([7, 7]), report: [{ number: 1, status: 'ok' }] }; },
+  };
+  const speak = async () => { speaks += 1; return { ok: true, bytes: new Uint8Array([9]), attempts: 1 }; };
+  const counter = { add() {}, resetAt() { return 0; } };
+  const s = createScheduler({ chunks: ['hello <break time="2s"/> world'], voice: 'v', lookahead: 0, cache, speak, counter, makeKey, pauses });
+  await s.start();
+  await wait();
+  assert.equal(derives, 1);
+  assert.equal(speaks, 0);
+  assert.deepEqual(Array.from(cache._m.get('k:hello <break time="2s"/> world')), [7, 7]);
+  assert.equal(s.getState().chunks[0].status, 'ready');
+});

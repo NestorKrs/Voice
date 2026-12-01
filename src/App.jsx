@@ -422,6 +422,7 @@ export default function App() {
   const schedulerRef = useRef(null);
   const readySeenRef = useRef([]);
   const lastPlayheadRef = useRef(null);
+  const lastRunChunksRef = useRef(null);
   const mapRef = useRef(new Map());
   const projectStoreRef = useRef(null);
   const timer = useRef(null);
@@ -661,6 +662,17 @@ export default function App() {
     }
   const chunks = chunkText(text, settings.chunkSize);
     logEvent(`Split into ${chunks.length} chunks`);
+    if (lastRunChunksRef.current && (lastRunChunksRef.current.length !== chunks.length
+      || lastRunChunksRef.current.some((c, i) => c !== chunks[i]))) {
+      // The chunk texts changed since the last run: clear the player slots and
+      // the scheduler window so no chunk keeps the previous run's bytes. The
+      // audio cache is kept, so unchanged chunks still cost no request.
+      if (playerEngineRef.current) playerEngineRef.current.reset();
+      setPauseNotes({});
+      setChunkNotes({});
+      mapRef.current.clear();
+    }
+    lastRunChunksRef.current = chunks;
     const sched = createScheduler({
       chunks,
       voice: settings.voice,
@@ -1863,8 +1875,8 @@ export default function App() {
         });
       } catch (e) {
         if (e && e.name === 'AbortError') {
-          logEvent('Clip export cancelled');
-          return false;
+          logEvent('Save cancelled');
+          return null;
         }
         const msg = e && e.message ? e.message : 'could not open the save dialog';
         logEvent(msg);

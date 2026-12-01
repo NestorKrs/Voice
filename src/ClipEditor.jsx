@@ -1180,7 +1180,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
           </select>
           <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download clip(s)</button>
         </div>, headSlot) : null}
-      {message ? (
+      {exportMsg ? (
+        <div className="clip-msg">{exportMsg}</div>
+      ) : null}
+      {message && message !== exportMsg ? (
         <div className="clip-msg">{message}</div>
       ) : (
         <>

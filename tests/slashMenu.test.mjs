@@ -15,11 +15,11 @@ test('"/" alone gives all tag items and no breaks', () => {
   const sum = TAG_CATEGORIES.reduce((n, c) => n + c.tags.length, 0);
   assert.equal(r.active, true);
   assert.equal(r.items.length, sum);
-  assert.equal(r.items.length, 56);
+  assert.equal(r.items.length, 58);
   assert.ok(r.items.every((i) => i.kind === 'tag'));
 });
 
-test('"/slow" matches slowly and very slowly only', () => {
+test('"/slow" matches slowly only', () => {
   const r = parseSlashInput('/slow', CONFIRMED);
   const expected = [];
   for (const c of TAG_CATEGORIES) {
@@ -28,14 +28,12 @@ test('"/slow" matches slowly and very slowly only', () => {
     }
   }
   assert.deepEqual(r.items.map((i) => i.label), expected);
-  assert.deepEqual(expected, ['slowly', 'very slowly']);
+  assert.deepEqual(expected, ['slowly']);
 });
 
-test('"/whisp" by category label gives the whole Whisper category', () => {
+test('"/whisp" matches the whispers tags', () => {
   const r = parseSlashInput('/whisp', CONFIRMED);
-  const whisper = TAG_CATEGORIES.find((c) => c.label.toLowerCase().includes('whisp'));
-  assert.equal(r.items.length, whisper.tags.length);
-  assert.deepEqual(r.items.map((i) => i.label), whisper.tags);
+  assert.deepEqual(r.items.map((i) => i.label), ['whispers', 'voice dropping to a whisper']);
 });
 
 test('"/break" gives the six preset items', () => {
@@ -99,13 +97,12 @@ test('support unknown adds the untested note; confirmed adds none', () => {
   assert.equal(confirmed.items[0].note, '');
 });
 
-test('"/emph" shows emphatically in Needs a retest with its note', () => {
+test('"/emph" gives the no-match hint (no retest tags remain)', () => {
   const r = parseSlashInput('/emph', CONFIRMED);
-  const item = r.items.find((i) => i.label === 'emphatically');
-  assert.ok(item);
-  assert.equal(item.group, 'Needs a retest');
-  assert.equal(item.note, 'needs a retest');
-  assert.ok(RETEST_TAGS.includes('emphatically'));
+  assert.equal(r.items.length, 1);
+  assert.equal(r.items[0].kind, 'hint');
+  assert.equal(r.items[0].label, 'No tag or pause matches "emph"');
+  assert.deepEqual(RETEST_TAGS, []);
 });
 
 test('no match gives the hint item', () => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.155-beta - 2026-12-01
+- The delivery tag list in src/deliveryTags.js is replaced with HeyGen's official tags: five categories (Emotion, Delivery, Acoustic event, Scenario, Tone), 58 tags, RETEST_TAGS emptied; tests updated for the new list and count.
+
+## 0.2.154-beta - 2026-11-30
+- Cancelling the clip save dialog no longer hides the editor body (exportMsg is a strip above it, AbortError logs "Save cancelled" with no message); changing or adding a break and pressing Start Reading reuses the cached raw audio (scheduler derives on a derived-key miss, handleStart resets the player and pause state when the chunk texts changed) with zero requests. Three tests added.
+
 ## 0.2.153-beta - 2026-11-30
 - Fullscreen Play is now a sibling of the exit button so the playerbar transition no longer slides it; the Cache section is merged into the Projects card footer as a 50/50 Forget all / Clear cache row with the note "Stored in this browser only."; Left/Right seek 5 s (Shift 10 s) via the new pure src/seekNudge.js. Four source assertions retargeted, six tests added.
 

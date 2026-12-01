@@ -1,17 +1,15 @@
 // Delivery tag catalogue for the Text panel. Pure data plus two lookups.
+// Tags are HeyGen's official "Common tags" (plus the official Tone list), lowercase English, no closing tag.
 
 export const TAG_CATEGORIES = [
-  { id: 'pace', label: 'Pace', tags: ['slowly', 'very slowly', 'deliberately', 'measured', 'rapidly', 'carefully', 'rhythmically', 'evenly', 'unhurried', 'with pauses'] },
-  { id: 'conversational', label: 'Conversational delivery', tags: ['conversationally', 'naturally', 'narrator', 'remembering', 'thinking aloud'] },
-  { id: 'soft', label: 'Softness and restraint', tags: ['softly', 'quietly', 'gently', 'calmly', 'subtly', 'understated', 'restrained', 'delicately', 'lightly'] },
-  { id: 'reflection', label: 'Reflection and curiosity', tags: ['thoughtfully', 'reflectively', 'curiously', 'inquisitively'] },
-  { id: 'emotion', label: 'Emotion', tags: ['sincerely', 'warmly', 'tenderly', 'hopefully', 'optimistically', 'pessimistically', 'sadly', 'melancholically', 'nostalgically', 'regretfully', 'anxiously', 'uneasily', 'reluctantly'] },
-  { id: 'humour', label: 'Frustration and humour', tags: ['frustrated', 'irritated', 'amused', 'dryly'] },
-  { id: 'cinematic', label: 'Cinematic colour', tags: ['cinematically', 'richly', 'cheerfully'] },
-  { id: 'whisper', label: 'Whisper and low-volume', tags: ['whispering', "under one's breath", 'barely audible', 'soft-spoken', 'hushed', 'muted', 'subdued', 'low-voiced'] },
+  { id: 'emotion', label: 'Emotion', tags: ['happy', 'sad', 'angry', 'excited', 'nervous', 'frustrated', 'surprised', 'scared', 'sarcastic', 'warm', 'serious', 'calm', 'on the verge of tears', 'barely containing excitement', 'deadpan, dry humor'] },
+  { id: 'delivery', label: 'Delivery', tags: ['whispers', 'softly', 'shouts', 'deep voice', 'trembling voice', 'stammers', 'sings', 'slowly', 'quickly', 'pause', 'hesitates', 'trying not to laugh', 'through gritted teeth', 'voice dropping to a whisper', 'building to a shout', 'loudly', 'quietly', 'murmurs', 'rushed', 'monotone'] },
+  { id: 'acoustic', label: 'Acoustic event', tags: ['laughs', 'chuckles', 'giggles', 'sighs', 'gasps', 'sobs', 'sniffles', 'coughs', 'clears throat', 'groans', 'scoffs', 'hmm'] },
+  { id: 'scenario', label: 'Scenario', tags: ['as if sharing a secret', 'like a sports commentator', 'like reading a bedtime story'] },
+  { id: 'tone', label: 'Tone', tags: ['firm', 'stern', 'authoritative', 'gentle', 'cheerful', 'encouraging', 'reassuring', 'confident'] },
 ];
 
-export const RETEST_TAGS = ['emphatically', 'energetically'];
+export const RETEST_TAGS = [];
 
 // The owner tested the tag list on this model.
 export const TAGS_TESTED_ON = 'heygen/heygen-voice-1-turbo:free';

@@ -93,10 +93,50 @@ export function createScheduler({ chunks, voice, lookahead, cache, speak, counte
 
         let rawBytes = null;
         if (usePauses) {
-          rawBytes = await cache.get(rawKey);
+          try {
+            rawBytes = await cache.get(rawKey);
+          } catch (e) {
+            rawBytes = null;
+            onLog('Cache read failed chunk ' + (idx + 1) + ': ' + (e && e.message ? e.message : String(e)));
+          }
         }
         const rawMissing = rawBytes === null || rawBytes === undefined ||
           (typeof rawBytes.byteLength === 'number' && rawBytes.byteLength === 0);
+
+        if (usePauses && !rawMissing) {
+          // A derived-key miss with the raw audio already cached under the clean
+          // text's key derives from those bytes (zero requests) and caches the
+          // result under the chunk key, so a new marker reuses the raw audio.
+          let bytes;
+          let report;
+          try {
+            const d = await pauses.derive(rawBytes, list[idx], idx);
+            bytes = d.bytes;
+            report = d.report;
+          } catch (e) {
+            bytes = rawBytes;
+            report = [{ number: 0, status: 'failed', reason: 'Pauses were not applied: ' + (e && e.message ? e.message : 'unknown error') }];
+          }
+          // A cancel during derive must not write the cache.
+          if (state.state === 'cancelled') break;
+          try {
+            await cache.put(key, bytes);
+          } catch (e) {
+            onLog('Cache write failed chunk ' + (idx + 1) + ': ' + (e && e.message ? e.message : String(e)));
+            state.chunks[idx].status = 'failed';
+            state.chunks[idx].error = { kind: 'cache', message: 'Could not save audio.' };
+            state.state = 'error';
+            emit();
+            break;
+          }
+          if (typeof pauses.onReport === 'function') {
+            try { pauses.onReport(idx, report); } catch {}
+          }
+          state.chunks[idx].status = 'ready';
+          state.chunks[idx].error = null;
+          emit();
+          continue;
+        }
 
         if (!usePauses || rawMissing) {
           currentController = new AbortController();
