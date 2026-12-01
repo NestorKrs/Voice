@@ -1,6 +1,6 @@
 # Projects handoff
 
-Version when written: 0.2.145-beta (2026-11-30).
+Version when written: 0.2.153-beta (2026-11-30).
 
 ## Goal
 Pure, local-only project history for Voice: stable id and title, at most 15 records with eviction, and a Settings drawer card that recalls a project without re-requesting cached audio.
@@ -17,10 +17,16 @@ Pure, local-only project history for Voice: stable id and title, at most 15 reco
 - `formatDate` uses local `Date` getters with zero padding; non-finite, out-of-range or non-number input gives `-`.
 - Row meta uses `providerLabel(getProvider(providers, record.provider))` and `record.voice || 'default voice'`, joined with middle dots after the local date and `record.chars` count.
 - `audio cached n/N` counts derived-key hits, with the clean-text key as a fallback for chunks with pauses; unknown shows `checking...`, an error shows the caught message verbatim. The scheduler derives pauses locally and checks the raw key before speaking (scheduler.js:82-101).
-- Recall's prompt uses `total - hit`; an unknown count shows `Cached audio unknown.`, a zero count shows `All audio is cached.`
-- `Forget all` with an empty list is disabled with the visible reason `No saved projects to forget.`; the card uses the drawer's `segmented-text-button` family only.
+- Recall's prompt used `total - hit`; an unknown count showed `Cached audio unknown.`, a zero count showed `All audio is cached.` (removed in 2.83a: Recall is one press, no prompt).
+- `Forget all` with an empty list is disabled with the visible reason `No saved projects to forget.`; the card uses the drawer's `btn-primary` / `btn-secondary` / `btn-danger` family only.
+- Recall and Forget are one press. Recall first saves the current text with `saveCurrentProject()` (skipped when the text is empty), then runs the existing recall with `resetForNewText()`; the audio cache is never cleared. There is no confirm except `Forget all`.
 - `newProject()` saves the current text, calls the existing `resetForNewText()`, empties the text and saves the empty text, then notices `New project started. The previous one is in Settings > Projects.` and logs `New project`. It reuses `recallWorkBlocked` for its disabled reason, with new-project wording.
 - Clear keeps every reset it had and now saves the current text first when it is not empty. Neither path clears the audio cache.
+- The Cache card is gone: the size shows once as a dim line `Audio cache: <size>` in the Projects card footer, above a 50/50 `display:grid; grid-template-columns:1fr 1fr; gap:8px` row of exactly two `btn-danger` buttons, `Forget all` and `Clear cache`. `Forget all` keeps its `No saved projects to forget.` disabled reason; `Clear cache` keeps `handleClearCache` and its behaviour.
+- `Forget all`'s confirm renders in the note line's slot below the button row, replacing the note while pending, so the buttons never move.
+- The card's last line is exactly `Stored in this browser only.`
+- Fullscreen Play is a sibling of the fullscreen exit button (`{textFullscreen ? <button/> : null}`), `position: fixed`, 48px, `transition: none; animation: none`, so the `.playerbar` transition cannot slide it.
+- Left/Right seek 5 s, Shift 10 s, general layout only, same guards as Space plus "a focused range input keeps its native arrows"; the target comes from the pure `nudgeTarget(position, total, deltaSeconds)` in `src/seekNudge.js` and uses the seek bar's `playerEngineRef.current.seek()` path. A clamped nudge logs the reason.
 
 ## Task log
 - 2.80b — new pure `src/projectHistory.js`, `tests/projectHistory.test.mjs` and this handoff — DONE — 0.2.140-beta. Not imported by the app; the test import is the wiring proof.
@@ -28,6 +34,8 @@ Pure, local-only project history for Voice: stable id and title, at most 15 reco
 - 2.80d — `src/App.jsx` saves on Start Reading, lazy store ref, `projectList`/`refreshProjectList`, plus `tests/projectsWiringSource.test.mjs` — DONE — 0.2.142-beta. No UI, cache, scheduler or settings changes.
 - 2.80e — Projects card in the Settings drawer, lazy cached counts, inline confirm for Recall/Forget/Forget all, `resetForNewText`, plus `tests/projectsUiSource.test.mjs` — DONE — 0.2.144-beta. One old import assertion in `tests/projectsWiringSource.test.mjs` updated for the wider import. No cache clear, marker-store change or clip-editor change.
 - 2.80f — `newProject()`, a Text panel + icon and a Projects card button, Clear saves the current text first, six appended source tests — DONE — 0.2.145-beta. `resetForNewText` and the shortcuts panel untouched; no CSS rule needed (existing `.icon-btn` and `.project-btn` styles reused).
+- 2.83a — Projects card cleanup: one New project button (the Text panel icon-row copy removed), one-press Recall (saves the current text first) and Forget, no confirm except Forget all, the saved-projects note moved inside the card, drawer button states for every card button, and no transition on the fullscreen Play button — DONE — 0.2.152-beta.
+- 2.83b — Fullscreen Play moved out of `.playerbar` to a sibling of the exit button (the real slide cause), Cache merged into the Projects card footer as a 50/50 `Forget all` / `Clear cache` row with the note `Stored in this browser only.`, and Left/Right seek 5 s (Shift 10 s) via the new pure `src/seekNudge.js` — DONE — 0.2.153-beta.
 
 ## Known gaps
 - `chars` uses raw text length while the id uses cleaned length; no rule said which, so both are recorded here.
@@ -37,22 +45,23 @@ Pure, local-only project history for Voice: stable id and title, at most 15 reco
 - Real IndexedDB, DOM and audio are still untested here; the card is proved by source scans, not by a running browser.
 - `resetForNewText` adds `setChunkNotes({})`: no existing handler reset that state, so this is new behavior.
 - `getProvider` falls back to the first provider for an unknown id; the row detects that by id comparison and shows the first provider's label alongside `provider not available`.
-- The task text says the + icon is 18px, but the neighbouring icon-row buttons are 16px; the real markup was copied so the button matches, and the mismatch is reported.
+- The 2.80f task text said the + icon is 18px while the neighbouring icon-row buttons are 16px; 2.83a removed that icon-row button, so the mismatch is gone with it.
 
 ## Verified
-- `npm test`: 943 pass, 0 fail (2026-11-30, 0.2.145-beta), 6.80 s. Full raw run in the task report.
-- `node --check` on `tests/projectsUiSource.test.mjs`: no output, exit 0.
-- Dup check prints only the two known false positives (`const chunks`, `const commit`). `handleProviderChange` 34, `handleClearText` 16, `handleDropFile` 37 and `handleSaveSettings` 29 lines; only Clear changed, by the one save line.
-- 24 source-scan tests: the original 18 plus six proving both entry points call `newProject`, save-before-clear ordering, no cache calls, the new Clear line, the disabled reasons and the copied icon markup. The test file was appended to only; no existing test was edited.
-- Wiring proof: definitions and uses of `newProject` and `newProjectReason` are in `src/App.jsx`; no CSS rule was needed.
-- `docs/handoff.md` is stale (names 0.2.140-beta while package.json is 0.2.145-beta); reported, not edited.
+- `npm test`: 975 pass, 0 fail (2026-11-30, 0.2.153-beta), 15.31 s. Full raw run in the task report.
+- `node --check` on `tests/projectsUiSource.test.mjs`, `tests/projectsWiringSource.test.mjs`, `tests/seekNudge.test.mjs` and `src/seekNudge.js`: no output, exit 0.
+- Dup check prints only the two known false positives (`const chunks`, `const commit`).
+- 30 source-scan tests in `tests/projectsUiSource.test.mjs`: four assertions retargeted (card class and button family, note text, fullscreen play rule, one New project button) and six tests added (merged card footer, 50/50 row, new note text, Play button outside `.playerbar`, Left/Right guards, single note string). `tests/seekNudge.test.mjs` adds 6 pure tests; `tests/shortcuts.test.mjs` still passes with the two new items.
+- Wiring proof: `nudgeTarget` is defined in `src/seekNudge.js` and imported and used once in `src/App.jsx`; the fullscreen Play button renders at src/App.jsx:2236 next to the exit button, above `<footer className="playerbar">`; `grep -n "Saved projects keep"` exits 1 and `grep -n 'row-label">Cache ('` exits 1.
+- `docs/handoff.md` is stale (names 0.2.140-beta while package.json is 0.2.153-beta); reported, not edited.
 
 ## Owner must test live
 1. The card lists projects after a Start Reading, newest first, with local date, characters, provider label and voice.
-2. `audio cached n/N` matches reality and drops to 0 after Settings Clear cache.
+2. `audio cached n/N` matches reality and drops to 0 after the card's Clear cache button.
 3. Recall with an intact cache starts with zero requests (the Requests counter stays unchanged) and Start Reading plays from the cache; recall after a cache clear warns about the request count.
-4. Recall is blocked while playing and while the clip editor is open, with the visible reason; Esc, Keep and an outside click cancel the inline confirm.
+4. Recall is blocked while playing and while the clip editor is open, with the visible reason under the row; one press recalls with no confirm, and the current text is saved first (Esc and an outside click still cancel the Forget all confirm).
 5. The lookahead and daily limit stay as they were; Forget keeps audio; markers reappear in the clip editor for a fully cached recalled project.
-6. Phone layout: rows wrap, buttons keep the 44px tap target, nothing overflows; the drawer does not lag with 15 projects.
+6. Phone layout: rows wrap, buttons keep the 44px tap target, nothing overflows at 360px; the drawer does not lag with 15 projects.
 7. Press Start Reading with a text, then check in DevTools Application that `voice-projects` holds one record. Press Start Reading again with the same text; the count stays 1. Empty text or no key saves nothing. The status bar shows `Saved project: n characters`.
-8. The + button saves the current text and leaves the editor empty; the old text is in Projects and recallable with zero requests. Clear also saves. Both New project buttons are disabled with the exact reason while playing and while the editor is open. The Requests counter never changes during recall or New project.
+8. The New project button (top-right of the card head, one only) saves the current text and leaves the editor empty; the old text is in Projects and recallable with zero requests. Clear also saves. The button is disabled with the exact reason in its title while playing and while the editor is open, and it never moves. The fullscreen Play button appears and disappears with no slide, exactly like the fullscreen exit button. The Requests counter never changes during recall or New project.
+9. Left/Right seek 5 s while a chunk is playing or paused, Shift+Arrow seeks 10 s, and a range input focused keeps its native arrow; no request is made and the Requests counter stays unchanged. The status bar logs `Seek +5 s` (or the clamp reason).
