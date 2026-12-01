@@ -979,6 +979,7 @@ export default function App() {
     if (text !== '') saveCurrentProject();
     logEvent('Clear pressed');
     try {
+      resetForNewText();
       setText('');
       mapRef.current.clear();
       setPauseNotes({});
@@ -1036,7 +1037,13 @@ export default function App() {
     const rejection = textFileRejection(file.name);
     if (rejection) { setNotice(rejection); logEvent(rejection); return; }
     const reader = new FileReader();
-    reader.onload = () => { setText(String(reader.result || '')); setSelIcon(null); stopSelectionAudio(); };
+    reader.onload = () => {
+      if (text !== '') saveCurrentProject();
+      resetForNewText();
+      setText(String(reader.result || ''));
+      setSelIcon(null);
+      stopSelectionAudio();
+    };
     reader.readAsText(file);
     e.target.value = '';
   };
@@ -1947,6 +1954,7 @@ export default function App() {
       schedulerRef.current = null;
       readySeenRef.current = [];
       lastPlayheadRef.current = null;
+      lastRunChunksRef.current = null;
     }
     setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
     setJobError('');

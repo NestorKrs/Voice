@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.159-beta - 2026-12-01
+- Load file and Clear text now call resetForNewText: both stop the voice, cancel the scheduler job, reset player state, and clear chunk notes; Load also saves the current text first (like Clear and New project), so typed text is never lost; neither clears the audio cache (Drop still does).
+
 ## 0.2.158-beta - 2026-12-01
 - Reader footer follow-up: Edit clips now has its own card labelled "Editor" above the Download card, hidden while the clip editor is open; its hover matches the Start Reading button.
 
