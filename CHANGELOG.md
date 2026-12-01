@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.156-beta - 2026-12-01
+- The / insert menu no longer opens on the "/" of a break tag or a slash inside a word or URL (slashContext returns null), so Enter starts a new line instead of being swallowed; a validated insert still replaces only [slashIndex, caret].
+
 ## 0.2.155-beta - 2026-12-01
 - The delivery tag list in src/deliveryTags.js is replaced with HeyGen's official tags: five categories (Emotion, Delivery, Acoustic event, Scenario, Tone), 58 tags, RETEST_TAGS emptied; tests updated for the new list and count.
 

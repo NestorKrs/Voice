@@ -1196,8 +1196,10 @@ export default function App() {
         return;
       }
       if (e.key === 'Enter') {
+        const entry = slashEntriesList[slashIndex];
+        if (!entry) return; // no highlighted entry: let Enter start a new line
         e.preventDefault();
-        handleSlashEntry(slashEntriesList[slashIndex], true);
+        handleSlashEntry(entry, true);
         return;
       }
       if (e.key === 'Escape') {

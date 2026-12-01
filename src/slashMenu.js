@@ -222,8 +222,20 @@ export function slashContext(text, caret) {
     if (text[i] === '/') { start = i; break; }
   }
   if (start < 0) return { active: false };
+  // A slash only starts a command at the start of the text, after a newline or
+  // after whitespace; a slash glued to a word or inside a URL is not a command.
+  if (start > 0 && !/\s/.test(text[start - 1])) return { active: false };
+  // A slash that closes a tag ("/>") or sits inside an unfinished tag (a "<"
+  // before it with no ">" between) is markup, not a command.
+  if (text[start + 1] === '>') return { active: false };
+  for (let j = start - 1; j >= 0; j -= 1) {
+    if (text[j] === '>') break;
+    if (text[j] === '<') return { active: false };
+  }
   const query = text.slice(start, pos);
   if (query.length > 1 && (query[1] === ' ' || query[1] === '\t')) return { active: false };
   if (query.length > 40) return { active: false };
+  // The query must not run past the tag: no "<", ">" or '"' between slash and caret.
+  if (/[<>"]/.test(query)) return { active: false };
   return { active: true, start, end: pos, query };
 }

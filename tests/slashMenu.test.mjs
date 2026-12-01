@@ -164,7 +164,8 @@ test('slashContext: leading spaces before the slash', () => {
 
 test('slashContext: a slash after other text on the line is active', () => {
   assert.deepEqual(slashContext('hello /slo', 10), { active: true, start: 6, end: 10, query: '/slo' });
-  assert.deepEqual(slashContext('hello/slo', 9), { active: true, start: 5, end: 9, query: '/slo' });
+  // 2.86a: a slash glued to a word ("hello/slo") is not a command any more.
+  assert.deepEqual(slashContext('hello/slo', 9), { active: false });
 });
 
 test('slashContext: caret before the slash is inactive', () => {
@@ -255,4 +256,50 @@ test('a typed textarea slash command is replaced by the tag with the caret after
   assert.equal(result.text, 'Hello\n[slowly] world');
   assert.equal(result.caret, 14);
   assert.equal(result.text.includes('/slow'), false);
+});
+
+// --- 2.86a: a slash inside a break tag or mid-word must not open the menu ---
+const FIX1 = '[whispers] This is a test sentence. <break time="1s"/> And this is another sentence.';
+const FIX2 = 'A <break time="1s"/>';
+const FIX3 = 'A <break time="1s"/> B';
+const FIX4 = '[whispers] This is a test sentence. <break time="1s"/> And this is another sentence that is quite long indeed yes.';
+
+test('2.86a slashContext: null for a caret at the end of a break-tag sentence', () => {
+  assert.deepEqual(slashContext(FIX1, FIX1.length), { active: false });
+});
+
+test('2.86a slashContext: null right after the "/>" of a break tag', () => {
+  assert.deepEqual(slashContext(FIX2, FIX2.length), { active: false });
+});
+
+test('2.86a slashContext: null with the caret right after the tag slash', () => {
+  const caret = FIX3.indexOf('/') + 1;
+  assert.deepEqual(slashContext(FIX3, caret), { active: false });
+});
+
+test('2.86a slashContext: null for a long tail after a break tag', () => {
+  assert.deepEqual(slashContext(FIX4, FIX4.length), { active: false });
+});
+
+test('2.86a slashContext: null for a slash glued inside a word or a URL', () => {
+  assert.deepEqual(slashContext('and/or', 'and/or'.length), { active: false });
+  assert.deepEqual(slashContext('1/2 of the text', '1/2 of the text'.length), { active: false });
+  assert.deepEqual(slashContext('http://example.com', 'http://example.com'.length), { active: false });
+});
+
+test('2.86a slashContext: real commands at a line start or after whitespace still open', () => {
+  assert.deepEqual(slashContext('/slow', 5), { active: true, start: 0, end: 5, query: '/slow' });
+  assert.deepEqual(slashContext('/break 1.2', 10), { active: true, start: 0, end: 10, query: '/break 1.2' });
+  assert.deepEqual(slashContext(' /slow', 6), { active: true, start: 1, end: 6, query: '/slow' });
+});
+
+test('2.86a: a validated context replaces only [slashIndex, caret], never text past a break tag', () => {
+  const text = 'Hello\n/slow world';
+  const ctx = slashContext(text, 11);
+  assert.deepEqual(ctx, { active: true, start: 6, end: 11, query: '/slow' });
+  const item = parseSlashInput(ctx.query, CONFIRMED).items[0];
+  const result = insertAt(text, ctx.start, ctx.end, item.snippet);
+  assert.equal(result.text, 'Hello\n[slowly] world');
+  // The break-tag sentence yields no context, so nothing after a tag can be replaced.
+  assert.deepEqual(slashContext(FIX1, FIX1.length), { active: false });
 });
