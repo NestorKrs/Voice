@@ -52,3 +52,22 @@ test('the partial-scope note is shown only while generating', () => {
   assert.ok(noteLine.includes("editorScope === 'ready'"), 'the joined ready scope shows it');
   assert.ok(noteLine.includes("editorScope.startsWith('chunk-')"), 'a single chunk shows it');
 });
+
+test('Edit clips has its own Editor card below the Download card, which holds only the two downloads', () => {
+  const card = app.indexOf('<div className="reader-card">');
+  const editCard = app.indexOf('<div className="reader-card reader-card-edit">');
+  assert.ok(card !== -1, 'the Download card exists');
+  assert.ok(editCard !== -1, 'the Editor card exists');
+  assert.ok(card < editCard, 'the Editor card is below the Download card');
+  const cardSlice = app.slice(card, editCard);
+  assert.ok(cardSlice.includes('<div className="card-label">Download</div>'), 'the card is labelled Download');
+  assert.ok(cardSlice.includes('>All chunks</button>'), 'the card holds All chunks');
+  assert.ok(cardSlice.includes('>All joined</button>'), 'the card holds All joined');
+  assert.equal(cardSlice.includes('Edit clips'), false, 'Edit clips is not inside the Download card');
+  const editSlice = app.slice(editCard, app.indexOf('</section>', editCard));
+  assert.ok(editSlice.includes('<div className="card-label">Editor</div>'), 'the card is labelled Editor');
+  assert.ok(editSlice.includes('>Edit clips</button>'), 'Edit clips is in its own card');
+  assert.ok(editSlice.includes('onClick={openClipEditor}'), 'Edit clips keeps its handler');
+  assert.ok(editSlice.includes('editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0'), 'Edit clips keeps its disabled expression');
+  assert.ok(editSlice.includes("'Open the clip editor to cut the audio into separate clips'"), 'Edit clips keeps its title');
+});

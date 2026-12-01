@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.158-beta - 2026-12-01
+- Reader footer follow-up: Edit clips now has its own card labelled "Editor" above the Download card, hidden while the clip editor is open; its hover matches the Start Reading button.
+
+## 0.2.157-beta - 2026-12-01
+- Reader footer: Edit clips moved out of the Download card into its own full-width row directly above the card; the card keeps the label "Download" and holds only All chunks and All joined; the phone block hides the Edit clips row.
+
 ## 0.2.156-beta - 2026-12-01
 - The / insert menu no longer opens on the "/" of a break tag or a slash inside a word or URL (slashContext returns null), so Enter starts a new line instead of being swallowed; a validated insert still replaces only [slashIndex, caret].
 

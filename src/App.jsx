@@ -2350,6 +2350,11 @@ export default function App() {
             <div className="reader-actions">
               <button onClick={handleDownloadZip} disabled={zipRunning || joinedRunning || readyCount === 0} title={zipRunning || joinedRunning ? 'A download is being prepared.' : readyCount === 0 ? 'No chunk has audio in the cache yet.' : 'Download the ready chunks as one ZIP.'}>All chunks</button>
               <button onClick={handleDownloadJoined} disabled={zipRunning || joinedRunning || !allChunksReady} title={zipRunning || joinedRunning ? 'A download is being prepared.' : allChunksReady ? 'Download the whole text as one joined audio file.' : notReadyTitle}>All joined</button>
+            </div>
+          </div>
+          <div className="reader-card reader-card-edit">
+            <div className="card-label">Editor</div>
+            <div className="reader-actions">
               <button onClick={openClipEditor} disabled={zipRunning || joinedRunning || editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0 || window.matchMedia('(max-width: 768px)').matches} title={window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'}>Edit clips</button>
             </div>
           </div>

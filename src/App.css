@@ -34,6 +34,7 @@
 .reader-actions button { flex: 1; }
 .reader-card { flex: none; margin: 0 -6px; padding: 6px 8px 8px; border: 1px solid var(--line); border-radius: 8px; }
 .reader-card .card-label { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.reader-card-edit .reader-actions button:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .chunk-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-left-width: 3px; border-radius: 6px; background: var(--bg); transition: border-color var(--ease); }
 .chunk-row.ready { border-left-color: #3f8f6a; }
 .chunk-row.generating { border-left-color: #c9ad5b; }
@@ -438,6 +439,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   .reader-panel { flex: none; min-height: 0; max-height: none; }
   .reader-panel .chunk-list { flex: none; max-height: 130px; overflow-y: auto; }
   .reader-panel .reader-card { margin-top: 8px; }
+  .reader-card-edit { display: none; }
 
   .topbar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px 8px; padding: 8px 12px; }
   .topbar > * { order: 2; }
