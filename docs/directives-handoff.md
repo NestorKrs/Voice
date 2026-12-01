@@ -2,7 +2,7 @@
 
 Goal: let the owner insert delivery tags ([slowly]) and break tags (<break time="1.2s"/>) into the text, normalize loose breaks, chunk without splitting inside a directive, and expose spoken-text helpers for the highlight and clip names.
 
-Version when written: 0.2.94-beta
+Version when written: 0.2.155-beta
 
 ## Decisions
 
@@ -33,17 +33,23 @@ Version when written: 0.2.94-beta
 - 2.60e DONE 0.2.92-beta: the scheduler takes an optional pauses config (prepare/derive/onReport); raw audio is cached under the clean text, derived audio under the chunk key, a changed pause value costs no request; without the config nothing changes.
 - 2.60f DONE 0.2.93-beta: pauses wired into src/App.jsx (deriveChunkAudio, handlePauseReport, pauseNotes, selection read); raw cached under the clean text, derived WAV under the chunk key; new tests/pausesWiringSource.test.mjs.
 - 2.60g DONE 0.2.94-beta: the highlight map (buildChunkMap) and the clip editor align on the spoken text via stripWithMap/stripDirectives; new tests/spokenTextSource.test.mjs.
+- 2.84a DONE 0.2.154-beta: a derived-key miss with the raw audio cached under the clean key derives from those bytes (zero requests) and caches under the chunk key, and handleStart resets the player and pause state when the chunk texts changed; new tests/startResetSource.test.mjs and one appended scheduler test.
+- 2.85b DONE 0.2.155-beta: the delivery tag list in src/deliveryTags.js replaced with HeyGen's official tags (Emotion, Delivery, Acoustic event, Scenario, Tone; 58 tags); RETEST_TAGS emptied; deliveryTags and slashMenu tests updated for the new list and count.
 
 ## Known gaps
 
 - Derived audio is WAV so the cache is bigger, and old derived entries stay until the cache is cleared.
+- A derived-key miss now derives from the raw bytes cached under the clean key (zero requests); untested live in Brave (2.84a).
+- The tag list is data only; the request path is unchanged and still sends any [tag] verbatim.
+- npm test: 981 pass, 0 fail (2026-12-01, 0.2.155-beta).
 
 ## Owner must test live (desktop Brave)
 
 - Placeholder shows the new sentence; typing a word still finds and jumps; / opens the grouped menu; /slow filters; /break shows six presets and /break 1.2 offers 'Pause 1.2 s'; arrows/Enter insert at the last caret in tight form; caret lands after the insert; Esc closes; untested items show 'untested on this model'; inserting while playing shows the stop-playback reason; the log shows 'Inserted tag ...' with no document text. Pauses: 'First sentence. <break time="2s"/> Second sentence.' makes exactly ONE request and plays a two-second gap; the status bar shows 'Chunk 1: 1 pause added: +2 s'; 2s to 3s then Start Reading makes NO request and the gap is longer; a mid-sentence marker lands on the nearest word gap or shows 'pause 1 skipped: No quiet spot within 0.3 s of the marker.'; the downloaded chunk, joined file and clip editor carry the longer pause; a text without markers behaves as before.
+- Tags: type / and see five categories with the new tags; insert [firm]; Start Reading; a tag with a comma such as [deadpan, dry humor] is sent in the request and does not break pauses.
 
 ## Open questions
 
-- Tag count is 56 (sum of category lengths 10+5+9+4+13+4+3+8); the owner's note said 55.
+- Tag count is 58 (sum of category lengths 15+20+12+3+8), HeyGen's official list.
 - HeyGen free (heygen/heygen-voice-1-turbo:free) ends November 30, 2026.
 - tags were tested on heygen/heygen-voice-1-turbo:free.
