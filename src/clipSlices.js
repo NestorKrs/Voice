@@ -50,6 +50,8 @@ export function defaultClipName(i) {
 
 export function safeBaseName(name, fallback) {
   const text = String(name)
+    // strips control characters from file names on purpose
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, '')
     .trim()
     .replace(/\.+$/, '')

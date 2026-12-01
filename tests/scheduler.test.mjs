@@ -162,7 +162,9 @@ test('8 setPlayhead', async () => {
   // now setPlayhead 3
   s.setPlayhead(3);
   await wait();
-  assert.ok(calls.includes('d') === false || true);
+  // start() speaks a and b (c is cached); setPlayhead(3) then speaks f (d and e are cached).
+  assert.deepEqual(calls, ['a', 'b', 'f']);
+  assert.equal(calls.includes('d'), false);
 });
 
 test('9 cancel', async () => {

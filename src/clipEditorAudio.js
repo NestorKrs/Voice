@@ -8,7 +8,7 @@ export function concatMono(parts) {
   for (const part of parts) total += part.samples.length;
 
   const samples = new Float32Array(total);
-  const offsets = new Array(parts.length);
+  const offsets = Array.from({ length: parts.length });
   let offset = 0;
   for (let i = 0; i < parts.length; i += 1) {
     const part = parts[i];

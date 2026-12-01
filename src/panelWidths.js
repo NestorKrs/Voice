@@ -6,7 +6,6 @@ export const DEFAULT_WIDTHS = { left: 33.33, right: 66.67 };
 export const WIDTHS_KEY = 'voice.panelWidths';
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
-const SUM_EPS = 1e-6;
 
 export function middlePct(w) {
   return 100 - w.left - w.right;

@@ -115,7 +115,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       return audio && spokenTexts && spokenTexts.length
         ? createClipTextMapper({ audio, chunkTexts: spokenTexts, deps: { findSilences, alignTimeMap, charWeights, sentenceRanges } })
         : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   }, [audio, spokenTexts]);

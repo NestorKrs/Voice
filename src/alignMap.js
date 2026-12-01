@@ -51,7 +51,7 @@ function findBreaks(text) {
 
 // P[i] is the total weight of the first i characters; P[text.length] is Wt.
 function prefixWeights(text, weightAt) {
-  const P = new Array(text.length + 1);
+  const P = Array.from({ length: text.length + 1 });
   P[0] = 0;
   let total = 0;
   for (let i = 0; i < text.length; i += 1) {
@@ -90,13 +90,13 @@ export function alignTimeMap(text, silenceResult, options = {}) {
   if (!(r > 0)) r = (S1 - S0) / Wt;
 
   // skipPrefix[i] is the cost of skipping breaks 0..i-1.
-  const skipPrefix = new Array(n + 1);
+  const skipPrefix = Array.from({ length: n + 1 });
   skipPrefix[0] = 0;
   for (let i = 0; i < n; i += 1) skipPrefix[i + 1] = skipPrefix[i] + skipCostOf(breaks[i].kind);
 
   // dp[i][j]: break i matched to silence j, with the cheapest way to get there.
   const dp = [];
-  for (let i = 0; i < n; i += 1) dp.push(new Array(m).fill(null));
+  for (let i = 0; i < n; i += 1) dp.push(Array.from({ length: m }, () => null));
 
   for (let i = 0; i < n; i += 1) {
     const Wb = P[breaks[i].b];

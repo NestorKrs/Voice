@@ -45,7 +45,7 @@ export function classifyError(status, bodyMessage, resetHeader) {
     };
     message = defaults[kind] || 'Unknown error.';
   }
-  return { kind, status, message, resetAt: kind === 'daily_cap' ? resetAt : (kind === 'rate_limit' ? resetAt : resetAt), retryable };
+  return { kind, status, message, resetAt, retryable };
 }
 
 export async function requestSpeech({ apiKey, input, voice, provider, fetchImpl, signal, sleep, retryDelayMs } = {}) {

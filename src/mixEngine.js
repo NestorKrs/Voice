@@ -30,7 +30,6 @@ export function createMixEngine({ createContext }) {
 
   let voiceBuffer = null;
   let musicBuffer = null;
-  let rate = 0;
   let durationSec = 0;
   let musicSec = 0;
 
@@ -84,7 +83,6 @@ export function createMixEngine({ createContext }) {
       musicSec = musicLength / sampleRate;
     }
 
-    rate = sampleRate;
     durationSec = voiceLength / sampleRate;
     position = 0;
     status = 'idle';
@@ -226,7 +224,6 @@ export function createMixEngine({ createContext }) {
     master = null;
     voiceBuffer = null;
     musicBuffer = null;
-    rate = 0;
     durationSec = 0;
     musicSec = 0;
     status = 'idle';

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.160-beta - 2026-12-01
+- lint cleanup, no behavior change
+
 ## 0.2.159-beta - 2026-12-01
 - Load file and Clear text now call resetForNewText: both stop the voice, cancel the scheduler job, reset player state, and clear chunk notes; Load also saves the current text first (like Clear and New project), so typed text is never lost; neither clears the audio cache (Drop still does).
 

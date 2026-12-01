@@ -88,7 +88,7 @@ export function createClipTextMapper({ audio, chunkTexts, deps }) {
       map = result && result.ok && typeof result.timeToIndex === 'function'
         ? { ok: true, toIndex: (seconds) => result.timeToIndex(seconds) }
         : linearMap(chunkStart, chunkEnd, text);
-    } catch (e) {
+    } catch {
       map = linearMap(chunkStart, chunkEnd, text);
     }
     maps.set(position, map);
