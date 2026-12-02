@@ -10,3 +10,4 @@ dist
 .stignore
 .stfolder
 .obsidian
+public/library/

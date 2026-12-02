@@ -426,6 +426,35 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .shortcuts-text { color: var(--text); font-size: 12px; }
 .shortcuts-foot { margin-top: 12px; color: var(--muted); font-size: 11px; }
 
+/* Tag library panel: same float pattern as the shortcuts panel. */
+.library-panel { position: fixed; top: 56px; right: 16px; width: 420px; max-height: min(74vh, 620px); overflow-y: auto; z-index: 110; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.library-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.library-title { font-size: 13px; font-weight: 600; }
+.library-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.library-voice { flex: 1 1 140px; min-width: 0; }
+.library-search { flex: 1 1 100%; min-width: 0; }
+.library-tabs { margin-top: 8px; }
+.library-hint { color: var(--muted); font-size: 12px; padding: 8px 2px; }
+.library-error { color: var(--danger); }
+.library-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.library-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.library-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.library-tag { font-size: 13px; font-weight: 600; }
+.library-sentence { font-size: 11px; color: var(--muted); }
+.library-note { font-size: 11px; color: var(--accent); }
+.library-row-actions { display: flex; gap: 6px; flex: none; }
+.library-insert { min-height: 28px; padding: 0 10px; }
+
+.library-footer { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.library-footer-root { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.library-footer-label { font-size: 11px; color: var(--muted); }
+.library-footer-value { font-size: 11px; font-family: monospace; color: var(--text); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.library-footer-change { min-height: 28px; padding: 0 10px; }
+.library-footer-input { flex: 1 1 200px; min-width: 0; font-size: 11px; font-family: monospace; padding: 4px 8px; }
+.library-footer-save { min-height: 28px; padding: 0 10px; }
+.library-footer-reset { min-height: 28px; padding: 0 10px; }
+.library-footer-error { margin-top: 6px; font-size: 11px; color: var(--danger); }
+
 /* Phone layout (<=768px): stack the panels, wrap the bars and enlarge tap targets. Desktop rules above are unchanged. */
 @media (max-width: 768px) {
   html, body { overflow-x: hidden; }
@@ -434,6 +463,8 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   .columns { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; grid-template-columns: none !important; }
   .col-handle, .grip { display: none; }
   .shortcuts-btn, .shortcuts-panel { display: none; }
+  .library-panel { left: 8px; right: 8px; width: auto; }
+  .library-btn { display: inline-flex; }
 
   .text-panel { flex: 0 0 100%; min-height: 260px; }
   .reader-panel { flex: none; min-height: 0; max-height: none; }

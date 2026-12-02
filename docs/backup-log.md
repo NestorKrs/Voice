@@ -1,9 +1,11 @@
 # Backup log
 
-Counter: 0 (merged behavior changes since the last backup)
+Counter: 3 (merged behavior changes since the last backup) — BACKUP DUE
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-02 | 0.2.164-beta | v0.2.164-beta | Tag library: fixed Play buttons grayed out (empty voiceId); resolveVoiceId, rowState; no-voices message; reading never disables Play |
+| 2026-12-02 | 0.2.163-beta | v0.2.163-beta | Tag library: fixed root URL (was missing "library/" in sample URLs); added configurable override in footer; exact failure messages; libraryRoot single source of truth |
 | 2026-12-01 | 0.2.161-beta | v0.2.161-beta | backup made |
 | 2026-12-01 | 0.2.159-beta | v0.2.159-beta | Load/Clear call resetForNewText, save first |
 | 2026-12-01 | 0.2.158-beta | v0.2.158-beta | backup made |

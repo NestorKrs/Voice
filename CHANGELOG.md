@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.164-beta - 2026-12-02
+- Fix Tag library Play buttons grayed out: root cause was empty voiceId default causing tagsFor to show all tags but hasFile to check tag.files[''] (always false). Added resolveVoiceId() to always resolve to a valid visible voice; rowState() pure function for button disabled state with exact reasons; panel shows "No voices match this filter" when gender filter hides all voices; reading never disables Play; Insert disabled only while reading. Tests cover all cases.
+
+## 0.2.163-beta - 2026-12-02
+- Fix Tag library: samples now play correctly by using a shared library root for manifest and sample URLs (was missing "library/" segment in sample URLs); library location is now configurable via a footer override (path or absolute URL) with exact validation errors; failure messages are exact (HTTP status, CORS reachability, MediaError code/message); libraryRoot() in libraryModel.js is the single source of truth for the root; loadManifest and sampleUrl both take this root; no crossOrigin on Audio; prefs persist root override.
+
+## 0.2.162-beta - 2026-12-01
+- New Tag library panel (top-bar button): hear a pre-recorded sample of every delivery tag per voice and insert a tag at the last caret; samples are static files under public/library, so playing them makes no speech request and never touches the Requests counter; the manifest is fetched once by src/libraryClient.js (the only new network file, same-origin static JSON, no key); new src/libraryModel.js, src/LibraryPanel.jsx and tests.
+
 ## 0.2.161-beta - 2026-12-01
 - Stop now keeps the current chunk: the player index is unchanged, the Text panel returns to the editor scrolled to that chunk with the caret there (no focus), and Start Reading begins at the first chunk whose text changed since the last run (or the stopped chunk when nothing changed) instead of always at chunk 1; the scheduler takes a playhead option so chunks before it are never requested (fixes the P1-3 setPlayhead-before-start hole).
 
