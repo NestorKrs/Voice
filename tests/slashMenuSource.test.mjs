@@ -44,7 +44,7 @@ test('slash menu shows category tabs and tag buttons in a grid', () => {
   assert.match(src, /slashCategory/);
   assert.match(src, /handleSlashEntry/);
   assert.equal(src.includes('slash-group'), false);
-  assert.match(css, /\.slash-menu \.slash-tabs \{/);
+  assert.match(css, /\.slash-menu \.slash-tabs, \.slash-tabs\.library-tabs \{/);
   assert.match(css, /\.slash-menu \.slash-grid \{/);
 });
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseManifest, voicesFor, tagsFor, sampleUrl, formatInsert, normalizeLibraryPrefs, libraryRoot, resolveVoiceId, rowState } from '../src/libraryModel.js';
+import { parseManifest, voicesFor, tagsFor, sampleUrl, formatInsert, normalizeLibraryPrefs, libraryRoot, resolveVoiceId, rowState, withLibraryRoot } from '../src/libraryModel.js';
 import { formatTag } from '../src/directives.js';
 import { TAG_CATEGORIES } from '../src/deliveryTags.js';
 
@@ -271,4 +271,23 @@ test('normalizeLibraryPrefs never discards valid voiceId/gender/category because
   assert.equal(p.gender, 'male');
   assert.equal(p.category, 'emotion');
   assert.equal('root' in p, false);
+});
+
+test('withLibraryRoot replaces the root and keeps every other pref', () => {
+  const raw = JSON.stringify({ voiceId: 'bram', gender: 'male', category: 'tone', root: '/old/lib' });
+  const next = JSON.parse(withLibraryRoot(raw, 'https://cdn.example.com/new/'));
+  assert.deepEqual(next, { voiceId: 'bram', gender: 'male', category: 'tone', root: 'https://cdn.example.com/new/' });
+});
+
+test('withLibraryRoot removes the root for a null or empty value', () => {
+  const raw = JSON.stringify({ voiceId: 'bram', gender: 'male', category: 'tone', root: '/old/lib' });
+  assert.equal('root' in JSON.parse(withLibraryRoot(raw, null)), false);
+  assert.equal('root' in JSON.parse(withLibraryRoot(raw, '')), false);
+  assert.equal('root' in JSON.parse(withLibraryRoot(raw, '   ')), false);
+});
+
+test('withLibraryRoot never throws on a corrupt or null raw value and writes the defaults', () => {
+  assert.deepEqual(JSON.parse(withLibraryRoot('{not json', '/lib')), { voiceId: '', gender: 'all', category: 'all', root: '/lib' });
+  assert.deepEqual(JSON.parse(withLibraryRoot(null, null)), { voiceId: '', gender: 'all', category: 'all' });
+  assert.deepEqual(JSON.parse(withLibraryRoot(undefined, '')), { voiceId: '', gender: 'all', category: 'all' });
 });

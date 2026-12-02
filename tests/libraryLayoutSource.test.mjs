@@ -6,84 +6,141 @@ const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('../src/LibraryPanel.jsx', import.meta.url), 'utf8');
 
+// Body of the first CSS rule whose selector text contains `selector`.
+function ruleBody(selector) {
+  const lines = css.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].includes(selector) || !lines[i].includes('{')) continue;
+    let body = lines[i].slice(lines[i].indexOf('{') + 1);
+    let j = i;
+    while (!body.includes('}') && j + 1 < lines.length) body += '\n' + lines[++j];
+    return body.slice(0, body.indexOf('}'));
+  }
+  assert.fail('no CSS rule for ' + selector);
+}
+
 test('library-open rule gives Text panel two thirds and Reader one third, with swapped-order variant and no phone override', () => {
-  // Text panel should be 2/3 (50fr -> 75fr when library open? Actually the grid is 25fr | 50fr | 25fr
-  // When library opens, the reader panel (middle) should become 1/3 and text panel (left or right) 2/3
-  // The current editor-open rule gives reader 75fr (two-thirds) and text 25fr
-  // For library-open we need the opposite: text 75fr (two-thirds) and reader 25fr (one-third)
   assert.ok(/\.columns:has\(\.reader-panel\.library-open\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*75fr\)\s+12px\s+minmax\(0,\s*25fr\)/.test(css), 'library-open should give Text panel two-thirds (75fr) and Reader one-third (25fr)');
-  // Swapped order variant
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*=\"grid-column: 1\"\]\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*25fr\)\s+12px\s+minmax\(0,\s*75fr\)/.test(css), 'swapped-order variant for library-open');
-  // No phone override for library-open
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\]\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*25fr\)\s+12px\s+minmax\(0,\s*75fr\)/.test(css), 'swapped-order variant for library-open');
   const phoneBlock = css.slice(css.indexOf('@media (max-width: 768px)'));
   assert.ok(!/\.library-open/.test(phoneBlock), 'Phone block must not have library-open width override');
 });
 
-test('toolbar, tab row and footer have flex-shrink: 0 (or flex: 0 0 auto) and no fixed height and no overflow-x on tab row', () => {
-  // Toolbar should not shrink
-  assert.ok(/\.library-toolbar\s*\{[^}]*flex:\s*0\s+0\s+auto/.test(css), 'library-toolbar must have flex: 0 0 auto');
-  // Tab row should not have overflow-x: auto or fixed height
-  assert.ok(!/\.library-category-tabs\s*\{[^}]*overflow-x:\s*auto/.test(css), 'library-category-tabs must not have overflow-x: auto');
-  assert.ok(!/\.library-category-tabs\s*\{[^}]*height:/.test(css), 'library-category-tabs must not have fixed height');
-  // Tab row should use flex-wrap
-  assert.ok(/\.library-category-tabs\s*\{[^}]*flex-wrap:\s*wrap/.test(css), 'library-category-tabs must use flex-wrap: wrap');
-  // Footer should not shrink
-  assert.ok(/\.library-footer\s*\{[^}]*flex:\s*0\s+0\s+auto/.test(css), 'library-footer must have flex: 0 0 auto');
+test('Row A is one flex row: select flexes and ellipsizes, gender TabRow is 0 0 auto, no fixed widths', () => {
+  const row = ruleBody('.library-toolbar-row1');
+  assert.match(row, /display:\s*flex/, 'Row A must be a flex row');
+  assert.match(row, /gap:\s*8px/, 'Row A uses the 8px gap');
+  assert.match(row, /flex-wrap:\s*nowrap/, 'Row A stays on one line on desktop');
+  assert.match(row, /flex:\s*0\s+0\s+auto/, 'Row A never shrinks');
+
+  const select = ruleBody('.library-voice-select');
+  assert.match(select, /flex:\s*1\s+1\s+auto/, 'voice select flexes');
+  assert.match(select, /min-width:\s*0/, 'voice select may shrink below its content');
+  assert.match(select, /text-overflow:\s*ellipsis/, 'voice select ellipsizes');
+  assert.ok(!/(^|[^-])width:/.test(select), 'voice select has no fixed width');
+  assert.ok(!/min-width:\s*120px/.test(select), 'the old fixed min-width is gone');
+
+  assert.match(ruleBody('.library-toolbar-row1 .library-tabs'), /flex:\s*0\s+0\s+auto/, 'the gender TabRow keeps its size');
+  assert.match(panel, /<div className="library-toolbar-row1">[\s\S]*?<select className="library-voice-select"[\s\S]*?<TabRow items=\{GENDER_TABS\}/, 'Row A holds the select then the gender TabRow');
 });
 
-test('tab style has 2px teal bottom border on active tab and no border on others', () => {
-  // Active tab should have 2px teal bottom border
-  assert.ok(/\.library-category-tabs\s+button\.active\s*\{[^}]*border-bottom:\s*2px\s+solid\s+var\(--accent\)/.test(css), 'Active tab must have 2px teal bottom border');
-  // Non-active tabs should not have border (or only transparent)
-  // The base button should have no border
-  assert.ok(/\.library-category-tabs\s+button\s*\{[^}]*border:\s*none/.test(css), 'Tab buttons must have no border by default');
+test('gender and category rows are both TabRow and reuse the slash tab styling exactly', () => {
+  assert.match(panel, /function TabRow\(\{ items, value, onChange, label \}\)/, 'TabRow is one small shared component');
+  assert.match(panel, /<TabRow items=\{GENDER_TABS\}/, 'gender row uses TabRow');
+  assert.match(panel, /<TabRow items=\{CATEGORY_TABS\}/, 'category row uses TabRow');
+
+  const slashTabRules = css.split('\n').filter((l) => l.startsWith('.slash-menu .slash-tabs'));
+  assert.equal(slashTabRules.length, 3, 'the three slash tab rules exist');
+  for (const line of slashTabRules) assert.ok(/\.library-tabs/.test(line.split('{')[0]), 'shared with .library-tabs: ' + line);
+
+  const slashButtonRules = css.split('\n').filter((l) => l.startsWith('.slash-menu button'));
+  assert.equal(slashButtonRules.length, 4, 'the four slash button rules exist');
+  for (const line of slashButtonRules) assert.ok(/\.library-tabs button/.test(line.split('{')[0]), 'shared with .library-tabs button: ' + line);
+
+  assert.match(panel, /className="slash-tabs library-tabs"/, 'the tab row carries the slash-tabs class');
+  assert.ok(!/\.library-gender-picker/.test(css), 'no gender-only tab style');
+  assert.ok(!/\.library-category-tabs/.test(css), 'no category-only tab style');
+  assert.ok(!/\.library-tab(?!s)/.test(css), 'no .library-tab rule remains');
 });
 
-test('tab row uses flex-wrap', () => {
-  assert.ok(/\.library-category-tabs\s*\{[^}]*flex-wrap:\s*wrap/.test(css), 'library-category-tabs must use flex-wrap: wrap');
+test('the tab change no longer uses the Settings segmented picker', () => {
+  assert.ok(!/segmented-text/.test(panel), 'LibraryPanel.jsx must not contain "segmented-text"');
+  assert.ok(!/segmented-text-button/.test(css.split('/* Tag library inline panel')[1].split('/* Phone layout')[0]), 'no segmented picker in the library CSS');
+});
+
+test('Row C is the find input at width 100%, directly above the list', () => {
+  assert.match(ruleBody('.library-search'), /width:\s*100%/, 'search input is full width');
+  assert.match(panel, /<input className="find-input library-search"/, 'search input reuses the Text panel find input class');
+  const categoryAt = panel.indexOf('items={CATEGORY_TABS}');
+  const searchAt = panel.indexOf('find-input library-search');
+  const listAt = panel.indexOf('className="library-list"');
+  assert.ok(categoryAt > 0 && searchAt > categoryAt && listAt > searchAt, 'order is category row, search, list');
+  assert.equal(panel.slice(searchAt, listAt).includes('library-status'), false, 'nothing sits between the search input and the list');
+});
+
+test('the panel has no footer, no samples string, no root input and no folder icon', () => {
+  assert.ok(!/library-footer/.test(panel), 'no footer markup');
+  assert.ok(!/library-footer/.test(css), 'no footer CSS');
+  assert.ok(!/Samples:/.test(panel), 'no "Samples:" string');
+  assert.ok(!/rootInput|editingRoot|footerError/.test(panel), 'no root edit state or input');
+  assert.ok(!/role="group" aria-label="Gender filter"[\s\S]{0,200}svg/.test(panel), 'no icon button in the tab rows');
+});
+
+test('library rules add no colour literal', () => {
+  const shared = css.split('\n').filter((l) => l.startsWith('.slash-menu .slash-tabs') || l.startsWith('.slash-menu button'));
+  for (const line of shared) {
+    assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(line), 'shared tab rule adds no colour: ' + line);
+  }
+  for (const selector of ['.library-toolbar-row1', '.library-voice-select', '.library-search']) {
+    assert.ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(ruleBody(selector)), selector + ' adds no colour literal');
+  }
+});
+
+test('Settings has a Tag library card after Projects and before the sticky footer', () => {
+  const projectsAt = app.indexOf('settings-card projects-card');
+  const cardAt = app.indexOf('Tag library</span>');
+  const footerAt = app.indexOf('className="settings-footer"');
+  assert.ok(projectsAt > 0, 'Projects card exists');
+  assert.ok(cardAt > projectsAt, 'Tag library card comes after the Projects card');
+  assert.ok(footerAt > cardAt, 'Tag library card comes before the sticky footer');
+  const card = app.slice(cardAt, footerAt);
+  assert.ok(card.includes('Samples location'), 'card shows the samples location row');
+  assert.ok(card.includes('>Save</button>'), 'card has Save');
+  assert.ok(card.includes('>Reset</button>'), 'card has Reset');
+  assert.ok(card.includes('Already using the default location.'), 'Reset carries the exact disabled title');
+  assert.ok(card.includes('onClick={handleLibraryRootSave}'), 'Save uses the root save handler');
+  assert.ok(card.includes('onClick={handleLibraryRootReset}'), 'Reset uses the root reset handler');
+  assert.match(app, /withLibraryRoot\(storage\.getItem\('voice\.library'\)/, 'the handlers read-modify-write voice.library');
+  assert.match(app, /libraryRoot\(\{ baseUrl: import\.meta\.env\.BASE_URL, origin: window\.location\.origin, override: libraryRootInput\.trim\(\) \}\)/, 'Save validates with libraryRoot');
+  assert.ok(!/Applied with Save settings/.test(card), 'immediate-save settings carry no deferred-save note');
+});
+
+test('App owns the override and passes it to the panel; the panel refetches on change', () => {
+  assert.match(app, /const \[libraryRootOverride, setLibraryRootOverride\] = useState\(\(\) =>[\s\S]*?normalizeLibraryPrefs/, 'override state initialised from normalizeLibraryPrefs');
+  assert.match(app, /<LibraryPanel[^>]*rootOverride=\{libraryRootOverride\}/, 'rootOverride prop is passed');
+  assert.match(panel, /export default function LibraryPanel\(\{[^}]*rootOverride[^}]*\}\)/, 'panel accepts rootOverride');
+  assert.match(panel, /computeRoot\(rootOverride\)/, 'panel resolves the root with the override');
+  assert.match(panel, /\}, \[base, rootOverride\]\)/, 'the manifest effect reruns when the override changes');
 });
 
 test('row has onClick, role="button", tabIndex and Enter/Space handling', () => {
-  // Row should have onClick handler
   assert.ok(/onClick=\{\s*\(\)\s*=>\s*playTag\(tag\)\s*\}/.test(panel) || /onClick=\{\s*\(\)\s*=>\s*\{[^}]*playTag\(tag\)[^}]*\}\s*\}/.test(panel), 'Row must have onClick that calls playTag');
-  // Row should have role="button"
-  assert.ok(/role=\"button\"/.test(panel), 'Row must have role="button"');
-  // Row should have tabIndex
+  assert.ok(/role="button"/.test(panel), 'Row must have role="button"');
   assert.ok(/tabIndex=\{0\}/.test(panel) || /tabIndex=0/.test(panel), 'Row must have tabIndex=0');
-  // Row should have Enter/Space handling (onKeyDown)
   assert.ok(/onKeyDown=\{\s*\(e\)\s*=>\s*\{[\s\S]*?e\.key\s*===\s*['"]Enter['"][\s\S]*?e\.key\s*===\s*['"] ['"][\s\S]*?\}\s*\}/.test(panel) || /onKeyDown=\{\s*handleRowKeyDown\s*\}/.test(panel), 'Row must toggle on Enter and Space (spacebar)');
 });
 
 test('Insert calls stopPropagation', () => {
-  // Insert button onClick should call stopPropagation
   assert.ok(/onClick=\{\s*\(e\)\s*=>\s*\{[^}]*e\.stopPropagation\(\)[^}]*insertTag\(tag\)[^}]*\}\s*\}/.test(panel) || /onClick=\{\s*\(e\)\s*=>\s*\{[^}]*insertTag\(tag\)[^}]*e\.stopPropagation\(\)[^}]*\}\s*\}/.test(panel), 'Insert button must call stopPropagation');
 });
 
 test('play icon is a decorative aria-hidden span, not a button', () => {
-  // Decorative span, aria-hidden, pointer-events disabled in CSS, no separate button.
   assert.ok(/<span[^>]*className="library-play-icon"[^>]*aria-hidden="true"/.test(panel), 'Play icon must be an aria-hidden span');
   assert.ok(/\.library-play-icon\s*\{[^}]*pointer-events:\s*none/.test(css), 'Play icon span must not receive pointer events (CSS)');
   assert.ok(!/library-play-btn/.test(panel), 'Should not have a separate library-play-btn button in the row');
 });
 
-test('footer has no "Change" text button and has a folder icon button with aria-label "Change samples location"', () => {
-  // Should not have the "Change" text button
-  assert.ok(!/library-footer-change/.test(panel) || !/Change<\/button>/.test(panel), 'Footer must not have "Change" text button');
-  // Should have folder icon button with aria-label
-  assert.ok(/<button[^>]*className="icon-btn[^"]*"[^>]*aria-label="Change samples location"/.test(panel), 'Footer must have a folder icon button (.icon-btn) with aria-label "Change samples location"');
-  // The icon button should have title too
-  assert.ok(/title=\"Change samples location\"/.test(panel), 'Folder icon button must have title "Change samples location"');
-});
-
-test('footer rule has no justify-content: space-between', () => {
-  // Footer should not use space-between
-  assert.ok(!/\.library-footer-root\s*\{[^}]*justify-content:\s*space-between/.test(css), 'Footer must not use justify-content: space-between');
-  // Should be left-aligned (default flex-start)
-});
-
 test('Close sits in the same container and class as the clip editor Close', () => {
-  // Both Close buttons should use close-editor-btn class and be in reader-head-slot
-  assert.ok(/libraryOpen\s*&&\s*!editorOpen\s*\?\s*\(\s*<button[^>]*className=\"close-editor-btn\"/.test(app), 'Library Close must use close-editor-btn class');
-  // Should be in the reader-head-slot area (margin-left: auto)
+  assert.ok(/libraryOpen\s*&&\s*!editorOpen\s*\?\s*\(\s*<button[^>]*className="close-editor-btn"/.test(app), 'Library Close must use close-editor-btn class');
   assert.ok(/reader-head-slot/.test(app), 'Reader head slot must exist');
 });

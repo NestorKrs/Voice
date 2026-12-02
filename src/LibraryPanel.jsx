@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TAG_CATEGORIES } from './deliveryTags.js';
 import { loadManifest } from './libraryClient.js';
-import { voicesFor, tagsFor, sampleUrl, formatInsert, normalizeLibraryPrefs, libraryRoot, resolveVoiceId, rowState } from './libraryModel.js';
+import { voicesFor, tagsFor, sampleUrl, formatInsert, normalizeLibraryPrefs, libraryRoot, resolveVoiceId, rowState, withLibraryRoot } from './libraryModel.js';
 
 const PREFS_KEY = 'voice.library';
 const GENDER_TABS = [
@@ -21,7 +21,19 @@ function readPrefs() {
   }
 }
 
-export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, onStopSelection, mainActive, selectionActive }) {
+// Both the gender filter and the category filter use this one row. It carries
+// the slash menu's own class names, so the slash tab rules style it as well.
+function TabRow({ items, value, onChange, label }) {
+  return (
+    <div className="slash-tabs library-tabs" role="tablist" aria-label={label}>
+      {items.map((item) => (
+        <button key={item.id} type="button" role="tab" aria-selected={value === item.id} className={value === item.id ? 'active' : ''} onClick={() => onChange(item.id)}>{item.label}</button>
+      ))}
+    </div>
+  );
+}
+
+export default function LibraryPanel({ base, rootOverride, onClose, onInsert, reading, onLog, onStopSelection, mainActive, selectionActive }) {
   const [manifest, setManifest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,9 +41,6 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
   const [query, setQuery] = useState('');
   const [playingId, setPlayingId] = useState(null);
   const [sampleError, setSampleError] = useState('');
-  const [footerError, setFooterError] = useState('');
-  const [editingRoot, setEditingRoot] = useState(false);
-  const [rootInput, setRootInput] = useState('');
   const audioRef = useRef(null);
   const fallbackTimeoutRef = useRef(null);
   const listRef = useRef(null);
@@ -67,7 +76,7 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
   // Load the manifest the first time the panel opens, or when root changes.
   useEffect(() => {
     let alive = true;
-    const rootResult = computeRoot(prefs.root);
+    const rootResult = computeRoot(rootOverride);
     if (!rootResult.ok) {
       if (!alive) return;
       setError(rootResult.reason);
@@ -82,12 +91,12 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
       setLoading(false);
     });
     return () => { alive = false; };
-  }, [base, prefs.root]);
+  }, [base, rootOverride]);
 
-  // Persist prefs.
+  // Persist prefs, and keep the Settings-owned root in the same key.
   useEffect(() => {
-    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
-  }, [prefs]);
+    try { localStorage.setItem(PREFS_KEY, withLibraryRoot(JSON.stringify(prefs), rootOverride)); } catch {}
+  }, [prefs, rootOverride]);
 
   // Resolve voiceId to a valid voice in the manifest for the current gender filter.
   // This runs whenever manifest, gender, or stored voiceId changes.
@@ -112,7 +121,7 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
   const playTag = (tag) => {
     if (playingId === tag.id) { stopSample(); return; }
     onStopSelection();
-    const rootResult = computeRoot(prefs.root);
+    const rootResult = computeRoot(rootOverride);
     if (!rootResult.ok) { setSampleError(rootResult.reason); return; }
     const url = sampleUrl(rootResult.root, manifest, tag.id, resolvedVoiceId);
     if (!url) { setSampleError('No sample recorded for this voice.'); return; }
@@ -173,65 +182,27 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
     onInsert({ kind: 'tag', snippet: formatInsert(tag.tag), label: tag.tag });
   };
 
-  const handleRootSave = () => {
-    const rootResult = computeRoot(rootInput.trim());
-    if (!rootResult.ok) {
-      setFooterError(rootResult.reason);
-      return;
-    }
-    setFooterError('');
-    setPrefs((p) => ({ ...p, root: rootResult.root }));
-    setEditingRoot(false);
-    setRootInput('');
-  };
-
-  const handleRootReset = () => {
-    setFooterError('');
-    setPrefs((p) => ({ ...p, root: undefined }));
-    setEditingRoot(false);
-    setRootInput('');
-  };
-
-  const rootResult = computeRoot(prefs.root);
-  const displayRoot = rootResult.ok ? rootResult.root : (prefs.root || '(invalid)');
+  const rootResult = computeRoot(rootOverride);
 
   const voices = manifest ? voicesFor(manifest, prefs.gender) : [];
   const rows = manifest ? tagsFor(manifest, { category: prefs.category, voiceId: resolvedVoiceId, query }) : [];
 
   return (
     <div className="library-inline" role="region" aria-label="Tag library">
-      {/* Toolbar: row 1 voice select + search, row 2 gender + category text tabs. Never shrinks. */}
-      <div className="library-toolbar">
-        <div className="library-toolbar-row1">
-          <select className="library-voice-select" value={prefs.voiceId} onChange={(e) => setPrefs((p) => ({ ...p, voiceId: e.target.value }))} aria-label="Voice" disabled={voices.length === 0}>
-            {voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
-            {voices.length === 0 && <option value="">No voices</option>}
-          </select>
-          <div className="library-search-wrap">
-            <input className="library-search" type="text" placeholder="Search tags" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search tags" />
-          </div>
-        </div>
-        <div className="library-toolbar-row2">
-          <div className="library-gender-picker" role="group" aria-label="Gender filter">
-            {GENDER_TABS.map((g) => (
-              <button key={g.id} type="button" className={prefs.gender === g.id ? 'active' : ''} onClick={() => setPrefs((p) => ({ ...p, gender: g.id, voiceId: '' }))}>{g.label}</button>
-            ))}
-          </div>
-          <div className="library-category-tabs" role="tablist" aria-label="Tag categories">
-            {CATEGORY_TABS.map((c) => (
-              <button key={c.id} type="button" role="tab" className={prefs.category === c.id ? 'active' : ''} onClick={() => setPrefs((p) => ({ ...p, category: c.id }))}>{c.label}</button>
-            ))}
-          </div>
-        </div>
+      {/* Row A: voice select and the gender filter, one line. */}
+      <div className="library-toolbar-row1">
+        <select className="library-voice-select" value={prefs.voiceId} onChange={(e) => setPrefs((p) => ({ ...p, voiceId: e.target.value }))} aria-label="Voice" disabled={voices.length === 0}>
+          {voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+          {voices.length === 0 && <option value="">No voices</option>}
+        </select>
+        <TabRow items={GENDER_TABS} value={prefs.gender} onChange={(id) => setPrefs((p) => ({ ...p, gender: id, voiceId: '' }))} label="Gender filter" />
       </div>
 
-      {/* Status hints (loading, error, no voices, sample error) */}
-      <div className="library-status" aria-live="polite">
-        {loading ? <span className="library-hint">Loading samples...</span> : null}
-        {error ? <span className="library-hint library-error">{error}</span> : null}
-        {sampleError ? <span className="library-hint library-error">{sampleError}</span> : null}
-        {!loading && !error && manifest && voices.length === 0 ? <span className="library-hint library-error">No voices match this filter.</span> : null}
-      </div>
+      {/* Row B: the category filter, wrapping when narrow. */}
+      <TabRow items={CATEGORY_TABS} value={prefs.category} onChange={(id) => setPrefs((p) => ({ ...p, category: id }))} label="Tag categories" />
+
+      {/* Row C: the search input, full width, directly above the list. */}
+      <input className="find-input library-search" type="text" placeholder="Search tags" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search tags" />
 
       {/* The list, the ONLY element that scrolls */}
       <div className="library-list" ref={listRef} role="list" aria-label="Tags">
@@ -284,24 +255,12 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
         )}
       </div>
 
-      {/* "Samples: <root> <folder icon>" footer, dim, pinned to the bottom */}
-      <div className="library-footer">
-        <div className="library-footer-root">
-          <span className="library-footer-label">Samples:</span>
-          <span className="library-footer-value" title={displayRoot}>{displayRoot}</span>
-          {!editingRoot ? (
-            <button type="button" className="icon-btn library-footer-icon" aria-label="Change samples location" title="Change samples location" onClick={() => { setRootInput(prefs.root || ''); setEditingRoot(true); setFooterError(''); }}>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-            </button>
-          ) : (
-            <>
-              <input type="text" className="library-footer-input" value={rootInput} onChange={(e) => setRootInput(e.target.value)} placeholder="/library/ or https://..." aria-label="Library root" />
-              <button type="button" className="btn-primary library-footer-save" onClick={handleRootSave}>Save</button>
-              <button type="button" className="btn-secondary library-footer-reset" onClick={handleRootReset}>Reset</button>
-            </>
-          )}
-        </div>
-        {footerError ? <div className="library-footer-error">{footerError}</div> : null}
+      {/* Status hints (loading, error, no voices, sample error), below the list */}
+      <div className="library-status" aria-live="polite">
+        {loading ? <span className="library-hint">Loading samples...</span> : null}
+        {error ? <span className="library-hint library-error">{error}</span> : null}
+        {sampleError ? <span className="library-hint library-error">{sampleError}</span> : null}
+        {!loading && !error && manifest && voices.length === 0 ? <span className="library-hint library-error">No voices match this filter.</span> : null}
       </div>
     </div>
   );

@@ -227,3 +227,21 @@ export function normalizeLibraryPrefs(raw) {
   if (root !== undefined) prefs.root = root;
   return prefs;
 }
+
+// Return the JSON string for the voice.library key with only the root changed.
+// voiceId, gender and category are kept (invalid values become their defaults),
+// and a null or empty root removes the stored root. A corrupt raw value is
+// treated as empty prefs instead of throwing, so a read-modify-write from
+// Settings never loses the panel's own prefs.
+export function withLibraryRoot(raw, root) {
+  let parsed = null;
+  if (isString(raw)) {
+    try { parsed = JSON.parse(raw); } catch { parsed = null; }
+  } else if (raw && typeof raw === 'object') {
+    parsed = raw;
+  }
+  const prefs = normalizeLibraryPrefs(parsed);
+  const next = { voiceId: prefs.voiceId, gender: prefs.gender, category: prefs.category };
+  if (isString(root) && root.trim() !== '') next.root = root.trim();
+  return JSON.stringify(next);
+}

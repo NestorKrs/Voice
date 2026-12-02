@@ -71,3 +71,11 @@ test('libraryClient source contains no key or auth', () => {
   const src = readFileSync(new URL('../src/libraryClient.js', import.meta.url), 'utf8');
   assert.ok(!/apiKey|authorization|bearer|secret|token/i.test(src), 'no key/auth in libraryClient');
 });
+
+test('loadManifest keys its cache by root: two roots make two requests', async () => {
+  const calls = [];
+  const fetchFn = async (url) => { calls.push(url); return okResponse(MANIFEST); };
+  await loadManifest('http://xroot-a/library/', fetchFn);
+  await loadManifest('http://xroot-b/library/', fetchFn);
+  assert.deepEqual(calls, ['http://xroot-a/library/manifest.json', 'http://xroot-b/library/manifest.json']);
+});

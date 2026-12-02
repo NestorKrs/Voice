@@ -39,6 +39,7 @@ import { loadEditorAudio } from './clipEditorLoad.js';
 import { toMono } from './waveformPeaks.js';
 import { createProjectStore } from './projectStore.js';
 import { makeRecord, upsertRecord, touchRecord, removeRecord, formatDate } from './projectHistory.js';
+import { normalizeLibraryPrefs, libraryRoot, withLibraryRoot } from './libraryModel.js';
 
 const storage = typeof localStorage !== 'undefined' ? localStorage : null;
 const services = storage ? createServices({ storage }) : null;
@@ -330,6 +331,16 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryRootOverride, setLibraryRootOverride] = useState(() => {
+    if (!storage) return undefined;
+    try {
+      return normalizeLibraryPrefs(JSON.parse(storage.getItem('voice.library') || 'null')).root;
+    } catch {
+      return undefined;
+    }
+  });
+  const [libraryRootInput, setLibraryRootInput] = useState('');
+  const [libraryRootError, setLibraryRootError] = useState('');
   const [keyInput, setKeyInput] = useState('');
   const [voiceInput, setVoiceInput] = useState(settings.voice);
   const [chunkInput, setChunkInput] = useState(settings.chunkSize);
@@ -979,6 +990,45 @@ export default function App() {
     } catch (e) {
       const m = e && e.message ? e.message : 'error';
       setJobError(m);
+      logEvent(m);
+    }
+  };
+  // The samples location is an immediate-save setting: it lives in the panel's
+  // own voice.library key, so every write here is a read-modify-write of that key.
+  const defaultLibraryRootResult = libraryRoot({ baseUrl: import.meta.env.BASE_URL, origin: window.location.origin });
+  const defaultLibraryRoot = defaultLibraryRootResult.ok ? defaultLibraryRootResult.root : '';
+  const effectiveLibraryRootResult = libraryRoot({ baseUrl: import.meta.env.BASE_URL, origin: window.location.origin, override: libraryRootOverride });
+  const effectiveLibraryRoot = effectiveLibraryRootResult.ok ? effectiveLibraryRootResult.root : (libraryRootOverride || '');
+  const handleLibraryRootSave = () => {
+    logEvent('Samples location saved');
+    try {
+      if (!storage) return;
+      const result = libraryRoot({ baseUrl: import.meta.env.BASE_URL, origin: window.location.origin, override: libraryRootInput.trim() });
+      if (!result.ok) {
+        setLibraryRootError(result.reason);
+        return;
+      }
+      storage.setItem('voice.library', withLibraryRoot(storage.getItem('voice.library'), result.root));
+      setLibraryRootOverride(result.root);
+      setLibraryRootInput('');
+      setLibraryRootError('');
+    } catch (e) {
+      const m = e && e.message ? e.message : 'error';
+      setLibraryRootError(m);
+      logEvent(m);
+    }
+  };
+  const handleLibraryRootReset = () => {
+    logEvent('Samples location reset');
+    try {
+      if (!storage) return;
+      storage.setItem('voice.library', withLibraryRoot(storage.getItem('voice.library'), null));
+      setLibraryRootOverride(undefined);
+      setLibraryRootInput('');
+      setLibraryRootError('');
+    } catch (e) {
+      const m = e && e.message ? e.message : 'error';
+      setLibraryRootError(m);
       logEvent(m);
     }
   };
@@ -2397,7 +2447,7 @@ export default function App() {
                       {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} volumeControl={volumeControl} playerControls={playerControls} transportRef={editorActionsRef} onTransportState={setEditorPlaying} />) : null}
                     </>
                   ) : (
-                    <LibraryPanel base={import.meta.env.BASE_URL} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} />
+                    <LibraryPanel base={import.meta.env.BASE_URL} rootOverride={libraryRootOverride} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} />
                   )}
                   {(jobError || (noteState && !(editorOpen && schedState.state === 'cancelled'))) ? (
                     <div className={'job-note' + (jobError || schedState.state === 'error' ? ' job-note-error' : '')}>
@@ -2648,6 +2698,25 @@ export default function App() {
                 ) : 'Stored in this browser only.'}
               </div>
             </div>
+          </section>
+          <section className="settings-card">
+            <div className="settings-row">
+              <div className="row-text"><span className="row-label">Tag library</span></div>
+            </div>
+            <div className="settings-row">
+              <div className="row-text"><span className="row-label">Samples location</span></div>
+              <span className="helper library-root-value" title={effectiveLibraryRoot}>{effectiveLibraryRoot}</span>
+            </div>
+            <div className="settings-row">
+              <input className="short-input api-key-input" type="text" value={libraryRootInput} onChange={(e) => setLibraryRootInput(e.target.value)} placeholder={'Default: ' + defaultLibraryRoot} aria-label="Samples location" />
+            </div>
+            <div className="settings-row buttons-row">
+              <div className="row">
+                <button className="btn-primary" onClick={handleLibraryRootSave}>Save</button>
+                <button className="btn-secondary" disabled={!libraryRootOverride} title={libraryRootOverride ? 'Use the default samples location.' : 'Already using the default location.'} onClick={handleLibraryRootReset}>Reset</button>
+              </div>
+            </div>
+            {libraryRootError ? <div className="err">{libraryRootError}</div> : null}
           </section>
           <div className="settings-footer">
             <button className="btn-primary footer-save" onClick={() => { handleSaveSettings(); setDrawerOpen(false); }}>Save settings</button>

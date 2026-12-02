@@ -139,6 +139,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .drawer .project-foot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .drawer .project-foot-row button { width: auto; min-width: 0; min-height: 32px; padding: 8px 12px; }
 .drawer .projects-card .projects-note { margin: 0; }
+.drawer .library-root-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Segmented text picker - one style for provider, daily limit, highlight and downloads */
 .drawer .segmented-text-picker {
@@ -372,15 +373,15 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .clip-fade-label { position: absolute; top: 4px; white-space: nowrap; font-size: 10px; color: var(--accent); pointer-events: none; }
 
 .slash-menu { position: absolute; top: 100%; left: 0; right: 0; z-index: 4; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; max-height: 320px; overflow-y: auto; padding: 6px; }
-.slash-menu .slash-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 2px 6px; border-bottom: 1px solid var(--line); }
-.slash-menu .slash-tabs button { width: auto; padding: 3px 7px; font-size: 11px; color: var(--muted); }
-.slash-menu .slash-tabs button.active { border-color: var(--accent); color: var(--text); }
+.slash-menu .slash-tabs, .slash-tabs.library-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 2px 6px; border-bottom: 1px solid var(--line); }
+.slash-menu .slash-tabs button, .slash-tabs.library-tabs button { width: auto; padding: 3px 7px; font-size: 11px; color: var(--muted); }
+.slash-menu .slash-tabs button.active, .slash-tabs.library-tabs button.active { border-color: var(--accent); color: var(--text); }
 .slash-menu .slash-grid { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 2px 2px; }
 .slash-menu .slash-grid button { width: auto; white-space: nowrap; }
-.slash-menu button { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 4px 8px; color: var(--text); font: inherit; cursor: pointer; }
-.slash-menu button:hover:not(:disabled) { background: var(--bg); }
-.slash-menu button.active { border-color: var(--accent); background: var(--bg); }
-.slash-menu button:disabled { color: var(--muted); cursor: not-allowed; }
+.slash-menu button, .library-tabs button { display: block; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 4px 8px; color: var(--text); font: inherit; cursor: pointer; }
+.slash-menu button:hover:not(:disabled), .library-tabs button:hover:not(:disabled) { background: var(--bg); }
+.slash-menu button.active, .library-tabs button.active { border-color: var(--accent); background: var(--bg); }
+.slash-menu button:disabled, .library-tabs button:disabled { color: var(--muted); cursor: not-allowed; }
 .slash-menu .slash-note { color: var(--muted); font-size: 11px; margin-left: 6px; }
 .slash-menu .slash-hint { color: var(--muted); font-size: 11px; padding: 6px 8px 2px; }
 
@@ -428,18 +429,13 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 
 /* Tag library inline panel (renders inside the Reader section). */
 .library-inline { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--panel); border-radius: 8px; padding: 12px 14px; gap: 10px; }
-.library-toolbar { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
-.library-toolbar-row1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.library-voice-select { flex: 0 1 40%; min-width: 120px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 12px; color: inherit; }
-.library-search-wrap { flex: 1 1 auto; min-width: 0; }
+/* Row A: voice select then the gender tab row, one line that never shrinks. */
+.library-toolbar-row1 { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex: 0 0 auto; min-width: 0; }
+.library-voice-select { flex: 1 1 auto; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 12px; color: inherit; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.library-toolbar-row1 .library-tabs { flex: 0 0 auto; }
+/* Row C: the search input, the find input look at full width. */
 .library-search { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 12px; color: inherit; }
 .library-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.library-toolbar-row2 { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
-.library-gender-picker, .library-category-tabs { display: flex; gap: 4px 12px; flex-wrap: wrap; }
-.library-gender-picker button, .library-category-tabs button { flex: none; white-space: nowrap; padding: 4px 6px; font-size: 12px; color: var(--muted); background: transparent; border: none; cursor: pointer; transition: color var(--ease); }
-.library-gender-picker button:hover:not(:disabled), .library-category-tabs button:hover:not(:disabled) { color: var(--text); }
-.library-gender-picker button.active, .library-category-tabs button.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
-.library-gender-picker button:focus-visible, .library-category-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .library-status { flex: 0 0 auto; min-height: 20px; }
 .library-hint { color: var(--muted); font-size: 12px; padding: 4px 2px; }
 .library-error { color: var(--danger); }
@@ -460,15 +456,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .library-note { font-size: 11px; color: var(--accent); line-height: 1.4; }
 .library-no-file { font-size: 11px; color: var(--muted); font-style: italic; }
 .library-empty { color: var(--muted); font-size: 12px; padding: 20px 10px; text-align: center; }
-.library-footer { flex: 0 0 auto; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
-.library-footer-root { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.library-footer-label { font-size: 11px; color: var(--muted); }
-.library-footer-value { font-size: 11px; font-family: monospace; color: var(--text); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.library-footer-icon { flex: none; }
-.library-footer-input { flex: 1 1 200px; min-width: 0; font-size: 11px; font-family: monospace; padding: 4px 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; color: inherit; }
-.library-footer-save { min-height: 28px; padding: 0 10px; font-size: 12px; }
-.library-footer-reset { min-height: 28px; padding: 0 10px; font-size: 12px; }
-.library-footer-error { margin-top: 6px; font-size: 11px; color: var(--danger); }
 
 /* Reader panel library-open width override (desktop only) */
 .reader-panel.library-open .chunk-list, .reader-panel.library-open .reader-card { display: none; }
@@ -491,16 +478,12 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   .reader-panel .reader-card { margin-top: 8px; }
   .reader-card-edit { display: none; }
 
-  /* Library inline mobile: 44px tap targets, rows wrap, tabs wrap, nothing overflows at 360px */
+  /* Library inline mobile: rows wrap, nothing overflows at 360px */
   .library-inline { padding: 10px 12px; gap: 8px; }
-  .library-toolbar { flex-direction: column; gap: 8px; }
-  .library-toolbar-row1 { flex-direction: column; gap: 8px; }
-  .library-voice-select { flex: 1 1 100%; min-width: 0; font-size: 16px; padding: 10px 12px; }
-  .library-search-wrap { width: 100%; }
+  .library-toolbar-row1 { flex-wrap: wrap; }
+  .library-voice-select { flex: 1 1 100%; font-size: 16px; padding: 10px 12px; }
+  .library-toolbar-row1 .library-tabs { flex: 1 1 100%; }
   .library-search { font-size: 16px; padding: 10px 12px; }
-  .library-toolbar-row2 { flex-direction: column; gap: 8px; align-items: flex-start; }
-  .library-gender-picker, .library-category-tabs { width: 100%; justify-content: flex-start; gap: 4px 12px; }
-  .library-gender-picker button, .library-category-tabs button { min-height: 44px; padding: 10px 8px; font-size: 13px; }
   .library-hint { font-size: 13px; }
   .library-list { gap: 8px; }
   .library-row { padding: 10px 12px; min-height: 44px; }
@@ -511,14 +494,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   .library-note { font-size: 13px; }
   .library-no-file { font-size: 13px; }
   .library-empty { font-size: 14px; padding: 24px 12px; }
-  .library-footer-root { gap: 6px; }
-  .library-footer-label { font-size: 12px; }
-  .library-footer-value { font-size: 12px; }
-  .library-footer-icon { width: 44px; height: 44px; }
-  .library-footer-input { font-size: 13px; padding: 8px 10px; }
-  .library-footer-save { min-height: 44px; padding: 0 12px; font-size: 13px; }
-  .library-footer-reset { min-height: 44px; padding: 0 12px; font-size: 13px; }
-  .library-footer-error { font-size: 12px; }
 
   .topbar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px 8px; padding: 8px 12px; }
   .topbar > * { order: 2; }
