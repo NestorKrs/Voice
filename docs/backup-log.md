@@ -1,10 +1,15 @@
 # Backup log
 
-Counter: 5 (merged behavior changes since the last backup)
+Counter: 0 (merged behavior changes since the last backup)
 
-| Date | Version | Label | Changes since previous backup |
+|| Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
 | 2026-12-02 | 0.2.168-beta | v0.2.168-beta | backup made |
+| 2026-12-02 | 0.2.169-beta | v0.2.169-beta | backup made |
+| 2026-12-02 | 0.2.170-beta | v0.2.170-beta | backup made |
+| 2026-12-02 | 0.2.171-beta | v0.2.171-beta | backup made |
+| 2026-12-02 | 0.2.172-beta | v0.2.172-beta | backup made |
+| 2026-12-02 | 0.2.173-beta | v0.2.173-beta | backup made |
 | 2026-12-02 | 0.2.164-beta | v0.2.164-beta | backup made |
 | 2026-12-02 | 0.2.163-beta | v0.2.163-beta | Tag library: fixed root URL (was missing "library/" in sample URLs); added configurable override in footer; exact failure messages; libraryRoot single source of truth |
 | 2026-12-01 | 0.2.161-beta | v0.2.161-beta | backup made |
