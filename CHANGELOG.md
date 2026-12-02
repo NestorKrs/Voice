@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.174-beta - 2026-12-02
+- Selects: open dropdowns now use the app panel style via @supports (appearance: base-select) and the app option colours (hover and selected) instead of the browser blue.
+
 ## 0.2.173-beta - 2026-12-02
 - Settings panel: provider button order changed to Fish 2.1, Fish 3, HeyGen.
 
