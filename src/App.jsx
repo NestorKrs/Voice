@@ -506,6 +506,7 @@ export default function App() {
   const providers = allProviders(customProviders);
   const provider = getProvider(providers, settings.provider);
   const support = directiveSupport(provider);
+  const voiceRowLabel = provider.id === 'heygen' ? 'HeyGen' : provider.id === 'fish-s3' ? 'Fish 3' : provider.id === 'fish' ? 'Fish 2.1' : provider.label;
   const findSlash = parseSlashInput(findQuery, support);
   const textSlash = editorSlash ? parseSlashInput(editorSlash.query, support) : null;
   const slashFromText = !!(textSlash && textSlash.active);
@@ -2513,15 +2514,24 @@ export default function App() {
           <section className="settings-card">
             <div className="settings-row">
               <div className="row-text"><span className="row-label">Provider</span></div>
-              <div className="segmented-text-picker wide">
+              <div className="segmented-text-picker wide-lg">
                 <TextToggle
                   onClick={() => handleProviderChange('fish')}
                   selected={provider.id === 'fish'}
                   disabled={switchLocked}
-                  title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Fish Audio'}
-                  ariaLabel="Fish Audio"
+                  title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Fish 2.1'}
+                  ariaLabel="Fish 2.1"
                 >
-                  Fish Audio
+                  Fish 2.1
+                </TextToggle>
+                <TextToggle
+                  onClick={() => handleProviderChange('fish-s3')}
+                  selected={provider.id === 'fish-s3'}
+                  disabled={switchLocked}
+                  title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Fish 3'}
+                  ariaLabel="Fish 3"
+                >
+                  Fish 3
                 </TextToggle>
                 <TextToggle
                   onClick={() => handleProviderChange('heygen')}
@@ -2536,7 +2546,7 @@ export default function App() {
             </div>
             {switchLocked ? <span className="provider-reason">Wait for the request or press Cancel.</span> : null}
             <div className="settings-row">
-              <div className="row-text"><span className="row-label">Voice ({provider.label})</span></div>
+              <div className="row-text"><span className="row-label">Voice ({voiceRowLabel})</span></div>
               {Array.isArray(provider.voices) && provider.voices.length ? (
                 <select value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice" className="short-input">
                   {provider.voices.map((v) => (<option key={v} value={v}>{v}</option>))}

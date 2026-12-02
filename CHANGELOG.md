@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.173-beta - 2026-12-02
+- Settings panel: provider button order changed to Fish 2.1, Fish 3, HeyGen.
+
+## 0.2.172-beta - 2026-12-02
+- Settings panel: Voice row label uses the short built-in names (Fish 2.1 / Fish 3 / HeyGen) and falls back to the provider label for owner-added providers.
+
+## 0.2.171-beta - 2026-12-02
+- Settings panel: provider buttons widened (wide-lg picker) and labels shortened to Fish 2.1 / Fish 3 / HeyGen; the Voice row label follows the selected provider (Voice (Fish 3), Voice (Fish 2.1), Voice (HeyGen)).
+
+## 0.2.170-beta - 2026-12-02
+- Settings panel: third provider button added to the provider picker for Fish Audio S3 Pro Free (Fish Audio, HeyGen, Fish S3 Pro selectable).
+
 ## 0.2.169-beta - 2026-12-02
 - Fish Audio S3 Pro Free added as a built-in free provider (fish-audio/s3-pro:free, mp3, default voice, tags and breaks untested). Not added to TAGS_TESTED_ON.
 
