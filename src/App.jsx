@@ -1906,6 +1906,7 @@ export default function App() {
   const openClipEditor = () => {
     const scope = editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel)[0]?.value || 'all';
     if (playerEngineRef.current) try { playerEngineRef.current.pause(); } catch {}
+    if (libraryOpen) setLibraryOpen(false);
     setEditorScope(scope);
     setClipView(null);
     setEditorOpen(true);
@@ -2219,7 +2220,7 @@ export default function App() {
   );
 
   return (
-    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (libraryOpen && !e.target.closest('.library-panel, .library-btn')) setLibraryOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
+    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
         <span className="title">Voice</span>
         <span className="version">v{APP_VERSION}</span>
@@ -2230,7 +2231,7 @@ export default function App() {
         <span className="req-pill" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
           Requests: {usedToday} / {settings.dailyLimit}
         </span>
-        <button className="icon-btn library-btn" aria-label="Tag library" title="Tag library" onClick={(e) => { e.stopPropagation(); const opened = !libraryOpen; setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
+        <button className="icon-btn library-btn" aria-label="Tag library" aria-pressed={libraryOpen} title={editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen) return; const opened = !libraryOpen; setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
         <button className="icon-btn shortcuts-btn" aria-label="Shortcuts" aria-expanded={shortcutsOpen} title="Shortcuts and tips (press ?)" onClick={(e) => { e.stopPropagation(); const opened = !shortcutsOpen; setShortcutsOpen(opened); logEvent('Shortcuts panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
         <button className="settings-btn" onClick={() => setDrawerOpen((o) => !o)} title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.62 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.24l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.23.25.4.49.4h4c.24 0 .44-.17.49-.4l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.26.1.55 0 .69-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
       </header>
@@ -2340,76 +2341,88 @@ export default function App() {
             <button type="button" className={'icon-btn fullscreen-play' + (transportPlaying ? ' play-active' : '')} onClick={handlePlayerToggle} disabled={transportDisabled} title={transportDisabled ? 'No audio loaded' : (transportPlaying ? 'Pause' : 'Play')} aria-label={transportPlaying ? 'Pause' : 'Play'}><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">{transportPlaying ? <path d="M6 5h4v14H6zM14 5h4v14h-4z"/> : <path d="M8 5v14l11-7z"/>}</svg></button>
           ) : null}
         </section>
-        <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '')} style={{ gridColumn: order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
-          <div className="panel-head">
-            <span className="grip" role="button" tabIndex={0} draggable="true" title="Drag to move this panel. Keyboard: Alt+Left or Alt+Right." aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
-            <div className="reader-head-titles">
-              <div className="reader-head-line">
-                <span className="panel-title">Reader</span>
-                <span className="now" style={{color:"var(--accent)"}}>{settings.voice || provider.label}</span>
-              </div>
-              {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
-              {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
-            </div>
-            {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
-            {editorOpen ? (<button type="button" className="close-editor-btn" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">Close</button>) : null}
-          </div>
-          <div className="chunk-list">
-            {chunks.map((c, i) => {
-              const st = schedState.chunks[i] ? schedState.chunks[i].status : 'queued';
-              const err = schedState.chunks[i] ? schedState.chunks[i].error : null;
-              return (
-                <div key={i} className={`chunk-row ${st} ${i === activeRowIndex(playerState) ? "playing" : ""}`} aria-current={i === activeRowIndex(playerState) ? "true" : undefined} onClick={() => jumpToChunk(i)} style={{ cursor: 'pointer' }} title="Jump to this chunk">
-                  <div className="chunk-bar"><div className={`chunk-bar-fill ${st === 'generating' ? 'generating' : ''}`} style={{ width: (st === 'queued' ? 0 : (st === 'generating' ? 0 : (st === 'playing' && i === activeRowIndex(playerState) ? Math.min(100, Math.max(0, playerState.duration ? playerState.position / playerState.duration * 100 : 0)) : 100))) + '%', opacity: (st === 'ready' || st === 'played') ? 0.4 : 1, background: st === 'failed' ? 'var(--danger)' : undefined }} /></div>
-                  <div className="chunk-head">
-                    <span className={`badge ${st}`}>{st}</span>
-                    <span className="chunk-num">#{i + 1}</span>
-                    <span className="chunk-actions">
-                      {st === 'failed' ? <button onClick={(e) => { e.stopPropagation(); handleRetry(i); }}>Retry</button> : null}
-                      {i === activeRowIndex(playerState) && (reading || schedState.state === 'generating' || schedState.state === 'paused') ? (
-                        <>
-                          <button className="icon-btn chunk-download" disabled={!canPause && !canResume} title={canResume ? resumeReason : pauseReason} onClick={(e) => { e.stopPropagation(); if (canResume) handleResume(); else handlePause(); }} aria-label="Pause or resume reading">
-                            {canResume ? <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7l8 5-8 5z" /></svg> : <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7h3v10H8zM13 7h3v10h-3z" /></svg>}
-                          </button>
-                          <button className="icon-btn chunk-download" disabled={!canCancel} title={cancelReason} onClick={(e) => { e.stopPropagation(); handleCancel(); }} aria-label="Cancel reading">
-                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7l10 10M17 7L7 17" /></svg>
-                          </button>
-                        </>
-                      ) : null}
-                      <button className="icon-btn chunk-download" disabled={st !== 'ready'} title={st === 'ready' ? 'Download this chunk' : `Chunk ${i + 1} is not ready yet: no audio in the cache.`} onClick={(e) => { e.stopPropagation(); handleDownloadChunk(i); }} aria-label={`Download chunk ${i + 1}`}>
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg>
-                      </button>
-                    </span>
+        <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '') + (libraryOpen && !editorOpen ? ' library-open' : '')} style={{ gridColumn: order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
+                  <div className="panel-head">
+                    <span className="grip" role="button" tabIndex={0} draggable="true" title="Drag to move this panel. Keyboard: Alt+Left or Alt+Right." aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
+                    <div className="reader-head-titles">
+                      <div className="reader-head-line">
+                        <span className="panel-title">Reader</span>
+                        <span className="now" style={{color:"var(--accent)"}}>{settings.voice || provider.label}</span>
+                      </div>
+                      {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
+                      {libraryOpen && !editorOpen ? <span className="editor-subtitle">Tag Library</span> : null}
+                      {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
+                    </div>
+                    {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
+                    {editorOpen ? (<button type="button" className="close-editor-btn" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">Close</button>) : null}
+                    {libraryOpen && !editorOpen ? (<button type="button" className="close-editor-btn" onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
                   </div>
-                  <div className="chunk-preview">{c.slice(0, 400)}</div>
-                  {chunkNotes[i] ? <div className="err">{chunkNotes[i]}</div> : null}
-                  {pauseNotes[i] ? <div className="err">{pauseNotes[i]}</div> : null}
-                  {err ? <div className="err">{typeof err.status === 'number' ? 'HTTP ' + err.status + ': ' : ''}{err.message}</div> : null}
-                </div>
-              );
-            })}
-          </div>
-          {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} volumeControl={volumeControl} playerControls={playerControls} transportRef={editorActionsRef} onTransportState={setEditorPlaying} />) : null}
-          {(jobError || (noteState && !(editorOpen && schedState.state === 'cancelled'))) ? (
-            <div className={'job-note' + (jobError || schedState.state === 'error' ? ' job-note-error' : '')}>
-              {jobError ? <span>{jobError}</span> : <span>{schedState.state === 'cancelled' ? 'CANCELLED' : 'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>}
-              {canResume && !editorOpen ? <div className="reader-actions"><button disabled={!canResume} title={resumeReason} onClick={handleResume}>Resume</button></div> : null}
-            </div>
-          ) : null}
-          <div className="reader-card">
-            <div className="card-label">Download</div>
-            <div className="reader-actions">
-              <button onClick={handleDownloadZip} disabled={zipRunning || joinedRunning || readyCount === 0} title={zipRunning || joinedRunning ? 'A download is being prepared.' : readyCount === 0 ? 'No chunk has audio in the cache yet.' : 'Download the ready chunks as one ZIP.'}>All chunks</button>
-              <button onClick={handleDownloadJoined} disabled={zipRunning || joinedRunning || !allChunksReady} title={zipRunning || joinedRunning ? 'A download is being prepared.' : allChunksReady ? 'Download the whole text as one joined audio file.' : notReadyTitle}>All joined</button>
-            </div>
-          </div>
-          <div className="reader-card reader-card-edit">
-            <div className="card-label">Editor</div>
-            <div className="reader-actions">
-              <button onClick={openClipEditor} disabled={zipRunning || joinedRunning || editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0 || window.matchMedia('(max-width: 768px)').matches} title={window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'}>Edit clips</button>
-            </div>
-          </div>
-        </section>
+                  {! (libraryOpen && !editorOpen) ? (
+                    <>
+                      <div className="chunk-list">
+                        {chunks.map((c, i) => {
+                          const st = schedState.chunks[i] ? schedState.chunks[i].status : 'queued';
+                          const err = schedState.chunks[i] ? schedState.chunks[i].error : null;
+                          return (
+                            <div key={i} className={`chunk-row ${st} ${i === activeRowIndex(playerState) ? "playing" : ""}`} aria-current={i === activeRowIndex(playerState) ? "true" : undefined} onClick={() => jumpToChunk(i)} style={{ cursor: 'pointer' }} title="Jump to this chunk">
+                              <div className="chunk-bar"><div className={`chunk-bar-fill ${st === 'generating' ? 'generating' : ''}`} style={{ width: (st === 'queued' ? 0 : (st === 'generating' ? 0 : (st === 'playing' && i === activeRowIndex(playerState) ? Math.min(100, Math.max(0, playerState.duration ? playerState.position / playerState.duration * 100 : 0)) : 100))) + '%', opacity: (st === 'ready' || st === 'played') ? 0.4 : 1, background: st === 'failed' ? 'var(--danger)' : undefined }} /></div>
+                              <div className="chunk-head">
+                                <span className={`badge ${st}`}>{st}</span>
+                                <span className="chunk-num">#{i + 1}</span>
+                                <span className="chunk-actions">
+                                  {st === 'failed' ? <button onClick={(e) => { e.stopPropagation(); handleRetry(i); }}>Retry</button> : null}
+                                  {i === activeRowIndex(playerState) && (reading || schedState.state === 'generating' || schedState.state === 'paused') ? (
+                                    <>
+                                      <button className="icon-btn chunk-download" disabled={!canPause && !canResume} title={canResume ? resumeReason : pauseReason} onClick={(e) => { e.stopPropagation(); if (canResume) handleResume(); else handlePause(); }} aria-label="Pause or resume reading">
+                                        {canResume ? <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7l8 5-8 5z" /></svg> : <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7h3v10H8zM13 7h3v10h-3z" /></svg>}
+                                      </button>
+                                      <button className="icon-btn chunk-download" disabled={!canCancel} title={cancelReason} onClick={(e) => { e.stopPropagation(); handleCancel(); }} aria-label="Cancel reading">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7l10 10M17 7L7 17" /></svg>
+                                      </button>
+                                    </>
+                                  ) : null}
+                                  <button className="icon-btn chunk-download" disabled={st !== 'ready'} title={st === 'ready' ? 'Download this chunk' : `Chunk ${i + 1} is not ready yet: no audio in the cache.`} onClick={(e) => { e.stopPropagation(); handleDownloadChunk(i); }} aria-label={`Download chunk ${i + 1}`}>
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg>
+                                  </button>
+                                </span>
+                              </div>
+                              <div className="chunk-preview">{c.slice(0, 400)}</div>
+                              {chunkNotes[i] ? <div className="err">{chunkNotes[i]}</div> : null}
+                              {pauseNotes[i] ? <div className="err">{pauseNotes[i]}</div> : null}
+                              {err ? <div className="err">{typeof err.status === 'number' ? 'HTTP ' + err.status + ': ' : ''}{err.message}</div> : null}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} volumeControl={volumeControl} playerControls={playerControls} transportRef={editorActionsRef} onTransportState={setEditorPlaying} />) : null}
+                    </>
+                  ) : (
+                    <LibraryPanel base={import.meta.env.BASE_URL} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} />
+                  )}
+                  {(jobError || (noteState && !(editorOpen && schedState.state === 'cancelled'))) ? (
+                    <div className={'job-note' + (jobError || schedState.state === 'error' ? ' job-note-error' : '')}>
+                      {jobError ? <span>{jobError}</span> : <span>{schedState.state === 'cancelled' ? 'CANCELLED' : 'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>}
+                      {canResume && !editorOpen ? <div className="reader-actions"><button disabled={!canResume} title={resumeReason} onClick={handleResume}>Resume</button></div> : null}
+                    </div>
+                  ) : null}
+                  {! (libraryOpen && !editorOpen) ? (
+                    <>
+                      <div className="reader-card">
+                        <div className="card-label">Download</div>
+                        <div className="reader-actions">
+                          <button onClick={handleDownloadZip} disabled={zipRunning || joinedRunning || readyCount === 0} title={zipRunning || joinedRunning ? 'A download is being prepared.' : readyCount === 0 ? 'No chunk has audio in the cache yet.' : 'Download the ready chunks as one ZIP.'}>All chunks</button>
+                          <button onClick={handleDownloadJoined} disabled={zipRunning || joinedRunning || !allChunksReady} title={zipRunning || joinedRunning ? 'A download is being prepared.' : allChunksReady ? 'Download the whole text as one joined audio file.' : notReadyTitle}>All joined</button>
+                        </div>
+                      </div>
+                      <div className="reader-card reader-card-edit">
+                        <div className="card-label">Editor</div>
+                        <div className="reader-actions">
+                          <button onClick={openClipEditor} disabled={zipRunning || joinedRunning || editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0 || window.matchMedia('(max-width: 768px)').matches} title={window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'}>Edit clips</button>
+                        </div>
+                      </div>
+                    </>
+                  ) : null}
+                </section>
                 <div className="col-handle" role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Resize the two panels" title="Drag to resize. Keyboard: Left or Right arrow, Shift for bigger steps." style={{ gridColumn: 2, gridRow: 1 }} onPointerDown={onHandlePointerDown(0)} onPointerMove={onHandlePointerMove} onPointerUp={onHandlePointerUp} onPointerCancel={onHandlePointerUp} onKeyDown={onHandleKeyDown(0)} />
       </div>
       <footer className="playerbar">
@@ -2650,7 +2663,6 @@ export default function App() {
         </div>
       ) : null}
       {shortcutsOpen ? <ShortcutsPanel view={editorOpen ? 'editor' : (textFullscreen ? 'text' : 'general')} onClose={() => setShortcutsOpen(false)} /> : null}
-      {libraryOpen ? <LibraryPanel base={import.meta.env.BASE_URL} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} /> : null}
     </div>
   );
 }

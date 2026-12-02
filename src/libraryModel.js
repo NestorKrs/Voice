@@ -189,7 +189,7 @@ export function resolveVoiceId(manifest, prefs) {
 // Play is NEVER disabled by reading, by another sample playing, or by the Requests counter.
 // insertDisabled is true while reading (reason "Stop playback to edit the text.").
 // Insert does NOT depend on files.
-export function rowState({ tag, voiceId, root, playing, reading }) {
+export function rowState({ tag, voiceId, reading }) {
   const hasFile = voiceId && tag.files && tag.files[voiceId];
   return {
     playDisabled: !voiceId || !hasFile,

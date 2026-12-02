@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.165-beta - 2026-12-02
+- Move Tag library from dropdown panel into Reader section with calm roomy inline layout. Library renders inside Reader replacing chunk list, Download card, and Editor card when open. Reader gets library-open width override (two-thirds, desktop only). Removed fixed positioning, click-away, and orphan CSS. Toolbar: voice select + gender picker; category tabs (All + five from TAG_CATEGORIES, scrollable on phones); full-width search; list only scrolls; footer pinned with Samples root and Change. Row: Play/Stop (32px/44px), bold teal tag name, Insert at far right; sentence dim; note accent; hover = Settings cog highlight; playing = teal outline; no-file dimmed with "No sample for this voice." Esc/Close stop sample. Top-bar button: aria-pressed, disabled with "Close the clip editor first." while editor open; opening editor closes library first. editor-mode class NOT used. Tests updated.
+
 ## 0.2.164-beta - 2026-12-02
 - Fix Tag library Play buttons grayed out: root cause was empty voiceId default causing tagsFor to show all tags but hasFile to check tag.files[''] (always false). Added resolveVoiceId() to always resolve to a valid visible voice; rowState() pure function for button disabled state with exact reasons; panel shows "No voices match this filter" when gender filter hides all voices; reading never disables Play; Insert disabled only while reading. Tests cover all cases.
 

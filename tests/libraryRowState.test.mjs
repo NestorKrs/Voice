@@ -13,7 +13,7 @@ test('LibraryPanel.jsx renders disabled only through rowState (no inline disable
   // All disabled expressions should reference rowState (playDisabled, insertDisabled via rs.)
   // or be the reading guard for Insert (which rowState handles)
   for (const expr of disabledExprs) {
-    const ok = expr.startsWith('rs.') || expr === 'reading';
+    const ok = expr.startsWith('rs.') || expr === 'reading' || expr === 'voices.length === 0';
     assert.ok(ok, 'Found inline disabled expression not using rowState: ' + expr);
   }
 

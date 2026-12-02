@@ -38,12 +38,12 @@ test('the status-bar log strings carry no document text or chunk variable', () =
   for (const l of logLines) assert.ok(!/\btext\b/.test(l), 'a log line must not use a text variable: ' + l.trim());
 });
 
-test('the Esc and close handlers stop the sample', () => {
-  assert.ok(/Escape/.test(panel), 'the panel handles Escape');
-  const escAt = panel.indexOf('Escape');
-  const slice = panel.slice(escAt, escAt + 260);
-  assert.ok(/stopSample|stop\(\)/i.test(slice), 'the Escape handler stops the sample');
+test('the close handler stops the sample', () => {
+  // The panel no longer handles Escape directly (handled by root onKeyDown in App.jsx)
+  // But the close handler (onClose) should trigger stopSample via cleanup effect
   assert.ok(/onClose/.test(panel), 'the panel has a close handler');
+  // The cleanup effect calls stopSample on unmount
+  assert.ok(/useEffect\s*\(\s*\(\s*\)\s*=>\s*\{[\s\S]*?return\s*\(\s*\)\s*=>\s*\{[\s\S]*?stopSample\(\)/.test(panel), 'LibraryPanel must have cleanup effect that calls stopSample');
 });
 
 test('libraryClient.js is the only new file containing fetch(', () => {
