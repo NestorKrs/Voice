@@ -31,10 +31,20 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
   const [editingRoot, setEditingRoot] = useState(false);
   const [rootInput, setRootInput] = useState('');
   const audioRef = useRef(null);
+  const fallbackTimeoutRef = useRef(null);
 
   const stopSample = () => {
     const a = audioRef.current;
-    if (a) { try { a.pause(); } catch {} try { a.src = ''; } catch {} }
+    if (a) {
+      try { a.pause(); } catch {}
+      try { a.src = ''; } catch {}
+      a.onended = null;
+      a.onerror = null;
+    }
+    if (fallbackTimeoutRef.current) {
+      clearTimeout(fallbackTimeoutRef.current);
+      fallbackTimeoutRef.current = null;
+    }
     setPlayingId(null);
   };
 
@@ -98,11 +108,16 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
     if (!rootResult.ok) { setSampleError(rootResult.reason); return; }
     const url = sampleUrl(rootResult.root, manifest, tag.id, resolvedVoiceId);
     if (!url) { setSampleError('No sample recorded for this voice.'); return; }
-    stopSample();
     setSampleError('');
     const a = audioRef.current;
     if (!a) return;
-    a.onended = () => setPlayingId(null);
+    // Clear previous handlers before setting new ones
+    a.onended = null;
+    a.onerror = null;
+    a.onended = () => {
+      a.onended = null;
+      setPlayingId(null);
+    };
     a.onerror = () => {
       const msg = a.error && a.error.message ? a.error.message : (a.error && a.error.code ? 'code ' + a.error.code : 'audio error');
       const reason = 'Sample failed to play (' + msg + ') from ' + url + '.';
@@ -111,13 +126,36 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
       setPlayingId(null);
     };
     a.src = url;
-    a.play().catch(() => {
-      const msg = a.error && a.error.message ? a.error.message : (a.error && a.error.code ? 'code ' + a.error.code : 'audio error');
-      const reason = 'Sample failed to play (' + msg + ') from ' + url + '.';
-      setSampleError(reason);
-      onLog(reason);
-      setPlayingId(null);
-    });
+    // Wait for the audio to be loadable before playing to avoid "Empty src attribute" race
+    // and to catch decode errors early (FFmpegDemuxer errors).
+    const onCanPlay = () => {
+      a.removeEventListener('canplay', onCanPlay);
+      a.play().catch(() => {
+        const msg = a.error && a.error.message ? a.error.message : (a.error && a.error.code ? 'code ' + a.error.code : 'audio error');
+        const reason = 'Sample failed to play (' + msg + ') from ' + url + '.';
+        setSampleError(reason);
+        onLog(reason);
+        setPlayingId(null);
+      });
+    };
+    a.addEventListener('canplay', onCanPlay, { once: true });
+    // Fallback: if canplay doesn't fire within 2s, try playing anyway
+    fallbackTimeoutRef.current = setTimeout(() => {
+      a.removeEventListener('canplay', onCanPlay);
+      a.play().catch(() => {
+        const msg = a.error && a.error.message ? a.error.message : (a.error && a.error.code ? 'code ' + a.error.code : 'audio error');
+        const reason = 'Sample failed to play (' + msg + ') from ' + url + '.';
+        setSampleError(reason);
+        onLog(reason);
+        setPlayingId(null);
+      });
+    }, 2000);
+    a.addEventListener('play', () => {
+      if (fallbackTimeoutRef.current) {
+        clearTimeout(fallbackTimeoutRef.current);
+        fallbackTimeoutRef.current = null;
+      }
+    }, { once: true });
     setPlayingId(tag.id);
     onLog('Library sample: ' + tag.id + ' / ' + resolvedVoiceId);
   };
