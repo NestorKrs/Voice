@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TAG_CATEGORIES } from './deliveryTags.js';
 import { loadManifest } from './libraryClient.js';
-import { parseManifest, voicesFor, tagsFor, sampleUrl, formatInsert, normalizeLibraryPrefs, libraryRoot, resolveVoiceId, rowState } from './libraryModel.js';
+import { voicesFor, tagsFor, sampleUrl, formatInsert, normalizeLibraryPrefs, libraryRoot, resolveVoiceId, rowState } from './libraryModel.js';
 
 const PREFS_KEY = 'voice.library';
 const GENDER_TABS = [
@@ -9,7 +9,9 @@ const GENDER_TABS = [
   { id: 'male', label: 'Male' },
   { id: 'female', label: 'Female' },
 ];
-const CATEGORY_TABS = [{ id: 'all', label: 'All' }, ...TAG_CATEGORIES.map((c) => ({ id: c.id, label: c.label }))];
+// Short display names for the category tabs; a category id without a short name falls back to its TAG_CATEGORIES label.
+const CATEGORY_SHORT = { emotion: 'Emotion', delivery: 'Delivery', acoustic: 'Sounds', scenario: 'Scenes', tone: 'Tone' };
+const CATEGORY_TABS = [{ id: 'all', label: 'All' }, ...TAG_CATEGORIES.map((c) => ({ id: c.id, label: CATEGORY_SHORT[c.id] || c.label }))];
 
 function readPrefs() {
   try {
@@ -198,29 +200,29 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
 
   return (
     <div className="library-inline" role="region" aria-label="Tag library">
-      {/* Toolbar row: voice select (flex 1) and All/Male/Female text-button picker */}
+      {/* Toolbar: row 1 voice select + search, row 2 gender + category text tabs. Never shrinks. */}
       <div className="library-toolbar">
-        <select className="library-voice-select" value={prefs.voiceId} onChange={(e) => setPrefs((p) => ({ ...p, voiceId: e.target.value }))} aria-label="Voice" disabled={voices.length === 0}>
-          {voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
-          {voices.length === 0 && <option value="">No voices</option>}
-        </select>
-        <div className="library-gender-picker" role="group" aria-label="Gender filter">
-          {GENDER_TABS.map((g) => (
-            <button key={g.id} type="button" className={'segmented-text-button' + (prefs.gender === g.id ? ' active' : '')} onClick={() => setPrefs((p) => ({ ...p, gender: g.id, voiceId: '' }))}>{g.label}</button>
-          ))}
+        <div className="library-toolbar-row1">
+          <select className="library-voice-select" value={prefs.voiceId} onChange={(e) => setPrefs((p) => ({ ...p, voiceId: e.target.value }))} aria-label="Voice" disabled={voices.length === 0}>
+            {voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+            {voices.length === 0 && <option value="">No voices</option>}
+          </select>
+          <div className="library-search-wrap">
+            <input className="library-search" type="text" placeholder="Search tags" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search tags" />
+          </div>
         </div>
-      </div>
-
-      {/* Category tabs: All plus the five categories from TAG_CATEGORIES, horizontally scrollable on phones */}
-      <div className="library-category-tabs" role="tablist" aria-label="Tag categories">
-        {CATEGORY_TABS.map((c) => (
-          <button key={c.id} type="button" role="tab" className={prefs.category === c.id ? 'active' : ''} onClick={() => setPrefs((p) => ({ ...p, category: c.id }))}>{c.label}</button>
-        ))}
-      </div>
-
-      {/* Full-width search input */}
-      <div className="library-search-wrap">
-        <input className="library-search" type="text" placeholder="Search tags" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search tags" />
+        <div className="library-toolbar-row2">
+          <div className="library-gender-picker" role="group" aria-label="Gender filter">
+            {GENDER_TABS.map((g) => (
+              <button key={g.id} type="button" className={prefs.gender === g.id ? 'active' : ''} onClick={() => setPrefs((p) => ({ ...p, gender: g.id, voiceId: '' }))}>{g.label}</button>
+            ))}
+          </div>
+          <div className="library-category-tabs" role="tablist" aria-label="Tag categories">
+            {CATEGORY_TABS.map((c) => (
+              <button key={c.id} type="button" role="tab" className={prefs.category === c.id ? 'active' : ''} onClick={() => setPrefs((p) => ({ ...p, category: c.id }))}>{c.label}</button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Status hints (loading, error, no voices, sample error) */}
@@ -238,16 +240,33 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
           const isPlaying = playingId === tag.id;
           const hasFile = rs.playReason !== 'Choose a voice.' && !rs.playDisabled;
           return (
-            <div key={tag.id} className={'library-row' + (isPlaying ? ' playing' : '') + (!hasFile ? ' no-file' : '')} role="listitem">
-              {/* Line 1: Play/Stop icon button, tag name in bold teal, Insert button at far right */}
+            <div
+              key={tag.id}
+              className={'library-row' + (isPlaying ? ' playing' : '') + (!hasFile ? ' no-file' : '')}
+              role="button"
+              tabIndex={0}
+              aria-disabled={rs.playDisabled ? 'true' : undefined}
+              title={rs.playDisabled ? rs.playReason : (isPlaying ? 'Stop' : 'Play')}
+              onClick={() => { if (rs.playDisabled) return; playTag(tag); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (rs.playDisabled) return;
+                  playTag(tag);
+                }
+              }}
+            >
+              {/* Line 1: tag name on the left, then one adjacent group: play/stop icon + Insert */}
               <div className="library-row-line1">
-                <button type="button" className="library-play-btn" disabled={rs.playDisabled} title={rs.playReason || (isPlaying ? 'Stop' : 'Play')} aria-label={isPlaying ? 'Stop' : 'Play'} onClick={() => playTag(tag)}>
-                  {isPlaying
-                    ? <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
-                    : <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>}
-                </button>
                 <span className="library-tag-name">{tag.tag}</span>
-                <button type="button" className="btn-secondary library-insert-btn" disabled={rs.insertDisabled} title={rs.insertReason || 'Insert tag'} onClick={() => insertTag(tag)}>Insert</button>
+                <div className="library-row-actions">
+                  <span className="library-play-icon" aria-hidden="true">
+                    {isPlaying
+                      ? <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
+                      : <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>}
+                  </span>
+                  <button type="button" className="btn-secondary library-insert-btn" disabled={rs.insertDisabled} title={rs.insertReason || 'Insert tag'} onClick={(e) => { e.stopPropagation(); insertTag(tag); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }}>Insert</button>
+                </div>
               </div>
               {/* Line 2: the sentence in small dim text */}
               <div className="library-row-line2">
@@ -265,13 +284,15 @@ export default function LibraryPanel({ base, onClose, onInsert, reading, onLog, 
         )}
       </div>
 
-      {/* "Samples: <root> Change" footer, dim, pinned to the bottom */}
+      {/* "Samples: <root> <folder icon>" footer, dim, pinned to the bottom */}
       <div className="library-footer">
         <div className="library-footer-root">
           <span className="library-footer-label">Samples:</span>
-          <span className="library-footer-value">{displayRoot}</span>
+          <span className="library-footer-value" title={displayRoot}>{displayRoot}</span>
           {!editingRoot ? (
-            <button type="button" className="btn-secondary library-footer-change" onClick={() => { setRootInput(prefs.root || ''); setEditingRoot(true); setFooterError(''); }}>Change</button>
+            <button type="button" className="icon-btn library-footer-icon" aria-label="Change samples location" title="Change samples location" onClick={() => { setRootInput(prefs.root || ''); setEditingRoot(true); setFooterError(''); }}>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            </button>
           ) : (
             <>
               <input type="text" className="library-footer-input" value={rootInput} onChange={(e) => setRootInput(e.target.value)} placeholder="/library/ or https://..." aria-label="Library root" />

@@ -2355,7 +2355,7 @@ export default function App() {
                     </div>
                     {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
                     {editorOpen ? (<button type="button" className="close-editor-btn" onClick={closeClipEditor} aria-label="Close editor" title="Close editor">Close</button>) : null}
-                    {libraryOpen && !editorOpen ? (<button type="button" className="close-editor-btn" onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
+                    {libraryOpen && !editorOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
                   </div>
                   {! (libraryOpen && !editorOpen) ? (
                     <>
