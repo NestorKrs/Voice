@@ -2,7 +2,7 @@
 
 Goal: let the owner insert delivery tags ([slowly]) and break tags (<break time="1.2s"/>) into the text, normalize loose breaks, chunk without splitting inside a directive, and expose spoken-text helpers for the highlight and clip names.
 
-Version when written: 0.2.156-beta
+Version when written: 0.2.161-beta
 
 ## Decisions
 
@@ -36,13 +36,15 @@ Version when written: 0.2.156-beta
 - 2.84a DONE 0.2.154-beta: a derived-key miss with the raw audio cached under the clean key derives from those bytes (zero requests) and caches under the chunk key, and handleStart resets the player and pause state when the chunk texts changed; new tests/startResetSource.test.mjs and one appended scheduler test.
 - 2.85b DONE 0.2.155-beta: the delivery tag list in src/deliveryTags.js replaced with HeyGen's official tags (Emotion, Delivery, Acoustic event, Scenario, Tone; 58 tags); RETEST_TAGS emptied; deliveryTags and slashMenu tests updated for the new list and count.
 - 2.86a DONE 0.2.156-beta: slashContext returns null for a slash inside a break tag (a "<" before it with no ">" between), a slash followed by ">", a slash glued to a word or URL, or a query with "<", ">", '"'; Enter in the Text editor passes through when the menu has no highlighted entry (App.jsx); appended slashMenu tests.
+- 2.92a DONE 0.2.161-beta: Stop keeps the chunk (player index unchanged, position 0); the Text panel returns to the editor scrolled to that chunk with the caret set and no focus, so tags and breaks can be inserted in any chunk after Stop; Start Reading begins at the first chunk whose text changed since the last run, or the stopped chunk when nothing changed, via a new scheduler playhead option, so earlier unchanged chunks are never requested.
 
 ## Known gaps
 
 - Derived audio is WAV so the cache is bigger, and old derived entries stay until the cache is cleared.
 - A derived-key miss now derives from the raw bytes cached under the clean key (zero requests); untested live in Brave (2.84a).
 - The tag list is data only; the request path is unchanged and still sends any [tag] verbatim.
-- npm test: 988 pass, 0 fail (2026-12-01, 0.2.156-beta).
+- npm test: 1019 pass, 0 fail (2026-12-01, 0.2.161-beta).
+- After Stop the Text panel scrolls to the stopped chunk only when the chunk is found in the raw text; otherwise it logs 'Could not locate chunk n in the text' and leaves the view (2.92a), untested live in Brave.
 - The / menu no longer opens on a break tag's "/" or a slash inside a word/URL; untested live in Brave (2.86a).
 
 ## Owner must test live (desktop Brave)
