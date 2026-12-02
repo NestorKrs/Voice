@@ -189,13 +189,13 @@ export default function LibraryPanel({ base, rootOverride, onClose, onInsert, re
 
   return (
     <div className="library-inline" role="region" aria-label="Tag library">
-      {/* Row A: voice select and the gender filter, one line. */}
+      {/* Row A: the gender filter and the voice select, one line. */}
       <div className="library-toolbar-row1">
+        <TabRow items={GENDER_TABS} value={prefs.gender} onChange={(id) => setPrefs((p) => ({ ...p, gender: id, voiceId: '' }))} label="Gender filter" />
         <select className="library-voice-select" value={prefs.voiceId} onChange={(e) => setPrefs((p) => ({ ...p, voiceId: e.target.value }))} aria-label="Voice" disabled={voices.length === 0}>
           {voices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
           {voices.length === 0 && <option value="">No voices</option>}
         </select>
-        <TabRow items={GENDER_TABS} value={prefs.gender} onChange={(id) => setPrefs((p) => ({ ...p, gender: id, voiceId: '' }))} label="Gender filter" />
       </div>
 
       {/* Row B: the category filter, wrapping when narrow. */}

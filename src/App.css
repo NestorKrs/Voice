@@ -139,7 +139,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .drawer .project-foot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .drawer .project-foot-row button { width: auto; min-width: 0; min-height: 32px; padding: 8px 12px; }
 .drawer .projects-card .projects-note { margin: 0; }
-.drawer .library-root-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Segmented text picker - one style for provider, daily limit, highlight and downloads */
 .drawer .segmented-text-picker {
@@ -429,9 +428,9 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 
 /* Tag library inline panel (renders inside the Reader section). */
 .library-inline { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--panel); border-radius: 8px; padding: 12px 14px; gap: 10px; }
-/* Row A: voice select then the gender tab row, one line that never shrinks. */
-.library-toolbar-row1 { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex: 0 0 auto; min-width: 0; }
-.library-voice-select { flex: 1 1 auto; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 12px; color: inherit; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+/* Row A: the gender tab row on the left, the shorter voice select on the right. */
+.library-toolbar-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; flex: 0 0 auto; min-width: 0; }
+.library-voice-select { flex: 0 1 45%; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 12px; color: inherit; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .library-toolbar-row1 .library-tabs { flex: 0 0 auto; }
 /* Row C: the search input, the find input look at full width. */
 .library-search { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 12px; color: inherit; }

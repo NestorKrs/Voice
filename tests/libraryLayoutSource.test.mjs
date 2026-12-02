@@ -26,22 +26,23 @@ test('library-open rule gives Text panel two thirds and Reader one third, with s
   assert.ok(!/\.library-open/.test(phoneBlock), 'Phone block must not have library-open width override');
 });
 
-test('Row A is one flex row: select flexes and ellipsizes, gender TabRow is 0 0 auto, no fixed widths', () => {
+test('Row A is one flex row: gender TabRow on the left, a shorter voice select on the right, no fixed widths', () => {
   const row = ruleBody('.library-toolbar-row1');
   assert.match(row, /display:\s*flex/, 'Row A must be a flex row');
   assert.match(row, /gap:\s*8px/, 'Row A uses the 8px gap');
   assert.match(row, /flex-wrap:\s*nowrap/, 'Row A stays on one line on desktop');
+  assert.match(row, /justify-content:\s*space-between/, 'the select sits at the other side of the row');
   assert.match(row, /flex:\s*0\s+0\s+auto/, 'Row A never shrinks');
 
   const select = ruleBody('.library-voice-select');
-  assert.match(select, /flex:\s*1\s+1\s+auto/, 'voice select flexes');
+  assert.match(select, /flex:\s*0\s+1\s+45%/, 'the select does not grow, so it stays shorter than the row');
   assert.match(select, /min-width:\s*0/, 'voice select may shrink below its content');
   assert.match(select, /text-overflow:\s*ellipsis/, 'voice select ellipsizes');
   assert.ok(!/(^|[^-])width:/.test(select), 'voice select has no fixed width');
   assert.ok(!/min-width:\s*120px/.test(select), 'the old fixed min-width is gone');
 
   assert.match(ruleBody('.library-toolbar-row1 .library-tabs'), /flex:\s*0\s+0\s+auto/, 'the gender TabRow keeps its size');
-  assert.match(panel, /<div className="library-toolbar-row1">[\s\S]*?<select className="library-voice-select"[\s\S]*?<TabRow items=\{GENDER_TABS\}/, 'Row A holds the select then the gender TabRow');
+  assert.match(panel, /<div className="library-toolbar-row1">[\s\S]*?<TabRow items=\{GENDER_TABS\}[\s\S]*?<select className="library-voice-select"/, 'Row A holds the gender TabRow then the select');
 });
 
 test('gender and category rows are both TabRow and reuse the slash tab styling exactly', () => {
@@ -104,7 +105,9 @@ test('Settings has a Tag library card after Projects and before the sticky foote
   assert.ok(cardAt > projectsAt, 'Tag library card comes after the Projects card');
   assert.ok(footerAt > cardAt, 'Tag library card comes before the sticky footer');
   const card = app.slice(cardAt, footerAt);
-  assert.ok(card.includes('Samples location'), 'card shows the samples location row');
+  assert.ok(card.includes('aria-label="Samples location"'), 'the input is labelled Samples location');
+  assert.ok(!card.includes('library-root-value'), 'the read-only root row is gone');
+  assert.equal((card.match(/settings-row/g) || []).length, 2, 'only the input row and the buttons row after the title');
   assert.ok(card.includes('>Save</button>'), 'card has Save');
   assert.ok(card.includes('>Reset</button>'), 'card has Reset');
   assert.ok(card.includes('Already using the default location.'), 'Reset carries the exact disabled title');

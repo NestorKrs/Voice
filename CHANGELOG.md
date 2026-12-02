@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.168-beta - 2026-12-02
+- Tag library tweaks. Row A swapped: the All/Male/Female tabs sit on the left and the voice select on the right (space-between), and the select no longer grows (flex: 0 1 45%) so it stays shorter and leaves a gap after the tabs. Settings Tag library card simplified: the read-only samples-location row is gone; only the card label, the input and Save/Reset remain. Tests updated.
+
 ## 0.2.167-beta - 2026-12-02
 - Tag library final layout pass. One TabRow component renders both the All/Male/Female filter and the category filter, styled by the slash menu's own .slash-tabs button rules (selector lists extended in place; no new colours, paddings, borders or radii). Panel order: voice select + gender row (one flex line, select flex: 1 1 auto with ellipsis), category row (wraps), full-width find-input search, the unchanged list; no footer. The samples location moved to a last Settings card: current effective root as dim ellipsized text with its full value as title, one input with placeholder "Default: <root>", Save validated by libraryRoot, and Reset disabled with the title "Already using the default location." when there is no override. New pure withLibraryRoot(raw, root) read-modify-writes voice.library so the panel's voice, gender and category survive; App owns libraryRootOverride and passes rootOverride to the panel, whose manifest effect reruns on a root change (cache keyed by full root URL). Tests: withLibraryRoot, two-root cache, source scans; 2.94e tab/footer assertions rewritten.
 

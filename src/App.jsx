@@ -997,8 +997,6 @@ export default function App() {
   // own voice.library key, so every write here is a read-modify-write of that key.
   const defaultLibraryRootResult = libraryRoot({ baseUrl: import.meta.env.BASE_URL, origin: window.location.origin });
   const defaultLibraryRoot = defaultLibraryRootResult.ok ? defaultLibraryRootResult.root : '';
-  const effectiveLibraryRootResult = libraryRoot({ baseUrl: import.meta.env.BASE_URL, origin: window.location.origin, override: libraryRootOverride });
-  const effectiveLibraryRoot = effectiveLibraryRootResult.ok ? effectiveLibraryRootResult.root : (libraryRootOverride || '');
   const handleLibraryRootSave = () => {
     logEvent('Samples location saved');
     try {
@@ -2702,10 +2700,6 @@ export default function App() {
           <section className="settings-card">
             <div className="settings-row">
               <div className="row-text"><span className="row-label">Tag library</span></div>
-            </div>
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">Samples location</span></div>
-              <span className="helper library-root-value" title={effectiveLibraryRoot}>{effectiveLibraryRoot}</span>
             </div>
             <div className="settings-row">
               <input className="short-input api-key-input" type="text" value={libraryRootInput} onChange={(e) => setLibraryRootInput(e.target.value)} placeholder={'Default: ' + defaultLibraryRoot} aria-label="Samples location" />
