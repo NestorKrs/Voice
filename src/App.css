@@ -326,7 +326,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .clip-wave.slice { cursor: crosshair; }
 .clip-wave.marker-drag { cursor: ew-resize; }
 .clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable; font-family: var(--font); font-size: 11px; color: var(--muted); }
-.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 22ch 9ch var(--clip-dot-col) var(--clip-delete-col); align-items: center; gap: 12px; padding: 6px 0; border: 1px solid transparent; }
+.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 22ch 9ch var(--clip-dot-col) var(--clip-delete-col); align-items: center; gap: 12px; padding: 6px 0; border: 1px solid transparent; cursor: pointer; }
 .clip-row .icon-btn.play-active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .clip-row.looping .clip-play-btn svg { color: var(--accent); }
 .clip-grip { cursor: grab; touch-action: none; user-select: none; color: var(--muted); font-size: 13px; line-height: 1; }
@@ -440,8 +440,8 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .library-error { color: var(--danger); }
 .library-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; scrollbar-gutter: stable; }
 .library-row { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); transition: border-color var(--ease), background var(--ease), outline var(--ease); cursor: pointer; user-select: none; }
-.library-row:hover { background: var(--accent-fill); border-color: var(--accent); }
-.library-row.playing { outline: 2px solid var(--accent); outline-offset: -2px; border-color: var(--accent); background: #182322; }
+.library-row:hover, .clip-row:hover { background: var(--accent-fill); border-color: var(--accent); }
+.library-row.playing, .clip-row.playing { outline: 2px solid var(--accent); outline-offset: -2px; border-color: var(--accent); background: #182322; }
 .library-row.no-file { opacity: 0.6; cursor: default; }
 .library-row[aria-disabled="true"] { cursor: default; }
 .library-row-line1 { display: flex; align-items: center; gap: 6px; }

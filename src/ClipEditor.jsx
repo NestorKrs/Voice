@@ -1302,11 +1302,29 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               const rowTitle = clipText && clipText.text
                 ? clipText.text + (clipText.estimated ? ' (estimated: no clear pause found at the cut)' : '')
                 : '';
+              const handleRowClick = (event) => {
+                if (event.target.closest('.clip-grip, [aria-label="Clip name"], .clip-select, .clip-delete, .clip-delete-confirm, .icon-btn')) return;
+                playClip(segment);
+              };
+
+              const handleRowKeyDown = (event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  playClip(segment);
+                }
+              };
+
               return (
                 <div
-                  className={'clip-row' + (isLooping ? ' looping' : '') + (selectedClips.includes(segment.index) ? ' selected' : '') + (dragIndex === segment.index ? ' reordering' : '') + (dropIndex === segment.index && dragIndex !== segment.index ? ' drop-target' : '') + (confirmDelete === segment.index ? ' confirming' : '')}
+                  className={'clip-row' + (isPlaying ? ' playing' : '') + (isLooping ? ' looping' : '') + (selectedClips.includes(segment.index) ? ' selected' : '') + (dragIndex === segment.index ? ' reordering' : '') + (dropIndex === segment.index && dragIndex !== segment.index ? ' drop-target' : '') + (confirmDelete === segment.index ? ' confirming' : '')}
                   key={segment.index}
                   data-index={segment.index}
+                  tabIndex={0}
+                  role="button"
+                  onClick={handleRowClick}
+                  onKeyDown={handleRowKeyDown}
                 >
                   <span
                     className="clip-grip"
@@ -1333,7 +1351,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                     className={'icon-btn clip-play-btn' + (isPlaying ? ' play-active' : '')}
                     aria-label={buttonLabel}
                     title={buttonLabel}
-                    onClick={() => playClip(segment)}
+                    onClick={(e) => { e.stopPropagation(); playClip(segment); }}
                   >
                     {isPlaying
                       ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 5v14M15 5v14"/></svg>

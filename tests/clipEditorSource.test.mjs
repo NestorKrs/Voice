@@ -542,7 +542,7 @@ test('clip selection changes only through the dots and the count or audio resets
   assert.ok(!source.includes('onRowClick'), 'the row-level click handler is gone');
   const row = source.indexOf("className={'clip-row' +");
   const rowTag = source.slice(row, source.indexOf('>', row) + 1);
-  assert.ok(!rowTag.includes('onClick='), 'the row body has no click handler');
+  assert.ok(rowTag.includes('onClick={handleRowClick}'), 'the row body has a click handler for play');
   assert.ok(source.includes('onClick={(event) => { event.stopPropagation(); toggleClip(segment.index); }}'), 'the per-clip dot toggles selection');
   assert.ok(source.includes('onChange={toggleSelectAll}'), 'the Select all switch toggles the whole list');
   assert.equal(source.split('setSelectedClips(').length - 1, 5, 'only the two resets, the clip dot, Select all and the existing Escape shortcut call it');

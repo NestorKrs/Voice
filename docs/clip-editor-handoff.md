@@ -1,7 +1,7 @@
 # Clip editor handoff
 
 Scope: ONLY the clip editor feature. The general project status stays in docs/handoff.md (stale at 0.2.19-beta; do not use it for this feature).
-Owner: @Eleven. Updated 2026-12-01. Version when written: 0.2.158-beta. Agents: Hermes (code), Claude (planning, task texts).
+Owner: @Eleven. Updated 2026-12-02. Version when written: 0.2.175-beta. Agents: Hermes (code), Claude (planning, task texts).
 
 ## Goal
 Cut one generated audio (one chunk, or the whole joined audio) into many clips by time, locally, with ZERO extra requests. The owner pastes unrelated sentences, generates once, then cuts them into separate files. Used mainly for voiceover for animation and video. Meant for all visitors of the site, desktop only in v1.
@@ -69,6 +69,7 @@ Integer time; every edit a pure command with undo; peak overviews; tiny fades at
 - 2.84a fix: cancelling the save dialog no longer hides the editor body - exportMsg renders as a strip above the body and the body message strip excludes it, and saveClipFile's AbortError branch logs "Save cancelled" and returns without a message; changing/adding a break then Start Reading reuses the cached raw audio (scheduler derives on a derived-key miss; handleStart resets the player and pause state when the chunk texts changed) with zero requests - DONE 0.2.154-beta (App.jsx, ClipEditor.jsx, scheduler.js, new tests/startResetSource.test.mjs and one appended scheduler test; owner must test live in Brave)
 - 2.87a Reader footer: Edit clips moved out of the Download card into its own full-width row directly above the card (same button, class, onClick, disabled and title); the card keeps the label Download and holds only All chunks and All joined 50/50; the phone block hides the Edit clips row and the two download buttons still fill the card - DONE 0.2.157-beta (App.jsx, App.css and one appended source test; owner must test live in Brave)
 - 2.87b Reader footer follow-up: Edit clips now has its own card labelled Editor (class reader-card reader-card-edit) directly BELOW the Download card, hidden while the clip editor is open by the existing .reader-panel.editor-open .reader-card rule; its hover matches Start Reading (accent fill); phone hides the Editor card - DONE 0.2.158-beta (App.jsx, App.css and the structure test updated; owner must test live in Brave)
+ 2.88a clip editor rows act like Tag library rows: whole row click toggles play/pause with loop behaviour, hover shows Settings-cog highlight, playing shows teal outline; row gets tabIndex=0 and Enter/Space keyboard activation (guarded to row only); play button keeps handler with stopPropagation; CSS reuses library-row hover/playing rules via selector lists; reorder/drop-target priority unchanged - DONE 0.2.175-beta (ClipEditor.jsx, App.css, tests/clipRowPlaySource.test.mjs; untested live)
 Next: none — all earlier planned items are DONE: orient 2.32a (docs only, no bump); E4d 2.33a/2.33b 0.2.45-beta/0.2.46-beta; E4e 2.34a 0.2.47-beta; E5 2.34c 0.2.48-beta; E6 2.35a 0.2.49-beta; E7 2.36a-2.36c 0.2.50-beta/0.2.51-beta/0.2.52-beta; E8 2.37a/2.37b 0.2.55-beta/0.2.56-beta.
 
 ## Known gaps

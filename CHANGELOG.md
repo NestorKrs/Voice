@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.175-beta - 2026-12-02
+- Clip editor: clip rows now act like Tag library rows — whole row is the play target (click toggles play/pause with loop behaviour), hover shows the Settings-cog highlight, playing shows the teal outline. Row gets tabIndex=0 and Enter/Space keyboard activation (guarded to row only). Play button keeps its handler with stopPropagation. CSS reuses library-row hover/playing rules via selector lists; reorder/drop-target priority unchanged.
+
 ## 0.2.174-beta - 2026-12-02
 - Selects: open dropdowns now use the app panel style via @supports (appearance: base-select) and the app option colours (hover and selected) instead of the browser blue.
 
