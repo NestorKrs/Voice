@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.169-beta - 2026-12-02
+- Fish Audio S3 Pro Free added as a built-in free provider (fish-audio/s3-pro:free, mp3, default voice, tags and breaks untested). Not added to TAGS_TESTED_ON.
+
 ## 0.2.168-beta - 2026-12-02
 - Tag library tweaks. Row A swapped: the All/Male/Female tabs sit on the left and the voice select on the right (space-between), and the select no longer grows (flex: 0 1 45%) so it stays shorter and leaves a gap after the tabs. Settings Tag library card simplified: the read-only samples-location row is gone; only the card label, the input and Save/Reset remain. Tests updated.
 

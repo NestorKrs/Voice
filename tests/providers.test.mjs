@@ -81,3 +81,25 @@ test('directiveSupport returns a copy that does not change the provider', () => 
   assert.equal(heygen.directives.tags, 'confirmed');
   assert.equal(heygen.directives.reasonTags, '');
 });
+
+test('the Fish Audio S3 Pro Free built-in exists as a free model', () => {
+  const s3 = BUILTIN_PROVIDERS.find((p) => p.model === 'fish-audio/s3-pro:free');
+  assert.ok(s3, 'Fish Audio S3 Pro Free should be a built-in provider');
+  assert.equal(s3.model, 'fish-audio/s3-pro:free');
+  assert.match(s3.model, /:free$/);
+  assert.equal(isFreeModel(s3.model), true);
+});
+
+test('the Fish Audio S3 Pro Free built-in has unknown directive support', () => {
+  const s3 = BUILTIN_PROVIDERS.find((p) => p.model === 'fish-audio/s3-pro:free');
+  assert.deepEqual(directiveSupport(s3), DEFAULTS);
+});
+
+test('built-in provider ids are unique', () => {
+  const ids = BUILTIN_PROVIDERS.map((p) => p.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('built-in provider order is Fish S2.1, Fish S3 Pro, HeyGen', () => {
+  assert.deepEqual(BUILTIN_PROVIDERS.map((p) => p.id), ['fish', 'fish-s3', 'heygen']);
+});
