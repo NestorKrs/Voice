@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.177-beta - 2026-12-03
+- Settings: the Fish voice row is two lines — label and select on top (select shrinks with an ellipsis), the custom ID input full width below; HeyGen keeps the same row height with a hidden placeholder slot. Random option relabelled "Random (chunk)".
+
+## 0.2.176-beta - 2026-12-03
+- Settings: the Fish Audio providers (S2.1 Pro and S3 Pro) get a named-voice dropdown with a Random option and a Custom ID box. The stored value stays the voice id string, so the request path and the cache key are unchanged.
+
 ## 0.2.175-beta - 2026-12-02
 - Clip editor: clip rows now act like Tag library rows — whole row is the play target (click toggles play/pause with loop behaviour), hover shows the Settings-cog highlight, playing shows the teal outline. Row gets tabIndex=0 and Enter/Space keyboard activation (guarded to row only). Play button keeps its handler with stopPropagation. CSS reuses library-row hover/playing rules via selector lists; reorder/drop-target priority unchanged.
 

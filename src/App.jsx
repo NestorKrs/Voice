@@ -507,6 +507,12 @@ export default function App() {
   const provider = getProvider(providers, settings.provider);
   const support = directiveSupport(provider);
   const voiceRowLabel = provider.id === 'heygen' ? 'HeyGen' : provider.id === 'fish-s3' ? 'Fish 3' : provider.id === 'fish' ? 'Fish 2.1' : provider.label;
+  // Named voices (Fish) share the row with a Random option and a Custom ID box.
+  // The stored value stays the voice id string, so requests and the cache key are unchanged.
+  const namedVoices = Array.isArray(provider.voices) ? provider.voices.filter((v) => v && typeof v.id === 'string') : [];
+  const voiceIsNamed = namedVoices.some((v) => v.id === voiceInput);
+  const voiceIsCustom = voiceInput !== '' && !voiceIsNamed;
+  const voiceSelectValue = voiceInput === '' ? '' : voiceIsNamed ? voiceInput : '__custom__';
   const findSlash = parseSlashInput(findQuery, support);
   const textSlash = editorSlash ? parseSlashInput(editorSlash.query, support) : null;
   const slashFromText = !!(textSlash && textSlash.active);
@@ -2545,14 +2551,22 @@ export default function App() {
               </div>
             </div>
             {switchLocked ? <span className="provider-reason">Wait for the request or press Cancel.</span> : null}
-            <div className="settings-row">
+            <div className="settings-row voice-row">
               <div className="row-text"><span className="row-label">Voice ({voiceRowLabel})</span></div>
-              {Array.isArray(provider.voices) && provider.voices.length ? (
-                <select value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice" className="short-input">
-                  {provider.voices.map((v) => (<option key={v} value={v}>{v}</option>))}
-                </select>
+              {namedVoices.length ? (
+                <>
+                  <select value={voiceSelectValue} onChange={(e) => setVoiceInput(e.target.value === '__custom__' ? '' : e.target.value)} aria-label="Voice" className="short-input voice-select">
+                    <option value="">Random (chunk)</option>
+                    {namedVoices.map((v) => (<option key={v.id} value={v.id}>{v.name}</option>))}
+                    <option value="__custom__">Custom ID...</option>
+                  </select>
+                  <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} disabled={!voiceIsCustom} aria-label="Voice ID" className="short-input voice-custom" placeholder={voiceIsCustom ? 'Paste a voice ID' : 'Choose Custom ID to type an ID.'} title={voiceIsCustom ? undefined : 'Choose Custom ID to type an ID.'} />
+                </>
               ) : (
-                <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice" className="short-input" placeholder="Default voice" />
+                <>
+                  <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice" className="short-input voice-select" placeholder="Default voice" />
+                  <span className="short-input voice-custom voice-placeholder" aria-hidden="true" />
+                </>
               )}
             </div>
           </section>

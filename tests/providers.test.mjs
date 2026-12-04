@@ -103,3 +103,34 @@ test('built-in provider ids are unique', () => {
 test('built-in provider order is Fish S2.1, Fish S3 Pro, HeyGen', () => {
   assert.deepEqual(BUILTIN_PROVIDERS.map((p) => p.id), ['fish', 'fish-s3', 'heygen']);
 });
+
+const SELENE_ID = 'b347db033a6549378b48d00acb0d06cd';
+
+test('both Fish providers have a voices list', () => {
+  for (const id of ['fish', 'fish-s3']) {
+    const p = byId(id);
+    assert.ok(Array.isArray(p.voices), id + ' must have a voices list');
+    assert.ok(p.voices.length > 0, id + ' voices list must not be empty');
+  }
+});
+
+test('Selene is the seeded Fish voice with the exact 32-hex id', () => {
+  for (const id of ['fish', 'fish-s3']) {
+    const p = byId(id);
+    const selene = p.voices.find((v) => v.name === 'Selene');
+    assert.ok(selene, id + ' must list Selene');
+    assert.equal(selene.id, SELENE_ID);
+    assert.match(selene.id, /^[0-9a-f]{32}$/);
+  }
+});
+
+test('Fish voice ids are unique within each provider', () => {
+  for (const id of ['fish', 'fish-s3']) {
+    const ids = byId(id).voices.map((v) => v.id);
+    assert.equal(new Set(ids).size, ids.length, id + ' voice ids must be unique');
+  }
+});
+
+test('HeyGen voices list is unchanged', () => {
+  assert.deepEqual(byId('heygen').voices, ['nadine','tabitha','bram','gareth','noelle','meredith','sabrina','lucian','weston','vincent']);
+});

@@ -7,8 +7,8 @@ const DIRECTIVE_BREAKS = ['confirmed', 'unknown', 'unsupported'];
 const DIRECTIVE_BREAK_MODES = ['unknown', 'decimal', 'whole'];
 
 export const BUILTIN_PROVIDERS = [
-  { id: 'fish', label: 'Fish Audio', name: 'S2.1 Pro Free', model: 'fish-audio/s2.1-pro-free:free', format: 'mp3', voiceHint: 'Voice ID, for example b347db033a6549378b48d00acb0d06cd. Empty uses the default voice.', voices: [], builtin: true, directives: { tags: 'unknown', breaks: 'unknown', breakMode: 'unknown', reasonTags: '', reasonBreaks: '' } },
-  { id: 'fish-s3', label: 'Fish Audio · S3 Pro Free', name: '', model: 'fish-audio/s3-pro:free', format: 'mp3', voiceHint: 'Voice ID, for example b347db033a6549378b48d00acb0d06cd. Empty uses the default voice.', voices: [], builtin: true, directives: { tags: 'unknown', breaks: 'unknown', breakMode: 'unknown', reasonTags: '', reasonBreaks: '' } },
+  { id: 'fish', label: 'Fish Audio', name: 'S2.1 Pro Free', model: 'fish-audio/s2.1-pro-free:free', format: 'mp3', voiceHint: 'Voice ID, for example b347db033a6549378b48d00acb0d06cd. Empty uses the default voice.', voices: [{ name: 'Selene', id: 'b347db033a6549378b48d00acb0d06cd' }], builtin: true, directives: { tags: 'unknown', breaks: 'unknown', breakMode: 'unknown', reasonTags: '', reasonBreaks: '' } },
+  { id: 'fish-s3', label: 'Fish Audio · S3 Pro Free', name: '', model: 'fish-audio/s3-pro:free', format: 'mp3', voiceHint: 'Voice ID, for example b347db033a6549378b48d00acb0d06cd. Empty uses the default voice.', voices: [{ name: 'Selene', id: 'b347db033a6549378b48d00acb0d06cd' }], builtin: true, directives: { tags: 'unknown', breaks: 'unknown', breakMode: 'unknown', reasonTags: '', reasonBreaks: '' } },
   { id: 'heygen', label: 'HeyGen', name: 'Voice Turbo Free', model: 'heygen/heygen-voice-1-turbo:free', format: 'pcm', voiceHint: 'Voice name, for example nadine (10 default voices).', voices: ['nadine','tabitha','bram','gareth','noelle','meredith','sabrina','lucian','weston','vincent'], builtin: true, directives: { tags: 'confirmed', breaks: 'unknown', breakMode: 'unknown', reasonTags: '', reasonBreaks: '' } },
 ];
 

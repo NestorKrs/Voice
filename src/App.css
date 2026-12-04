@@ -92,6 +92,11 @@
 .drawer .settings-row { display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 12px 0; justify-content: space-between; }
 .drawer .row-text { display: flex; flex-direction: column; gap: 0; margin-right: auto; min-width: 0; }
 .drawer .row-label { font-size: 12px; }
+.drawer .voice-row { flex-wrap: wrap; }
+.drawer .voice-row .row-label { white-space: nowrap; }
+.drawer .voice-row .voice-select { flex: 1 1 auto; min-width: 0; text-overflow: ellipsis; }
+.drawer .voice-row .voice-custom { flex: 1 0 100%; width: auto; min-width: 0; }
+.drawer .voice-row .voice-placeholder { visibility: hidden; }
 .drawer .helper { font-size: 11px; color: var(--muted); }
 .drawer .footnote { margin-top: 8px; font-size: 11px; color: var(--muted); }
 .drawer .model-line { margin-top: 8px; color: var(--muted); }
@@ -193,6 +198,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   font-size: 12px;
   color: inherit;
 }
+.drawer .short-input:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .grip { flex: none; width: 24px; height: 24px; cursor: grab; color: #79c7c0; opacity: 0.35; background-color: #171a1d; background-image: radial-gradient(circle, currentColor 2px, transparent 2.5px); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; border: 1px solid #4fa9a2; border-radius: 4px; transition: opacity var(--ease), color var(--ease); }
 .grip:hover, .grip:focus-visible { opacity: 1; color: var(--accent); }
@@ -564,6 +570,8 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   .drawer .settings-row input.api-key-input { flex: 1 1 auto; width: auto; }
   .drawer .settings-row input.tiny-input { flex: 0 0 60px; width: 60px; }
   .drawer .settings-row input.short-input { flex: 0 0 144px; width: 144px; }
+  .drawer .settings-row .voice-select { flex: 1 1 auto; width: auto; min-width: 0; }
+  .drawer .settings-row input.voice-custom { flex: 1 0 100%; width: auto; min-width: 0; }
   .drawer .settings-row.buttons-row { padding: 6px 0 0; }
   .drawer .settings-row.buttons-row .row { flex: 1; display: flex; gap: 8px; }
   .drawer .buttons-row button { flex: 1; min-width: 0; }
