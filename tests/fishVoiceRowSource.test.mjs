@@ -59,6 +59,23 @@ test('choosing Custom ID only switches mode and keeps the stored value', () => {
   assert.ok(!body.includes("setVoiceInput('')"), 'the custom option must not clear the stored value');
 });
 
+test('the plain-name provider (HeyGen) keeps a select, not a text input', () => {
+  const start = src.indexOf('className="settings-row voice-row"');
+  assert.notEqual(start, -1, 'the voice row must exist');
+  const row = src.slice(start, src.indexOf('</section>', start));
+  const plain = row.indexOf('plainVoices.length ?');
+  assert.ok(plain > 0, 'the plain-name branch must exist');
+  const branch = row.slice(plain, row.indexOf(') : (', plain));
+  assert.ok(/<select[^>]*value=\{voiceInput\}/.test(branch), 'the plain-name branch must render a select bound to voiceInput');
+  assert.ok(!branch.includes('<input'), 'the plain-name branch must not render a text input');
+});
+
+test('the reader header shows voiceLabel, not the raw id', () => {
+  const line = src.split('\n').find((l) => l.includes('className="now"'));
+  assert.ok(line && line.includes('voiceLabel(provider, settings.voice)'), 'the reader header must render voiceLabel(provider, settings.voice)');
+  assert.ok(!line.includes('settings.voice ||'), 'the reader header must not fall back to the raw stored value');
+});
+
 test('App.css has the nowrap rule for the voice label', () => {
   assert.ok(/\.drawer \.voice-row \.row-label \{ white-space: nowrap; \}/.test(css));
 });

@@ -88,3 +88,14 @@ export function getProvider(list, id) {
 export function providerLabel(p) {
   return p.name ? p.label + ' \u00b7 ' + p.name : p.label;
 }
+
+// What the reader header shows: the chosen voice name, "Random" when no voice is
+// stored, "Custom ID" for an id that matches no listed voice.
+export function voiceLabel(p, voice) {
+  const list = p && Array.isArray(p.voices) ? p.voices : [];
+  if (voice === '' || voice == null) return list.length ? 'Random' : providerLabel(p);
+  const named = list.find((v) => v && typeof v === 'object' && v.id === voice);
+  if (named) return named.name;
+  if (list.includes(voice)) return voice;
+  return 'Custom ID';
+}

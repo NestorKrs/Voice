@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.180-beta - 2026-12-04
+- Reader header: shows the chosen voice name (Fish "Selene", HeyGen's name) instead of the raw id, "Random" when no voice is set and "Custom ID" for a custom id.
+
+## 0.2.179-beta - 2026-12-04
+- Settings: restored the HeyGen voice dropdown (it had turned into a text input); providers that list plain voice names keep their select, Fish keeps Random + Custom ID.
+
 ## 0.2.178-beta - 2026-12-04
 - Settings: fixed the Fish voice dropdown — "Custom ID..." is now selectable and shows the input below (it was snapping back to Random); the input is hidden until Custom ID is chosen, so the row stays one line otherwise.
 

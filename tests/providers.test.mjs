@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILTIN_PROVIDERS, isFreeModel } from '../src/providers.js';
+import { BUILTIN_PROVIDERS, isFreeModel, voiceLabel } from '../src/providers.js';
 import { requestSpeech } from '../src/speechClient.js';
 
 test('every built-in provider model ends in :free', () => {
@@ -133,4 +133,29 @@ test('Fish voice ids are unique within each provider', () => {
 
 test('HeyGen voices list is unchanged', () => {
   assert.deepEqual(byId('heygen').voices, ['nadine','tabitha','bram','gareth','noelle','meredith','sabrina','lucian','weston','vincent']);
+});
+
+test('voiceLabel shows the chosen Fish voice name, not its id', () => {
+  assert.equal(voiceLabel(byId('fish'), SELENE_ID), 'Selene');
+  assert.equal(voiceLabel(byId('fish-s3'), SELENE_ID), 'Selene');
+});
+
+test('voiceLabel shows the chosen HeyGen voice name', () => {
+  assert.equal(voiceLabel(byId('heygen'), 'nadine'), 'nadine');
+});
+
+test('voiceLabel shows Random for an empty stored voice', () => {
+  assert.equal(voiceLabel(byId('fish'), ''), 'Random');
+  assert.equal(voiceLabel(byId('heygen'), ''), 'Random');
+});
+
+test('voiceLabel shows Custom ID for an id that matches no listed voice', () => {
+  assert.equal(voiceLabel(byId('fish'), 'deadbeefdeadbeefdeadbeefdeadbeef'), 'Custom ID');
+  assert.equal(voiceLabel(byId('heygen'), 'ghost'), 'Custom ID');
+});
+
+test('voiceLabel falls back to the provider label when it has no voice list', () => {
+  const custom = { id: 'custom-x', label: 'X', name: '', model: 'x/y-free:free', format: 'mp3', voices: [] };
+  assert.equal(voiceLabel(custom, ''), 'X');
+  assert.equal(voiceLabel(custom, 'anything'), 'Custom ID');
 });

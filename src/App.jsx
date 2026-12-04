@@ -19,7 +19,7 @@ import { createPlayerEngine } from './playerEngine.js';
 import { newlyReady, readyFlags, playheadToSend } from './followPlayback.js';
 import { readyRun, editorScopeOptions } from './editorScopes.js';
 import { RATES, activeRowIndex } from './playerCore.js';
-import { allProviders, loadCustomProviders, getProvider, providerLabel, directiveSupport } from './providers.js';
+import { allProviders, loadCustomProviders, getProvider, providerLabel, directiveSupport, voiceLabel } from './providers.js';
 import { parseSlashInput, moveHighlight, slashGroupNames, slashEntries, slashContext } from './slashMenu.js';
 import { insertAt } from './directives.js';
 import { PCM_DEFAULT_RATE, PCM_DEFAULT_CHANNELS, audioMime } from './audioFormat.js';
@@ -508,10 +508,13 @@ export default function App() {
   const provider = getProvider(providers, settings.provider);
   const support = directiveSupport(provider);
   const voiceRowLabel = provider.id === 'heygen' ? 'HeyGen' : provider.id === 'fish-s3' ? 'Fish 3' : provider.id === 'fish' ? 'Fish 2.1' : provider.label;
-  // Named voices (Fish) share the row with a Random option and a Custom ID box.
-  // The stored value stays the voice id string, so requests and the cache key are unchanged.
-  const namedVoices = Array.isArray(provider.voices) ? provider.voices.filter((v) => v && typeof v.id === 'string') : [];
-  const voiceIsNamed = namedVoices.some((v) => v.id === voiceInput);
+  // Two voice shapes: Fish lists {name,id} objects and adds Random + Custom ID,
+  // HeyGen lists plain names and keeps its plain select. The stored value stays
+  // the voice string, so requests and the cache key are unchanged.
+  const voiceList = Array.isArray(provider.voices) ? provider.voices : [];
+  const namedVoices = voiceList.filter((v) => v && typeof v === 'object' && typeof v.id === 'string');
+  const plainVoices = voiceList.filter((v) => typeof v === 'string');
+  const voiceIsNamed = namedVoices.some((v) => v.id === voiceInput) || plainVoices.includes(voiceInput);
   // Custom mode is a UI choice: it can be on with an empty id, and a stored id
   // that matches no listed voice implies it after a reload.
   const voiceIsCustom = voiceCustom || (voiceInput !== '' && !voiceIsNamed);
@@ -2417,7 +2420,7 @@ export default function App() {
                     <div className="reader-head-titles">
                       <div className="reader-head-line">
                         <span className="panel-title">Reader</span>
-                        <span className="now" style={{color:"var(--accent)"}}>{settings.voice || provider.label}</span>
+                        <span className="now" style={{color:"var(--accent)"}}>{voiceLabel(provider, settings.voice)}</span>
                       </div>
                       {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
                       {libraryOpen && !editorOpen ? <span className="editor-subtitle">Tag Library</span> : null}
@@ -2579,6 +2582,10 @@ export default function App() {
                     <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice ID" className="short-input voice-custom" placeholder="Paste a voice ID" />
                   ) : null}
                 </>
+              ) : plainVoices.length ? (
+                <select value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice" className="short-input voice-select">
+                  {plainVoices.map((v) => (<option key={v} value={v}>{v}</option>))}
+                </select>
               ) : (
                 <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice" className="short-input voice-select" placeholder="Default voice" />
               )}
