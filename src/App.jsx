@@ -343,6 +343,7 @@ export default function App() {
   const [libraryRootError, setLibraryRootError] = useState('');
   const [keyInput, setKeyInput] = useState('');
   const [voiceInput, setVoiceInput] = useState(settings.voice);
+  const [voiceCustom, setVoiceCustom] = useState(false);
   const [chunkInput, setChunkInput] = useState(settings.chunkSize);
   const [lookInput, setLookInput] = useState(settings.lookahead);
   const [dailyInput, setDailyInput] = useState(settings.dailyLimit);
@@ -511,8 +512,10 @@ export default function App() {
   // The stored value stays the voice id string, so requests and the cache key are unchanged.
   const namedVoices = Array.isArray(provider.voices) ? provider.voices.filter((v) => v && typeof v.id === 'string') : [];
   const voiceIsNamed = namedVoices.some((v) => v.id === voiceInput);
-  const voiceIsCustom = voiceInput !== '' && !voiceIsNamed;
-  const voiceSelectValue = voiceInput === '' ? '' : voiceIsNamed ? voiceInput : '__custom__';
+  // Custom mode is a UI choice: it can be on with an empty id, and a stored id
+  // that matches no listed voice implies it after a reload.
+  const voiceIsCustom = voiceCustom || (voiceInput !== '' && !voiceIsNamed);
+  const voiceSelectValue = voiceIsCustom ? '__custom__' : voiceIsNamed ? voiceInput : '';
   const findSlash = parseSlashInput(findQuery, support);
   const textSlash = editorSlash ? parseSlashInput(editorSlash.query, support) : null;
   const slashFromText = !!(textSlash && textSlash.active);
@@ -595,6 +598,7 @@ export default function App() {
       const loaded = loadSettings(storage);
       setSettings(loaded);
       setVoiceInput(loaded.voice);
+      setVoiceCustom(false);
       if (schedulerRef.current) {
         try { schedulerRef.current.cancel(); } catch {}
         schedulerRef.current = null;
@@ -999,6 +1003,16 @@ export default function App() {
       setJobError(m);
       logEvent(m);
     }
+  };
+  // The select only switches mode; the stored value stays the id string (or empty
+  // for Random), so saving, requests and the cache key are unchanged.
+  const handleVoiceSelect = (value) => {
+    if (value === '__custom__') {
+      setVoiceCustom(true);
+      return;
+    }
+    setVoiceCustom(false);
+    setVoiceInput(value);
   };
   // The samples location is an immediate-save setting: it lives in the panel's
   // own voice.library key, so every write here is a read-modify-write of that key.
@@ -2099,6 +2113,7 @@ export default function App() {
       const loaded = loadSettings(storage);
       setSettings(loaded);
       setVoiceInput(loaded.voice);
+      setVoiceCustom(false);
       setChunkInput(loaded.chunkSize);
       setText(record.text);
       resetForNewText();
@@ -2555,18 +2570,17 @@ export default function App() {
               <div className="row-text"><span className="row-label">Voice ({voiceRowLabel})</span></div>
               {namedVoices.length ? (
                 <>
-                  <select value={voiceSelectValue} onChange={(e) => setVoiceInput(e.target.value === '__custom__' ? '' : e.target.value)} aria-label="Voice" className="short-input voice-select">
+                  <select value={voiceSelectValue} onChange={(e) => handleVoiceSelect(e.target.value)} aria-label="Voice" className="short-input voice-select">
                     <option value="">Random (chunk)</option>
                     {namedVoices.map((v) => (<option key={v.id} value={v.id}>{v.name}</option>))}
                     <option value="__custom__">Custom ID...</option>
                   </select>
-                  <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} disabled={!voiceIsCustom} aria-label="Voice ID" className="short-input voice-custom" placeholder={voiceIsCustom ? 'Paste a voice ID' : 'Choose Custom ID to type an ID.'} title={voiceIsCustom ? undefined : 'Choose Custom ID to type an ID.'} />
+                  {voiceIsCustom ? (
+                    <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice ID" className="short-input voice-custom" placeholder="Paste a voice ID" />
+                  ) : null}
                 </>
               ) : (
-                <>
-                  <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice" className="short-input voice-select" placeholder="Default voice" />
-                  <span className="short-input voice-custom voice-placeholder" aria-hidden="true" />
-                </>
+                <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice" className="short-input voice-select" placeholder="Default voice" />
               )}
             </div>
           </section>

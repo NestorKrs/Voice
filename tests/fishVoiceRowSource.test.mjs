@@ -5,6 +5,23 @@ import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
+function sliceHandler(name) {
+  const startMarker = 'const ' + name + ' = ';
+  const start = src.indexOf(startMarker);
+  assert.notEqual(start, -1, 'missing ' + startMarker);
+  const bodyStart = src.indexOf('{', start) + 1;
+  let depth = 1;
+  let i = bodyStart;
+  while (i < src.length && depth > 0) {
+    const ch = src[i];
+    if (ch === '{') depth += 1;
+    else if (ch === '}') depth -= 1;
+    i += 1;
+  }
+  assert.equal(depth, 0, 'unbalanced braces in ' + name);
+  return src.slice(start, i);
+}
+
 test('the Fish voice row has the Random label exactly once', () => {
   assert.equal((src.match(/Random \(chunk\)/g) || []).length, 1);
 });
@@ -17,25 +34,29 @@ test('the Fish voice row has the Custom ID... option exactly once', () => {
   assert.equal((src.match(/Custom ID\.\.\./g) || []).length, 1);
 });
 
-test('the disabled custom input states its reason in the placeholder and the title', () => {
-  assert.equal((src.match(/Choose Custom ID to type an ID\./g) || []).length, 2);
+test('the custom input placeholder is Paste a voice ID', () => {
+  assert.equal((src.match(/placeholder="Paste a voice ID"/g) || []).length, 1);
 });
 
-test('the custom input is rendered unconditionally in the voice row', () => {
+test('the custom input is rendered only in custom mode', () => {
   const start = src.indexOf('className="settings-row voice-row"');
   assert.notEqual(start, -1, 'the voice row must exist');
-  const end = src.indexOf('</section>', start);
-  const row = src.slice(start, end);
-  const starts = [...row.matchAll(/<(?:input|select|span)\b/g)].map((m) => m.index);
-  const controlTags = starts.map((s, i) => row.slice(s, i + 1 < starts.length ? starts[i + 1] : row.length));
-  assert.ok(controlTags.some((t) => t.includes('<input') && t.includes('className="short-input voice-custom"')), 'the custom input must sit in the row markup');
-  const branch = controlTags.findIndex((t) => t.includes('voice-select'));
-  const custom = controlTags.findIndex((t) => t.includes('voice-custom') && t.includes('placeholder={voiceIsCustom'));
-  assert.ok(branch !== -1 && custom > branch, 'the custom input must not sit in the branch before the select (the namedVoices conditional)');
+  const row = src.slice(start, src.indexOf('</section>', start));
+  const tags = [...row.matchAll(/<(?:input|select)\b/g)].map((m) => m.index);
+  const parts = tags.map((s, i) => row.slice(s, i + 1 < tags.length ? tags[i + 1] : row.length));
+  const custom = parts.findIndex((t) => t.includes('<input') && t.includes('voice-custom'));
+  assert.ok(custom > 0, 'the custom input must sit in the row markup');
+  assert.ok(parts[custom - 1].includes('voiceIsCustom ?'), 'the custom input must be gated on voiceIsCustom');
+  assert.ok(!parts.some((t) => t.includes('voice-placeholder')), 'the hidden placeholder slot must be gone');
 });
 
-test('the hidden placeholder slot exists with aria-hidden', () => {
-  assert.equal((src.match(/voice-placeholder[^>]*aria-hidden="true"/g) || []).length, 1);
+test('choosing Custom ID only switches mode and keeps the stored value', () => {
+  const body = sliceHandler('handleVoiceSelect');
+  assert.ok(body.includes("value === '__custom__'"), 'the custom option must be recognised');
+  assert.ok(body.includes('setVoiceCustom(true)'), 'the custom option must switch mode on');
+  assert.ok(body.includes('setVoiceCustom(false)'), 'the other options must switch mode off');
+  assert.ok(body.includes('setVoiceInput(value)'), 'the other options must store their value');
+  assert.ok(!body.includes("setVoiceInput('')"), 'the custom option must not clear the stored value');
 });
 
 test('App.css has the nowrap rule for the voice label', () => {

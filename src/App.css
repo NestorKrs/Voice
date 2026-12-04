@@ -96,7 +96,6 @@
 .drawer .voice-row .row-label { white-space: nowrap; }
 .drawer .voice-row .voice-select { flex: 1 1 auto; min-width: 0; text-overflow: ellipsis; }
 .drawer .voice-row .voice-custom { flex: 1 0 100%; width: auto; min-width: 0; }
-.drawer .voice-row .voice-placeholder { visibility: hidden; }
 .drawer .helper { font-size: 11px; color: var(--muted); }
 .drawer .footnote { margin-top: 8px; font-size: 11px; color: var(--muted); }
 .drawer .model-line { margin-top: 8px; color: var(--muted); }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.178-beta - 2026-12-04
+- Settings: fixed the Fish voice dropdown — "Custom ID..." is now selectable and shows the input below (it was snapping back to Random); the input is hidden until Custom ID is chosen, so the row stays one line otherwise.
+
 ## 0.2.177-beta - 2026-12-03
 - Settings: the Fish voice row is two lines — label and select on top (select shrinks with an ellipsis), the custom ID input full width below; HeyGen keeps the same row height with a hidden placeholder slot. Random option relabelled "Random (chunk)".
 
