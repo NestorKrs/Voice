@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.181-beta - 2026-12-05
+- Lint cleanup, no behavior change: removed the unused onClose parameter from LibraryPanel.
+
 ## 0.2.180-beta - 2026-12-04
 - Reader header: shows the chosen voice name (Fish "Selene", HeyGen's name) instead of the raw id, "Random" when no voice is set and "Custom ID" for a custom id.
 
