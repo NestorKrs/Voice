@@ -33,7 +33,7 @@ function TabRow({ items, value, onChange, label }) {
   );
 }
 
-export default function LibraryPanel({ base, rootOverride, onClose, onInsert, reading, onLog, onStopSelection, mainActive, selectionActive }) {
+export default function LibraryPanel({ base, rootOverride, onInsert, reading, onLog, onStopSelection, mainActive, selectionActive }) {
   const [manifest, setManifest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
