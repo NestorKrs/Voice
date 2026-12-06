@@ -391,7 +391,7 @@ test('fade handles split into upper in and lower out sub-lanes', () => {
 test('the reader head right-aligns the export buttons and highlights only Close', () => {
   assert.ok(css.includes('.reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end;'), 'the export slot is right-aligned next to Close');
   assert.ok(css.includes('.close-editor-btn:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }'), 'only Close gets the settings-style hover highlight');
-  assert.ok(appSource.includes('className="close-editor-btn" onClick={closeClipEditor}'), 'the Close button carries that class');
+  assert.ok(appSource.includes('className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }}'), 'the Close button carries that class');
 });
 
 test('the editor highlight uses mapper ranges and follows the live preview', () => {

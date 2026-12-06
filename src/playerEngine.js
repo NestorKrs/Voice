@@ -303,7 +303,6 @@ export function createPlayerEngine({ getBytes, createAudio, makeUrl, revokeUrl, 
     },
     jump(i) {
       if (destroyed) return;
-      const before = state.index;
       state = reduce(state, { type: 'JUMP', index: i });
       loadToken++;
       const token = loadToken;

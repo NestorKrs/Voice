@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.185-beta - 2026-12-06
+- Removed the unused `before` local in playerEngine jump; focus returns to the opener when the settings drawer, shortcuts panel or clip editor closes by button or Esc.
+
 ## 0.2.184-beta - 2026-12-06
 - Arrow Left/Right nudge the selected cut 1 ms (Shift 10 ms) in the clip editor; Tag library Save with an empty field resets to the default location.
 
