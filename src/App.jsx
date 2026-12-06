@@ -324,6 +324,17 @@ function ShortcutsPanel({ view, onClose }) {
   );
 }
 
+function downloadBlob(name, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export default function App() {
   const [text, setText] = useState(() => (storage ? loadText(storage) : ''));
   const [settings, setSettings] = useState(() => (storage ? loadSettings(storage) : { voice: '', chunkSize: 2000, lookahead: 2, dailyLimit: 50, highlightMode: 'words' }));
@@ -602,16 +613,12 @@ export default function App() {
       setSettings(loaded);
       setVoiceInput(loaded.voice);
       setVoiceCustom(false);
-      if (schedulerRef.current) {
-        try { schedulerRef.current.cancel(); } catch {}
-        schedulerRef.current = null;
-        readySeenRef.current = [];
-        lastPlayheadRef.current = null;
-      }
+      cancelScheduler();
       setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
       if (playerEngineRef.current) playerEngineRef.current.stop();
       mapRef.current.clear();
       setPauseNotes({});
+      setChunkNotes({});
       setSelIcon(null);
       stopSelectionAudio();
       setJobError('');
@@ -990,12 +997,7 @@ export default function App() {
       if (schedState.state === 'generating') {
         setNotice('Settings saved. They apply on the next Start Reading.');
       } else {
-        if (schedulerRef.current) {
-          try { schedulerRef.current.cancel(); } catch {}
-          schedulerRef.current = null;
-          readySeenRef.current = [];
-          lastPlayheadRef.current = null;
-        }
+        cancelScheduler();
         setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
         setPauseNotes({});
         setJobError('');
@@ -1097,17 +1099,13 @@ export default function App() {
     const reader = new FileReader();
     reader.onload = () => {
       setText(String(reader.result || ''));
-      if (schedulerRef.current) {
-        try { schedulerRef.current.cancel(); } catch {}
-        schedulerRef.current = null;
-        readySeenRef.current = [];
-        lastPlayheadRef.current = null;
-      }
+      cancelScheduler();
       setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
       setJobError('');
       if (playerEngineRef.current) playerEngineRef.current.reset();
       mapRef.current.clear();
       setPauseNotes({});
+      setChunkNotes({});
       setSelIcon(null);
       stopSelectionAudio();
       if (services) {
@@ -1350,6 +1348,9 @@ export default function App() {
     mapRef.current.clear();
     setSelIcon(null);
     stopSelectionAudio();
+    setChunkNotes({});
+    cancelScheduler();
+    setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
   }, [provider.id, settings.voice, settings.chunkSize]);
   useEffect(() => {
     const panel = textPanelRef.current;
@@ -1613,14 +1614,7 @@ export default function App() {
         await writable.close();
       } else {
         const blob = new Blob([out], { type: format === 'mp3' ? 'audio/mpeg' : 'audio/wav' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        downloadBlob(name, blob);
         logEvent('Save dialog not available here; used the browser download instead');
       }
       setChunkNotes((prev) => {
@@ -1693,14 +1687,7 @@ export default function App() {
         const zip = createZip(files);
         totalBytes = zip.length;
         const blob = new Blob([zip], { type: 'application/zip' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        downloadBlob(name, blob);
       }
       logEvent(`ZIP saved: ${files.length} chunks, ${Math.round(totalBytes / 1024 / 1024)} MB`);
     } catch (e) {
@@ -1808,14 +1795,7 @@ export default function App() {
         await writable.close();
       } else {
         const blob = new Blob(parts, { type: format === 'mp3' ? 'audio/mpeg' : 'audio/wav' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        downloadBlob(name, blob);
       }
       logEvent(`Joined file saved: ${Math.max(0, Math.round(totalBytes / 1024 / 1024))} MB`);
     } catch (e) {
@@ -2017,14 +1997,7 @@ export default function App() {
       } else {
         logEvent('Save dialog not available here; used the browser download instead');
         const blob = new Blob([bytes], { type: mime });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = suggestedName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        downloadBlob(suggestedName, blob);
       }
       return true;
     } catch (e) {
@@ -2186,6 +2159,17 @@ export default function App() {
       setNotice(m);
       setJobError(m);
       logEvent(m);
+    }
+  };
+
+  const cancelScheduler = () => {
+    if (schedulerRef.current) {
+      try { schedulerRef.current.cancel(); } catch (e) {
+        logEvent('Scheduler cancel failed: ' + (e && e.message ? e.message : 'error'));
+      }
+      schedulerRef.current = null;
+      readySeenRef.current = [];
+      lastPlayheadRef.current = null;
     }
   };
 

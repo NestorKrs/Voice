@@ -1,7 +1,7 @@
 # Clip editor handoff
 
 Scope: ONLY the clip editor feature. The general project status stays in docs/handoff.md (stale at 0.2.19-beta; do not use it for this feature).
-Owner: @Eleven. Updated 2026-12-02. Version when written: 0.2.175-beta. Agents: Hermes (code), Claude (planning, task texts).
+Owner: @Eleven. Updated 2026-12-02. Version when written: 0.2.182-beta. Agents: Hermes (code), Claude (planning, task texts).
 
 ## Goal
 Cut one generated audio (one chunk, or the whole joined audio) into many clips by time, locally, with ZERO extra requests. The owner pastes unrelated sentences, generates once, then cuts them into separate files. Used mainly for voiceover for animation and video. Meant for all visitors of the site, desktop only in v1.
@@ -98,4 +98,4 @@ Next: none — all earlier planned items are DONE: orient 2.32a (docs only, no b
 Follow AGENTS.md and the voice skill. One task per message. Touch only named files. App.jsx is one big component: exact anchors and the duplicate check. New pure modules go in src/*.js with tests/*.test.mjs (node cannot import .jsx). Mock everything; no real audio or IndexedDB here, so the owner tests live. EVERY clip-editor task ends by updating this file in place (task log, known gaps, verified, version) and lists it in READY TO COMMIT with its own git add line.
 
 ## Verified
-- npm test: 989 pass, 0 fail (2026-12-01, 0.2.158-beta; full raw run in the task report). node --check clean on tests/clipEditorGatingSource.test.mjs; .jsx and .css cannot be compiled here, so the owner's vship build is the real check. One source test updated. Owner must test live in Brave: (1) the Editor card sits below the Download card, labelled Editor, with Edit clips enabled/disabled exactly as before and the same tooltip reasons; (2) its hover highlight matches the Start Reading button; (3) the Editor card is hidden while the clip editor is open; (4) the Download card says Download with All chunks and All joined 50/50; (5) the phone layout at 360px is unchanged.
+- npm test: 1166 pass, 0 fail (2026-12-06, 0.2.182-beta; full raw run in the task report). node --check clean on the new and changed test modules; .jsx and .css cannot be compiled here, so the owner's vship build is the real check. Owner must test live in Brave: (1) the Editor card sits below the Download card, labelled Editor, with Edit clips enabled/disabled exactly as before and the same tooltip reasons; (2) its hover highlight matches the Start Reading button; (3) the Editor card is hidden while the clip editor is open; (4) the Download card says Download with All chunks and All joined 50/50; (5) the phone layout at 360px is unchanged.
