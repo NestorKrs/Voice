@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.189-beta - 2026-12-06
+- Mixer is a dedicated Reader section: it replaces the Reader body, uses the head Close, and its Voice/Music/status sections use the Download card look.
+
 ## 0.2.188-beta - 2026-12-06
 - Mixer part 1: live-engine preview limiter, Mixer panel shell with voice and music sources.
 

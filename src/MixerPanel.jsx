@@ -2,25 +2,34 @@ import { useRef, useState } from 'react';
 import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS } from './mixLoad.js';
 import { formatTime } from './clipCuts.js';
 
-export default function MixerPanel({ onClose, scopeOptions, loadVoice, logEvent, reading }) {
+export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading }) {
   const [scope, setScope] = useState(scopeOptions[0]?.value || '');
   const [voiceText, setVoiceText] = useState('');
   const [musicText, setMusicText] = useState('');
+  const [status, setStatus] = useState('');
+  const [statusError, setStatusError] = useState(false);
   const [busy, setBusy] = useState(false);
   const voiceRef = useRef(null);
   const musicRef = useRef(null);
   const fileRef = useRef(null);
 
+  const showStatus = (message, isError) => {
+    setStatus(message);
+    setStatusError(isError);
+  };
+
   const loadVoiceInto = async (scopeId) => {
     setBusy(true);
-    setVoiceText('Loading voice...');
+    showStatus('Loading voice...', false);
     try {
       const v = await loadVoice(scopeId);
       voiceRef.current = v;
       setVoiceText('Voice: ' + formatTime(v.samples.length, v.rate));
+      showStatus('', false);
     } catch (e) {
       voiceRef.current = null;
-      setVoiceText(e.message);
+      setVoiceText('');
+      showStatus(e.message, true);
       logEvent('Mixer voice failed: ' + e.message);
     } finally {
       setBusy(false);
@@ -37,18 +46,20 @@ export default function MixerPanel({ onClose, scopeOptions, loadVoice, logEvent,
     const reason = musicFileRejection(file.name, file.size);
     if (reason) {
       musicRef.current = null;
-      setMusicText(reason);
+      setMusicText('');
+      showStatus(reason, true);
       logEvent('Mixer music rejected: ' + reason);
       return;
     }
     if (!voiceRef.current) {
       const wait = 'Choose a voice source first.';
-      setMusicText(wait);
+      setMusicText('');
+      showStatus(wait, true);
       logEvent('Mixer music rejected: ' + wait);
       return;
     }
     setBusy(true);
-    setMusicText('Loading music...');
+    showStatus('Loading music...', false);
     try {
       const bytes = await file.arrayBuffer();
       const music = await loadMusicFile({
@@ -60,10 +71,12 @@ export default function MixerPanel({ onClose, scopeOptions, loadVoice, logEvent,
       });
       musicRef.current = music;
       setMusicText('Music: ' + music.name + ', ' + formatTime(music.channels[0].length, music.sampleRate));
+      showStatus('', false);
       logEvent('Mixer music loaded: ' + music.name);
     } catch (e) {
       musicRef.current = null;
-      setMusicText(e.message);
+      setMusicText('');
+      showStatus(e.message, true);
       logEvent('Mixer music failed: ' + e.message);
     } finally {
       setBusy(false);
@@ -73,22 +86,25 @@ export default function MixerPanel({ onClose, scopeOptions, loadVoice, logEvent,
 
   return (
     <div className="mixer-panel">
-      <div className="mixer-head">
-        <span className="mixer-title">Mixer</span>
-        <button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={onClose} aria-label="Close mixer" title="Close mixer">Close</button>
-      </div>
-      <div className="mixer-body">
-        <select aria-label="Voice source" value={scope} disabled={busy || reading} onChange={(e) => onScopeChange(e.target.value)}>
+      <section className="mixer-section">
+        <div className="card-label">Voice</div>
+        <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={busy || reading} onChange={(e) => onScopeChange(e.target.value)}>
           {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
         </select>
         <div className="mixer-line">{voiceText}</div>
-        <div className="mixer-line">
+      </section>
+      <section className="mixer-section">
+        <div className="card-label">Music</div>
+        <div className="mixer-buttons">
           <button type="button" className="btn-secondary" disabled={busy || reading} onClick={() => fileRef.current?.click()}>Choose music file</button>
           <button type="button" className="btn-secondary" disabled={!musicRef.current} onClick={() => { musicRef.current = null; setMusicText(''); }}>Remove</button>
           <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
         </div>
         <div className="mixer-line">{musicText}</div>
-      </div>
+      </section>
+      <section className="mixer-section">
+        <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>
+      </section>
     </div>
   );
 }

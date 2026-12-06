@@ -27,5 +27,5 @@ test('the too-long reason text exists', () => {
 
 test('App.jsx defines loadMixerVoice and passes it to MixerPanel', () => {
   assert.match(app, /const loadMixerVoice = async \(scopeId\) =>/);
-  assert.match(app, /<MixerPanel onClose=\{closeMixer\} scopeOptions=\{editorScopes\} loadVoice=\{loadMixerVoice\}/);
+  assert.match(app, /<MixerPanel scopeOptions=\{editorScopes\} loadVoice=\{loadMixerVoice\}/);
 });

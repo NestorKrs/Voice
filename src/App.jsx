@@ -2021,9 +2021,9 @@ export default function App() {
   };
 
   const openMixer = () => {
+    if (libraryOpen || editorOpen) return;
     mixerOpenerRef.current = document.activeElement;
     if (playerEngineRef.current) try { playerEngineRef.current.pause(); } catch {}
-    if (libraryOpen) setLibraryOpen(false);
     setMixerOpen(true);
     logEvent('Mixer opened');
   };
@@ -2488,7 +2488,9 @@ export default function App() {
                     {libraryOpen && !editorOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
                     {mixerOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>) : null}
                   </div>
-                  {! (libraryOpen && !editorOpen) && !mixerOpen ? (
+                  {mixerOpen ? (
+                    <MixerPanel scopeOptions={editorScopes} loadVoice={loadMixerVoice} logEvent={logEvent} reading={reading} />
+                  ) : ! (libraryOpen && !editorOpen) ? (
                     <>
                       <div className="chunk-list">
                         {chunks.map((c, i) => {
@@ -2554,7 +2556,6 @@ export default function App() {
                       </div>
                     </>
                   ) : null}
-                  {mixerOpen ? (<MixerPanel onClose={closeMixer} scopeOptions={editorScopes} loadVoice={loadMixerVoice} logEvent={logEvent} reading={reading} />) : null}
                 </section>
                 <div className="col-handle" role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Resize the two panels" title="Drag to resize. Keyboard: Left or Right arrow, Shift for bigger steps." style={{ gridColumn: 2, gridRow: 1 }} onPointerDown={onHandlePointerDown(0)} onPointerMove={onHandlePointerMove} onPointerUp={onHandlePointerUp} onPointerCancel={onHandlePointerUp} onKeyDown={onHandleKeyDown(0)} />
       </div>
