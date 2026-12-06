@@ -1,0 +1,46 @@
+# Mixer plan (read-only, batch 20261206-2 task 2)
+
+## a) mix module exports and importers (module-path grep)
+```
+mixCore.js:  export mixDown                         importers: (none) exit=1
+mixDuck.js:  DUCK_FRAME_MS, DEFAULT_DUCK,
+             duckEnvelope, gainAtSample             importers: src/mixCore.js
+mixEngine.js:createMixEngine                       importers: (none) exit=1
+mixLoad.js:  MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS,
+             MUSIC_EXTENSIONS, musicFileRejection,
+             loadMusicFile                          importers: (none) exit=1
+mixPlan.js:  MAX_MIX_VOICE_SECONDS, DEFAULT_PARAMS,
+             normalizeParams, clampStartSec,
+             parseOffsetTime, buildMixPlan,
+             fadeValueAt, scheduleAt, peakBound     importers: src/mixEngine.js
+```
+None is imported by App.jsx (grep of the module path returns exit 1 for the app).
+
+## b) clip editor open path in App.jsx
+State `editorOpen` (`App.jsx:456`); `openClipEditor` (`:1958`) / `closeClipEditor`
+(`:1912`); JSX `<ClipEditor .../>` at `:2454`; "Edit clips" button at `:2477`;
+editor-mode class on the root at `:2280`.
+
+## c) what a Mixer panel needs in App.jsx
+State `mixerOpen`; open/close handlers mirroring the editor; the generated audio
+(the ready chunk or whole-text audio the editor already loads); reuse the existing
+save/export path (clipExport / download helpers) rather than a new one.
+
+## d) split into <=6 later tasks (each <=2 files, ~100 added lines)
+1. mixPlan params + UI state (mixPlan.js already pure; add settings) — module+tests.
+2. Mixer panel open/close + audio source wiring in App.jsx — UI wiring.
+3. mixEngine wiring to player/transport — UI wiring.
+4. mixLoad music file drop + rejection UI — module already pure + UI.
+5. mixCore mixdown + export path reuse — module+tests.
+6. CSS/panel layout reuse — UI wiring.
+Order: 1,2,3,4,5,6.
+
+## e) risks
+`MAX_MIX_VOICE_SECONDS`=600 (mixPlan.js:3) vs `MAX_EDIT_SECONDS`=900
+(clipEditorLoad.js:5): a 15-min whole-text edit exceeds the mixer's 10-min voice
+cap. Memory: decoded audio for both voice and music. CSS: reuse the editor-mode
+rules (App.css:393-407) but exclude the text-panel chrome hiding for the mixer.
+
+## f) src/clipTime.js imported now?
+No. `grep -rln "from './clipTime.js'" src` -> exit 1. Typed cut times were removed
+in 0.2.124 (CHANGELOG:178); clipTime.js is dead code kept with its test.
