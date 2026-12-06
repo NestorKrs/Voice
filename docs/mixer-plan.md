@@ -44,3 +44,8 @@ rules (App.css:393-407) but exclude the text-panel chrome hiding for the mixer.
 ## f) src/clipTime.js imported now?
 No. `grep -rln "from './clipTime.js'" src` -> exit 1. Typed cut times were removed
 in 0.2.124 (CHANGELOG:178); clipTime.js is dead code kept with its test.
+## Status
+- 2026-12-06 batch 20261206-9 task 1 DONE 0.2.188-beta: live-engine preview limiter (DynamicsCompressor, threshold -1, ratio 20) between master and destination, disconnected in close(); tests/mixEngineLimiter.test.mjs.
+- 2026-12-06 batch 20261206-9 task 2 DONE 0.2.188-beta: Mixer shell (src/MixerPanel.jsx, mixer-open Reader class, Mixer button in the Editor card, open/close handlers, mixerOpenerRef); tests/mixerShellSource.test.mjs.
+- 2026-12-06 batch 20261206-9 task 3 DONE 0.2.188-beta: voice source (loadMixerVoice, 600 s cap) and music file (musicFileRejection, loadMusicFile at the voice rate) in MixerPanel; tests/mixerSourcesSource.test.mjs.
+- 2026-12-06 batch 20261206-10 tasks 1-2 DONE 0.2.189-beta: the Mixer is a dedicated Reader section replacing the Reader body (exclusive mixerOpen/libraryOpen/editorOpen chain), one Close in the Reader head, Voice/Music/status sections styled like the Download card; tests/mixerLayoutSource.test.mjs.

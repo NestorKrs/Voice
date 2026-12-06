@@ -1,39 +1,38 @@
 # Voice handoff
 
-Date: 2026-12-06 (batch 20261206-8, HALTED at task 1). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Feature detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/projects-handoff.md.
+Date: 2026-12-06 (batch 20261206-10). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Feature detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/projects-handoff.md, docs/mixer-plan.md.
 
 ## Version and git
-- package.json: 0.2.187-beta. CHANGELOG entries 0.2.176-0.2.187 continuous (no gap).
-- Backup counter: 0. Not due.
+- package.json: 0.2.189-beta. CHANGELOG entries 0.2.176-0.2.189 continuous (no gap).
+- Backup counter: 2. Not due.
 - Sandbox has no .git; on the P75 `git -C ~/Work/Voice log --oneline -5` and `git status --short`.
 
-## What was done (batch 20261206-8)
-- Task 1 Mixer shell: HALTED at Step 0. STOP condition met: `grep -n "editorOpen" src/App.jsx` returns 42 lines (> 40). No file changed.
-- Task 2 voice/music source: NOT RUN (depends on 1).
-- Task 3 preview limiter: NOT RUN.
-- Task 4 parameters/preview: NOT RUN (depends on 2,3).
-- Task 5 export WAV: NOT RUN (depends on 2).
-- Task 6 handoff [ALWAYS]: DONE (this file).
-- No src/ or test changed; no version bump, no CHANGELOG, no counter change.
+## What was done (batch 20261206-10)
+- Task 1 render and open/close logic: DONE. The Reader body is one exclusive chain (mixerOpen ? MixerPanel : libraryOpen ? library : editorOpen ? ClipEditor : default); the Reader head shows the voice name with the dim "Mixer" subtitle and one Close bound to closeMixer; MixerPanel's own Close and onClose prop are gone; openMixer returns when libraryOpen or editorOpen and the library opener returns when mixerOpen. New tests/mixerLayoutSource.test.mjs.
+- Task 2 Mixer section layout: DONE. MixerPanel is a flex column of three .mixer-section blocks (Voice, Music, status) with a 12px gap; .mixer-section shares the Download card selector; the music buttons sit in one flex row; the select is full width; the status line wraps with a one-line min height and uses the danger colour for errors. App.css extended; tests appended.
+- Task 3 handoff [ALWAYS]: DONE (this file).
+- Version 0.2.188 -> 0.2.189-beta; one CHANGELOG entry; counter 1 -> 2.
 
 ## Verified
-- npm test: 1211 pass, 0 fail, 0.2.187-beta. Full raw run in the task report.
-- node --check: NOT RUN (no .js/.mjs file changed this batch).
+- npm test: 1234 pass, 0 fail, 0.2.189-beta. Full raw run in the task report.
+- node --check: clean on tests/mixerLayoutSource.test.mjs; .jsx and .css cannot be compiled here, so the owner's vship build is the real check.
 - Version range 0.2.176-beta -> package.json checked: each version has its own heading; no gap.
 - NOT verified: build, lint, browser rendering, real audio, IndexedDB, live network.
 
 ## Owner must test live
-1. Carry over from batch 20261206-7: put a real voice WAV (Settings download format WAV) and a music WAV of the same sample rate into tools/mixer-try-in/, run `node tools/mixer-try.mjs --duck on` and `--duck off`, listen, say whether music dips under the voice and recovers, then delete tools/mixer-try-in/ and tools/mixer-try-out/.
-2. Carry over from batch 20261206-6: listen to the four WAVs in tools/mixer-check-out/, then delete the folder.
-3. Carry over from batch 20261206-5: clip name field select/Enter/Space; Download clips count; Selected summed duration; sub-100 ms short mark; clip list follows playing clip; [ ] cut nav; focus return after settings/shortcuts/editor close; 1 ms/10 ms nudge + undo; Tag library empty Save/Reset; 150k paste smoothness; no leaked blob URL on failed read; accessible names on Load/Clear/key; text-save failure notice.
-4. Desktop Brave, build/lint via vship.
+1. This batch: open the Mixer: the Reader body shows ONLY the Mixer (no Tag library list, no chunk list, no cards); the head reads Reader, the voice name, and the dim subtitle Mixer, with one Close at the top right that closes the Mixer and brings the normal Reader back; the Voice and Music sections look like the Download card; the Mixer button is disabled with "Close the Tag library first." while the library is open and the library button with "Close the Mixer first." while the Mixer is open; the Mixer and the clip editor look like siblings; the voice length, music choose and Remove still work; the Requests counter never changes.
+2. Carry over from batch 20261206-9: the Mixer button shows each disabled reason (editor open, library open, playing, no audio); a voice over 600 s shows the exact too-long reason; a wrong music type, wrong sample rate or oversized file shows its exact reason.
+3. Carry over from batch 20261206-7: put a real voice WAV (Settings download format WAV) and a music WAV of the same sample rate into tools/mixer-try-in/, run `node tools/mixer-try.mjs --duck on` and `--duck off`, listen, say whether music dips under the voice and recovers, then delete tools/mixer-try-in/ and tools/mixer-try-out/.
+4. Carry over from batch 20261206-6: listen to the four WAVs in tools/mixer-check-out/, then delete the folder.
+5. Carry over from batch 20261206-5: clip name field select/Enter/Space; Download clips count; Selected summed duration; sub-100 ms short mark; clip list follows playing clip; [ ] cut nav; focus return after settings/shortcuts/editor close; 1 ms/10 ms nudge + undo; Tag library empty Save/Reset; 150k paste smoothness; no leaked blob URL on failed read; accessible names on Load/Clear/key; text-save failure notice.
+6. Desktop Brave, build/lint via vship.
 
 ## Known bugs and gaps
 - src/timeMap.js, src/phoneView.js, src/clipTime.js dead code; older 0.1.x CHANGELOG formatting.
 - Clip text approximate unless cut lands on pause; clip-row drag order display-only.
 - Fade edits not undoable; deleting a clip drops its name; whole-text editor limited to 15 min decoded audio.
 - Shortcuts panel desktop only. Chunk rows not memoized (docs/chunk-rows-plan.md).
-- Mixer: mixCore computes its own fades/offset (no buildMixPlan); no limiter in mixEngine. src/mixExport.js not imported by the app yet. docs/codebase-map.md still lists mixCore, mixEngine and mixLoad as unwired.
+- Mixer: mixCore computes its own fades/offset (no buildMixPlan); src/mixExport.js not imported by the app yet. docs/codebase-map.md still lists mixCore, mixEngine and mixLoad as unwired (mixEngine is now wired).
 - Detail docs: docs/provider-groundwork.md, docs/mixer-plan.md, docs/mixer-check.md, docs/ui-pitfalls.md, docs/tests-audit.md, docs/chunk-rows-plan.md.
 
 ## Open decisions
@@ -49,10 +48,10 @@ Date: 2026-12-06 (batch 20261206-8, HALTED at task 1). Owner: @Eleven. Plan: doc
 - Parked editor features: auto-suggest from pauses, Space for main player.
 
 ## Next steps in order
-1. Owner: decide how to proceed on the Mixer. Task 1 Step 0 halted because App.jsx has 42 `editorOpen` lines (> the 40 the batch allows). Either raise that limit or split the Mixer shell into smaller steps, then rerun batch 20261206-8 (its line 2 is HALTED at task 1).
-2. Commit the pending files from batch 20261206-7 (src/mixExport.js, tests/mixExport.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md via vship; tools/mixer-*.mjs and docs/* via explicit git add).
-3. Run the live WAV tests (items 1-2), then delete tools/mixer-try-in/, tools/mixer-try-out/ and tools/mixer-check-out/.
-4. Decide the open items, then either the mixer build or a live lag measurement before chunk-row memoization.
+1. Owner: run the live list above, then commit (vship plus the explicit docs git add lines).
+2. Batch 20261206-11: parameters and live preview; export WAV; handoff. It needs batch 9 tasks 2 and 3 DONE and this batch tasks 1 and 2 DONE.
+3. Run the carried-over live WAV tests, then delete tools/mixer-try-in/, tools/mixer-try-out/ and tools/mixer-check-out/.
+4. Decide the open items, then a live lag measurement before chunk-row memoization.
 
 ## Files not yet committed (check on the P75)
-Unchanged from batch 20261206-7: src/mixExport.js, tests/mixExport.test.mjs, tools/mixer-duck-diag.mjs, tools/mixer-try.mjs, tools/mixer-parity2.mjs, docs/mixer-check.md, docs/batch.md, docs/handoff.md, package.json, CHANGELOG.md, docs/backup-log.md, plus older pending (src/ClipEditor.jsx, src/App.css, src/clipCuts.js, src/shortcuts.js, the clip tests, docs/clip-editor-handoff.md, docs/provider-groundwork.md, docs/mixer-plan.md, docs/ui-pitfalls.md, docs/tests-audit.md, docs/chunk-rows-plan.md, tools/mixer-check.mjs, tools/mixer-parity.mjs, tools/mixer-engine-edge.mjs). This batch changed only docs/handoff.md and docs/batch.md.
+This batch: src/App.jsx, src/MixerPanel.jsx, src/App.css, package.json, CHANGELOG.md, tests/mixerLayoutSource.test.mjs, tests/mixerShellSource.test.mjs, tests/mixerSourcesSource.test.mjs, docs/backup-log.md (vship); docs/batch.md, docs/handoff.md, docs/mixer-plan.md, docs/clip-editor-handoff.md and the older pending docs and tools/mixer-*.mjs (explicit git add).
