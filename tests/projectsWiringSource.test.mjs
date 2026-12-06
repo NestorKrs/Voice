@@ -74,7 +74,7 @@ test('handleStart calls save fire-and-forget after its check and before the sche
   assert.ok(check < call);
   assert.ok(call < start);
   const dropBody = between('  const handleDropFile = (e) => {', '  const handleLoadFile = (e) => {');
-  const loadBody = between('  const handleLoadFile = (e) => {', '  const chunks = chunkText(text, settings.chunkSize);');
+  const loadBody = between('  const handleLoadFile = (e) => {', '  const chunks = useMemo(() => chunkText(text, settings.chunkSize), [text, settings.chunkSize]);');
   assert.equal(dropBody.includes('saveCurrentProject'), false);
   assert.ok(loadBody.includes('saveCurrentProject'));
 });

@@ -218,11 +218,7 @@ export function createPlayerEngine({ getBytes, createAudio, makeUrl, revokeUrl, 
       if (destroyed) return;
       if (state.total === 0) return;
       if (state.status === 'playing') return;
-      if (state.status === 'finished') {
-        state = reduce(state, { type: 'PLAY' });
-      } else {
-        state = reduce(state, { type: 'PLAY' });
-      }
+      state = reduce(state, { type: 'PLAY' });
       const slot = active();
       // resume if same chunk loaded and paused
       if (slot.loaded && slot.index === state.index && slot.audio.paused) {
@@ -309,7 +305,6 @@ export function createPlayerEngine({ getBytes, createAudio, makeUrl, revokeUrl, 
       if (destroyed) return;
       const before = state.index;
       state = reduce(state, { type: 'JUMP', index: i });
-      if (state.index === before && state.status !== 'playing') { /* still maybe */ }
       loadToken++;
       const token = loadToken;
       const oldSlot = active();
@@ -374,6 +369,5 @@ export function createPlayerEngine({ getBytes, createAudio, makeUrl, revokeUrl, 
     },
   };
 
-  // fix play's reduce duplicate (already okay)
   return engine;
 }

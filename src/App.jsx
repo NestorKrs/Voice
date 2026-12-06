@@ -453,6 +453,7 @@ export default function App() {
   const mapRef = useRef(new Map());
   const projectStoreRef = useRef(null);
   const timer = useRef(null);
+  const textSaveFailedRef = useRef(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [headSlot, setHeadSlot] = useState(null);
   const [clipView, setClipView] = useState(null);
@@ -489,7 +490,17 @@ export default function App() {
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      if (storage) saveText(storage, text);
+      if (storage) {
+        const saved = saveText(storage, text);
+        if (!saved && !textSaveFailedRef.current) {
+          textSaveFailedRef.current = true;
+          const msg = 'Could not save the text in this browser (storage full or blocked).';
+          setNotice(msg);
+          logEvent(msg);
+        } else if (saved && textSaveFailedRef.current) {
+          textSaveFailedRef.current = false;
+        }
+      }
     }, 300);
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [text]);
@@ -514,7 +525,7 @@ export default function App() {
     return () => ro.disconnect();
   }, []);
 
-  const stats = computeStats({ text, chunkSize: settings.chunkSize, usedToday, dailyLimit: settings.dailyLimit });
+  const stats = useMemo(() => computeStats({ text, chunkSize: settings.chunkSize, usedToday, dailyLimit: settings.dailyLimit }), [text, settings.chunkSize, usedToday, settings.dailyLimit]);
   const providers = allProviders(customProviders);
   const provider = getProvider(providers, settings.provider);
   const support = directiveSupport(provider);
@@ -1140,7 +1151,7 @@ export default function App() {
     e.target.value = '';
   };
 
-  const chunks = chunkText(text, settings.chunkSize);
+  const chunks = useMemo(() => chunkText(text, settings.chunkSize), [text, settings.chunkSize]);
   const matches = useMemo(() => findMatches(text, findQuery), [text, findQuery]);
 
   const insertSlashAt = (item, start, end) => {
@@ -1862,7 +1873,13 @@ export default function App() {
       selAudioRef.current = audio;
       audio.onended = () => { URL.revokeObjectURL(url); selAudioRef.current = null; setSelBusy(false); };
       audio.onerror = () => { URL.revokeObjectURL(url); selAudioRef.current = null; setSelBusy(false); setNotice('Audio error'); };
-      await audio.play();
+      try {
+        await audio.play();
+      } catch (playErr) {
+        URL.revokeObjectURL(url);
+        selAudioRef.current = null;
+        throw playErr;
+      }
       logEvent('Read selection: ' + st.text.length + ' chars, ' + (hit ? 'cache hit' : 'cache miss') + ', ' + (Date.now() - startedAt) + ' ms');
     } catch (e) {
       setNotice(e && e.message ? e.message : String(e));
@@ -2385,8 +2402,8 @@ export default function App() {
               <span>{plural(stats.pages, 'page')}</span>
               <span>{plural(stats.chunks, 'chunk')}</span>
             </div>
-            <button className="icon-btn" title="Load file (.txt .md)" onClick={() => fileInputRef.current && fileInputRef.current.click()}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></button>
-            <button className="icon-btn" title="Clear text" onClick={handleClearText}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <button className="icon-btn" title="Load file (.txt .md)" aria-label="Load file" onClick={() => fileInputRef.current && fileInputRef.current.click()}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button className="icon-btn" title="Clear text" aria-label="Clear text" onClick={handleClearText}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             <button className="icon-btn" title="Fullscreen text (Ctrl+Shift+Space)" aria-label="Toggle text fullscreen" onClick={() => setTextFullscreen((v) => !v)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
           <input ref={fileInputRef} type="file" accept=".txt,.md,text/plain" style={{display:"none"}} onChange={handleLoadFile} />
           </div>
@@ -2510,7 +2527,7 @@ export default function App() {
           <section className="settings-card">
             <div className="settings-row">
               <div className="row-text"><span className="row-label">API key</span></div>
-              <input className="api-key-input" type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="••••••••" />
+              <input className="api-key-input" type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="••••••••" aria-label="API key" />
             </div>
             <div className="settings-row buttons-row">
               <div className="row">

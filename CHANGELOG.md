@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.183-beta - 2026-12-06
+- Audit leftovers: revoke the selection blob URL when play throws, warn once when the text cannot be saved, add accessible names to the API key field and the Load/Clear buttons, collapse the player play if/else, memoize chunks and stats.
+
 ## 0.2.182-beta - 2026-12-06
 - Extracted cancelScheduler and downloadBlob helpers in App.jsx; the scheduler cancel now logs one status line on failure.
 - The voice/chunk-size effect and provider/file-drop paths clear stale per-chunk notes and reset the scheduler UI to idle.

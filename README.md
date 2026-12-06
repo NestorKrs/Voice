@@ -23,7 +23,7 @@ Features:
 - Font leading slider and spell check toggle.
 - Highlight mode (words, sentences or none).
 - Provider switch between Fish Audio and HeyGen.
-- Phone layout (the selection speaker icon is off on phones).
+- Phone layout (the selection speaker icon is hidden on phones).
 - Clip editor (desktop only): cut one generated audio (a chunk or the whole text) into separate clips at exact sample positions, with a zoomable waveform, a moving playhead, an M-key and scissors cut tool, snap to the quietest nearby spot (hold Shift), undo/redo, saved cut markers per audio, editable clip names, per-clip and ZIP download, and a cut list CSV. No extra speech requests are used.
 - Delivery tags and pauses: type / in the Text box or the find box to insert a delivery tag such as [slowly] (the tested list is in src/deliveryTags.js) or a pause marker <break time="1.2s"/>. Tags are sent to the voice model; a pause marker is removed from the request and the app adds the silence itself, so a pause costs no extra request.
 - Pause audio is stored as WAV, so the audio cache is bigger for texts with pauses.
@@ -36,6 +36,7 @@ Key: The OpenRouter API key is typed into Settings and stays in this browser's l
 Privacy: The pasted text is sent to OpenRouter and to the selected provider (Fish Audio or HeyGen) to make the speech.
 
 Limits: OpenRouter free models allow 50 requests per UTC day (1000 if the account has bought $10 of credits in total) and 20 per minute, shared with all free models. Every attempt counts, including failed ones.
+About 100,000 characters (50 pages) fit in one free 50-request day at the default 2000-character chunk size; the chunk size maximum is 5000 and the app enforces no per-request character limit.
 The clip editor decodes audio in memory: editing the whole text at once is limited to 15 minutes; choose a single chunk for longer texts.
 
 Plan: docs/plan.md (original, partly outdated). Rules for coding agents: AGENTS.md.
