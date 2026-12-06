@@ -27,6 +27,7 @@ export function createMixEngine({ createContext }) {
   let fadeNode = null;
   let duckNode = null;
   let master = null;
+  let limiter = null;
 
   let voiceBuffer = null;
   let musicBuffer = null;
@@ -54,7 +55,19 @@ export function createMixEngine({ createContext }) {
     musicGain.connect(fadeNode);
     fadeNode.connect(duckNode);
     duckNode.connect(master);
-    master.connect(ctx.destination);
+    // Approximation of the export limiter: keeps the live preview from clipping where the export clamps at 0.99.
+    if (typeof ctx.createDynamicsCompressor === 'function') {
+      limiter = ctx.createDynamicsCompressor();
+      if (limiter.threshold) limiter.threshold.value = -1;
+      if (limiter.knee) limiter.knee.value = 0;
+      if (limiter.ratio) limiter.ratio.value = 20;
+      if (limiter.attack) limiter.attack.value = 0.003;
+      if (limiter.release) limiter.release.value = 0.1;
+      master.connect(limiter);
+      limiter.connect(ctx.destination);
+    } else {
+      master.connect(ctx.destination);
+    }
   }
 
   function load({ voice, music, rate: sampleRate } = {}) {
@@ -215,6 +228,8 @@ export function createMixEngine({ createContext }) {
     voiceSource = null;
     stopSource(musicSource);
     musicSource = null;
+    if (limiter) limiter.disconnect();
+    limiter = null;
     if (ctx) ctx.close();
     ctx = null;
     voiceGain = null;

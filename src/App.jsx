@@ -34,8 +34,10 @@ import { groupsFor } from './shortcuts.js';
 import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
 import LibraryPanel from './LibraryPanel.jsx';
+import MixerPanel from './MixerPanel.jsx';
 import { audioKeyFrom } from './clipMarkerStore.js';
 import { loadEditorAudio } from './clipEditorLoad.js';
+import { MAX_MIX_VOICE_SECONDS } from './mixPlan.js';
 import { toMono } from './waveformPeaks.js';
 import { createProjectStore } from './projectStore.js';
 import { makeRecord, upsertRecord, touchRecord, removeRecord, formatDate } from './projectHistory.js';
@@ -342,6 +344,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [mixerOpen, setMixerOpen] = useState(false);
   const [libraryRootOverride, setLibraryRootOverride] = useState(() => {
     if (!storage) return undefined;
     try {
@@ -457,6 +460,7 @@ export default function App() {
   const drawerOpenerRef = useRef(null);
   const shortcutsOpenerRef = useRef(null);
   const editorOpenerRef = useRef(null);
+  const mixerOpenerRef = useRef(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [headSlot, setHeadSlot] = useState(null);
   const [clipView, setClipView] = useState(null);
@@ -600,10 +604,12 @@ export default function App() {
     return () => { cachedCountTokenRef.current += 1; };
   }, [drawerOpen, projectList, cacheSize]);
 
-  const canStart = !editorOpen && text.trim() !== '' && keySet && usedToday < settings.dailyLimit;
+  const canStart = !editorOpen && !mixerOpen && text.trim() !== '' && keySet && usedToday < settings.dailyLimit;
   const editorChunkLabel = (i) => 'Chunk ' + (i + 1);
   const startReason = editorOpen
     ? 'Close the clip editor before starting to read.'
+    : mixerOpen
+    ? 'Close the Mixer first.'
     : !text.trim()
     ? 'Paste some text first.'
     : !keySet
@@ -1992,6 +1998,42 @@ export default function App() {
     loadEditor(scope);
   };
 
+  const loadMixerVoice = async (scopeId) => {
+    const indexes = scopeId === 'all' ? chunks.map((_, i) => i)
+      : scopeId === 'ready' ? chunks.map((_, i) => i).slice(0, readyRun(readyFlags(schedState.chunks)))
+      : [Number(scopeId.slice(6))];
+    const keysUsed = [];
+    const getBytes = async (index) => {
+      const key = await services.makeKey({ text: chunks[index], voice: settings.voice, provider });
+      const bytes = await services.cache.get(key);
+      if (bytes !== null) keysUsed.push(key);
+      return bytes;
+    };
+    const r = await loadEditorAudio({ indexes, getBytes, decode: decodeChunk, toMonoFn: toMono });
+    if (!r.audio) throw new Error('No chunk is ready yet. Generate at least one chunk first.');
+    const seconds = r.audio.samples.length / r.audio.sampleRate;
+    if (seconds > MAX_MIX_VOICE_SECONDS) {
+      throw new Error('Voice is too long for the Mixer (' + Math.floor(seconds)
+        + ' s, maximum 600 s). Choose a single chunk.');
+    }
+    logEvent('Mixer voice loaded: ' + seconds.toFixed(1) + ' s');
+    return { samples: r.audio.samples, rate: r.audio.sampleRate, scopeId };
+  };
+
+  const openMixer = () => {
+    mixerOpenerRef.current = document.activeElement;
+    if (playerEngineRef.current) try { playerEngineRef.current.pause(); } catch {}
+    if (libraryOpen) setLibraryOpen(false);
+    setMixerOpen(true);
+    logEvent('Mixer opened');
+  };
+
+  const closeMixer = () => {
+    setMixerOpen(false);
+    logEvent('Mixer closed');
+    focusIfConnected(mixerOpenerRef.current);
+  };
+
   const saveClipFile = async (suggestedName, mime, makeBytes) => {
     let handle = null;
     if (typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function') {
@@ -2318,7 +2360,7 @@ export default function App() {
         <span className="req-pill" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
           Requests: {usedToday} / {settings.dailyLimit}
         </span>
-        <button className="icon-btn library-btn" aria-label="Tag library" aria-pressed={libraryOpen} title={editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen) return; const opened = !libraryOpen; setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
+        <button className="icon-btn library-btn" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen || mixerOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen || mixerOpen) return; const opened = !libraryOpen; setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
         <button className="icon-btn shortcuts-btn" aria-label="Shortcuts" aria-expanded={shortcutsOpen} title="Shortcuts and tips (press ?)" onClick={(e) => { e.stopPropagation(); const opened = !shortcutsOpen; if (opened) shortcutsOpenerRef.current = document.activeElement; setShortcutsOpen(opened); logEvent('Shortcuts panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
         <button className="settings-btn" onClick={() => { if (!drawerOpen) drawerOpenerRef.current = document.activeElement; setDrawerOpen((o) => !o); }} title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.62 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.24l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.23.25.4.49.4h4c.24 0 .44-.17.49-.4l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.26.1.55 0 .69-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
       </header>
@@ -2428,7 +2470,7 @@ export default function App() {
             <button type="button" className={'icon-btn fullscreen-play' + (transportPlaying ? ' play-active' : '')} onClick={handlePlayerToggle} disabled={transportDisabled} title={transportDisabled ? 'No audio loaded' : (transportPlaying ? 'Pause' : 'Play')} aria-label={transportPlaying ? 'Pause' : 'Play'}><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">{transportPlaying ? <path d="M6 5h4v14H6zM14 5h4v14h-4z"/> : <path d="M8 5v14l11-7z"/>}</svg></button>
           ) : null}
         </section>
-        <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '') + (libraryOpen && !editorOpen ? ' library-open' : '')} style={{ gridColumn: order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
+        <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '') + (libraryOpen && !editorOpen ? ' library-open' : '') + (mixerOpen ? ' mixer-open' : '')} style={{ gridColumn: order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
                   <div className="panel-head">
                     <span className="grip" role="button" tabIndex={0} draggable="true" title="Drag to move this panel. Keyboard: Alt+Left or Alt+Right." aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
                     <div className="reader-head-titles">
@@ -2438,13 +2480,15 @@ export default function App() {
                       </div>
                       {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
                       {libraryOpen && !editorOpen ? <span className="editor-subtitle">Tag Library</span> : null}
+                      {mixerOpen ? <span className="editor-subtitle">Mixer</span> : null}
                       {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
                     </div>
                     {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
                     {editorOpen ? (<button type="button" className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label="Close editor" title="Close editor">Close</button>) : null}
                     {libraryOpen && !editorOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
+                    {mixerOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>) : null}
                   </div>
-                  {! (libraryOpen && !editorOpen) ? (
+                  {! (libraryOpen && !editorOpen) && !mixerOpen ? (
                     <>
                       <div className="chunk-list">
                         {chunks.map((c, i) => {
@@ -2492,7 +2536,7 @@ export default function App() {
                       {canResume && !editorOpen ? <div className="reader-actions"><button disabled={!canResume} title={resumeReason} onClick={handleResume}>Resume</button></div> : null}
                     </div>
                   ) : null}
-                  {! (libraryOpen && !editorOpen) ? (
+                  {! (libraryOpen && !editorOpen) && !mixerOpen ? (
                     <>
                       <div className="reader-card">
                         <div className="card-label">Download</div>
@@ -2505,10 +2549,12 @@ export default function App() {
                         <div className="card-label">Editor</div>
                         <div className="reader-actions">
                           <button onClick={openClipEditor} disabled={zipRunning || joinedRunning || editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0 || window.matchMedia('(max-width: 768px)').matches} title={window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'}>Edit clips</button>
+                          <button onClick={openMixer} disabled={editorOpen || libraryOpen || playerState.status === 'playing' || editorScopes.length === 0} title={editorOpen ? 'Close the clip editor first.' : libraryOpen ? 'Close the Tag library first.' : playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice'}>Mixer</button>
                         </div>
                       </div>
                     </>
                   ) : null}
+                  {mixerOpen ? (<MixerPanel onClose={closeMixer} scopeOptions={editorScopes} loadVoice={loadMixerVoice} logEvent={logEvent} reading={reading} />) : null}
                 </section>
                 <div className="col-handle" role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Resize the two panels" title="Drag to resize. Keyboard: Left or Right arrow, Shift for bigger steps." style={{ gridColumn: 2, gridRow: 1 }} onPointerDown={onHandlePointerDown(0)} onPointerMove={onHandlePointerMove} onPointerUp={onHandlePointerUp} onPointerCancel={onHandlePointerUp} onKeyDown={onHandleKeyDown(0)} />
       </div>

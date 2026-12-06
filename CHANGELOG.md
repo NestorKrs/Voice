@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.188-beta - 2026-12-06
+- Mixer part 1: live-engine preview limiter, Mixer panel shell with voice and music sources.
+
 ## 0.2.187-beta - 2026-12-06
 - Add pure mix export module (renderMix, encodeStereoWav); mixer duck and parity diagnosis, real-voice try tool.
 
