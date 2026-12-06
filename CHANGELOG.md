@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.187-beta - 2026-12-06
+- Add pure mix export module (renderMix, encodeStereoWav); mixer duck and parity diagnosis, real-voice try tool.
+
 ## 0.2.186-beta - 2026-12-06
 - Clip name field selects on focus and Enter leaves it; Download clips shows the selected count; Selected shows the summed duration; clips under 100 ms are marked short; the clip list follows the playing clip; [ and ] move the playhead between cuts.
 
