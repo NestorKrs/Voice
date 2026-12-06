@@ -1035,6 +1035,10 @@ export default function App() {
   const defaultLibraryRootResult = libraryRoot({ baseUrl: import.meta.env.BASE_URL, origin: window.location.origin });
   const defaultLibraryRoot = defaultLibraryRootResult.ok ? defaultLibraryRootResult.root : '';
   const handleLibraryRootSave = () => {
+    if (libraryRootInput.trim() === '') {
+      handleLibraryRootReset();
+      return;
+    }
     logEvent('Samples location saved');
     try {
       if (!storage) return;

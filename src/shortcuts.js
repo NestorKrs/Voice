@@ -143,6 +143,14 @@ export const SHORTCUT_GROUPS = [
         token: 'deleteNearestMarker()',
       },
       {
+        id: 'editor-nudge-cut',
+        keys: ['Left'],
+        or: ['Right'],
+        text: 'Nudge the selected cut 1 ms; Shift nudges 10 ms',
+        file: 'src/ClipEditor.jsx',
+        token: 'nudgeMarker(',
+      },
+      {
         id: 'editor-undo-redo',
         keys: ['Ctrl', 'Z'],
         or: ['Ctrl', 'Shift', 'Z'],

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
-import { createCuts, addMarker, moveMarker, deleteMarker, undo, redo, segments, formatTime, nearestMarkerIndex } from './clipCuts.js';
+import { createCuts, addMarker, moveMarker, nudgeMarker, deleteMarker, undo, redo, segments, formatTime, nearestMarkerIndex, msToSamples } from './clipCuts.js';
 import { realignNames, firstSentence } from './clipNames.js';
 import { defaultClipName } from './clipSlices.js';
 import { buildClipFiles, buildZipEntries, clipFileNames } from './clipExport.js';
@@ -769,6 +769,16 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if ((event.code === 'Delete' || event.code === 'Backspace') && event.type === 'keydown') {
         event.preventDefault();
         deleteNearestMarker();
+        return;
+      }
+      if ((event.code === 'ArrowLeft' || event.code === 'ArrowRight') && event.type === 'keydown') {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (!cutsRef.current || selectedMarker === null || selectedMarker >= cutsRef.current.markers.length) return;
+        event.preventDefault();
+        const stepMs = event.shiftKey ? 10 : 1;
+        const direction = event.code === 'ArrowLeft' ? -stepMs : stepMs;
+        const deltaSamples = msToSamples(direction, rate);
+        applyCuts(nudgeMarker(cutsRef.current, selectedMarker, deltaSamples));
         return;
       }
       if (event.code === 'KeyB') {
