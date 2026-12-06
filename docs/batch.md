@@ -1,62 +1,47 @@
-Batch ID: 20261206-5
+Batch ID: 20261206-6
 Status: DONE 0.2.186-beta 2026-12-06
 
-Start version: read package.json first; the bump at the end is that version plus one PATCH.
-Seven tasks, in order, all independent of each other. Tasks 1 to 6 are small visible changes in the clip editor, each mostly in src/ClipEditor.jsx. Every design decision is made below. Do not ask. Halt on the first failure (Batch mode rule 5).
-Line numbers are stale: always find code with grep. ClipEditor.jsx and App.jsx cannot be compiled here: the owner's vship build is the real check. For every ClipEditor.jsx edit print 6 context lines before and after and re-read them for unbalanced braces.
-Each task marks itself SKIPPED, with the raw grep, when its end state already holds.
-Do not re-add anything the owner removed earlier: the standalone clip count above the waveform, the Refresh button, typed cut times, the fade toggles, the speed slider in the editor. Do not change any column width or alignment in the clip rows: new content goes inside an existing cell.
-Bookkeeping once at the end: one PATCH bump, one CHANGELOG entry with one "- " line per finished task 1 to 6, backup counter +1 (re-read docs/backup-log.md first). Update docs/clip-editor-handoff.md once (rule 15): one task-log line per finished task, Known gaps and Verified refreshed, and keep it under 100 lines by merging two adjacent older DONE lines (the file was 101 lines last time). Do not touch docs/handoff.md except in task 7.
+Mixer logic check. Four tasks in order; tasks 2 and 3 append to the file task 1 creates. Every design decision is made below. Do not ask. Halt on the first failure (Batch mode rule 5), but a failed CHECK is not a failure of the batch: it is a finding.
+This batch changes NO file in src/ and no existing test. It adds files under tools/ and docs/ only. No version bump, no CHANGELOG entry, no backup counter change. Because only tools/ and docs/ change, end the report after READY TO COMMIT with no vship line (Patch: NOT RUN).
+Never edit mixCore.js, mixDuck.js, mixPlan.js, mixEngine.js or mixLoad.js to make a check pass. If a module disagrees with its own comment or test, paste the raw numbers and report it under Unsure.
+Scripts are plain node (.mjs) and import the real modules from ../src/. No dependency, no network. Every number printed comes from a real run; never retype output.
 
-## Task 1: clip name field: select on focus, Enter leaves the field
-Files: src/ClipEditor.jsx, tests/clipNameFieldSource.test.mjs (new).
-Step 0 (read-only, paste raw): grep -n "clip-name\|placeholder=" src/ClipEditor.jsx; print the clip name input with 10 lines of context and the row's onKeyDown handler with its guard. Grep tests for the input's class. If the input already has an onFocus that selects and an Enter handler that blurs, mark SKIPPED.
-Step 1: on the name input add onFocus={(e) => e.target.select()} and an onKeyDown that, for Enter without modifiers, calls e.target.blur() and stopPropagation(). Escape and every other key behave as before. Change nothing else in the row.
-Step 2: create tests/clipNameFieldSource.test.mjs: read ClipEditor.jsx as text, assert the name input contains the select-on-focus handler and the Enter-to-blur handler. Must be able to fail.
-Step 3: node --check; npm test; context lines; wiring proof.
+## Task 1: mixDown numeric check and listening files
+Files: tools/mixer-check.mjs (new), docs/mixer-check.md (new, at most 100 lines for the whole batch), output folder tools/mixer-check-out/ (WAV files, do not commit).
+Step 0 (read-only, paste raw): grep -rn "mixer-check" tools docs (must find nothing, else halt); print src/mixCore.js mixDown completely with its parameter shape and return value; print DEFAULT_PARAMS and normalizeParams from src/mixPlan.js; print DEFAULT_DUCK, duckEnvelope and gainAtSample from src/mixDuck.js; print the first 60 lines of tests/mixCore.test.mjs to copy the call shape; print the units (seconds, samples, dB or linear) of every parameter you will use.
+Step 1: create tools/mixer-check.mjs. Constants: RATE 16000, LENGTH 8 seconds. Synthetic voice: 440 Hz sine, amplitude 0.5, present only in [1,2) and [4,5) seconds, silence elsewhere. Synthetic music: 220 Hz sine, amplitude 0.4, 8 seconds, and a second music of 3 seconds for the loop check. Helper rms(samples, fromSec, toSec). Helper check(name, measured, expected, tolerance) that prints one line "PASS <name> measured=<m> expected=<e>" or "FAIL ..." and counts both. Use only parameter names that exist in DEFAULT_PARAMS and the real units; derive every expected value from the module's own constants and print the derivation in one comment line above the check. If a unit is unclear, print the evidence and mark that check UNSURE instead of guessing.
+Checks (tolerance 5 percent unless noted):
+  c1 voice only, no music: left equals right, and each equals the voice times the voice gain.
+  c2 music without ducking: in a voice-silent window the music RMS equals 0.4/sqrt(2) times the music gain.
+  c3 ducking on: the music RMS inside [1.3,1.8] is lower than in [2.8,3.8] by the duck gain from DEFAULT_DUCK (tolerance 10 percent); and the music is back to the undisturbed level within the release time after the voice stops (check the window starting at release time plus 0.2 s).
+  c4 offset 0.5 s: music RMS in [0,0.4] is below 1e-6, and in [0.7,1.0] it is above 0.5 times the undisturbed level.
+  c5 loop on, 3 s music, offset 0: RMS in [3.5,5.5] without voice overlap is above 0.5 times the undisturbed level; with loop off it is below 1e-6.
+  c6 fade in 1 s: RMS in [0,0.2] is below 0.3 times the undisturbed level; fade out 1 s: RMS in [7.8,8.0] is below 0.3 times the undisturbed level.
+  c7 peak: a voice of amplitude 1 plus music of amplitude 1 at full gains never exceeds 0.99 in the output.
+  c8 stereo music (left 0.4 sine, right silence): the output left RMS is far above the right RMS; mono music gives equal channels.
+  c9 sample-rate mismatch: call mixDown with music whose rate differs from the voice; paste what it does (throws, ignores or resamples) and mark INFO instead of PASS/FAIL.
+  c10 determinism: two identical runs give byte-identical output.
+  c11 empty music and empty voice: paste what happens (INFO).
+Listening files, written with a small WAV writer inside the script (16-bit stereo, header written by hand) into tools/mixer-check-out/: voice-only.wav; voice-music.wav (no ducking, no fades); voice-music-ducked.wav (ducking on, fade in 1 s, fade out 1 s, offset 0.5 s); voice-music-loop.wav (3 s music looped, ducking on).
+Step 2: run node tools/mixer-check.mjs; paste its full raw output. Create docs/mixer-check.md with a section "## Task 1 results": a table of check name, PASS/FAIL/INFO/UNSURE and the measured/expected numbers, the four file names with sizes (ls -l), and one line per FAIL saying what the numbers suggest (not a fix).
+Step 3: node --check tools/mixer-check.mjs; npm test (unchanged count expected; paste the final counts). Wiring proof: not applicable (a dev tool); say so.
 
-## Task 2: Download button shows how many clips it will export
-Files: src/ClipEditor.jsx, tests/clipDownloadCountSource.test.mjs (new).
-Step 0 (read-only, paste raw): print the Download clips button (grep -n "Download clip" src/ClipEditor.jsx, with context), its disabled condition and its title, and the state that holds the selected clips. grep -rn "Download clip" tests and list every test that pins the label.
-Step 1: when at least one clip is selected, the label reads "Download clips (n)" with n the selected count; with none selected it reads exactly as today. The disabled condition, the title and the click handler stay untouched.
-Step 2: only the expected label value in an existing test may change, and only if it breaks; name every changed test in the report (rule 6). Create tests/clipDownloadCountSource.test.mjs: assert the label expression uses the selected count and keeps the plain label as the fallback.
-Step 3: node --check; npm test; context lines; wiring proof.
+## Task 2: plan versus export parity (Depends on: 1)
+Files: tools/mixer-parity.mjs (new), docs/mixer-check.md (append only).
+Step 0 (read-only, paste raw): grep -n "docs/mixer-check.md" is not needed; instead confirm the file exists and has the Task 1 section, else halt. Print buildMixPlan, fadeValueAt, scheduleAt and peakBound from src/mixPlan.js with signatures and return shapes. grep -n "duck\|fadeValueAt\|scheduleAt\|buildMixPlan\|mixDown\|duckEnvelope" src/mixEngine.js src/mixCore.js and print the hits.
+Step 1: answer in the doc, one line each with file:line: (a) does mixCore.js call buildMixPlan, fadeValueAt or scheduleAt, or does it compute its own fades and offsets? (b) does mixEngine.js use mixDuck.js duckEnvelope for live ducking, or something else, or no ducking? (c) does the live engine apply the same limiter as mixDown? (d) do both read the same parameter names?
+Step 2: create tools/mixer-parity.mjs: with fade in 1 s, fade out 1 s, offset 0.5 s, loop on, 3 s constant music of value 0.5, silent voice, no ducking, 8 s mix: for the times 0, 0.25, 0.5, 0.75, 1.0, 1.5, 4, 7, 7.5, 7.9 seconds compute (a) the music gain the plan gives (via fadeValueAt or the real API from Step 0, multiplied by the music gain) and (b) the music gain mixDown actually applies (output sample divided by 0.5 times the music gain; if the output is stereo use the left channel). Print a table of time, plan gain, export gain, absolute difference, and the maximum difference. A maximum above 0.02 prints FAIL, otherwise PASS. If the plan API cannot produce a gain at an arbitrary time, print the evidence and mark UNSURE.
+Step 3: run it; paste the raw output; append "## Task 2 results" to docs/mixer-check.md with the answers (a) to (d), the table and the verdict. node --check; npm test.
 
-## Task 3: total duration of the selected clips
-Files: src/ClipEditor.jsx, tests/clipSelectedDurationSource.test.mjs (new).
-Step 0 (read-only, paste raw): print the "Selected: n/N" row and where its n and N come from; print formatTime from src/clipCuts.js with its signature; print how a clip's length in samples and the sample rate are available in the component. If a selected duration is already shown, mark SKIPPED.
-Step 1: after the "Selected: n/N" text, when n is at least 1, append a middle dot and the summed length of the selected clips formatted with the same formatTime the row times use. Same line, no wrap, no new element that changes the row's alignment. With n equal to 0 nothing is added.
-Step 2: create the source test: assert formatTime is used for the summed length and the text is guarded by n greater than 0. Must be able to fail.
-Step 3: node --check; npm test; context lines; wiring proof.
+## Task 3: engine edge cases with the fake context (Depends on: 1)
+Files: tools/mixer-engine-edge.mjs (new), docs/mixer-check.md (append only).
+Step 0 (read-only, paste raw): print tests/mixEngine.test.mjs completely (the fake context) and createMixEngine's public methods with their signatures from src/mixEngine.js.
+Step 1: create tools/mixer-engine-edge.mjs. Copy the test's fake context shape (do not import from the test). Run each scenario in its own try/catch and print "OK <scenario>" or "THROWS <scenario>: <message>" plus, for OK, the engine state afterwards (getState and getPosition): setPlan before load; play before load; load voice only then play, pause, play again; seek to -1; seek past the end; seek to the middle then getPosition; load a second time; load with music of a different rate; close then play; close twice; setOnEnd registered then replaced.
+Step 2: run it; paste the raw output; append "## Task 3 results" to docs/mixer-check.md: a table of scenarios and results, and a list of every THROWS or surprising state with its message. State plainly that this proves call sequences on a fake, not real sound. node --check; npm test.
 
-## Task 4: mark very short clips
-Files: src/ClipEditor.jsx, src/App.css, tests/clipShortMarkSource.test.mjs (new).
-Step 0 (read-only, paste raw): print the clip row's duration cell and the CSS rule for it (grep -n for its class in src/App.css); grep for an existing dim/muted text class and for var(--muted). If a short-clip marker already exists, mark SKIPPED.
-Step 1: add a module-level constant SHORT_CLIP_MS = 100. Inside the existing duration cell, when a clip is shorter than that many milliseconds (use the sample rate, not a time guess), add a small dim "short" text with title "Shorter than 100 ms: probably a double key press." Use the existing muted colour variable; no new colour. No new grid column and no change to widths.
-Step 2: create the source test: assert the constant, the comparison against the sample rate and the title text. Must be able to fail.
-Step 3: node --check; npm test; context lines around every edit including the CSS rule; wiring proof.
-
-## Task 5: the clip list follows the playing clip
-Files: src/ClipEditor.jsx, tests/clipListFollowSource.test.mjs (new).
-Step 0 (read-only, paste raw): print how the playing row is detected (the class or state that gives the row its teal outline), the clip list container and its ref if any, and the effects that sit near it with their dependency arrays. If an effect already scrolls the list to the playing row, mark SKIPPED.
-Step 1: add one effect. When the index of the playing clip changes and the row is partly outside the visible part of the list, set the list container's scrollTop by hand so the row is fully visible. Never call scrollIntoView (it scrolls ancestors and can move the whole Reader). Do nothing when no clip is playing and on the first mount. Every dependency must be declared above the effect; compute any derived value inside the body.
-Step 2: add data-clip-row={segment.index} to the row element if it has no such attribute; the effect finds the row with it inside the list container.
-Step 3: create the source test: assert the effect writes scrollTop, contains no scrollIntoView, and the attribute exists. Must be able to fail.
-Step 4: node --check; npm test; context lines; wiring proof.
-
-## Task 6: previous and next cut keys
-Files: src/clipCuts.js, tests/clipCuts.test.mjs (append only), src/ClipEditor.jsx, src/shortcuts.js, tests/clipCutNavSource.test.mjs (new).
-Step 0 (read-only, paste raw): print the shape of the cut state and the sorted marker list from createCuts and segments in src/clipCuts.js; grep -n '"\["\|"\]"\|BracketLeft\|BracketRight' src/ClipEditor.jsx src/shortcuts.js src/App.jsx (if either key is already used, halt); print the editor key handler (Delete/Backspace, arrows) with its guards; print how the ruler click or Home key moves the playhead (the exact function called). Print the editor group of src/shortcuts.js.
-Step 1: in src/clipCuts.js add and export a pure function neighborMarker(cutsOrMarkers, position, direction). Use the marker list exactly as the state shape shows. direction "next" returns the smallest marker greater than position + 1, or null when there is none. direction "prev" returns the largest marker smaller than position - 1, or 0 when there is none. It never throws and never mutates.
-Step 2: append tests to tests/clipCuts.test.mjs (append only): next, prev, no marker before, no marker after, a position exactly on a marker, an empty list. Compute every expected value by hand from the fixture.
-Step 3: in the editor key handler, with the same typing guards as Delete and no ctrl/alt/meta, "]" moves the playhead to the next cut and "[" to the previous cut or the start, through the same function Home uses. When next returns null, do nothing. preventDefault only when handled.
-Step 4: add two entries to the editor group of src/shortcuts.js in the shape of their neighbours: "[" previous cut or start, "]" next cut.
-Step 5: create tests/clipCutNavSource.test.mjs: assert neighborMarker is imported from clipCuts.js and called for both directions in the handler, and shortcuts.js has both entries. Must be able to fail.
-Step 6: node --check on every changed .js/.mjs; npm test (tests/shortcuts.test.mjs must still pass); context lines; wiring proof.
-
-## Task 7: handoff [ALWAYS] (docs only)
+## Task 4: handoff [ALWAYS] (docs only)
 File: docs/handoff.md, rewritten whole, max 80 lines, every AGENTS.md heading. Prove the limit with wc -l.
-Include: the real npm test count; this batch's tasks marked DONE, SKIPPED, HALTED or NOT RUN; the CHANGELOG version-range check from 0.2.176 to package.json (a gap in the middle counts as a finding, report it, do not fix it); pointers to docs/provider-groundwork.md, docs/mixer-plan.md, docs/ui-pitfalls.md, docs/tests-audit.md and docs/chunk-rows-plan.md; known gaps; the owner's live-test list, carrying over every unverified item from the previous handoff.
-Live-test list for this batch: click a clip name field: its text is selected, Enter leaves the field and Space plays again; Download clips shows the selected count and exports exactly those clips; Selected shows the summed duration and updates when selecting; a clip under 100 ms shows "short" and the row columns do not move; while playing, the clip list scrolls so the playing row stays visible and does not move the page; "]" and "[" move the playhead between cuts and "[" at the first cut goes to the start.
-Open decisions to list: the mixer voice cap (600 s versus 900 s), the provider work, whether to delete the dead modules, whether the chunk-row memoization (docs/chunk-rows-plan.md) is worth doing after a live lag measurement.
-READY TO COMMIT must give a separate git add line for docs/batch.md and docs/handoff.md, plus any other doc that vship does not stage.
+Include: the real npm test count; this batch's tasks marked DONE, SKIPPED, HALTED or NOT RUN; the CHANGELOG version-range check from 0.2.176 to package.json (a gap in the middle counts as a finding, report it, do not fix it); pointers to docs/provider-groundwork.md, docs/mixer-plan.md, docs/mixer-check.md, docs/ui-pitfalls.md, docs/tests-audit.md and docs/chunk-rows-plan.md; known gaps; the owner's live-test list, carrying over every unverified item from the previous handoff.
+Live-test list for this batch: listen to the four WAV files in tools/mixer-check-out/ with an external player: the music sits under the voice, ducks during the voice bursts and returns after them, fades in and out at the ends, starts 0.5 s late in the third file, repeats in the fourth. Delete the folder afterwards; it is not committed.
+Open decisions to list: whatever the FAIL, UNSURE and INFO lines of docs/mixer-check.md show; the Mixer voice cap (600 s versus 900 s); MP3 export; the provider work; whether to delete the dead modules.
+READY TO COMMIT: give separate git add lines for tools/mixer-check.mjs, tools/mixer-parity.mjs, tools/mixer-engine-edge.mjs, docs/mixer-check.md, docs/batch.md and docs/handoff.md. Say clearly that tools/mixer-check-out/ must NOT be added. No vship line.
