@@ -52,13 +52,15 @@ test('MixerPanel.jsx has no Close button and no onClose prop', () => {
   assert.ok(!panel.includes('mixer-head'), 'no mixer head block');
 });
 
-test('MixerPanel.jsx has three mixer-section blocks and the mixer-panel class', () => {
-  const sections = panel.match(/className="mixer-section"/g) || [];
-  assert.ok(sections.length >= 3, 'three mixer-section blocks');
+test('MixerPanel.jsx has the timeline blocks and the mixer-panel class', () => {
+  const bars = panel.match(/className="mixer-bar"/g) || [];
+  assert.ok(bars.length >= 1, 'mixer-bar block');
+  const tracks = panel.match(/className="mixer-track"/g) || [];
+  assert.ok(tracks.length >= 2, 'two track rows');
   assert.ok(panel.includes('className="mixer-panel"'), 'mixer-panel class');
 });
 
-test('App.css defines .mixer-panel and lists .mixer-section with the card selector', () => {
+test('App.css defines .mixer-panel and the timeline classes', () => {
   assert.ok(css.includes('.mixer-panel {'), '.mixer-panel rule');
-  assert.ok(/\.reader-card, \.mixer-section \{/.test(css), '.mixer-section shares the card selector');
+  assert.ok(css.includes('.mixer-timeline {'), '.mixer-timeline rule');
 });

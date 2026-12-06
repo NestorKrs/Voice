@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.190-beta - 2026-12-06
+- Mixer timeline: parameters row (Duck, Loop, Fade in/out, Offset), live preview with playhead/readout, music offset drag, Mute and volume per track, edge-case handling (scope lost, music before voice).
+
 ## 0.2.189-beta - 2026-12-06
 - Mixer is a dedicated Reader section: it replaces the Reader body, uses the head Close, and its Voice/Music/status sections use the Download card look.
 
