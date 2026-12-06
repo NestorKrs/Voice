@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
-import { createCuts, addMarker, moveMarker, nudgeMarker, deleteMarker, undo, redo, segments, formatTime, nearestMarkerIndex, msToSamples } from './clipCuts.js';
+import { createCuts, addMarker, moveMarker, nudgeMarker, deleteMarker, undo, redo, segments, formatTime, nearestMarkerIndex, msToSamples, neighborMarker } from './clipCuts.js';
 import { realignNames, firstSentence } from './clipNames.js';
 import { defaultClipName } from './clipSlices.js';
 import { buildClipFiles, buildZipEntries, clipFileNames } from './clipExport.js';
@@ -16,6 +16,8 @@ import { alignTimeMap } from './alignMap.js';
 import { sentenceRanges, charWeights } from './highlight.js';
 import { createFades, setFade, realignFades, toExportFades, hasAnyFade } from './clipFades.js';
 import { createPortal } from 'react-dom';
+
+const SHORT_CLIP_MS = 100;
 
 export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, volumeControl = null, playerControls = null, transportRef = null, onTransportState = null }) {
   const rootRef = useRef(null);
@@ -650,6 +652,19 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     if (onTransportState) onTransportState(playStatus === 'playing');
   }, [onTransportState, playStatus]);
 
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || playingClip === null || playStatus !== 'playing') return;
+    const row = list.querySelector('[data-clip-row="' + playingClip + '"]');
+    if (!row) return;
+    const listBox = list.getBoundingClientRect();
+    const rowBox = row.getBoundingClientRect();
+    let next = list.scrollTop;
+    if (rowBox.top < listBox.top) next = list.scrollTop + (rowBox.top - listBox.top);
+    else if (rowBox.bottom > listBox.bottom) next = list.scrollTop + (rowBox.bottom - listBox.bottom);
+    if (next !== list.scrollTop) list.scrollTop = next;
+  }, [playingClip, playStatus]);
+
   const playClip = (segment) => {
     const player = playerRef.current;
     if (!player) return;
@@ -678,6 +693,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   };
 
   const allClipsSelected = clipSegments.length > 0 && selectedClips.length === clipSegments.length;
+
+  const selectedSamples = selectedClips.length > 0
+    ? clipSegments.reduce((sum, segment) => (selectedClips.includes(segment.index) ? sum + (segment.end - segment.start) : sum), 0)
+    : 0;
 
   const toggleSelectAll = () => {
     setSelectedClips(allClipsSelected ? [] : clipSegments.map((segment) => segment.index));
@@ -726,17 +745,19 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     setDropIndex(null);
   };
 
-  const goToStart = () => {
+  const goToSample = (sample) => {
     if (!playerRef.current) return;
-    playerRef.current.seek(0);
-    setPlayPos(0);
+    playerRef.current.seek(sample);
+    setPlayPos(sample);
     const base = viewRef.current || fullView(total);
-    const next = ensureVisible(base, total, 0);
+    const next = ensureVisible(base, total, sample);
     if (next !== base) {
       viewRef.current = next;
       setView(next);
     }
   };
+
+  const goToStart = () => goToSample(0);
 
   useEffect(() => {
     const isTyping = (target) => target && (
@@ -769,6 +790,15 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if ((event.code === 'Delete' || event.code === 'Backspace') && event.type === 'keydown') {
         event.preventDefault();
         deleteNearestMarker();
+        return;
+      }
+      if ((event.key === '[' || event.key === ']') && event.type === 'keydown') {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (!cutsRef.current) return;
+        const target = neighborMarker(cutsRef.current, playPos, event.key === ']' ? 'next' : 'prev');
+        if (target === null) return;
+        event.preventDefault();
+        goToSample(target);
         return;
       }
       if ((event.code === 'ArrowLeft' || event.code === 'ArrowRight') && event.type === 'keydown') {
@@ -1188,7 +1218,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
-          <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download clip(s)</button>
+          <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>{selectedClips.length > 0 ? 'Download clips (' + selectedClips.length + ')' : 'Download clip(s)'}</button>
         </div>, headSlot) : null}
       {exportMsg ? (
         <div className="clip-msg">{exportMsg}</div>
@@ -1291,7 +1321,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         </>
       )}
       <div className="clip-select-all">
-        <span className="clip-select-count">Selected: {selectedClips.length}/{clipSegments.length}</span>
+        <span className="clip-select-count">Selected: {selectedClips.length}/{clipSegments.length}{selectedClips.length > 0 ? ' · ' + formatTime(selectedSamples, rate) : ''}</span>
         <span className="clip-select-label">Select all</span>
         <label className="switch" title="Select all clips">
           <input type="checkbox" checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all clips" />
@@ -1331,6 +1361,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                   className={'clip-row' + (isPlaying ? ' playing' : '') + (isLooping ? ' looping' : '') + (selectedClips.includes(segment.index) ? ' selected' : '') + (dragIndex === segment.index ? ' reordering' : '') + (dropIndex === segment.index && dragIndex !== segment.index ? ' drop-target' : '') + (confirmDelete === segment.index ? ' confirming' : '')}
                   key={segment.index}
                   data-index={segment.index}
+                  data-clip-row={segment.index}
                   tabIndex={0}
                   role="button"
                   onClick={handleRowClick}
@@ -1373,6 +1404,13 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                     placeholder={rowText || previewText || defaultClipName(segment.index)}
                     title={rowTitle || undefined}
                     value={names[segment.index] || ''}
+                    onFocus={(e) => e.target.select()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+                        e.target.blur();
+                        e.stopPropagation();
+                      }
+                    }}
                     onChange={(event) => {
                       const next = [...namesRef.current];
                       next[segment.index] = event.target.value;
@@ -1389,7 +1427,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                     onClick={(e) => { e.stopPropagation(); downloadClip(segment.index); }}
                   ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg></button>
                   <span>{formatTime(segment.start, rate)} - {formatTime(segment.end, rate)}</span>
-                  <span>{((segment.end - segment.start) / rate).toFixed(3)} s</span>
+                  <span>{((segment.end - segment.start) / rate).toFixed(3)} s{segment.end - segment.start < msToSamples(SHORT_CLIP_MS, rate) ? <span className="clip-short" title="Shorter than 100 ms: probably a double key press.">short</span> : null}</span>
                   <button
                     type="button"
                     className={'clip-select' + (selectedClips.includes(segment.index) ? ' selected' : '')}

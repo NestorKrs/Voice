@@ -151,6 +151,20 @@ export const SHORTCUT_GROUPS = [
         token: 'nudgeMarker(',
       },
       {
+        id: 'editor-prev-cut',
+        keys: ['['],
+        text: 'Move the playhead to the previous cut, or the start',
+        file: 'src/ClipEditor.jsx',
+        token: "event.key === '['",
+      },
+      {
+        id: 'editor-next-cut',
+        keys: [']'],
+        text: 'Move the playhead to the next cut',
+        file: 'src/ClipEditor.jsx',
+        token: "event.key === ']'",
+      },
+      {
         id: 'editor-undo-redo',
         keys: ['Ctrl', 'Z'],
         or: ['Ctrl', 'Shift', 'Z'],

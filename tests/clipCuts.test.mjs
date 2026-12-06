@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createCuts, msToSamples, samplesToMs, formatTime,
   addMarker, moveMarker, nudgeMarker, deleteMarker, nearestMarkerIndex,
-  undo, redo, segments,
+  undo, redo, segments, neighborMarker,
 } from '../src/clipCuts.js';
 
 const RATE = 44100;
@@ -142,4 +142,36 @@ test('state is not mutated', () => {
   const withFuture = undo(deleteMarker(state, 0));
   redo(withFuture);
   assert.deepEqual(state, before);
+});
+
+test('neighborMarker next finds the smallest marker after the position', () => {
+  const markers = [100, 300, 500];
+  assert.equal(neighborMarker(markers, 0, 'next'), 100);
+  assert.equal(neighborMarker(markers, 150, 'next'), 300);
+  assert.equal(neighborMarker(markers, 300, 'next'), 500);
+});
+
+test('neighborMarker prev finds the largest marker before the position', () => {
+  const markers = [100, 300, 500];
+  assert.equal(neighborMarker(markers, 600, 'prev'), 500);
+  assert.equal(neighborMarker(markers, 350, 'prev'), 300);
+  assert.equal(neighborMarker(markers, 300, 'prev'), 100);
+});
+
+test('neighborMarker prev falls back to the start when no marker is before', () => {
+  assert.equal(neighborMarker([100, 300], 50, 'prev'), 0);
+  assert.equal(neighborMarker([], 50, 'prev'), 0);
+});
+
+test('neighborMarker next returns null when no marker is after', () => {
+  assert.equal(neighborMarker([100, 300], 400, 'next'), null);
+  assert.equal(neighborMarker([], 0, 'next'), null);
+});
+
+test('neighborMarker accepts the cut state shape and never mutates', () => {
+  const state = { total: 1000, rate: 44100, markers: [200, 600], past: [], future: [] };
+  const copy = JSON.parse(JSON.stringify(state));
+  assert.equal(neighborMarker(state, 0, 'next'), 200);
+  assert.equal(neighborMarker(state, 900, 'prev'), 600);
+  assert.deepEqual(state, copy);
 });

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.186-beta - 2026-12-06
+- Clip name field selects on focus and Enter leaves it; Download clips shows the selected count; Selected shows the summed duration; clips under 100 ms are marked short; the clip list follows the playing clip; [ and ] move the playhead between cuts.
+
 ## 0.2.185-beta - 2026-12-06
 - Removed the unused `before` local in playerEngine jump; focus returns to the opener when the settings drawer, shortcuts panel or clip editor closes by button or Esc.
 

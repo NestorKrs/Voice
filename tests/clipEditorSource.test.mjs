@@ -344,7 +344,7 @@ test('the clip row puts download after the name, ends with the select dot and us
   const name = source.indexOf('aria-label="Clip name"');
   const download = source.indexOf("aria-label={'Download clip '", name);
   const times = source.indexOf('{formatTime(segment.start, rate)} - ', download);
-  const duration = source.indexOf('{((segment.end - segment.start) / rate).toFixed(3)} s</span>', times);
+  const duration = source.indexOf('{((segment.end - segment.start) / rate).toFixed(3)} s', times);
   const select = source.indexOf("className={'clip-select'", duration);
   assert.ok(name > -1 && download > name && times > download && duration > times && select > duration, 'download follows the name and the select control is last');
   assert.ok(source.includes('clip-select-dot'));

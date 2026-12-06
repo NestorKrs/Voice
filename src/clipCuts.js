@@ -110,3 +110,22 @@ export function segments(state) {
   const bounds = [0, ...state.markers, state.total];
   return bounds.slice(0, -1).map((start, index) => ({ index, start, end: bounds[index + 1] }));
 }
+
+export function neighborMarker(cutsOrMarkers, position, direction) {
+  const markers = Array.isArray(cutsOrMarkers) ? cutsOrMarkers : (cutsOrMarkers && cutsOrMarkers.markers) || [];
+  if (direction === 'next') {
+    let found = null;
+    for (const marker of markers) {
+      if (marker > position + 1 && (found === null || marker < found)) found = marker;
+    }
+    return found;
+  }
+  if (direction === 'prev') {
+    let found = 0;
+    for (const marker of markers) {
+      if (marker < position - 1 && marker > found) found = marker;
+    }
+    return found;
+  }
+  return null;
+}
