@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.191-beta - 2026-12-06
+- Mixer repair: voice auto-loads the first ready chunk on open; timeline ruler with ticks and times; playhead scoped to the lanes; lanes fill the height; Mute/Duck/Loop as switches and editor-style Play/Stop controls.
+
 ## 0.2.190-beta - 2026-12-06
 - Mixer timeline: parameters row (Duck, Loop, Fade in/out, Offset), live preview with playhead/readout, music offset drag, Mute and volume per track, edge-case handling (scope lost, music before voice).
 

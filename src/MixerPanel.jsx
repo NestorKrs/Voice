@@ -27,6 +27,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
   const rootRef = useRef(null);
   const voiceCanvasRef = useRef(null);
   const musicCanvasRef = useRef(null);
+  const rulerCanvasRef = useRef(null);
   const laneRef = useRef(null);
   const autoScopeRef = useRef(null);
   const engineRef = useRef(null);
@@ -108,7 +109,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
     }
   };
 
-  // Open: select the first scope and load it, once.
+  // Open: select the first scope and load it, once. scopeOptions can be empty on
+  // the first render (no chunk ready yet), so re-check on every change until it fills.
   useEffect(() => {
     if (autoScopeRef.current !== null) return undefined;
     const first = scopeOptions[0]?.value || '';
@@ -271,6 +273,37 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
     const view = fullView(voiceInfo ? voiceInfo.total : 0);
     draw(voiceCanvasRef.current, voiceInfo, view.start, view.span);
     draw(musicCanvasRef.current, musicInfo, 0, musicInfo ? musicInfo.total : 0);
+
+    // Ruler: ticks and m:ss labels across the lane width, like the editor ruler.
+    const ruler = rulerCanvasRef.current;
+    if (ruler && voiceInfo && durationSec > 0) {
+      const css = ruler.getBoundingClientRect();
+      const deviceWidth = Math.max(1, Math.round(css.width * dpr));
+      const deviceHeight = Math.max(1, Math.round(css.height * dpr));
+      ruler.width = deviceWidth;
+      ruler.height = deviceHeight;
+      const ctx = ruler.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, deviceWidth, deviceHeight);
+        ctx.fillStyle = line;
+        ctx.strokeStyle = line;
+        ctx.font = '11px monospace';
+        const pxPerSec = deviceWidth / durationSec;
+        const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300];
+        let step = steps[steps.length - 1];
+        for (const s of steps) {
+          if (s * pxPerSec >= 48) { step = s; break; }
+        }
+        for (let t = 0; t <= durationSec; t += step) {
+          const x = Math.round(t * pxPerSec) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x, deviceHeight - 6);
+          ctx.lineTo(x, deviceHeight);
+          ctx.stroke();
+          ctx.fillText(formatTime(Math.round(t * voiceInfo.rate), voiceInfo.rate).slice(0, -4), x + 3, deviceHeight - 8);
+        }
+      }
+    }
   }, [voiceInfo, musicInfo, laneWidth]);
 
   const durationSec = voiceInfo ? voiceInfo.total / voiceInfo.rate : 0;
@@ -361,52 +394,58 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
         {musicText ? <span className="mixer-bar-text">{musicText}</span> : null}
       </div>
       <div className="mixer-timeline">
-        <div className="mixer-ruler" onClick={seekAt} />
-        <div className="mixer-track">
-          <div className="mixer-track-head">
-            <span className="mixer-track-name">VOICE</span>
-            <label className="switch" title="Mute the voice">
-              <input type="checkbox" checked={params.voiceGain === 0} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: e.target.checked ? 0 : 1 }))} aria-label="Mute the voice" />
-              <span className="slider" />
-            </label>
-            <div className="pill-slider mixer-volume" style={{ '--val': params.voiceGain / 2 }}>
-              <input type="range" min="0" max="2" step="0.01" value={params.voiceGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: Number(e.target.value) }))} aria-label="Voice volume" />
-              <span className="slider-bubble">{pct(params.voiceGain)}</span>
-            </div>
+        <div className="mixer-lanes-wrap">
+          <div className="mixer-ruler" onClick={seekAt}>
+            <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
           </div>
-          <div className="mixer-lane" ref={laneRef} onClick={seekAt}>
-            <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
-            {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
+          <div className="mixer-lanes">
+            <div className="mixer-track">
+              <div className="mixer-track-head">
+                <span className="mixer-track-name">VOICE</span>
+                <label className="switch" title="Mute the voice">
+                  <input type={'checkbox'} checked={params.voiceGain === 0} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: e.target.checked ? 0 : 1 }))} aria-label="Mute the voice" />
+                  <span className="slider" />
+                </label>
+                <div className="pill-slider mixer-volume" style={{ '--val': params.voiceGain / 2 }}>
+                  <input type="range" min="0" max="2" step="0.01" value={params.voiceGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: Number(e.target.value) }))} aria-label="Voice volume" />
+                  <span className="slider-bubble">{pct(params.voiceGain)}</span>
+                </div>
+              </div>
+              <div className="mixer-lane" ref={laneRef} onClick={seekAt}>
+                <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
+                {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
+              </div>
+            </div>
+            <div className="mixer-track">
+              <div className="mixer-track-head">
+                <span className="mixer-track-name">MUSIC</span>
+                <label className="switch" title="Mute the music">
+                  <input type={'checkbox'} checked={params.musicGain === 0} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, musicGain: e.target.checked ? 0 : 0.5 }))} aria-label="Mute the music" />
+                  <span className="slider" />
+                </label>
+                <div className="pill-slider mixer-volume" style={{ '--val': params.musicGain / 2 }}>
+                  <input type="range" min="0" max="2" step="0.01" value={params.musicGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, musicGain: Number(e.target.value) }))} aria-label="Music volume" />
+                  <span className="slider-bubble">{pct(params.musicGain)}</span>
+                </div>
+              </div>
+              <div className="mixer-lane mixer-lane-music" onClick={onMusicDrag}>
+                <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
+                {musicInfo ? null : <div className="mixer-lane-empty">Choose a music file.</div>}
+              </div>
+            </div>
+            {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
           </div>
         </div>
-        <div className="mixer-track">
-          <div className="mixer-track-head">
-            <span className="mixer-track-name">MUSIC</span>
-            <label className="switch" title="Mute the music">
-              <input type="checkbox" checked={params.musicGain === 0} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, musicGain: e.target.checked ? 0 : 0.5 }))} aria-label="Mute the music" />
-              <span className="slider" />
-            </label>
-            <div className="pill-slider mixer-volume" style={{ '--val': params.musicGain / 2 }}>
-              <input type="range" min="0" max="2" step="0.01" value={params.musicGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, musicGain: Number(e.target.value) }))} aria-label="Music volume" />
-              <span className="slider-bubble">{pct(params.musicGain)}</span>
-            </div>
-          </div>
-          <div className="mixer-lane mixer-lane-music" onClick={onMusicDrag}>
-            <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
-            {musicInfo ? null : <div className="mixer-lane-empty">Choose a music file.</div>}
-          </div>
-        </div>
-        <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" />
       </div>
       <div className="mixer-mix-row">
         <span className="mixer-mix-label">Duck</span>
         <label className="switch" title="Duck the music under the voice">
-          <input type="checkbox" checked={params.duck} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, duck: e.target.checked }))} aria-label="Duck" />
+          <input type={'checkbox'} checked={params.duck} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, duck: e.target.checked }))} aria-label="Duck" />
           <span className="slider" />
         </label>
         <span className="mixer-mix-label">Loop</span>
         <label className="switch" title="Loop the music">
-          <input type="checkbox" checked={params.loop} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, loop: e.target.checked }))} aria-label="Loop" />
+          <input type={'checkbox'} checked={params.loop} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, loop: e.target.checked }))} aria-label="Loop" />
           <span className="slider" />
         </label>
         <span className="mixer-mix-label">Fade in (seconds)</span>
@@ -421,9 +460,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>
       </div>
       <div className="mixer-transport">
-        <div className="transport-side">
-          <button type="button" className="player-control" disabled={!playing && position === 0} onClick={onStop}>Stop</button>
-          <button type="button" className="player-control play-primary" disabled={!voiceInfo} title={voiceInfo ? undefined : 'Load a voice first.'} onClick={onPlayPause}>Play/Pause</button>
+        <div className="transport-side transport-left">
+          <button type="button" className="player-control player-stop" disabled={!playing && position === 0} title="Stop" aria-label="Stop" onClick={onStop}><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h12v12H6z"/></svg></button>
+          <button type="button" className={'player-control play-primary' + (playing ? ' play-active' : '')} disabled={!voiceInfo} title={voiceInfo ? (playing ? 'Pause' : 'Play') : 'Load a voice first.'} aria-label={playing ? 'Pause' : 'Play'} onClick={onPlayPause}>
+            {playing
+              ? <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+              : <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>}
+          </button>
         </div>
         <div className="mixer-readout">{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</div>
       </div>

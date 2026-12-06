@@ -318,13 +318,23 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mixer-bar .editor-scope-select { flex: 0 1 auto; }
 .mixer-bar-text { font-size: 11px; color: var(--muted); }
-.mixer-timeline { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-.mixer-ruler { flex: none; height: 18px; border-bottom: 1px solid var(--line); }
-.mixer-track { display: flex; gap: 8px; }
+.mixer-timeline { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.mixer-lanes-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.mixer-ruler { position: relative; flex: none; height: 20px; border-bottom: 1px solid var(--line); cursor: ew-resize; }
+.mixer-ruler canvas { display: block; width: 100%; height: 100%; }
+.mixer-lanes { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.mixer-track { display: flex; gap: 8px; flex: 1 1 0; min-height: 96px; max-height: 220px; margin: auto 0; }
 .mixer-track-head { flex: none; width: 168px; display: flex; flex-direction: column; gap: 6px; justify-content: center; }
 .mixer-track-name { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
 .mixer-volume { flex: none; width: 140px; margin: 0; }
-.mixer-lane { position: relative; flex: 1; min-width: 0; height: 96px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.mixer-panel .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex: none; margin: 0; }
+.mixer-panel .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.mixer-panel .slider { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: background var(--ease); }
+.mixer-panel .slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: var(--accent); border-radius: 50%; transition: transform var(--ease); }
+.mixer-panel .switch input:checked + .slider { background: var(--accent); }
+.mixer-panel .switch input:checked + .slider::before { transform: translateX(18px); background: var(--bg); }
+.mixer-panel .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mixer-lane { position: relative; flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .mixer-lane-music { border-style: dashed; }
 .mixer-lane canvas { display: block; width: 100%; height: 100%; }
 .mixer-lane-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
