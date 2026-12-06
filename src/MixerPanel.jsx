@@ -15,7 +15,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
   const [busy, setBusy] = useState(false);
   const [voiceInfo, setVoiceInfo] = useState(null);
   const [musicInfo, setMusicInfo] = useState(null);
-  const [laneWidth, setLaneWidth] = useState(0);
+  const [redraw, setRedraw] = useState(0);
   const [params, setParams] = useState(() => normalizeParams(DEFAULT_PARAMS));
   const [offsetText, setOffsetText] = useState('0');
   const [offsetError, setOffsetError] = useState('');
@@ -28,7 +28,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
   const voiceCanvasRef = useRef(null);
   const musicCanvasRef = useRef(null);
   const rulerCanvasRef = useRef(null);
-  const laneRef = useRef(null);
+  const timelineRef = useRef(null);
   const autoScopeRef = useRef(null);
   const engineRef = useRef(null);
 
@@ -135,14 +135,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
     return undefined;
   }, [scope, scopeOptions]);
 
-  // Lane width follows the timeline's actual width.
+  // Redraws are triggered by a resize tick on the shared timeline box.
   useEffect(() => {
-    const lane = laneRef.current;
-    if (!lane) return undefined;
-    const observer = new ResizeObserver((entries) => {
-      setLaneWidth(entries[0].contentRect.width);
+    const timeline = timelineRef.current;
+    if (!timeline) return undefined;
+    const observer = new ResizeObserver(() => {
+      setRedraw((n) => n + 1);
     });
-    observer.observe(lane);
+    observer.observe(timeline);
     return () => observer.disconnect();
   }, []);
 
@@ -304,7 +304,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
         }
       }
     }
-  }, [voiceInfo, musicInfo, laneWidth]);
+  }, [voiceInfo, musicInfo, redraw]);
 
   const durationSec = voiceInfo ? voiceInfo.total / voiceInfo.rate : 0;
 
@@ -326,17 +326,23 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
   };
 
   const onMusicDrag = (event) => {
-    if (!musicInfo || laneWidth <= 0) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = Math.min(laneWidth, Math.max(0, event.clientX - rect.left));
-    const seconds = (x / laneWidth) * durationSec;
+    if (!musicInfo) return;
+    const timeline = timelineRef.current;
+    if (!timeline) return;
+    const rect = timeline.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left));
+    const seconds = (x / rect.width) * durationSec;
     applyOffset(seconds);
   };
 
   const seekAt = (event) => {
     const engine = engineRef.current;
     if (!engine || durationSec <= 0) return;
-    const rect = event.currentTarget.getBoundingClientRect();
+    const timeline = timelineRef.current;
+    if (!timeline) return;
+    const rect = timeline.getBoundingClientRect();
+    if (rect.width <= 0) return;
     const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left));
     const at = (x / rect.width) * durationSec;
     try {
@@ -388,19 +394,25 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
           {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
         </select>
         {voiceText ? <span className="mixer-bar-text">{voiceText}</span> : null}
-        <button type="button" className="btn-secondary" disabled={busy || reading} onClick={() => fileRef.current?.click()}>Choose music file</button>
-        <button type="button" className="btn-secondary" disabled={!musicRef.current} onClick={() => { musicRef.current = null; setMusicText(''); setMusicInfo(null); }}>Remove</button>
+        <button type="button" className="btn-secondary" disabled={!voiceInfo || busy} title={!voiceInfo ? 'Load a voice first.' : busy ? 'Loading voice...' : ''} onClick={() => fileRef.current?.click()}>Choose music file</button>
+        <button type="button" className="btn-secondary" disabled={!musicRef.current} title={musicRef.current ? '' : 'No music loaded.'} onClick={() => { musicRef.current = null; setMusicText(''); setMusicInfo(null); }}>Remove</button>
         <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
         {musicText ? <span className="mixer-bar-text">{musicText}</span> : null}
       </div>
-      <div className="mixer-timeline">
+      <div className="mixer-timeline" ref={timelineRef}>
         <div className="mixer-lanes-wrap">
           <div className="mixer-ruler" onClick={seekAt}>
             <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
+            {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
           </div>
           <div className="mixer-lanes">
             <div className="mixer-track">
-              <div className="mixer-track-head">
+              <div className="mixer-lane" onClick={seekAt}>
+                <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
+                {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
+                {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
+              </div>
+              <div className="mixer-track-controls">
                 <span className="mixer-track-name">VOICE</span>
                 <label className="switch" title="Mute the voice">
                   <input type={'checkbox'} checked={params.voiceGain === 0} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: e.target.checked ? 0 : 1 }))} aria-label="Mute the voice" />
@@ -411,13 +423,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
                   <span className="slider-bubble">{pct(params.voiceGain)}</span>
                 </div>
               </div>
-              <div className="mixer-lane" ref={laneRef} onClick={seekAt}>
-                <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
-                {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
-              </div>
             </div>
             <div className="mixer-track">
-              <div className="mixer-track-head">
+              <div className="mixer-lane mixer-lane-music" onClick={onMusicDrag}>
+                <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
+                {musicInfo ? null : <div className="mixer-lane-empty">Choose a music file.</div>}
+                {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
+              </div>
+              <div className="mixer-track-controls">
                 <span className="mixer-track-name">MUSIC</span>
                 <label className="switch" title="Mute the music">
                   <input type={'checkbox'} checked={params.musicGain === 0} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, musicGain: e.target.checked ? 0 : 0.5 }))} aria-label="Mute the music" />
@@ -428,12 +441,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
                   <span className="slider-bubble">{pct(params.musicGain)}</span>
                 </div>
               </div>
-              <div className="mixer-lane mixer-lane-music" onClick={onMusicDrag}>
-                <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
-                {musicInfo ? null : <div className="mixer-lane-empty">Choose a music file.</div>}
-              </div>
             </div>
-            {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
           </div>
         </div>
       </div>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.192-beta - 2026-12-06
+- Mixer layout: the Mixer spans the full width (Text panel and column handles hidden, saved widths untouched), the Resume/paused strip is hidden, and the bottom player bar plus Space and Left/Right are locked with "Close the Mixer first."
+- Mixer tracks: the label, mute toggle and volume slider sit in one controls row under each full-width wave; both toggles carry a title and an aria-label.
+- Mixer timeline: the ruler, both waves and the playhead share one positioned box and one percent conversion; the playhead is drawn in the ruler and each wave.
+- Mixer music button: Choose music file is disabled only with no voice or while the voice loads, and Remove only with no music, each with its exact title.
+
 ## 0.2.191-beta - 2026-12-06
 - Mixer repair: voice auto-loads the first ready chunk on open; timeline ruler with ticks and times; playhead scoped to the lanes; lanes fill the height; Mute/Duck/Loop as switches and editor-style Play/Stop controls.
 

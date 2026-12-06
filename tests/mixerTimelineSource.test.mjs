@@ -12,7 +12,7 @@ test('MixerPanel imports peaksForRange and buildPeaks from waveformPeaks.js', ()
 });
 
 test('MixerPanel draws each lane on a canvas', () => {
-  assert.ok(panel.includes('getContext(\'2d\')'), 'a 2d canvas context must be used');
+  assert.ok(panel.includes("getContext('2d')"), 'a 2d canvas context must be used');
   assert.ok((panel.match(/<canvas /g) || []).length >= 2, 'one canvas per lane');
 });
 
@@ -24,7 +24,7 @@ test('the scope is auto-selected and loaded in an effect, once', () => {
 });
 
 test('the new mixer classes exist in MixerPanel.jsx and App.css', () => {
-  for (const name of ['mixer-bar', 'mixer-timeline', 'mixer-ruler', 'mixer-track', 'mixer-track-head', 'mixer-lane', 'mixer-lane-empty', 'mixer-playhead']) {
+  for (const name of ['mixer-bar', 'mixer-timeline', 'mixer-ruler', 'mixer-track', 'mixer-track-controls', 'mixer-lane', 'mixer-lane-empty', 'mixer-playhead']) {
     assert.ok(panel.includes('className="' + name) || panel.includes('className={' + name), name + ' must be used in MixerPanel.jsx');
     assert.ok(css.includes('.' + name + ' {'), name + ' must be defined in App.css');
   }
@@ -39,4 +39,31 @@ test('MixerPanel.jsx still has no fetch, speak or requestSpeech', () => {
   assert.ok(!panel.includes('fetch('), 'no fetch');
   assert.ok(!/\bspeak\b/.test(panel), 'no speak');
   assert.ok(!panel.includes('requestSpeech'), 'no requestSpeech');
+});
+
+test('exactly one mixer-timeline container holds the ruler and both wave boxes', () => {
+  const hits = panel.match(/className="mixer-timeline"/g) || [];
+  assert.equal(hits.length, 1, 'expected one mixer-timeline container');
+  const timeline = panel.indexOf('className="mixer-timeline"');
+  const ruler = panel.indexOf('className="mixer-ruler"');
+  const voice = panel.indexOf('ref={voiceCanvasRef}');
+  const music = panel.indexOf('ref={musicCanvasRef}');
+  const mixRow = panel.indexOf('className="mixer-mix-row"');
+  assert.ok(timeline < ruler && timeline < voice && timeline < music, 'ruler and waves must be inside the timeline');
+  assert.ok(ruler < mixRow && voice < mixRow && music < mixRow, 'the timeline must close before the controls row');
+});
+
+test('the playhead is a percent of position over total', () => {
+  const lines = panel.split('\n').filter((l) => l.includes('className="mixer-playhead"'));
+  assert.ok(lines.length >= 1, 'expected at least one playhead');
+  for (const line of lines) {
+    assert.match(line, /position \/ durationSec/);
+    assert.match(line, /\+ '%'/);
+  }
+});
+
+test('no hard-coded gutter pixel constant remains', () => {
+  assert.equal(/laneWidth|GUTTER|gutterPx/.test(panel), false, 'no gutter constant');
+  assert.ok(css.includes('.mixer-timeline { position: relative;'), 'the timeline is the positioned container');
+  assert.ok(!css.includes('.mixer-track-head'), 'the left label column rule is gone');
 });

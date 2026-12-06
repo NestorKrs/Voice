@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
+const css = readFileSync(join(root, 'src/App.css'), 'utf8');
+
+const waveIndex = panel.indexOf('ref={voiceCanvasRef}');
+const controlsIndex = panel.indexOf('className="mixer-track-controls"');
+const musicWaveIndex = panel.indexOf('ref={musicCanvasRef}');
+const musicControlsIndex = panel.indexOf('className="mixer-track-controls"', controlsIndex + 1);
+
+test('each track renders its wave area before its controls row', () => {
+  assert.ok(waveIndex > -1, 'expected the voice wave canvas');
+  assert.ok(controlsIndex > -1, 'expected a controls row');
+  assert.ok(musicWaveIndex > -1, 'expected the music wave canvas');
+  assert.ok(musicControlsIndex > -1, 'expected a second controls row');
+  assert.ok(waveIndex < controlsIndex, 'voice wave must come before its controls');
+  assert.ok(musicWaveIndex < musicControlsIndex, 'music wave must come before its controls');
+});
+
+test('no left label column class remains', () => {
+  assert.equal(panel.includes('mixer-track-head'), false, 'mixer-track-head must be gone');
+  assert.equal(css.includes('.mixer-track-head'), false, 'the mixer-track-head rule must be gone');
+});
+
+test('both toggles carry a title and an aria-label', () => {
+  const muteVoice = panel.indexOf('aria-label="Mute the voice"');
+  const muteMusic = panel.indexOf('aria-label="Mute the music"');
+  assert.ok(muteVoice > -1, 'expected the voice mute aria-label');
+  assert.ok(muteMusic > -1, 'expected the music mute aria-label');
+  assert.ok(panel.includes('title="Mute the voice"'), 'expected the voice mute title');
+  assert.ok(panel.includes('title="Mute the music"'), 'expected the music mute title');
+});
+
+test('the Duck/Loop row still exists', () => {
+  assert.ok(panel.includes('className="mixer-mix-row"'), 'expected the mix row');
+  assert.ok(panel.includes('>Duck<'), 'expected the Duck label');
+  assert.ok(panel.includes('>Loop<'), 'expected the Loop label');
+});
