@@ -1,28 +1,26 @@
 # Voice handoff
 
-Date: 2026-12-07 (batch 20261207-7). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/projects-handoff.md, docs/mixer-plan.md, docs/mixer-handoff.md, docs/mixer-edit-plan.md (superseded), docs/mixer-check.md, docs/mixer-bugs.md, docs/provider-groundwork.md, docs/ui-pitfalls.md, docs/tests-audit.md, docs/chunk-rows-plan.md.
+Date: 2026-12-07 (batch 20261208-1). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/projects-handoff.md, docs/mixer-plan.md, docs/mixer-handoff.md, docs/mixer-edit-plan.md (superseded), docs/mixer-check.md, docs/mixer-bugs.md, docs/provider-groundwork.md, docs/ui-pitfalls.md, docs/tests-audit.md, docs/chunk-rows-plan.md, docs/mixer-fade-live-diagnosis.md, docs/mixer-trim-fade-diagnosis.md, docs/mixer-head-strip-diagnosis.md, docs/test-baseline.md.
 
 ## Version and git
-- package.json: 0.2.206-beta. CHANGELOG checked 0.2.176-0.2.206: 0.2.194, 0.2.195, 0.2.196 and 0.2.197 have no entry (gap, reported, not fixed).
-- Backup counter: 4. BACKUP DUE.
+- package.json: 0.2.207-beta. CHANGELOG checked 0.2.176-0.2.207: 0.2.194, 0.2.195, 0.2.196 and 0.2.197 have no entry (gap, reported, not fixed).
+- Backup counter: 1.
 - Sandbox has no .git; on the P75 `git -C ~/Work/Voice log --oneline -5` and `git status --short`.
 
-## What was done (batch 20261207-7)
-- Task 1 test baseline: DONE. docs/test-baseline.md (3 failures were cwd-dependent paths; answers A-D). Tasks 1-4 were already on disk from an earlier partial run and were re-verified at resume (1512 pass); tasks 5-6 were done in the resumed run.
-- Task 2 path-independent tests: DONE. tests/mixerBarHiddenSource.test.mjs, tests/mixerKeysSource.test.mjs, tests/mixerLayoutFixSource.test.mjs read via new URL('../src/<file>', import.meta.url); no assertion changed.
-- Task 3 flat head row: DONE. App.jsx Reader head in Mixer mode: slot span and Close are direct children of .panel-head like the clip editor; MixerPanel portal renders only span.mixer-head-name and span.mixer-head-group; App.css centring is scoped to .app.mixer-mode with a 1500px fallback; tests/mixerHeadSource.test.mjs. Head layout and centring unproven here.
-- Task 4 pure layout helpers: DONE. src/mixLayout.js (clipLayout, peakWindow); tests/mixLayout.test.mjs.
-- Task 5 strip, plan length, offset bounds: DONE (5.5 SKIPPED, .mixer-lane already overflow hidden). musicBlock uses clipLayout with no trim-start term; the canvas draws only the peakWindow range at its x; buildMixPlan musicLength is the cropped channel length from getMixMusic(); offsetBounds() serves the commit clamp, the drag readout clamp and trimDragLeft offsetMin/offsetMax; tests/mixerLayoutWiringSource.test.mjs. Retargeted existing tests: tests/mixerReadabilitySource.test.mjs and tests/mixerRemoveRepaintSource.test.mjs (draw deps slice), tests/mixerDragOffsetSource.test.mjs (offsetBounds replaces the fixed 60 s clamp). Picture/sound alignment, Loop and the export unproven here.
-- Task 6 handoff [ALWAYS]: DONE (this file, docs/mixer-handoff.md, docs/mixer-plan.md).
-- Version 0.2.205 -> 0.2.206-beta; one CHANGELOG entry (3 lines); counter 3 -> 4.
+## What was done (batch 20261208-1)
+- Task 1 drag corruption fix: DONE. Lane move/up guard on drag kind 'block' (fade/trim already carried kind 'fade'/'trim'); fade up and fade/trim cancels reset dragOffset; fade/trim pxPerSec now from musicLaneRef (the lane) not box.parentElement; touch-action none on music block and fade handles (trim already had it); tests/mixerDragKindGuardSource.test.mjs. Drag feel and audible fades unproven here.
+- Task 2 pure snap helper: DONE. src/mixSnap.js (SNAP_PX, snapSeconds, snapClipOffset); tests/mixSnap.test.mjs.
+- Task 3 Ctrl snap: DONE. Block drag snaps via snapClipOffset and trim edges via snapSeconds to the lane ends while Ctrl is held, mixer-snapping accent outline while active, no snap call in pointerup; tests/mixerSnapWiringSource.test.mjs. Snap feel unproven here.
+- Task 4 handoff [ALWAYS]: DONE (this file, docs/mixer-handoff.md, docs/mixer-plan.md).
+- Version 0.2.206 -> 0.2.207-beta; one CHANGELOG entry (3 lines); counter 0 -> 1.
 
 ## Verified
-- npm test: 1519 pass, 0 fail.
-- node --check clean on every changed .test.mjs and on src/mixLayout.js; App.jsx duplicate check shows only the known false positives (const chunks, const commit); .jsx and .css cannot be compiled here, so the owner's vship build is the real check.
+- npm test: 1549 pass, 0 fail.
+- node --check clean on every changed .test.mjs and on src/mixSnap.js; .jsx and .css cannot be compiled here, so the owner's vship build is the real check.
 - NOT verified: build, lint, browser rendering, real audio, IndexedDB, live network, every geometry, drag and sound claim.
 
 ## Owner must test live
-1. This batch: Mixer head: the dropdown on one line, Choose File on one line, Close at the same height, the teal music info centred, and the fallback below 1500px wide; clip editor head unchanged; strip: the waveform exists only inside the block and nothing is drawn right of the right handle; dragging the left handle keeps picture and sound aligned and nothing jumps; undo and redo still work; with Loop on, the cropped clip repeats; the fade-out ends at the end of the cropped clip; the exported WAV matches what you hear.
+1. This batch: dragging a fade handle no longer moves the clip block, the ramp follows the pointer, the fade-in handle moving right lengthens the fade-in, the fade-out handle moving left lengthens the fade-out, double-click resets each; the sound fades at those places in the preview and in the exported WAV; dragging a crop handle follows the mouse exactly, left and right; the block drag still moves the offset and a plain click still seeks; holding Ctrl while dragging the whole clip makes its edges jump to the lane start or lane end when near; holding Ctrl while dragging a crop handle snaps the outer edge to the lane end; an outline marks the lane while a snap is active; without Ctrl nothing snaps; undo and redo work after any of these drags.
 2. Carry over: the voice length is a bare time under the voice wave; Remove is an X that empties the strip; the mute buttons light up like the player's; the Mixer spans the whole width; the bottom bar looks and behaves as before; Space, Left/Right and Home act on the mix; wrong file type, too long or too large and a different sample rate each show their exact reason; dragging a file over the Mixer highlights the music box; two files warn; Escape closes the Mixer and only blurs a focused field; the Requests counter never changes.
 3. Carry over: put a real voice WAV and a music WAV of the same sample rate into tools/mixer-try-in/, run `node tools/mixer-try.mjs --duck on` and `--duck off`, listen, then delete tools/mixer-try-in/ and tools/mixer-try-out/.
 4. Carry over: listen to the four WAVs in tools/mixer-check-out/, then delete the folder.
@@ -58,4 +56,4 @@ Date: 2026-12-07 (batch 20261207-7). Owner: @Eleven. Plan: docs/plan.md. Rules: 
 4. Decide the open items, then a live lag measurement before chunk-row memoization.
 
 ## Files not yet committed (check on the P75)
-This batch: src/App.jsx, src/MixerPanel.jsx, src/App.css, src/mixLayout.js, tests/mixLayout.test.mjs, tests/mixerHeadSource.test.mjs, tests/mixerLayoutWiringSource.test.mjs, tests/mixerBarHiddenSource.test.mjs, tests/mixerKeysSource.test.mjs, tests/mixerLayoutFixSource.test.mjs, tests/mixerReadabilitySource.test.mjs, tests/mixerRemoveRepaintSource.test.mjs, tests/mixerDragOffsetSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md (vship); docs/batch.md, docs/handoff.md, docs/mixer-handoff.md, docs/mixer-plan.md, docs/test-baseline.md (explicit git add).
+This batch: src/MixerPanel.jsx, src/App.css, src/mixSnap.js, tests/mixerDragKindGuardSource.test.mjs, tests/mixSnap.test.mjs, tests/mixerSnapWiringSource.test.mjs, tests/mixerLayoutWiringSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md (vship); docs/batch.md, docs/handoff.md, docs/mixer-handoff.md, docs/mixer-plan.md (explicit git add).
