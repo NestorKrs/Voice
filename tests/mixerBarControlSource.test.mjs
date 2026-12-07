@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+
+test('mixerCtlRef is defined once in App.jsx', () => {
+  const declarations = app.match(/const mixerCtlRef = useRef\(null\);/g) || [];
+  assert.equal(declarations.length, 1, 'mixerCtlRef must be declared exactly once');
+});
+
+test('MixerPanel assigns controlRef.current and clears it in a cleanup', () => {
+  assert.ok(panel.includes('controlRef.current = {'), 'MixerPanel must assign controlRef.current');
+  assert.ok(panel.includes('controlRef.current = null;'), 'MixerPanel must clear controlRef.current');
+  const cleanup = panel.slice(panel.indexOf('controlRef.current = null;'));
+  assert.ok(cleanup.includes('onTransportRef.current({ position: 0, total: 0, playing: false })'), 'the cleanup must reset the transport');
+});
+
+test('the play/pause handler routes to the Mixer', () => {
+  const body = app.slice(app.indexOf('const handlePlayPause = () => {'), app.indexOf('const handlePlayPause = () => {') + 400);
+  assert.ok(body.includes('mixerCtlRef.current?.toggle();'), 'handlePlayPause must route to the Mixer');
+});
+
+test('the stop handler routes to the Mixer', () => {
+  const body = app.slice(app.indexOf('const handlePlayerStop = () => {'), app.indexOf('const handlePlayerStop = () => {') + 400);
+  assert.ok(body.includes('if (mixerOpen) { mixerCtlRef.current?.stop(); return; }'), 'handlePlayerStop must route to the Mixer');
+});
+
+test('the seek handler routes to the Mixer', () => {
+  const body = app.slice(app.indexOf('const handleSeekChange = (value) => {'), app.indexOf('const handleSeekChange = (value) => {') + 400);
+  assert.ok(body.includes('if (mixerOpen) { mixerCtlRef.current?.seekTo(value); return; }'), 'handleSeekChange must route to the Mixer');
+});
+
+test('the Space handler routes to the Mixer', () => {
+  const start = app.indexOf('spaceRef.current = (event, type) => {');
+  const body = app.slice(start, app.indexOf('useEffect', start));
+  assert.ok(body.includes('mixerCtlRef.current?.toggle();'), 'Space must route to the Mixer');
+});
+
+test('the arrow/Home handler routes to the Mixer', () => {
+  const start = app.indexOf('seekNudgeRef.current = (event) => {');
+  const body = app.slice(start, app.indexOf('useEffect', start));
+  assert.ok(body.includes('mixerCtlRef.current?.seekTo(next)'), 'arrows must seek the Mixer');
+  assert.ok(body.includes('mixerCtlRef.current?.home()'), 'Home must seek the Mixer to 0');
+});
+
+test('the previous/next carry the Mixer title and the speed slider is gone while the Mixer is open', () => {
+  assert.ok(app.includes("title={mixerOpen ? 'Not used in the Mixer.'"), 'previous/next must carry the Mixer title');
+  assert.equal(app.includes('Speed is not used in the Mixer.'), false, 'the speed title must be gone');
+  assert.ok(app.includes('{mixerOpen ? null : ('), 'the speed slider must not render while the Mixer is open');
+});
+
+test('the Mixer renders no transport markup of its own', () => {
+  assert.equal(panel.includes('type="range"'), true, 'the Mixer still renders the track volume sliders');
+  assert.equal(panel.includes('Preview volume'), false, 'the Mixer must not render a preview volume');
+  assert.equal(panel.includes("addEventListener('keydown'"), false, 'the Mixer must not add its own key handler');
+});
+
+test('onTransport is throttled with a 250 constant', () => {
+  assert.ok(panel.includes('lastSentRef.current < 250'), 'the transport updates must be throttled to 250 ms');
+  assert.ok(panel.includes('onTransportRef.current({ position: at, total, playing: playingRef.current })'), 'the throttled send must use onTransport');
+});
+
+test('App.jsx passes controlRef, onTransport and volume to MixerPanel', () => {
+  const line = app.split('\n').find((l) => l.includes('<MixerPanel '));
+  assert.ok(line, 'expected the MixerPanel element');
+  assert.ok(line.includes('controlRef={mixerCtlRef}'), 'controlRef must be passed');
+  assert.ok(line.includes('onTransport={setMixerTransport}'), 'onTransport must be passed');
+  assert.ok(line.includes('volume={playerState.volume}'), 'volume must be passed');
+});
+
+test('mixerTransport is declared once and used by the bar', () => {
+  const declarations = app.match(/const \[mixerTransport, setMixerTransport\] = useState\(\{ position: 0, total: 0, playing: false \}\);/g) || [];
+  assert.equal(declarations.length, 1, 'mixerTransport must be declared exactly once');
+  assert.ok(app.includes('mixerOpen ? mixerTransport.position : playerState.position'), 'the seek slider must read mixerTransport');
+});

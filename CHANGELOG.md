@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.201-beta - 2026-12-07
+- Mixer: the two wave lanes are back to their old height (the track keeps its 220px cap, so `flex: 1` no longer stretches them).
+- Mixer: Space plays the mix again (the Mixer branch now preventDefaults before toggling) and the speed slider is hidden while the Mixer is open.
+- Mixer: Choose File Only and the X remove button sit in the Reader head next to Close, with the teal music name between them.
+
+## 0.2.200-beta - 2026-12-07
+- Mixer: the bottom player bar stays visible (only Start Reading is hidden) and drives the Mixer through one control handle; the Mixer's own transport row, preview volume and keydown handler are gone.
+- Mixer: Space, Left/Right (5 s, 10 with Shift) and Home act on the mix; previous, next and speed are disabled with their own reasons.
+- Mixer: the clip editor's big centred timer sits above the ruler, the panel is a plain top-aligned column with the Duck row 12px below the music controls, and the music name stays on one line.
+
 ## 0.2.199-beta - 2026-12-07
 - Mixer sliders fixed: the preview volume and seek sliders use the same `pill-slider mixer-volume` wrapper as the track volume sliders, so the absolutely positioned `.mixer-panel .slider` rule no longer stretches them over the window; the seek wrapper widens with `.mixer-seek-wide` (flex, min-width 200px).
 

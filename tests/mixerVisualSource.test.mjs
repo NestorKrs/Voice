@@ -31,11 +31,11 @@ test('Mute, Duck and Loop use the switch class', () => {
   assert.match(source, /aria-label="Loop"/, 'loop switch');
 });
 
-// The transport uses the editor classes and icons.
-test('transport uses the editor classes', () => {
-  assert.match(source, /className="player-control player-stop"/, 'stop control class');
-  assert.match(source, /player-control play-primary/, 'play control class');
-  assert.match(source, /transport-side transport-left/, 'transport side class');
+// The Mixer has no transport of its own; the bottom bar drives it.
+test('the Mixer renders no transport controls', () => {
+  assert.equal(/className="player-control player-stop"/.test(source), false, 'no stop control in the Mixer');
+  assert.equal(/player-control play-primary/.test(source), false, 'no play control in the Mixer');
+  assert.equal(/transport-side transport-left/.test(source), false, 'no transport side in the Mixer');
 });
 
 // No bare checkbox input remains outside the switch markup.
@@ -48,6 +48,6 @@ test('no bare checkbox input remains outside the switch markup', () => {
 
 // The lanes fill the timeline height and the playhead is lane-scoped in CSS.
 test('lanes and playhead CSS follow the lane column', () => {
-  assert.match(css, /\.mixer-lanes \{[^}]*flex: 1/, 'lanes flex to fill');
+  assert.match(css, /\.mixer-lanes \{[^}]*flex: none/, 'lanes stay top-aligned');
   assert.match(css, /\.mixer-playhead \{ position: absolute/, 'playhead absolutely positioned in .mixer-lanes');
 });

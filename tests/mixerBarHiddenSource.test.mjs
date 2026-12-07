@@ -7,25 +7,26 @@ const appJsx = readFileSync(resolve('src/App.jsx'), 'utf8');
 const appCss = readFileSync(resolve('src/App.css'), 'utf8');
 
 test('App.jsx root className includes mixer-mode tied to mixerOpen', () => {
-  // Find the return statement's className expression
   const classNameMatch = appJsx.match(/className=\{`app[^`]*\$\{mixerOpen \? "mixer-mode" : ""\}/);
   assert.ok(classNameMatch, 'root className must contain ${mixerOpen ? "mixer-mode" : ""}');
 });
 
-test('App.css has .app.mixer-mode .playerbar { display: none; } before phone media block', () => {
+test('App.css has no rule that hides .playerbar under .app.mixer-mode', () => {
+  const hiding = appCss.split('\n').filter((l) => l.includes('.app.mixer-mode') && l.includes('.playerbar'));
+  assert.equal(hiding.length, 0, 'no mixer-mode rule may target .playerbar: ' + hiding.join(' | '));
+});
+
+test('App.css hides the Start Reading button under .app.mixer-mode before the phone block', () => {
   const phoneMediaIdx = appCss.indexOf('@media (max-width: 768px)');
   assert.ok(phoneMediaIdx >= 0, 'phone media block must exist');
-
-  const mixerRule = '.app.mixer-mode .playerbar { display: none; }';
+  const mixerRule = '.app.mixer-mode .start-bar-btn { display: none; }';
   const mixerRuleIdx = appCss.indexOf(mixerRule);
-  assert.ok(mixerRuleIdx >= 0, 'mixer-mode playerbar rule must exist');
+  assert.ok(mixerRuleIdx >= 0, 'mixer-mode start-bar-btn rule must exist');
   assert.ok(mixerRuleIdx < phoneMediaIdx, 'mixer-mode rule must be before phone media block');
 });
 
 test('Playerbar is inside the footer and Start Reading is inside playerbar (source scan)', () => {
-  // The Start Reading button in the bar has class start-bar-btn
   assert.ok(appJsx.includes('className="start-btn start-bar-btn"'), 'Start Reading button must have start-bar-btn class');
-  // It must be inside the footer.playerbar
   const footerIdx = appJsx.indexOf('<footer className="playerbar">');
   const startBtnIdx = appJsx.indexOf('className="start-btn start-bar-btn"');
   assert.ok(footerIdx >= 0, 'footer.playerbar must exist');

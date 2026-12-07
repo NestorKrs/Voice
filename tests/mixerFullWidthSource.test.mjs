@@ -27,17 +27,22 @@ test('the note strip is not rendered while the Mixer is open', () => {
   assert.match(line, /&& !mixerOpen/);
 });
 
-test('the player bar lock names the Mixer', () => {
-  assert.ok(app.includes('Close the Mixer first.'), 'expected the player bar Mixer title');
-  const locked = app.split('\n').filter((l) => l.includes('playerControls') || l.includes('volumeControl'));
-  assert.ok(locked.some((l) => l.includes('editorOpen || mixerOpen')), 'expected playerControls/volumeControl gated on mixerOpen');
+test('the player bar Mixer titles are the new disabled reasons', () => {
+  assert.ok(app.includes('Not used in the Mixer.'), 'expected the previous/next Mixer title');
+  assert.ok(app.includes('Speed is not used in the Mixer.') === false, 'the speed title must be gone');
+  assert.ok(app.includes('{mixerOpen ? null : ('), 'the speed slider must not render while the Mixer is open');
+  assert.equal(app.includes('Close the Mixer first.'), true, 'the Start Reading reason must stay');
+  const gated = app.split('\n').filter((l) => l.includes('playerControls') || l.includes('volumeControl'));
+  assert.ok(gated.some((l) => l.includes('{editorOpen ? null : playerControls}')), 'playerControls must be gated on editorOpen only');
+  assert.ok(gated.some((l) => l.includes('{editorOpen ? null : volumeControl}')), 'volumeControl must be gated on editorOpen only');
 });
 
-test('the Space handler returns while the Mixer is open', () => {
+test('the Space handler routes to the Mixer while it is open', () => {
   const start = app.indexOf('spaceRef.current = (event, type) => {');
   assert.ok(start >= 0, 'expected the Space handler');
   const body = app.slice(start, app.indexOf('useEffect', start));
-  assert.match(body, /if \(editorOpen \|\| mixerOpen\) return;/);
+  assert.match(body, /mixerCtlRef\.current\?\.toggle\(\);/);
+  assert.equal(/if \(editorOpen \|\| mixerOpen\) return;/.test(body), false, 'the old Space lock must be gone');
 });
 
 test('the scoped mixer-open rule spans every column', () => {

@@ -430,7 +430,7 @@ test('the shared transport is portalled and the play button has wide padding', (
   assert.ok(appSource.includes('playerControls={playerControls}'));
   assert.ok(appSource.includes('onTransportState={setEditorPlaying}'));
   assert.ok(source.includes('createPortal(playerControls, transportNode)'));
-  assert.ok(appSource.includes('{editorOpen || mixerOpen ? null : playerControls}'));
+  assert.ok(appSource.includes('{editorOpen ? null : playerControls}'));
   assert.ok(appSource.includes('className="player-control player-stop"'));
   assert.ok(css.includes('.clip-transport .player-control { width: var(--editor-control-width); min-width: 0; padding: 6px 0; }'), 'Play and Stop share one editor width and keep the 6px vertical padding');
   assert.ok(css.includes('.clip-transport { --editor-control-width: 64px;'));

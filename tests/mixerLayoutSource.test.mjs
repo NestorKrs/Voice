@@ -49,7 +49,6 @@ const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 test('MixerPanel.jsx has no Close button and no onClose prop', () => {
   assert.ok(!panel.includes('onClose'), 'onClose must be gone');
   assert.ok(!panel.includes('close-editor-btn'), 'no Close button in MixerPanel');
-  assert.ok(!panel.includes('mixer-head'), 'no mixer head block');
 });
 
 test('MixerPanel.jsx has the timeline blocks and the mixer-panel class', () => {

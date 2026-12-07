@@ -15,9 +15,11 @@ test('the name element truncates with an ellipsis and carries a title', () => {
   const line = panel.split('\n').find((l) => l.includes('mixer-music-title'));
   assert.ok(line, 'expected the music name line');
   assert.match(line, /title=\{musicInfo\.name\}/);
-  const rule = css.split('\n').find((l) => l.includes('.mixer-music-title {'));
+  const rule = css.split('\n').find((l) => l.includes('.mixer-music-title {') && l.includes('text-overflow'));
   assert.ok(rule, 'expected the .mixer-music-title rule');
   assert.match(rule, /text-overflow:\s*ellipsis/);
+  const headRule = css.split('\n').find((l) => l.includes('.mixer-head-name {'));
+  assert.ok(headRule.includes('color: var(--accent)'), 'the head name must be teal: ' + headRule.trim());
 });
 
 test('the ruler tick labels use the dim variable', () => {

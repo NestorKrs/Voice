@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 
-const buttonLine = panel.split('\n').find((l) => l.includes('>Choose music file</button>'));
-const removeLine = panel.split('\n').find((l) => l.includes('>Remove</button>'));
+const buttonLine = panel.split('\n').find((l) => l.includes('>Choose File Only</button>'));
+const removeLine = panel.split('\n').find((l) => l.includes('aria-label="Remove music"'));
 
-test('the Choose music file button is found', () => {
-  assert.ok(buttonLine, 'expected the Choose music file button');
+test('the Choose File Only button is found', () => {
+  assert.ok(buttonLine, 'expected the Choose File Only button');
 });
 
 test('its disabled expression reads only the voice state', () => {
@@ -25,8 +25,8 @@ test('the three exact titles exist', () => {
   assert.ok(panel.includes('No music loaded.'), 'remove title');
 });
 
-test('the Remove button is disabled only when no music is loaded', () => {
-  assert.ok(removeLine, 'expected the Remove button');
+test('the Remove control is disabled only when no music is loaded', () => {
+  assert.ok(removeLine, 'expected the Remove control');
   const disabled = removeLine.slice(removeLine.indexOf('disabled={'), removeLine.indexOf(' title', removeLine.indexOf('disabled={')));
   assert.equal(disabled, 'disabled={!musicInfo}', 'Remove must read only musicInfo');
 });

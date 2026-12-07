@@ -40,15 +40,15 @@ test('a failed replacement leaves the current music untouched', () => {
 });
 
 test('the Remove disabled and title expressions read no ref', () => {
-  const line = panel.split('\n').find((l) => l.includes('>Remove</button>'));
-  assert.ok(line, 'expected the Remove button');
-  assert.equal(/Ref\.current/.test(line), false, 'the Remove button must not read a ref');
+  const line = panel.split('\n').find((l) => l.includes('aria-label="Remove music"'));
+  assert.ok(line, 'expected the Remove control');
+  assert.equal(/Ref\.current/.test(line), false, 'the Remove control must not read a ref');
   assert.match(line, /disabled=\{!musicInfo\}/);
-  assert.match(line, /title=\{musicInfo \? '' : 'No music loaded\.'\}/);
+  assert.match(line, /title=\{musicInfo \? 'Remove the music' : 'No music loaded\.'\}/);
 });
 
 test('the Choose disabled and title expressions read no ref', () => {
-  const line = panel.split('\n').find((l) => l.includes('>Choose music file</button>'));
+  const line = panel.split('\n').find((l) => l.includes('>Choose File Only</button>'));
   assert.ok(line, 'expected the Choose button');
   const attrs = line.slice(0, line.indexOf('onClick'));
   assert.equal(/Ref\.current/.test(attrs), false, 'the disabled and title expressions must not read a ref');

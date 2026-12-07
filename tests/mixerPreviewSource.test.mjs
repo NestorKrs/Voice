@@ -45,7 +45,7 @@ test('requestAnimationFrame is cancelled in a cleanup', () => {
 });
 
 test('the mix row and transport classes exist in App.css', () => {
-  for (const name of ['mixer-mix-row', 'mixer-mix-label', 'mixer-num', 'mixer-offset-error', 'mixer-transport', 'mixer-readout']) {
+  for (const name of ['mixer-mix-row', 'mixer-mix-label', 'mixer-num', 'mixer-offset-error']) {
     assert.ok(css.includes('.' + name + ' {'), name + ' must be defined in App.css');
   }
 });

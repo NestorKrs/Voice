@@ -345,6 +345,7 @@ export default function App() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(false);
+  const [mixerTransport, setMixerTransport] = useState({ position: 0, total: 0, playing: false });
   const [libraryRootOverride, setLibraryRootOverride] = useState(() => {
     if (!storage) return undefined;
     try {
@@ -461,6 +462,7 @@ export default function App() {
   const shortcutsOpenerRef = useRef(null);
   const editorOpenerRef = useRef(null);
   const mixerOpenerRef = useRef(null);
+  const mixerCtlRef = useRef(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [headSlot, setHeadSlot] = useState(null);
   const [clipView, setClipView] = useState(null);
@@ -868,6 +870,7 @@ export default function App() {
   };
 
   const handlePlayPause = () => {
+    if (mixerOpen) { mixerCtlRef.current?.toggle(); return; }
     if (playerState.status === 'playing') {
       if (playerEngineRef.current) playerEngineRef.current.pause();
       return;
@@ -887,7 +890,19 @@ export default function App() {
     if (!isSpace) return;
     if (event.repeat || event.isComposing) return;
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    if (editorOpen || mixerOpen) return;
+    if (mixerOpen) {
+      const mixerTarget = event.target;
+      if (mixerTarget instanceof HTMLElement) {
+        const mixerTag = mixerTarget.tagName;
+        if (mixerTag === 'INPUT' || mixerTag === 'TEXTAREA' || mixerTag === 'SELECT' || mixerTarget.isContentEditable) return;
+        if (mixerTarget.closest('.slash-menu')) return;
+      }
+      event.preventDefault();
+      if (type !== 'keydown') return;
+      mixerCtlRef.current?.toggle();
+      return;
+    }
+    if (editorOpen) return;
     const target = event.target;
     if (target instanceof HTMLElement) {
       const tag = target.tagName;
@@ -925,7 +940,31 @@ export default function App() {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     if (event.repeat || event.isComposing) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (editorOpen || mixerOpen) return;
+    if (mixerOpen) {
+      if (event.target instanceof HTMLElement) {
+        const tag = event.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target.isContentEditable) return;
+        if (event.target.closest('.slash-menu')) return;
+      }
+      if (event.code === 'Home') {
+        event.preventDefault();
+        mixerCtlRef.current?.home();
+        return;
+      }
+      if (!mixerTransport.total) return;
+      event.preventDefault();
+      const step = event.shiftKey ? 10 : 5;
+      const delta = event.key === 'ArrowLeft' ? -step : step;
+      const next = nudgeTarget(mixerTransport.position, mixerTransport.total, delta);
+      if (next === mixerTransport.position) {
+        logEvent('Seek ' + (delta > 0 ? '+' : '') + delta + ' s: clamped to ' + (delta > 0 ? 'the end' : '0'));
+        return;
+      }
+      mixerCtlRef.current?.seekTo(next);
+      logEvent('Seek ' + (delta > 0 ? '+' : '') + delta + ' s');
+      return;
+    }
+    if (editorOpen) return;
     const target = event.target;
     if (target instanceof HTMLElement) {
       const tag = target.tagName;
@@ -2307,14 +2346,23 @@ export default function App() {
     handlePlayPause();
   };
   const handlePlayerStop = () => {
+    if (mixerOpen) { mixerCtlRef.current?.stop(); return; }
     if (editorOpen) {
       if (editorActionsRef.current) editorActionsRef.current.stop();
       return;
     }
     if (playerEngineRef.current) playerEngineRef.current.stop();
   };
-  const transportPlaying = editorOpen ? editorPlaying : playerState.status === 'playing';
-  const transportDisabled = editorOpen ? !editorAudio : !playerState.total;
+  const transportPlaying = mixerOpen ? mixerTransport.playing : (editorOpen ? editorPlaying : playerState.status === 'playing');
+  const transportDisabled = mixerOpen ? mixerTransport.total === 0 : (editorOpen ? !editorAudio : !playerState.total);
+  const seekPosition = mixerOpen ? mixerTransport.position : playerState.position;
+  const seekDuration = mixerOpen ? mixerTransport.total : playerState.duration;
+  const seekDisabled = mixerOpen ? mixerTransport.total === 0 : (editorOpen || !playerState.duration);
+  const seekTitle = mixerOpen ? '' : (editorOpen ? 'The clip editor is open: use the play button under the waveform.' : '');
+  const handleSeekChange = (value) => {
+    if (mixerOpen) { mixerCtlRef.current?.seekTo(value); return; }
+    if (playerEngineRef.current) playerEngineRef.current.seek(value);
+  };
 
   const playerControls = (
     <>
@@ -2483,13 +2531,13 @@ export default function App() {
                       {mixerOpen ? <span className="editor-subtitle">Mixer</span> : null}
                       {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
                     </div>
-                    {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
+                    {editorOpen || mixerOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
                     {editorOpen ? (<button type="button" className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label="Close editor" title="Close editor">Close</button>) : null}
                     {libraryOpen && !editorOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
                     {mixerOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>) : null}
                   </div>
                   {mixerOpen ? (
-                    <MixerPanel scopeOptions={editorScopes} loadVoice={loadMixerVoice} logEvent={logEvent} />
+                    <MixerPanel scopeOptions={editorScopes} loadVoice={loadMixerVoice} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} />
                   ) : ! (libraryOpen && !editorOpen) ? (
                     <>
                       <div className="chunk-list">
@@ -2561,18 +2609,20 @@ export default function App() {
       </div>
       <footer className="playerbar">
         <button onClick={handleStart} disabled={!canStart} className="start-btn start-bar-btn" title={startReason || 'Start Reading'}><svg className="start-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><span className="start-label">Start Reading</span></button>
-        <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.prev(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index === 0} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h2v12H6zM9.5 12l8.5 6V6z'/></svg></button>
-        {editorOpen || mixerOpen ? null : playerControls}
-        <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index >= playerState.total - 1} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
-        <div className="slider pill-slider slider-seek" style={{ '--val': playerState.duration ? Math.min(1, Math.max(0, playerState.position / playerState.duration)) : 0 }}>
-          <input className="seek" type="range" min="0" max={playerState.duration || 0} step="any" value={Math.min(playerState.position, playerState.duration || 0)} onChange={(e) => playerEngineRef.current && playerEngineRef.current.seek(Number(e.target.value))} disabled={editorOpen || mixerOpen || !playerState.duration} aria-label="Seek" title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''} />
-          <span className="slider-bubble">{formatClock(playerState.position)}</span>
+        <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.prev(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index === 0} title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h2v12H6zM9.5 12l8.5 6V6z'/></svg></button>
+        {editorOpen ? null : playerControls}
+        <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index >= playerState.total - 1} title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
+        <div className="slider pill-slider slider-seek" style={{ '--val': seekDuration ? Math.min(1, Math.max(0, seekPosition / seekDuration)) : 0 }}>
+          <input className="seek" type="range" min="0" max={seekDuration || 0} step="any" value={Math.min(seekPosition, seekDuration || 0)} onChange={(e) => handleSeekChange(Number(e.target.value))} disabled={seekDisabled} aria-label="Seek" title={seekTitle} />
+          <span className="slider-bubble">{formatClock(seekPosition)}</span>
         </div>
-        {editorOpen || mixerOpen ? null : volumeControl}
-        <div className="slider pill-slider slider-speed" style={{ '--val': RATES.length > 1 ? Math.max(0, RATES.indexOf(playerState.rate)) / (RATES.length - 1) : 0 }}>
-          <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(playerState.rate))} onChange={(e) => handleSpeedChange(RATES[Number(e.target.value)])} disabled={editorOpen || mixerOpen || !playerState.total} aria-label="Playback speed" title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''} />
-          <span className="slider-bubble">{playerState.rate}x</span>
-        </div>
+        {editorOpen ? null : volumeControl}
+        {mixerOpen ? null : (
+          <div className="slider pill-slider slider-speed" style={{ '--val': RATES.length > 1 ? Math.max(0, RATES.indexOf(playerState.rate)) / (RATES.length - 1) : 0 }}>
+            <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(playerState.rate))} onChange={(e) => handleSpeedChange(RATES[Number(e.target.value)])} disabled={editorOpen || !playerState.total} aria-label="Playback speed" title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''} />
+            <span className="slider-bubble">{playerState.rate}x</span>
+          </div>
+        )}
 
         <span style={{flex:1,textAlign:'center'}}>{notice}</span>
       </footer>

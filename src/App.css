@@ -322,15 +322,18 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mixer-bar .editor-scope-select { flex: 0 1 auto; }
 .mixer-bar-text { font-size: 11px; color: var(--muted); }
-.mixer-timeline { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.mixer-lanes-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.mixer-timeline { position: relative; flex: none; display: flex; flex-direction: column; }
+.mixer-lanes-wrap { flex: none; display: flex; flex-direction: column; gap: 12px; }
 .mixer-ruler { position: relative; flex: none; height: 20px; border-bottom: 1px solid var(--line); cursor: ew-resize; }
 .mixer-ruler canvas { display: block; width: 100%; height: 100%; }
-.mixer-lanes { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.mixer-track { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-height: 96px; max-height: 220px; }
+.mixer-lanes { position: relative; flex: none; display: flex; flex-direction: column; gap: 12px; }
+.mixer-track { display: flex; flex-direction: column; gap: 12px; flex: none; min-height: 96px; max-height: 220px; }
 .mixer-track-controls { flex: none; display: flex; align-items: center; gap: 8px; }
-.mixer-music-name { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; max-width: 320px; }
+.mixer-music-name { display: inline-flex; flex: 1 1 0; align-items: baseline; gap: 4px; min-width: 0; max-width: 320px; }
+.mixer-head-name { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; color: var(--accent); font-size: 12px; }
+.mixer-head-name .mixer-music-title { color: var(--accent); }
 .mixer-music-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mixer-music-duration { flex: none; }
 .mixer-track-name { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
 .mixer-volume { flex: none; width: 140px; margin: 0; }
 .mixer-seek-wide { flex: 1 1 auto; min-width: 200px; }
@@ -355,7 +358,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-readout { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-nums: tabular-nums; }
 .mixer-seek-wrap { flex: 1 1 auto; min-width: 0; }
 .mixer-preview-volume { flex: none; }
-.mixer-mix-row { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mixer-mix-row { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .mixer-mix-label { font-size: 11px; color: var(--muted); }
 .mixer-num { width: 84px; flex: none; }
 .mixer-num-offset { width: 104px; }
@@ -514,8 +517,8 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .columns:has(.reader-panel.library-open) { grid-template-columns: minmax(0, 75fr) 12px minmax(0, 25fr) !important; }
 .columns:has(.reader-panel.library-open[style*="grid-column: 1"]) { grid-template-columns: minmax(0, 25fr) 12px minmax(0, 75fr) !important; }
 
-/* Mixer mode (desktop): hide the bottom player bar so the Mixer fills the height. No animation. */
-.app.mixer-mode .playerbar { display: none; }
+/* Mixer mode (desktop): the bottom player bar stays; only Start Reading is hidden. */
+.app.mixer-mode .start-bar-btn { display: none; }
 
 /* Phone layout (<=768px): stack the panels, wrap the bars and enlarge tap targets. Desktop rules above are unchanged. */
 @media (max-width: 768px) {

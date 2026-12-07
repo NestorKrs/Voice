@@ -306,7 +306,6 @@ test('the fullscreen play button is a sibling of the exit button, not inside .pl
 test('the Left/Right seek handler shares the Space guards and calls nudgeTarget', () => {
   const nudge = between('  seekNudgeRef.current = (event) => {', '  useEffect(() => {\n    const onKeyDown = (event) => seekNudgeRef.current?.(event);');
   assert.ok(nudge.includes('if (event.ctrlKey || event.metaKey || event.altKey) return;'));
-  assert.ok(nudge.includes('if (editorOpen || mixerOpen) return;'));
   assert.ok(nudge.includes("if (tag === 'INPUT') return;"));
   assert.ok(nudge.includes("if (tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;"));
   assert.ok(nudge.includes("if (target.closest('.slash-menu')) return;"));
