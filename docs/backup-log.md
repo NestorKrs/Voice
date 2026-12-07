@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 4 (merged behavior changes since the last backup)
+Counter: 0 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-07 | 0.2.206-beta | v0.2.206-beta | backup made |
 | 2026-12-07 | 0.2.205-beta | v0.2.205-beta | Mixer trim/fade fixes: jumpiness, direction, NaN, centred info |
 | 2026-12-07 | 0.2.204-beta | v0.2.204-beta | backup made |
 | 2026-12-07 | 0.2.203-beta | v0.2.203-beta | backup made |

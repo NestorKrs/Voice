@@ -1,3 +1,4 @@
+SUPERSEDED: this plan wraps the whole ClipEditor inside the Mixer, which the owner rejected (two separate editors, no clip list in the Mixer). See docs/mixer-handoff.md.
 # Mixer Edit Port Plan
 
 **Status**: Read-only design document. No code changes yet.

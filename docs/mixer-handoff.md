@@ -4,15 +4,18 @@
 Put music under the voice with a live preview and a WAV export, reusing the clip editor's player, sliders and layout instead of a second transport.
 
 ## What exists
-- src/MixerPanel.jsx (Mixer section in the Reader), src/mixEngine.js (live graph), src/mixPlan.js (one shared plan), src/mixLoad.js (music file guards), src/mixCore.js + src/mixExport.js (export path, not imported by the app yet).
-- The Reader head holds one right-aligned group: source select, Choose File, Close; the music name truncates to one line to their left. The voice length is a bare m:ss.mmm under the voice wave.
-- The bottom player bar drives the Mixer through one control handle (toggle, stop, seekTo, home). Space, Left/Right and Home act on the mix.
-- Each track is a wave with one controls row: speaker mute icon button (aria-pressed; muted takes the player's play-active highlight and dims the wave to 0.45) and a volume pill. Under the music strip sit Remove (the app X) and nothing else.
-- The whole music strip is the offset drag surface: 4 px threshold, pointer capture, +/-60 s, signed readout while dragging, double-click resets, a plain click seeks. The Offset slider is gone.
-- Layout follows the clip editor: big centred clip-time timer above the ruler, top-aligned column, Duck row 12px below.
+- src/MixerPanel.jsx (Mixer section in the Reader), src/mixEngine.js (live graph), src/mixPlan.js (one shared plan), src/mixLoad.js (music file guards), src/mixTrim.js (pure trim maths), src/mixDrag.js (pure drag maths), src/mixHistory.js (pure undo/redo), src/mixCore.js + src/mixExport.js (export path, not imported by the app yet).
+- The music clip is five numbers: offset, trim start, trim end, fade in, fade out. The panel keeps the full decoded buffer and hands a sliced copy to the engine and to renderMix.
+- The strip draws the trimmed range as a block at the offset, with an 8px col-resize handle at each end (left handle moves start and offset together, double-click restores one side) and two fade handles with SVG ramps anchored at block corners. The typed Fade in and Fade out inputs are gone; Duck and Loop remain.
+- Undo and Redo icon buttons sit after Remove, with Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z and the clip editor's typing guard.
+- The bottom player bar drives the Mixer through one control handle (toggle, stop, seekTo, home, undo, redo). Space, Left/Right and Home act on the mix.
 
 ## Decisions
-- PLANNED, not built: two separate editors with two one-way doors: "Push to Mixer" from the clip editor (clips become the voice source "Pushed clips (n)", no clip list in the Mixer) and "Open mix in clip editor" (the rendered mix becomes a source in the clip editor, where cutting, the clip list and the ZIP already exist); the Mixer keeps minimal editing of the music strip (trim, fades, volume, offset by dragging); keyboard shortcuts identical to the clip editor; undo and redo across sources.
+- PLANNED, not built: "Push to Mixer" from the clip editor (clips become the voice source "Pushed clips (n)", no clip list in the Mixer); "Open mix in clip editor" (the rendered mix becomes a source in the clip editor, where cutting, the clip list and the ZIP already exist); keyboard shortcuts identical to the clip editor; undo and redo across sources.
+- BUILT in batch 20261207-4: the music clip model (trim, offset, fades) with undo and redo.
+- BUILT in batch 20261207-5: trim handles use a snapshot model with a single pxPerSec; fade handles use their own classes and fadeDrag from mixDrag.js with SVG ramps anchored at block corners; NaN label guarded; music info centred in Reader head.
+- BUILT in batch 20261207-7: flat Reader head row in Mixer mode with the music info centred (1500px fallback); src/mixLayout.js clipLayout/peakWindow; the strip draws only the cropped peaks inside the block; buildMixPlan gets the cropped length from getMixMusic(); offsetBounds() is the one offset clamp. Invariant: the music clip's left edge on the timeline is the committed offset (plus the live drag offset while dragging); its length is the cropped length; the strip draws ONLY the cropped peaks inside that block; the engine, the plan and the export use the cropped buffer.
+- Known gap (batch 20261207-7): Loop repeats are not drawn on the strip; the head centring numbers (1100px, 1500px) are a first pass for the owner to tune.
 - One volume element (the bar's) feeds the Mixer; the exported file is never changed by it.
 - The Mixer makes zero speech requests.
 - Music is decoded at the voice rate and re-decoded from the kept File when the voice rate changes; a failure shows its exact reason and the voice plays alone.
@@ -20,11 +23,11 @@ Put music under the voice with a live preview and a WAV export, reusing the clip
 - Geometry, audio and pointer behaviour are proven only by source-scan tests here; the owner verifies them live.
 
 ## Not verified
-Build, lint, browser rendering, real audio, IndexedDB, live network, drag feel, every geometry and sound claim. Full live list in docs/handoff.md.
+Build, lint, browser rendering, real audio, IndexedDB, live network, drag feel, handle feel, audible fades, every geometry and sound claim. Full live list in docs/handoff.md.
 
 ## Next steps
 1. Owner runs the live list in docs/handoff.md.
-2. Fix whatever fails, then the editing port (docs/mixer-edit-plan.md).
+2. Fix whatever fails, then the two one-way doors above.
 
 ## Open decisions
-The answers the owner owes docs/mixer-edit-plan.md; the 'Open mix in clip editor' mono downmix; trim and fade handles on the music strip and when to remove Duck, Loop and the typed fades; push order of clips; MP3 export for the Mixer; saving mixer settings; the Mixer on phones; keep or remove the tools/mixer-*.mjs dev scripts; deleting the dead modules; chunk-row memoization after a live lag measurement.
+Push to Mixer and Open mix in clip editor (mono downmix?); markers inside the music for volume dips; when to remove Duck and Loop; push order of clips; MP3 export for the Mixer; saving mixer settings; the Mixer on phones; keep or remove the tools/mixer-*.mjs dev scripts; deleting the dead modules; chunk-row memoization after a live lag measurement.
