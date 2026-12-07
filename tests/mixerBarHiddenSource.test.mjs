@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 
-const appJsx = readFileSync(resolve('src/App.jsx'), 'utf8');
-const appCss = readFileSync(resolve('src/App.css'), 'utf8');
+const appJsx = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const appCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('App.jsx root className includes mixer-mode tied to mixerOpen', () => {
   const classNameMatch = appJsx.match(/className=\{`app[^`]*\$\{mixerOpen \? "mixer-mode" : ""\}/);

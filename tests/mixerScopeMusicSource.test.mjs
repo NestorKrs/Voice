@@ -16,9 +16,9 @@ test('musicFileRef is assigned where music is loaded', () => {
   assert.ok(apply.includes('musicFileRef.current = file'), 'applyMusicFile must keep the original File');
 });
 
-test('the scope-load success path passes the music buffer to the engine load', () => {
+test('the scope-load success path passes the sliced music buffer to the engine load', () => {
   const effect = panel.slice(panel.indexOf('engine.load({'));
-  assert.match(effect, /music: musicRef\.current/);
+  assert.match(effect, /music: getMixMusic\(\)/);
   assert.ok(load.indexOf('musicRef.current = music') > -1, 'the re-decoded music must be stored');
 });
 

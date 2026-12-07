@@ -6,14 +6,26 @@ import { buildPeaks, peaksForRange } from './waveformPeaks.js';
 import { fullView } from './clipView.js';
 import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
 import { createMixEngine } from './mixEngine.js';
+import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTrim.js';
+import { canRedo, canUndo, createHistory, push, redo, undo } from './mixHistory.js';
+import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
+import { clipLayout, peakWindow } from './mixLayout.js';
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_COMMIT_MS = 100;
-const OFFSET_LIMIT_SEC = 60;
 
-const clampOffset = (seconds) => Math.min(OFFSET_LIMIT_SEC, Math.max(-OFFSET_LIMIT_SEC, Math.round(seconds * 100) / 100));
+const signedOffsetText = (seconds) => {
+  if (!Number.isFinite(seconds)) return '';
+  return (seconds > 0 ? '+' : '') + seconds.toFixed(2) + ' s';
+};
 
-const signedOffsetText = (seconds) => (seconds > 0 ? '+' : '') + seconds.toFixed(2) + ' s';
+// Single source of truth for music lane pixels-per-second.
+// Uses the music lane element's width and the voice duration.
+const getMusicLanePxPerSec = (laneElement, durationSec) => {
+  if (!laneElement || !Number.isFinite(durationSec) || durationSec <= 0) return 0;
+  const rect = laneElement.getBoundingClientRect();
+  return rect.width > 0 ? rect.width / durationSec : 0;
+};
 
 export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null }) {
   const [scope, setScope] = useState(scopeOptions[0]?.value || '');
@@ -25,6 +37,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [busy, setBusy] = useState(false);
   const [voiceInfo, setVoiceInfo] = useState(null);
   const [musicInfo, setMusicInfo] = useState(null);
+  const [musicTrim, setMusicTrim] = useState(null);
+  const [trimPreview, setTrimPreview] = useState(null);
+  const [fadePreview, setFadePreview] = useState(null);
+  const [, setHistoryVersion] = useState(0);
   const [redraw, setRedraw] = useState(0);
   const [params, setParams] = useState(() => normalizeParams(DEFAULT_PARAMS));
   const [playing, setPlaying] = useState(false);
@@ -34,6 +50,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const voiceRef = useRef(null);
   const musicRef = useRef(null);
   const musicFileRef = useRef(null);
+  const musicTrimRef = useRef(null);
+  const historyRef = useRef(createHistory(null));
   const fileRef = useRef(null);
   const rootRef = useRef(null);
   const voiceCanvasRef = useRef(null);
@@ -52,10 +70,125 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   onTransportRef.current = onTransport;
   const lastSentRef = useRef(0);
   const dragRef = useRef(null);
+  const trimDragSnapshotRef = useRef(null);
+  const fadeDragSnapshotRef = useRef(null);
 
   const showStatus = (message, isError) => {
     setStatus(message);
     setStatusError(isError);
+  };
+
+  // The music clip is the full decoded buffer trimmed to [startSec, endSec] and
+  // placed at params.musicStartSec. The engine and the offline render get the
+  // sliced copy; the panel keeps the full buffer in musicRef.
+  const fullMusicSeconds = () => (musicRef.current ? musicRef.current.seconds : 0);
+  // One bounds pair for every offset clamp: the same numbers clampStartSec uses.
+  const offsetBounds = () => ({ min: -fullMusicSeconds(), max: durationSec });
+  const clampMusicOffset = (seconds) => {
+    const bounds = offsetBounds();
+    return clampStartSec(seconds, bounds.max, -bounds.min);
+  };
+
+  // The music clip is five numbers: offset, trim start, trim end, fade in, fade
+  // out. Every committed gesture pushes one of these onto the history; drags
+  // only touch the local preview state.
+  const trimStartOf = (trim) => (trim ? trim.startSec : 0);
+
+  const musicClipState = (patch = {}) => {
+    const trim = musicTrimRef.current;
+    return {
+      musicStartSec: patch.musicStartSec !== undefined ? patch.musicStartSec : params.musicStartSec,
+      trimStartSec: patch.trimStartSec !== undefined ? patch.trimStartSec : trimStartOf(trim),
+      trimEndSec: patch.trimEndSec !== undefined
+        ? patch.trimEndSec
+        : (trim ? trim.endSec : fullMusicSeconds()),
+      fadeInSec: patch.fadeInSec !== undefined ? patch.fadeInSec : params.fadeInSec,
+      fadeOutSec: patch.fadeOutSec !== undefined ? patch.fadeOutSec : params.fadeOutSec,
+    };
+  };
+
+  // The params state holds the three gain/offset/fade numbers; the trim lives in
+  // musicTrim. Together they are the five numbers the history stores.
+  const setMusicClip = (clip) => {
+    const trim = clampTrim({
+      startSec: clip.trimStartSec,
+      endSec: clip.trimEndSec,
+      totalSec: fullMusicSeconds(),
+    });
+    musicTrimRef.current = trim;
+    setMusicTrim(trim);
+    setParams(normalizeParams({
+      ...params,
+      musicStartSec: clip.musicStartSec,
+      fadeInSec: clip.fadeInSec,
+      fadeOutSec: clip.fadeOutSec,
+    }));
+  };
+
+  const commitMusicClip = (patch) => {
+    const next = musicClipState(patch);
+    historyRef.current = push(historyRef.current, next);
+    setHistoryVersion((n) => n + 1);
+    setMusicClip(next);
+  };
+
+  const applyMusicClip = (clip) => {
+    const current = musicTrimRef.current;
+    const trimChanged = !current
+      || current.startSec !== clip.trimStartSec
+      || current.endSec !== clip.trimEndSec;
+    setMusicClip(clip);
+    setHistoryVersion((n) => n + 1);
+    if (trimChanged) reloadMusicEngine();
+  };
+
+  const onMixerUndo = () => {
+    const next = undo(historyRef.current);
+    if (next === historyRef.current) return;
+    historyRef.current = next;
+    applyMusicClip(next.present);
+  };
+
+  const onMixerRedo = () => {
+    const next = redo(historyRef.current);
+    if (next === historyRef.current) return;
+    historyRef.current = next;
+    applyMusicClip(next.present);
+  };
+
+  const getMixMusic = () => {
+    const music = musicRef.current;
+    if (!music) return null;
+    const trim = musicTrimRef.current;
+    const start = trim ? trim.startSec : 0;
+    const end = trim ? trim.endSec : music.seconds;
+    return {
+      name: music.name,
+      channels: music.channels.map((channel) => sliceTrim(channel, music.sampleRate, start, end)),
+      sampleRate: music.sampleRate,
+      seconds: trimmedSeconds(start, end),
+    };
+  };
+
+  // Called for every new music buffer: loaded, replaced, re-decoded or removed.
+  const resetMusicTrim = (music) => {
+    const full = music ? { startSec: 0, endSec: music.seconds } : null;
+    musicTrimRef.current = full;
+    setMusicTrim(full);
+    setTrimPreview(null);
+    historyRef.current = createHistory(full ? musicClipState() : null);
+    setHistoryVersion((n) => n + 1);
+  };
+
+  // Rebuilds the engine with the current slice, pausing first when playing.
+  const reloadMusicEngine = () => {
+    const engine = engineRef.current;
+    if (!engine || !voiceInfo) return;
+    const resumeAt = playingRef.current ? engine.getPosition() : 0;
+    if (playingRef.current) engine.pause();
+    setPlaying(false);
+    pendingSeekRef.current = resumeAt;
+    setRedraw((n) => n + 1);
   };
 
   const loadVoiceInto = async (scopeId) => {
@@ -83,11 +216,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           });
           if (request !== voiceRequestRef.current) return;
           musicRef.current = music;
+          resetMusicTrim(music);
           setMusicWarning('');
         } catch (e) {
           if (request !== voiceRequestRef.current) return;
           music = null;
           musicRef.current = null;
+          resetMusicTrim(null);
           setMusicWarning('Music could not be used with this voice: ' + e.message);
           logEvent('Mixer music failed: ' + e.message);
         }
@@ -150,6 +285,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (request !== musicRequestRef.current) return;
       musicRef.current = music;
       musicFileRef.current = file;
+      resetMusicTrim(music);
       pendingSeekRef.current = wasPlaying ? position : 0;
       setMusicWarning('');
       setMusicInfo({
@@ -178,10 +314,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     setPlaying(false);
     musicRef.current = null;
     musicFileRef.current = null;
+    resetMusicTrim(null);
     pendingSeekRef.current = wasPlaying ? position : 0;
     setMusicWarning('');
     setMusicInfo(null);
-    applyOffset(0);
+    setParams((prev) => normalizeParams({ ...prev, musicStartSec: 0 }));
     showStatus('', false);
     logEvent('Mixer music removed');
   };
@@ -249,6 +386,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       voiceRef.current = null;
       setVoiceText('');
       setVoiceInfo(null);
+      resetMusicTrim(null);
       showStatus('Voice source is no longer available.', true);
       logEvent('Mixer voice source unavailable: ' + scope);
     }
@@ -298,7 +436,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     try {
       engine.load({
         voice: voiceRef.current ? voiceRef.current.samples : new Float32Array(0),
-        music: musicRef.current,
+        music: getMixMusic(),
         rate: voiceInfo.rate,
       });
       const resumeAt = pendingSeekRef.current;
@@ -316,15 +454,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         engineRef.current = null;
       }
     };
-  }, [voiceInfo, musicInfo]);
+  }, [voiceInfo, musicInfo, redraw]);
 
   // One params state drives the plan on every change.
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine || !voiceInfo) return;
+    const mixMusic = getMixMusic();
     const plan = buildMixPlan({
       voiceLength: voiceInfo.total,
-      musicLength: musicInfo ? musicInfo.total : 0,
+      musicLength: mixMusic && mixMusic.channels.length > 0 ? mixMusic.channels[0].length : 0,
       rate: voiceInfo.rate,
       params,
       duck: null,
@@ -388,6 +527,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       stop: onStop,
       seekTo,
       home: () => seekTo(0),
+      undo: onMixerUndo,
+      redo: onMixerRedo,
     };
     sendTransport(true);
     return () => {
@@ -409,6 +550,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   }, [playing]);
 
   const durationSec = voiceInfo ? voiceInfo.total / voiceInfo.rate : 0;
+
+  // The trim and offset the strip shows: preview while a handle drags, else the
+  // committed clip. A left-trim preview moves the offset with its start; a
+  // strip drag previews through dragOffset (an absolute offset).
+  const musicTrimNow = () => trimPreview || musicTrim || { startSec: 0, endSec: fullMusicSeconds() };
+  const musicOffsetNow = () => {
+    if (trimPreview && musicTrim) return params.musicStartSec + (trimPreview.startSec - musicTrim.startSec);
+    if (dragOffset !== null) return dragOffset;
+    return params.musicStartSec;
+  };
 
   // Draw both lanes like ClipEditor draws its waveform canvas.
   useEffect(() => {
@@ -445,19 +596,57 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       const { min, max } = peaksForRange(info.peaks, info.samples, viewStart, viewStart + viewSpan, deviceWidth);
       ctx.strokeStyle = accent;
       ctx.beginPath();
-      const shift = info === musicInfo ? Math.round((params.musicStartSec / (durationSec || 1)) * deviceWidth) : 0;
       for (let x = 0; x < deviceWidth; x += 1) {
-        const source = x - shift;
-        if (source < 0 || source >= deviceWidth) continue;
-        ctx.moveTo(x + 0.5, centre - max[source] * centre);
-        ctx.lineTo(x + 0.5, centre - min[source] * centre);
+        ctx.moveTo(x + 0.5, centre - max[x] * centre);
+        ctx.lineTo(x + 0.5, centre - min[x] * centre);
       }
       ctx.stroke();
     };
 
     const view = fullView(voiceInfo ? voiceInfo.total : 0);
     draw(voiceCanvasRef.current, voiceInfo, view.start, view.span);
-    draw(musicCanvasRef.current, musicInfo, 0, musicInfo ? musicInfo.total : 0);
+
+    // Music: only the cropped clip's peaks, inside its block on the timeline.
+    const drawMusic = () => {
+      const canvas = musicCanvasRef.current;
+      if (!canvas) return;
+      const css = canvas.getBoundingClientRect();
+      const deviceWidth = Math.max(1, Math.round(css.width * dpr));
+      const deviceHeight = Math.max(1, Math.round(css.height * dpr));
+      canvas.width = deviceWidth;
+      canvas.height = deviceHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, deviceWidth, deviceHeight);
+      if (!musicInfo) return;
+      const centre = deviceHeight / 2;
+      ctx.fillStyle = panel;
+      ctx.fillRect(0, 0, deviceWidth, deviceHeight);
+      ctx.strokeStyle = line;
+      ctx.beginPath();
+      ctx.moveTo(0, centre);
+      ctx.lineTo(deviceWidth, centre);
+      ctx.stroke();
+      const trim = musicTrimNow();
+      const win = peakWindow({
+        offsetSec: musicOffsetNow(),
+        startSec: trim.startSec,
+        endSec: trim.endSec,
+        durationSec,
+        rate: musicInfo.rate,
+        columns: deviceWidth,
+      });
+      if (!win) return;
+      const { min, max } = peaksForRange(musicInfo.peaks, musicInfo.samples, win.sampleStart, win.sampleEnd, win.width);
+      ctx.strokeStyle = accent;
+      ctx.beginPath();
+      for (let x = 0; x < win.width; x += 1) {
+        ctx.moveTo(win.x + x + 0.5, centre - max[x] * centre);
+        ctx.lineTo(win.x + x + 0.5, centre - min[x] * centre);
+      }
+      ctx.stroke();
+    };
+    drawMusic();
 
     // Ruler: ticks and m:ss labels across the lane width, like the editor ruler.
     const ruler = rulerCanvasRef.current;
@@ -489,11 +678,260 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         }
       }
     }
-  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, durationSec]);
+  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, durationSec, trimPreview, dragOffset]);
 
   const applyOffset = (seconds) => {
-    const clamped = clampStartSec(seconds, durationSec, musicInfo ? musicInfo.total / musicInfo.rate : 0);
-    setParams((prev) => normalizeParams({ ...prev, musicStartSec: clamped }));
+    commitMusicClip({ musicStartSec: clampMusicOffset(seconds) });
+  };
+
+  // The drawn music block: the cropped clip placed at its offset on the
+  // timeline box, via clipLayout (left edge is the offset, never the trim start).
+  const musicBlock = () => {
+    const total = fullMusicSeconds();
+    if (!musicInfo || total <= 0) return null;
+    const trim = musicTrimNow();
+    const layout = clipLayout({
+      offsetSec: musicOffsetNow(),
+      startSec: trim.startSec,
+      endSec: trim.endSec,
+      durationSec,
+    });
+    const fadeIn = fadePreview ? fadePreview.fadeInSec : params.fadeInSec;
+    const fadeOut = fadePreview ? fadePreview.fadeOutSec : params.fadeOutSec;
+    return {
+      left: layout.leftPct,
+      width: layout.widthPct,
+      fadeIn: layout.lengthSec > 0 ? Math.min(fadeIn / layout.lengthSec, 1) * 100 : 0,
+      fadeOut: layout.lengthSec > 0 ? Math.min(fadeOut / layout.lengthSec, 1) * 100 : 0,
+    };
+  };
+
+  const onFadeHandleDown = (side) => (event) => {
+    if (!musicInfo || event.button !== 0) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const box = event.currentTarget;
+    const lane = box.parentElement;
+    if (!lane) return;
+    const rect = lane.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    box.setPointerCapture(event.pointerId);
+    const length = musicTrim ? trimmedSeconds(musicTrim.startSec, musicTrim.endSec) : fullMusicSeconds();
+    const base = { fadeInSec: params.fadeInSec, fadeOutSec: params.fadeOutSec };
+    const pxPerSec = getMusicLanePxPerSec(lane, durationSec);
+    if (pxPerSec <= 0) return;
+    // Snapshot at pointer down
+    fadeDragSnapshotRef.current = {
+      fadeSec0: side === 'in' ? base.fadeInSec : base.fadeOutSec,
+      otherFadeSec: side === 'in' ? base.fadeOutSec : base.fadeInSec,
+      clipSec: length,
+      x0: event.clientX,
+      pxPerSec0: pxPerSec,
+      edge: side,
+      pointerId: event.pointerId,
+    };
+    setFadePreview(base);
+    dragRef.current = {
+      kind: 'fade',
+      side,
+      pointerId: event.pointerId,
+      moved: false,
+    };
+  };
+
+  const onFadeHandleMove = (event) => {
+    const snap = fadeDragSnapshotRef.current;
+    const drag = dragRef.current;
+    if (!snap || !drag || drag.kind !== 'fade' || drag.pointerId !== event.pointerId) return;
+    const dPx = event.clientX - snap.x0;
+    const dSec = pxToSec(dPx, snap.pxPerSec0);
+    if (Math.abs(dSec) < 0.001) return;
+    drag.moved = true;
+    const value = fadeDrag({
+      edge: snap.edge,
+      fadeSec0: snap.fadeSec0,
+      dSec,
+      clipSec: snap.clipSec,
+      otherFadeSec: snap.otherFadeSec,
+    });
+    if (value === (snap.edge === 'in' ? snap.fadeSec0 : snap.fadeSec0)) return;
+    setFadePreview(snap.edge === 'in'
+      ? { fadeInSec: value, fadeOutSec: snap.otherFadeSec }
+      : { fadeInSec: snap.otherFadeSec, fadeOutSec: value });
+  };
+
+  const onFadeHandleUp = (event) => {
+    const snap = fadeDragSnapshotRef.current;
+    const drag = dragRef.current;
+    if (!snap || !drag || drag.kind !== 'fade' || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    fadeDragSnapshotRef.current = null;
+    setFadePreview(null);
+    const box = event.currentTarget;
+    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+    if (!drag.moved) return;
+    // Commit the last preview
+    const dPx = event.clientX - snap.x0;
+    const dSec = pxToSec(dPx, snap.pxPerSec0);
+    const value = fadeDrag({
+      edge: snap.edge,
+      fadeSec0: snap.fadeSec0,
+      dSec,
+      clipSec: snap.clipSec,
+      otherFadeSec: snap.otherFadeSec,
+    });
+    commitMusicClip(snap.edge === 'in'
+      ? { fadeInSec: value }
+      : { fadeOutSec: value });
+  };
+
+  const onFadeHandleCancel = (event) => {
+    const snap = fadeDragSnapshotRef.current;
+    const drag = dragRef.current;
+    if (!snap || !drag || drag.kind !== 'fade' || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    fadeDragSnapshotRef.current = null;
+    setFadePreview(null);
+    const box = event.currentTarget;
+    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+  };
+
+  const onFadeHandleDoubleClick = (side) => (event) => {
+    if (!musicInfo) return;
+    event.stopPropagation();
+    event.preventDefault();
+    setFadePreview(null);
+    commitMusicClip(side === 'in' ? { fadeInSec: 0 } : { fadeOutSec: 0 });
+  };
+
+  const onTrimHandleDown = (side) => (event) => {
+    if (!musicInfo || event.button !== 0) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const box = event.currentTarget;
+    const lane = box.parentElement;
+    if (!lane) return;
+    const rect = lane.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    box.setPointerCapture(event.pointerId);
+    const total = fullMusicSeconds();
+    const base = musicTrim || { startSec: 0, endSec: total };
+    const pxPerSec = getMusicLanePxPerSec(lane, durationSec);
+    if (pxPerSec <= 0) return;
+    // Snapshot at pointer down: committed values + pointer position + pxPerSec
+    trimDragSnapshotRef.current = {
+      startSec0: base.startSec,
+      endSec0: base.endSec,
+      offsetSec0: params.musicStartSec,
+      x0: event.clientX,
+      pxPerSec0: pxPerSec,
+      side,
+      pointerId: event.pointerId,
+    };
+    setTrimPreview(base);
+    dragRef.current = {
+      kind: 'trim',
+      side,
+      pointerId: event.pointerId,
+      moved: false,
+    };
+  };
+
+  const onTrimHandleMove = (event) => {
+    const snap = trimDragSnapshotRef.current;
+    const drag = dragRef.current;
+    if (!snap || !drag || drag.kind !== 'trim' || drag.pointerId !== event.pointerId) return;
+    const dPx = event.clientX - snap.x0;
+    const dSec = pxToSec(dPx, snap.pxPerSec0);
+    if (Math.abs(dSec) < 0.001) return;
+    drag.moved = true;
+    let preview;
+    if (snap.side === 'left') {
+      preview = trimDragLeft({
+        startSec0: snap.startSec0,
+        endSec0: snap.endSec0,
+        offsetSec0: snap.offsetSec0,
+        dSec,
+        offsetMin: offsetBounds().min,
+        offsetMax: offsetBounds().max,
+      });
+    } else {
+      preview = trimDragRight({
+        startSec0: snap.startSec0,
+        endSec0: snap.endSec0,
+        offsetSec0: snap.offsetSec0,
+        dSec,
+        totalSec: fullMusicSeconds(),
+      });
+    }
+    setTrimPreview({ startSec: preview.startSec, endSec: preview.endSec });
+    if (snap.side === 'left') {
+      setDragOffset(preview.offsetSec - params.musicStartSec);
+    }
+  };
+
+  const onTrimHandleUp = (event) => {
+    const snap = trimDragSnapshotRef.current;
+    const drag = dragRef.current;
+    if (!snap || !drag || drag.kind !== 'trim' || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    trimDragSnapshotRef.current = null;
+    setTrimPreview(null);
+    setDragOffset(null);
+    const box = event.currentTarget;
+    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+    if (!drag.moved) return;
+    // Commit the LAST preview (from the snapshot ref), not a recomputation from the event
+    const dPx = event.clientX - snap.x0;
+    const dSec = pxToSec(dPx, snap.pxPerSec0);
+    let preview;
+    if (snap.side === 'left') {
+      preview = trimDragLeft({
+        startSec0: snap.startSec0,
+        endSec0: snap.endSec0,
+        offsetSec0: snap.offsetSec0,
+        dSec,
+        offsetMin: offsetBounds().min,
+        offsetMax: offsetBounds().max,
+      });
+    } else {
+      preview = trimDragRight({
+        startSec0: snap.startSec0,
+        endSec0: snap.endSec0,
+        offsetSec0: snap.offsetSec0,
+        dSec,
+        totalSec: fullMusicSeconds(),
+      });
+    }
+    const next = clampTrim({ startSec: preview.startSec, endSec: preview.endSec, totalSec: fullMusicSeconds() });
+    commitMusicClip({ trimStartSec: next.startSec, trimEndSec: next.endSec, musicStartSec: preview.offsetSec });
+    reloadMusicEngine();
+  };
+
+  const onTrimHandleCancel = (event) => {
+    const snap = trimDragSnapshotRef.current;
+    const drag = dragRef.current;
+    if (!snap || !drag || drag.kind !== 'trim' || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    trimDragSnapshotRef.current = null;
+    setTrimPreview(null);
+    setDragOffset(null);
+    const box = event.currentTarget;
+    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+  };
+
+  const onTrimHandleDoubleClick = (side) => (event) => {
+    if (!musicInfo) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const total = fullMusicSeconds();
+    const base = musicTrim || { startSec: 0, endSec: total };
+    const next = side === 'left'
+      ? clampTrim({ startSec: 0, endSec: base.endSec, totalSec: total })
+      : clampTrim({ startSec: base.startSec, endSec: total, totalSec: total });
+    setTrimPreview(null);
+    commitMusicClip({ trimStartSec: next.startSec, trimEndSec: next.endSec });
+    reloadMusicEngine();
   };
 
   const onMusicSeek = (event) => {
@@ -514,6 +952,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   const onMusicPointerDown = (event) => {
     if (!musicInfo || event.button !== 0) return;
+    if (dragRef.current) return;
     const box = event.currentTarget;
     const rect = box.getBoundingClientRect();
     if (rect.width <= 0) return;
@@ -534,7 +973,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const dx = event.clientX - drag.startX;
     if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
     drag.moved = true;
-    setDragOffset(clampOffset(drag.base + (dx / drag.width) * durationSec));
+    const bounds = offsetBounds();
+    const raw = drag.base + (dx / drag.width) * durationSec;
+    setDragOffset(Math.min(bounds.max, Math.max(bounds.min, Math.round(raw * 100) / 100)));
     const now = Date.now();
     if (now - drag.lastCommit >= DRAG_COMMIT_MS) {
       drag.lastCommit = now;
@@ -620,14 +1061,20 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     <div className="mixer-panel" ref={rootRef} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {headSlot ? createPortal(
         <>
-          {musicInfo ? <span className="mixer-head-name"><span className="mixer-music-title" title={musicInfo.name}>{musicInfo.name}</span><span className="mixer-music-duration">, {formatTime(musicInfo.total, musicInfo.rate)}</span></span> : null}
+          {musicInfo ? (
+            <span className="mixer-head-name">
+              <span className="mixer-music-title" title={musicInfo.name}>{musicInfo.name}</span>
+              <span className="mixer-music-duration">, {formatTime(musicInfo.total, musicInfo.rate)}</span>
+            </span>
+          ) : null}
           <span className="mixer-head-group">
             <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={scopeOptions.length <= 1} title={scopeOptions.length <= 1 ? 'Only one voice source is available.' : ''} onChange={(e) => onScopeChange(e.target.value)}>
               {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
             </select>
             <button type="button" className="btn-secondary" disabled={!voiceInfo} title={!voiceInfo ? (busy ? 'Loading voice...' : 'Load a voice first.') : ''} onClick={() => fileRef.current?.click()}>Choose File</button>
           </span>
-        </>, headSlot) : null}
+        </>
+      , headSlot) : null}
       <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
       <div className="clip-time-row">
         <span className="clip-time">{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
@@ -673,6 +1120,69 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               >
                 <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
                 {musicInfo ? null : <div className="mixer-lane-empty">{musicHint}</div>}
+                {musicBlock() ? (
+                  <div
+                    className="mixer-music-block"
+                    style={{ left: musicBlock().left + '%', width: musicBlock().width + '%' }}
+                    title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
+                  >
+                    <span
+                      className="mixer-trim-handle mixer-trim-start"
+                      title="Drag to crop the music"
+                      onPointerDown={onTrimHandleDown('left')}
+                      onPointerMove={onTrimHandleMove}
+                      onPointerUp={onTrimHandleUp}
+                      onPointerCancel={onTrimHandleCancel}
+                      onDoubleClick={onTrimHandleDoubleClick('left')}
+                    />
+                    <span
+                      className="mixer-trim-handle mixer-trim-end"
+                      title="Drag to crop the music"
+                      onPointerDown={onTrimHandleDown('right')}
+                      onPointerMove={onTrimHandleMove}
+                      onPointerUp={onTrimHandleUp}
+                      onPointerCancel={onTrimHandleCancel}
+                      onDoubleClick={onTrimHandleDoubleClick('right')}
+                    />
+                    {/* SVG overlay for ramps, anchored at block corners */}
+                    <svg className="mixer-fade-ramp-svg" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
+                      {musicBlock().fadeIn > 0 && (
+                        <line
+                          className="mixer-fade-ramp mixer-fade-in"
+                          x1="0" y1="100"
+                          x2={musicBlock().fadeIn} y2="0"
+                        />
+                      )}
+                      {musicBlock().fadeOut > 0 && (
+                        <line
+                          className="mixer-fade-ramp mixer-fade-out"
+                          x1={100 - musicBlock().fadeOut} y1="0"
+                          x2="100" y2="100"
+                        />
+                      )}
+                    </svg>
+                    <span
+                      className="mixer-fade-handle mixer-fade-in"
+                      style={{ left: musicBlock().fadeIn + '%' }}
+                      title="Drag to set the fade in"
+                      onPointerDown={onFadeHandleDown('in')}
+                      onPointerMove={onFadeHandleMove}
+                      onPointerUp={onFadeHandleUp}
+                      onPointerCancel={onFadeHandleCancel}
+                      onDoubleClick={onFadeHandleDoubleClick('in')}
+                    />
+                    <span
+                      className="mixer-fade-handle mixer-fade-out"
+                      style={{ left: (100 - musicBlock().fadeOut) + '%' }}
+                      title="Drag to set the fade out"
+                      onPointerDown={onFadeHandleDown('out')}
+                      onPointerMove={onFadeHandleMove}
+                      onPointerUp={onFadeHandleUp}
+                      onPointerCancel={onFadeHandleCancel}
+                      onDoubleClick={onFadeHandleDoubleClick('out')}
+                    />
+                  </div>
+                ) : null}
                 {dragOffset !== null ? <span className="mixer-offset-readout">{signedOffsetText(dragOffset)}</span> : null}
                 {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
               </div>
@@ -698,6 +1208,22 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   disabled={!musicInfo}
                   onClick={removeMusic}
                 ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Undo"
+                  title={!musicInfo || !canUndo(historyRef.current) ? 'Nothing to undo.' : 'Undo'}
+                  disabled={!musicInfo || !canUndo(historyRef.current)}
+                  onClick={onMixerUndo}
+                ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Redo"
+                  title={!musicInfo || !canRedo(historyRef.current) ? 'Nothing to redo.' : 'Redo'}
+                  disabled={!musicInfo || !canRedo(historyRef.current)}
+                  onClick={onMixerRedo}
+                ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
               </div>
               {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
             </div>
@@ -715,10 +1241,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           <input type={'checkbox'} checked={params.loop} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, loop: e.target.checked }))} aria-label="Loop" />
           <span className="slider" />
         </label>
-        <span className="mixer-mix-label">Fade in (seconds)</span>
-        <input className="mixer-num" type="number" min="0" max="30" step="0.1" value={params.fadeInSec} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, fadeInSec: Number(e.target.value) }))} aria-label="Fade in seconds" />
-        <span className="mixer-mix-label">Fade out (seconds)</span>
-        <input className="mixer-num" type="number" min="0" max="30" step="0.1" value={params.fadeOutSec} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, fadeOutSec: Number(e.target.value) }))} aria-label="Fade out seconds" />
       </div>
       <div className="mixer-message" role="status">
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>

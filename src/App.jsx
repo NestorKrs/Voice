@@ -993,6 +993,30 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z belong to the Mixer while it is open, with the
+  // same typing guard and the same key combinations the clip editor uses.
+  const mixerUndoRef = useRef(null);
+  mixerUndoRef.current = (event) => {
+    if (!mixerOpen) return;
+    if (event.type !== 'keydown') return;
+    if (!(event.ctrlKey || event.metaKey)) return;
+    if (event.altKey) return;
+    if (event.code !== 'KeyZ' && event.code !== 'KeyY') return;
+    if (event.target instanceof HTMLElement) {
+      const tag = event.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target.isContentEditable) return;
+      if (event.target.closest('.slash-menu')) return;
+    }
+    event.preventDefault();
+    if (event.code === 'KeyY' || event.shiftKey) mixerCtlRef.current?.redo();
+    else mixerCtlRef.current?.undo();
+  };
+  useEffect(() => {
+    const onKeyDown = (event) => mixerUndoRef.current?.(event);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   // The ? key toggles the shortcuts panel; state is read through a ref so the
   // listener keeps empty deps and never re-binds on every open/close.
   const shortcutsOpenRef = useRef(false);
@@ -2532,10 +2556,10 @@ export default function App() {
                       {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
                     </div>
                     {mixerOpen ? (
-                      <span className="mixer-head-wrap">
-                        {editorOpen || mixerOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
+                      <>
+                        <span className="reader-head-slot" ref={setHeadSlot}></span>
                         <button type="button" className="close-editor-btn" onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>
-                      </span>
+                      </>
                     ) : (
                       <>
                         {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}

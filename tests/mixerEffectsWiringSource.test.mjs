@@ -7,11 +7,8 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const loopAt = panel.indexOf('aria-label="Loop"');
 const loop = panel.slice(panel.lastIndexOf('<input', loopAt), panel.indexOf('>', loopAt) + 1);
 
-const fadeInAt = panel.indexOf('aria-label="Fade in seconds"');
-const fadeIn = panel.slice(panel.lastIndexOf('<input', fadeInAt), panel.indexOf('>', fadeInAt) + 1);
-
-const fadeOutAt = panel.indexOf('aria-label="Fade out seconds"');
-const fadeOut = panel.slice(panel.lastIndexOf('<input', fadeOutAt), panel.indexOf('>', fadeOutAt) + 1);
+const fadeAt = panel.indexOf('const onFadeHandleUp');
+const fade = panel.slice(fadeAt, panel.indexOf('const onFadeHandleDoubleClick'));
 
 test('Loop writes its param key and the plan is rebuilt on change', () => {
   assert.match(loop, /loop: e\.target\.checked/);
@@ -19,12 +16,9 @@ test('Loop writes its param key and the plan is rebuilt on change', () => {
   assert.ok(effect.includes('engine.setPlan(plan)'), 'setPlan must run on params change');
 });
 
-test('Fade in writes its param key', () => {
-  assert.match(fadeIn, /fadeInSec: Number\(e\.target\.value\)/);
-});
-
-test('Fade out writes its param key', () => {
-  assert.match(fadeOut, /fadeOutSec: Number\(e\.target\.value\)/);
+test('the fade handles write their param keys', () => {
+  assert.match(fade, /fadeInSec: value/);
+  assert.match(fade, /fadeOutSec: value/);
 });
 
 test('the Duck control shows the exact disabled reason', () => {

@@ -21,27 +21,41 @@ test('the voice length is a bare time span titled "Voice length" inside the voic
   assert.ok(!before.includes('Voice:'), 'no "Voice:" text may precede the span');
 });
 
-test('the source select, Choose File and Close form one wrapper', () => {
-  const groupAt = app.indexOf('className="mixer-head-wrap"');
-  const slotAt = app.indexOf('className="reader-head-slot"', groupAt);
-  const closeAt = app.indexOf('aria-label="Close mixer"', groupAt);
-  assert.ok(groupAt > -1, 'the mixer head wrapper must exist');
-  assert.ok(slotAt > groupAt, 'the portal slot must be inside the wrapper');
-  assert.ok(closeAt > slotAt, 'Close must follow the slot inside the wrapper');
-  const selectAt = mixer.indexOf('className="editor-scope-select"');
-  const chooseAt = mixer.indexOf('>Choose File<', selectAt);
-  const groupOpen = mixer.indexOf('className="mixer-head-group"', selectAt - 200);
-  assert.ok(groupOpen > -1 && groupOpen < selectAt, 'the select must sit in the head group');
-  assert.ok(chooseAt > selectAt, 'Choose File must follow the select in the same group');
-  const groupClose = mixer.indexOf('</span>', chooseAt);
-  assert.ok(groupClose > chooseAt, 'the group must close after Choose File');
+test('the source select, Choose File are in mixer-head-group in portal', () => {
+  const portalStart = mixer.indexOf('{headSlot ? createPortal(');
+  const portalEnd = mixer.indexOf(', headSlot) : null}', portalStart);
+  const portal = mixer.slice(portalStart, portalEnd);
+  // Portal should have mixer-head-name and mixer-head-group
+  assert.ok(portal.includes('mixer-head-name'), 'portal must have mixer-head-name');
+  assert.ok(portal.includes('mixer-head-group'), 'portal must have mixer-head-group');
+  // In mixer-head-group: select and Choose File button
+  const groupStart = portal.indexOf('mixer-head-group');
+  const groupEnd = portal.indexOf('</span>', groupStart);
+  const group = portal.slice(groupStart, groupEnd);
+  assert.ok(group.includes('editor-scope-select'), 'group must have the select');
+  assert.ok(group.includes('Choose File'), 'group must have Choose File button');
+});
+
+test('Close button is in App.jsx mixerOpen branch, not in portal', () => {
+  const mixerOpenStart = app.indexOf('{mixerOpen ? (');
+  const mixerOpenEnd = app.indexOf(') : (', mixerOpenStart);
+  const mixerOpenBlock = app.slice(mixerOpenStart, mixerOpenEnd);
+  assert.ok(mixerOpenBlock.includes('reader-head-slot'), 'mixerOpen block must have reader-head-slot');
+  assert.ok(mixerOpenBlock.includes('aria-label="Close mixer"'), 'mixerOpen block must have Close mixer button');
+  // Portal in MixerPanel.jsx should NOT have Close button
+  const portalStart = mixer.indexOf('{headSlot ? createPortal(');
+  const portalEnd = mixer.indexOf(', headSlot) : null}', portalStart);
+  const portal = mixer.slice(portalStart, portalEnd);
+  assert.ok(!portal.includes('Close mixer'), 'portal must not have Close button');
+  assert.ok(!portal.includes('close-editor-btn'), 'portal must not have close-editor-btn');
 });
 
 test('the head group CSS has no space-between or margin auto between the controls', () => {
-  const rule = css.split('\n').find((l) => l.includes('.mixer-head-group {'));
-  assert.ok(rule, 'the .mixer-head-group rule must exist');
-  assert.ok(!rule.includes('space-between'), 'the group must not use space-between');
-  assert.ok(!rule.includes('margin-left: auto'), 'the group must not push a control with margin auto');
-  const wrap = css.split('\n').find((l) => l.includes('.mixer-head-wrap {'));
-  assert.ok(wrap && !wrap.includes('space-between'), 'the wrapper must not use space-between');
+  const groupRule = css.split('\n').find(l => l.includes('.mixer-head-group {'));
+  assert.ok(groupRule, 'the .mixer-head-group rule must exist');
+  assert.ok(!groupRule.includes('space-between'), 'the group must not use space-between');
+  assert.ok(!groupRule.includes('margin-left: auto'), 'the group must not push a control with margin auto');
+  // No .mixer-head-wrap rule should exist
+  const wrapRule = css.split('\n').find(l => l.includes('.mixer-head-wrap {'));
+  assert.ok(!wrapRule, 'the .mixer-head-wrap rule must not exist');
 });

@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 
-const mixerPanel = readFileSync(resolve('src/MixerPanel.jsx'), 'utf8');
-const app = readFileSync(resolve('src/App.jsx'), 'utf8');
+const mixerPanel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 
 test('MixerPanel adds no keydown listener of its own', () => {
   assert.equal(mixerPanel.includes("addEventListener('keydown'"), false, 'the Mixer must not add a key listener');

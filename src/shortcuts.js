@@ -173,6 +173,14 @@ export const SHORTCUT_GROUPS = [
         token: "event.code === 'KeyZ' && event.ctrlKey",
       },
       {
+        id: 'mixer-undo-redo',
+        keys: ['Ctrl', 'Z'],
+        or: ['Ctrl', 'Shift', 'Z'],
+        text: 'Undo; Ctrl+Y or Ctrl+Shift+Z redoes',
+        file: 'src/App.jsx',
+        token: "event.code !== 'KeyZ' && event.code !== 'KeyY'",
+      },
+      {
         id: 'editor-deselect',
         keys: ['Esc'],
         text: 'Deselect the selected clips',

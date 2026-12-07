@@ -6,10 +6,10 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('the music strip drag readout uses two decimals and a sign', () => {
-  const line = panel.split('\n').find((l) => l.includes('const signedOffsetText ='));
-  assert.ok(line, 'expected the signed offset formatter');
-  assert.match(line, /toFixed\(2\)/);
-  assert.match(line, /seconds > 0 \? '\+' : ''/);
+  const fn = panel.slice(panel.indexOf('const signedOffsetText ='), panel.indexOf('const signedOffsetText =') + 200);
+  assert.ok(fn.includes('toFixed(2)'), 'expected toFixed(2) in signedOffsetText');
+  assert.ok(fn.includes("seconds > 0 ? '+' : ''"), 'expected sign logic in signedOffsetText');
+  assert.ok(fn.includes('Number.isFinite'), 'expected finite check in signedOffsetText');
 });
 
 test('the name element truncates with an ellipsis and carries a title', () => {
@@ -25,7 +25,7 @@ test('the name element truncates with an ellipsis and carries a title', () => {
 
 test('the ruler tick labels use the dim variable', () => {
   assert.match(panel, /getPropertyValue\('--muted'\)/);
-  const ruler = panel.slice(panel.indexOf('const ruler = rulerCanvasRef.current'), panel.indexOf('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, durationSec])'));
+  const ruler = panel.slice(panel.indexOf('const ruler = rulerCanvasRef.current'), panel.indexOf('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, durationSec, trimPreview, dragOffset])'));
   assert.match(ruler, /ctx\.fillStyle = muted/);
 });
 

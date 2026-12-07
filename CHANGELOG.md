@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.206-beta - 2026-12-07
+- Mixer: flat Reader head row like the clip editor (slot and Close as direct children), the teal music info centred with a 1500px fallback, and the head group on one line.
+- Mixer: pure layout helpers clipLayout and peakWindow in src/mixLayout.js.
+- Mixer: the strip draws only the cropped clip's peaks inside its block, the plan uses the cropped length, and one offsetBounds clamp serves the commit, the drag readout and the trim drag.
+
+## 0.2.205-beta - 2026-12-07
+- Mixer: fix trim start handle drag jumpiness by using a single pxPerSec for block geometry and handle maths (snapshot model in mixDrag.js).
+- Mixer: fix fade handle direction — fade out now moves with the mouse (pointer RIGHT grows fade out, handle moves LEFT) via fadeDrag in mixDrag.js.
+- Mixer: replace CSS rotated ramps with SVG overlay anchored at block corners.
+- Mixer: guard "NaN s" label in drag readout; signedOffsetText returns empty string for non-finite values.
+- Mixer: centre music info in Reader head with three-column grid (1fr auto 1fr) and ellipsis truncation.
+
+## 0.2.204-beta - 2026-12-07
+- Mixer: pure trim helpers (clampTrim, trimmedSeconds, sliceTrim) in src/mixTrim.js.
+- Mixer: the music strip draws the trimmed range as a block with a trim handle at each end; the engine and the export get the sliced buffer.
+- Mixer: two fade handles on the block's top edge replace the typed Fade in and Fade out inputs; Duck and Loop stay.
+- Mixer: pure undo/redo history in src/mixHistory.js.
+- Mixer: Undo and Redo buttons and Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z for offset, trim and fades.
+
 ## 0.2.203-beta - 2026-12-07
 - Mixer: the source select, Choose File and Close sit in one right-aligned head group with the music name truncating to their left; the voice length is a bare time under the voice wave.
 - Mixer: Remove is an X and the music strip repaints empty when the music is removed.

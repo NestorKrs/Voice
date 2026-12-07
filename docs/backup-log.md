@@ -1,12 +1,24 @@
 # Backup log
 
-Counter: 1 (merged behavior changes since the last backup)
+Counter: 4 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-07 | 0.2.205-beta | v0.2.205-beta | Mixer trim/fade fixes: jumpiness, direction, NaN, centred info |
+| 2026-12-07 | 0.2.204-beta | v0.2.204-beta | backup made |
+| 2026-12-07 | 0.2.203-beta | v0.2.203-beta | backup made |
 | 2026-12-07 | 0.2.202-beta | v0.2.202-beta | backup made |
+| 2026-12-07 | 0.2.201-beta | v0.2.201-beta | backup made |
 | 2026-12-07 | 0.2.200-beta | v0.2.200-beta | backup made |
-| 2026-12-07 | 0.2.199-beta | v0.2.199-beta | backup made |
+| 2026-12-06 | 0.2.199-beta | v0.2.199-beta | backup made |
+| 2026-12-06 | 0.2.198-beta | v0.2.198-beta | backup made |
+| 2026-12-06 | 0.2.197-beta | v0.2.197-beta | backup made |
+| 2026-12-06 | 0.2.196-beta | v0.2.196-beta | backup made |
+| 2026-12-06 | 0.2.195-beta | v0.2.195-beta | backup made |
+| 2026-12-06 | 0.2.194-beta | v0.2.194-beta | backup made |
+| 2026-12-06 | 0.2.193-beta | v0.2.193-beta | backup made |
+| 2026-12-06 | 0.2.192-beta | v0.2.192-beta | backup made |
+| 2026-12-06 | 0.2.191-beta | v0.2.191-beta | backup made |
 | 2026-12-06 | 0.2.190-beta | v0.2.190-beta | backup made |
 | 2026-12-06 | 0.2.190-beta | batch-20261206-11 | Mixer timeline: parameters, live preview, music offset drag, track mute/volume, edge cases |
 | 2026-12-06 | 0.2.187-beta | v0.2.187-beta | backup made |
@@ -64,7 +76,7 @@ Counter: 1 (merged behavior changes since the last backup)
 | 2026-11-21 | 0.2.3-beta | pre-mobile | backup made |
 | 2026-11-09 | 0.1.93-alpha | highlight-map | backup made |
 | 2026-11-08 | 0.1.49-alpha | v0.1.49-alpha | backup made |
-| 2026-11-06 | 0.1.13-alpha | v0.1.13-alpha | backup |
+| 2026-11-06 | 0.1.13-alpha | v0.1.13-alpha | backup made |
 | 2026-11-05 | 0.1.10-alpha | v0.1.10-alpha | Cache read path fix |
 | 2026-11-05 | 0.1.3-alpha | phase1 | Phase 1: textPipeline, speechClient, audioCache, requestCounter |
 | 2026-11-05 | 0.1.0-alpha | phase0 | Phase 0 setup: Vite shell, docs, version test |

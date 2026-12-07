@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+
+const body = (from, to) => {
+  const at = panel.indexOf(from);
+  return panel.slice(at, panel.indexOf(to, at));
+};
+
+test('MixerPanel imports the history helpers', () => {
+  assert.match(panel, /import \{ canRedo, canUndo, createHistory, push, redo, undo \} from '\.\/mixHistory\.js'/);
+});
+
+test('push is called by the commit helper and by no pointermove handler', () => {
+  assert.match(body('const commitMusicClip =', 'const applyMusicClip ='), /push\(historyRef\.current, next\)/);
+  for (const name of ['const onMusicPointerMove =', 'const onTrimHandleMove =', 'const onFadeHandleMove =']) {
+    const at = panel.indexOf(name);
+    const end = panel.indexOf('const on', at + name.length);
+    const move = panel.slice(at, end);
+    assert.equal(move.includes('push('), false, name + ' must not push');
+    assert.equal(move.includes('commitMusicClip('), false, name + ' must not commit');
+  }
+});
+
+test('the two icon buttons and the four titles exist', () => {
+  assert.ok(panel.includes('aria-label="Undo"'));
+  assert.ok(panel.includes('aria-label="Redo"'));
+  assert.ok(panel.includes("'Nothing to undo.'"));
+  assert.ok(panel.includes("'Nothing to redo.'"));
+  assert.ok(panel.includes(": 'Undo'"));
+  assert.ok(panel.includes(": 'Redo'"));
+});
+
+test('the key combinations appear in the Mixer key handler', () => {
+  const at = app.indexOf('mixerUndoRef.current = (event) => {');
+  const handler = app.slice(at, app.indexOf('useEffect', at));
+  assert.match(handler, /event\.code !== 'KeyZ' && event\.code !== 'KeyY'/);
+  assert.match(handler, /event\.code === 'KeyY' \|\| event\.shiftKey/);
+  assert.match(handler, /mixerCtlRef\.current\?\.undo\(\)/);
+  assert.match(handler, /mixerCtlRef\.current\?\.redo\(\)/);
+  assert.match(handler, /event\.preventDefault\(\)/);
+  assert.match(handler, /tag === 'INPUT' \|\| tag === 'TEXTAREA' \|\| tag === 'SELECT'/);
+});
+
+test('a fresh history is created when music is loaded or removed', () => {
+  assert.equal((panel.match(/historyRef\.current = createHistory\(/g) || []).length, 1);
+  const reset = body('const resetMusicTrim =', '// Rebuilds the engine');
+  assert.match(reset, /historyRef\.current = createHistory\(/);
+  assert.ok(panel.indexOf('resetMusicTrim(music)') > -1, 'loading music must reset the history');
+  assert.ok(panel.indexOf('resetMusicTrim(null)') > -1, 'removing music must reset the history');
+});
+
+test('undo and redo apply the five numbers and reload the engine when the trim changed', () => {
+  const applied = body('const applyMusicClip =', 'const onMixerUndo =');
+  assert.match(applied, /trimChanged/);
+  assert.match(applied, /reloadMusicEngine\(\)/);
+  const clip = body('const musicClipState =', '// The params state');
+  for (const key of ['musicStartSec', 'trimStartSec', 'trimEndSec', 'fadeInSec', 'fadeOutSec']) {
+    assert.ok(clip.includes(key + ':'), 'the clip state must hold ' + key);
+  }
+});

@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 
-const mixerPanel = readFileSync(resolve('src/MixerPanel.jsx'), 'utf8');
-const appCss = readFileSync(resolve('src/App.css'), 'utf8');
+const mixerPanel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const appCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('MixerPanel renders musicWarning in exactly one JSX place', () => {
   const warningRenders = [...mixerPanel.matchAll(/musicWarning\s*\?/g)];

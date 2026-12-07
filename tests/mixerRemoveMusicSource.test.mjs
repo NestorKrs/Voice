@@ -18,7 +18,9 @@ test('the Remove button sits after the music volume slider', () => {
 });
 
 test('the head no longer contains an X-icon button', () => {
-  const portal = panel.slice(panel.indexOf('{headSlot ? createPortal('), panel.indexOf('</>, headSlot) : null}'));
+  const portalStart = panel.indexOf('{headSlot ? createPortal(');
+  const portalEnd = panel.indexOf(', headSlot) : null}', portalStart);
+  const portal = panel.slice(portalStart, portalEnd);
   assert.equal(/aria-label="Remove music"/.test(portal), false, 'the head must not hold the Remove button');
   assert.equal(/M6 6l12 12M18 6L6 18/.test(portal), false, 'the head must not hold an X icon');
 });
@@ -28,7 +30,7 @@ test('the remove function clears musicFileRef and musicInfo and rebuilds', () =>
   assert.match(remove, /musicFileRef\.current = null/);
   assert.match(remove, /setMusicInfo\(null\)/);
   assert.match(remove, /musicRef\.current = null/);
-  assert.match(remove, /applyOffset\(0\)/);
+  assert.match(remove, /musicStartSec: 0/);
 });
 
 test('Remove logs the exact line', () => {
