@@ -5,10 +5,14 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('the offset display uses three decimals', () => {
-  const apply = panel.slice(panel.indexOf('const applyOffset = (seconds) => {'), panel.indexOf('const onOffsetTyped = (text) => {'));
-  assert.match(apply, /setOffsetText\(clamped\.toFixed\(3\)\)/);
-  assert.equal(/setOffsetText\(String\(/.test(apply), false, 'the raw String() form must be gone');
+test('the offset slider uses one decimal and a sign', () => {
+  const open = panel.indexOf('<input', panel.indexOf('className="pill-slider mixer-volume"', panel.indexOf('aria-label="Music volume"')));
+  const line = panel.slice(open, panel.indexOf('>', open) + 1);
+  assert.ok(line, 'expected the offset slider');
+  assert.match(line, /type="range"/);
+  assert.match(line, /min="-60"/);
+  assert.match(line, /max="60"/);
+  assert.match(line, /step="0.1"/);
 });
 
 test('the name element truncates with an ellipsis and carries a title', () => {
@@ -33,8 +37,6 @@ test('the 12px spacing rule exists between the tracks', () => {
   assert.ok(rule, 'expected the .mixer-lanes 12px gap');
 });
 
-test('the offset input is wide enough for -1234.567', () => {
-  assert.match(css, /\.mixer-num-offset \{ width: 104px; \}/);
-  const line = panel.split('\n').find((l) => l.includes('aria-label="Offset seconds"'));
-  assert.match(line, /mixer-num mixer-num-offset/);
+test('the offset slider carries the exact title text', () => {
+  assert.ok(panel.includes('Positive: the music starts later. Negative: the music starts earlier and its first seconds are skipped.'), 'expected the offset title');
 });

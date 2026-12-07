@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.202-beta - 2026-12-07
+- Mixer: the source select, voice length and Choose File moved into the Reader head; music keeps playing when a single chunk is the source.
+- Mixer: the voice and music mute switches became speaker icon buttons that dim the muted wave.
+- Mixer: Remove moved under the music strip and now clears the music, offset and warning; the Offset input became a -60..+60 s pill slider with double-click reset.
+- Mixer: Duck shows "Not available in the live preview yet."; Loop and the fades are wired to the plan.
+
 ## 0.2.201-beta - 2026-12-07
 - Mixer: the two wave lanes are back to their old height (the track keeps its 220px cap, so `flex: 1` no longer stretches them).
 - Mixer: Space plays the mix again (the Mixer branch now preventDefaults before toggling) and the speed slider is hidden while the Mixer is open.

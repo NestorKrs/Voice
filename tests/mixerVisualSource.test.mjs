@@ -21,12 +21,10 @@ test('a ruler canvas exists', () => {
   assert.match(source, /rulerCanvasRef/, 'ruler canvas ref wired');
 });
 
-// Mute, Duck and Loop use the switch markup.
-test('Mute, Duck and Loop use the switch class', () => {
+// Duck and Loop use the switch markup; the two track mutes are icon buttons.
+test('Duck and Loop use the switch class', () => {
   const switches = source.match(/className="switch"/g) || [];
-  assert.equal(switches.length, 4, 'four switches (voice, music, duck, loop)');
-  assert.match(source, /aria-label="Mute the voice"/, 'mute voice switch');
-  assert.match(source, /aria-label="Mute the music"/, 'mute music switch');
+  assert.equal(switches.length, 2, 'two switches (duck, loop)');
   assert.match(source, /aria-label="Duck"/, 'duck switch');
   assert.match(source, /aria-label="Loop"/, 'loop switch');
 });
@@ -43,7 +41,7 @@ test('no bare checkbox input remains outside the switch markup', () => {
   const bare = source.match(/type="checkbox"/g) || [];
   assert.equal(bare.length, 0, 'every checkbox uses the expression form inside .switch');
   const expr = source.match(/type=\{'checkbox'\}/g) || [];
-  assert.equal(expr.length, 4, 'four switch checkboxes');
+  assert.equal(expr.length, 2, 'two switch checkboxes (duck, loop)');
 });
 
 // The lanes fill the timeline height and the playhead is lane-scoped in CSS.

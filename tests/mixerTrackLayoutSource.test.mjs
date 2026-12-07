@@ -27,13 +27,15 @@ test('no left label column class remains', () => {
   assert.equal(css.includes('.mixer-track-head'), false, 'the mixer-track-head rule must be gone');
 });
 
-test('both toggles carry a title and an aria-label', () => {
-  const muteVoice = panel.indexOf('aria-label="Mute the voice"');
-  const muteMusic = panel.indexOf('aria-label="Mute the music"');
+test('both mute buttons carry an aria-pressed state and a title', () => {
+  const muteVoice = panel.indexOf('aria-label={params.voiceGain === 0 ?');
+  const muteMusic = panel.indexOf('aria-label={params.musicGain === 0 ?');
   assert.ok(muteVoice > -1, 'expected the voice mute aria-label');
   assert.ok(muteMusic > -1, 'expected the music mute aria-label');
-  assert.ok(panel.includes('title="Mute the voice"'), 'expected the voice mute title');
-  assert.ok(panel.includes('title="Mute the music"'), 'expected the music mute title');
+  assert.ok(panel.includes('aria-pressed={params.voiceGain === 0}'), 'expected the voice aria-pressed');
+  assert.ok(panel.includes('aria-pressed={params.musicGain === 0}'), 'expected the music aria-pressed');
+  assert.ok(panel.includes("title={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}"), 'expected the voice title');
+  assert.ok(panel.includes("title={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}"), 'expected the music title');
 });
 
 test('the Duck/Loop row still exists', () => {

@@ -4,7 +4,7 @@ import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS, MAX_MUSIC_BYTES, M
 import { formatTime } from './clipCuts.js';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
 import { fullView } from './clipView.js';
-import { DEFAULT_PARAMS, normalizeParams, clampStartSec, parseOffsetTime, buildMixPlan } from './mixPlan.js';
+import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
 import { createMixEngine } from './mixEngine.js';
 
 export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null }) {
@@ -18,14 +18,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [musicInfo, setMusicInfo] = useState(null);
   const [redraw, setRedraw] = useState(0);
   const [params, setParams] = useState(() => normalizeParams(DEFAULT_PARAMS));
-  const [offsetText, setOffsetText] = useState('0');
-  const [offsetError, setOffsetError] = useState('');
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [dropActive, setDropActive] = useState(false);
   const dragDepthRef = useRef(0);
   const voiceRef = useRef(null);
   const musicRef = useRef(null);
+  const musicFileRef = useRef(null);
   const fileRef = useRef(null);
   const rootRef = useRef(null);
   const voiceCanvasRef = useRef(null);
@@ -59,6 +58,36 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (request !== voiceRequestRef.current) return;
       voiceRef.current = v;
       lastGoodScopeRef.current = scopeId;
+      let music = musicRef.current;
+      if (music && music.sampleRate !== v.rate && musicFileRef.current) {
+        try {
+          const file = musicFileRef.current;
+          const reason = musicFileRejection(file.name, file.size);
+          if (reason) throw new Error(reason);
+          music = await loadMusicFile({
+            name: file.name,
+            size: file.size,
+            readBytes: async () => file.arrayBuffer(),
+            decode: decodeAudio,
+            rate: v.rate,
+          });
+          if (request !== voiceRequestRef.current) return;
+          musicRef.current = music;
+          setMusicWarning('');
+        } catch (e) {
+          if (request !== voiceRequestRef.current) return;
+          music = null;
+          musicRef.current = null;
+          setMusicWarning('Music could not be used with this voice: ' + e.message);
+          logEvent('Mixer music failed: ' + e.message);
+        }
+      }
+      if (music && v.samples.length / v.rate <= (music.seconds || 0) + (music.offsetIntoMusicSec || 0)) {
+        setMusicWarning('Music starts after the end of this voice (offset '
+          + (music.offsetIntoMusicSec || 0).toFixed(1) + ' s, voice '
+          + (v.samples.length / v.rate).toFixed(1) + ' s).');
+      }
+      pendingSeekRef.current = 0;
       setVoiceText('Voice: ' + formatTime(v.samples.length, v.rate));
       setVoiceInfo({ peaks: buildPeaks(v.samples), samples: v.samples, total: v.samples.length, rate: v.rate });
       showStatus('', false);
@@ -110,6 +139,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       });
       if (request !== musicRequestRef.current) return;
       musicRef.current = music;
+      musicFileRef.current = file;
       pendingSeekRef.current = wasPlaying ? position : 0;
       setMusicWarning('');
       setMusicInfo({
@@ -137,9 +167,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (wasPlaying && engineRef.current) engineRef.current.pause();
     setPlaying(false);
     musicRef.current = null;
+    musicFileRef.current = null;
     pendingSeekRef.current = wasPlaying ? position : 0;
     setMusicWarning('');
     setMusicInfo(null);
+    applyOffset(0);
     showStatus('', false);
     logEvent('Mixer music removed');
   };
@@ -445,18 +477,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const applyOffset = (seconds) => {
     const clamped = clampStartSec(seconds, durationSec, musicInfo ? musicInfo.total / musicInfo.rate : 0);
     setParams((prev) => normalizeParams({ ...prev, musicStartSec: clamped }));
-    setOffsetText(clamped.toFixed(3));
-    setOffsetError('');
-  };
-
-  const onOffsetTyped = (text) => {
-    setOffsetText(text);
-    const parsed = parseOffsetTime(text);
-    if (!parsed.ok) {
-      setOffsetError(parsed.reason);
-      return;
-    }
-    applyOffset(parsed.seconds);
   };
 
   const onMusicDrag = (event) => {
@@ -526,19 +546,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   return (
     <div className="mixer-panel" ref={rootRef} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
-      <div className="mixer-bar">
-        <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={scopeOptions.length <= 1} title={scopeOptions.length <= 1 ? 'Only one voice source is available.' : ''} onChange={(e) => onScopeChange(e.target.value)}>
-          {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
-        </select>
-        {voiceText ? <span className="mixer-bar-text">{voiceText}</span> : null}
-        <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
-      </div>
       {headSlot ? createPortal(
         <>
           {musicInfo ? <span className="mixer-head-name"><span className="mixer-music-title" title={musicInfo.name}>{musicInfo.name}</span><span className="mixer-music-duration">, {formatTime(musicInfo.total, musicInfo.rate)}</span></span> : null}
-          <button type="button" className="btn-secondary" disabled={!voiceInfo} title={!voiceInfo ? (busy ? 'Loading voice...' : 'Load a voice first.') : ''} onClick={() => fileRef.current?.click()}>Choose File Only</button>
-          <button type="button" className="icon-btn" disabled={!musicInfo} title={musicInfo ? 'Remove the music' : 'No music loaded.'} aria-label="Remove music" onClick={removeMusic}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={scopeOptions.length <= 1} title={scopeOptions.length <= 1 ? 'Only one voice source is available.' : ''} onChange={(e) => onScopeChange(e.target.value)}>
+            {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
+          </select>
+          {voiceText ? <span className="mixer-bar-text">{voiceText}</span> : null}
+          <button type="button" className="btn-secondary" disabled={!voiceInfo} title={!voiceInfo ? (busy ? 'Loading voice...' : 'Load a voice first.') : ''} onClick={() => fileRef.current?.click()}>Choose File</button>
         </>, headSlot) : null}
+      <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
       <div className="clip-time-row">
         <span className="clip-time">{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
       </div>
@@ -549,7 +566,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
           </div>
           <div className="mixer-lanes">
-            <div className="mixer-track">
+            <div className={'mixer-track' + (params.voiceGain === 0 ? ' mixer-track-muted' : '')}>
               <div className="mixer-lane" onClick={seekAt}>
                 <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
                 {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
@@ -557,17 +574,21 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               </div>
               <div className="mixer-track-controls">
                 <span className="mixer-track-name">VOICE</span>
-                <label className="switch" title="Mute the voice">
-                  <input type={'checkbox'} checked={params.voiceGain === 0} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: e.target.checked ? 0 : 1 }))} aria-label="Mute the voice" />
-                  <span className="slider" />
-                </label>
+                <button
+                  type="button"
+                  className={'icon-btn' + (params.voiceGain === 0 ? ' active' : '')}
+                  aria-label={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}
+                  aria-pressed={params.voiceGain === 0}
+                  title={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}
+                  onClick={() => setParams((prev) => normalizeParams({ ...prev, voiceGain: prev.voiceGain === 0 ? 1 : 0 }))}
+                >{params.voiceGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
                 <div className="pill-slider mixer-volume" style={{ '--val': params.voiceGain / 2 }}>
                   <input type="range" min="0" max="2" step="0.01" value={params.voiceGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: Number(e.target.value) }))} aria-label="Voice volume" />
                   <span className="slider-bubble">{pct(params.voiceGain)}</span>
                 </div>
               </div>
             </div>
-            <div className="mixer-track">
+            <div className={'mixer-track' + (params.musicGain === 0 ? ' mixer-track-muted' : '')}>
               <div className={'mixer-lane mixer-lane-music' + (dropActive ? ' mixer-drop-active' : '')} onClick={onMusicDrag}>
                 <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
                 {musicInfo ? null : <div className="mixer-lane-empty">{musicHint}</div>}
@@ -575,13 +596,39 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               </div>
               <div className="mixer-track-controls">
                 <span className="mixer-track-name">MUSIC</span>
-                <label className="switch" title="Mute the music">
-                  <input type={'checkbox'} checked={params.musicGain === 0} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, musicGain: e.target.checked ? 0 : 0.5 }))} aria-label="Mute the music" />
-                  <span className="slider" />
-                </label>
+                <button
+                  type="button"
+                  className={'icon-btn' + (params.musicGain === 0 ? ' active' : '')}
+                  aria-label={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
+                  aria-pressed={params.musicGain === 0}
+                  title={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
+                  onClick={() => setParams((prev) => normalizeParams({ ...prev, musicGain: prev.musicGain === 0 ? 0.5 : 0 }))}
+                >{params.musicGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
                 <div className="pill-slider mixer-volume" style={{ '--val': params.musicGain / 2 }}>
                   <input type="range" min="0" max="2" step="0.01" value={params.musicGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, musicGain: Number(e.target.value) }))} aria-label="Music volume" />
                   <span className="slider-bubble">{pct(params.musicGain)}</span>
+                </div>
+                <button
+                  type="button"
+                  className="icon-btn mixer-remove"
+                  aria-label="Remove music"
+                  title={musicInfo ? 'Remove music' : 'No music loaded.'}
+                  disabled={!musicInfo}
+                  onClick={removeMusic}
+                ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+                <div className="pill-slider mixer-volume" style={{ '--val': (params.musicStartSec + 60) / 120 }}>
+                  <input
+                    type="range"
+                    min="-60"
+                    max="60"
+                    step="0.1"
+                    value={params.musicStartSec}
+                    onDoubleClick={() => applyOffset(0)}
+                    onChange={(e) => applyOffset(Number(e.target.value))}
+                    aria-label="Offset seconds"
+                    title="Positive: the music starts later. Negative: the music starts earlier and its first seconds are skipped."
+                  />
+                  <span className="slider-bubble">{(params.musicStartSec > 0 ? '+' : '') + params.musicStartSec.toFixed(1) + ' s'}</span>
                 </div>
               </div>
               {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
@@ -591,8 +638,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       </div>
       <div className="mixer-mix-row">
         <span className="mixer-mix-label">Duck</span>
-        <label className="switch" title="Duck the music under the voice">
-          <input type={'checkbox'} checked={params.duck} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, duck: e.target.checked }))} aria-label="Duck" />
+        <label className="switch" title={params.duck ? 'Not available in the live preview yet.' : 'Duck the music under the voice'}>
+          <input type={'checkbox'} checked={params.duck} disabled={params.duck} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, duck: e.target.checked }))} aria-label="Duck" />
           <span className="slider" />
         </label>
         <span className="mixer-mix-label">Loop</span>
@@ -604,9 +651,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         <input className="mixer-num" type="number" min="0" max="30" step="0.1" value={params.fadeInSec} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, fadeInSec: Number(e.target.value) }))} aria-label="Fade in seconds" />
         <span className="mixer-mix-label">Fade out (seconds)</span>
         <input className="mixer-num" type="number" min="0" max="30" step="0.1" value={params.fadeOutSec} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, fadeOutSec: Number(e.target.value) }))} aria-label="Fade out seconds" />
-        <span className="mixer-mix-label">Offset (seconds)</span>
-        <input className="mixer-num mixer-num-offset" type="text" value={offsetText} onChange={(e) => onOffsetTyped(e.target.value)} aria-label="Offset seconds" />
-        {offsetError ? <span className="mixer-offset-error">{offsetError}</span> : null}
       </div>
       <div className="mixer-message" role="status">
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>
