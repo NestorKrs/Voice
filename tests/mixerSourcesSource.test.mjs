@@ -6,7 +6,7 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 
 test('MixerPanel imports the music loader and the rejection helper from mixLoad.js', () => {
-  assert.match(panel, /import \{ loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS \} from '\.\/mixLoad\.js'/);
+  assert.match(panel, /import \{ loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS, MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS \} from '\.\/mixLoad\.js'/);
   assert.ok(panel.includes('loadMusicFile('));
   assert.ok(panel.includes('musicFileRejection('));
 });

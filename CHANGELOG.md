@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.199-beta - 2026-12-07
+- Mixer sliders fixed: the preview volume and seek sliders use the same `pill-slider mixer-volume` wrapper as the track volume sliders, so the absolutely positioned `.mixer-panel .slider` rule no longer stretches them over the window; the seek wrapper widens with `.mixer-seek-wide` (flex, min-width 200px).
+
+## 0.2.198-beta - 2026-12-07
+- Mixer music limit: music files capped at 10 minutes (600 s); reject with exact message if longer.
+- Mixer hides bottom player bar: `mixer-mode` class on app root, CSS rule hides player when open.
+- Mixer transport: seek slider (ruler drag) and preview volume slider added; `setVolume` on mixEngine.
+- Mixer ruler: 0–10 min range with 1 min major, 15 s minor ticks.
+- Mixer layout: warning rendered once under music controls; `margin: auto` removed from `.mixer-track`; track/lanes gaps set to 12px.
+- Mixer keyboard shortcuts (Task 4): Space toggles play/pause, Home seeks to 0, ArrowLeft/Right seek ±5 s (Shift ±10 s); typing guard matches ClipEditor.
+- Plan: `docs/mixer-edit-plan.md` created for the editing port (read-only).
+
+## 0.2.193-beta - 2026-12-06
+- Mixer really fills the width: the Reader panel spans every column (grid-column 1 / -1, order 0, width 100%) and the clip editor two-thirds rules no longer name mixer-open.
+- Mixer source dropdown works: the value is the selected scope id, a request counter makes the latest choice win, a failed load keeps the previous voice and restores its scope id, and the select is disabled only with one option.
+- Mixer music: one shared applyMusicFile path loads, replaces and removes music; the same file can be chosen twice; every button reads React state, never a ref.
+- Mixer drag and drop: the whole panel is the drop target, a file over it highlights the music box with the Text panel tint, two files warn, and the empty hint lists the real limits.
+- Mixer readability: the offset shows three decimals in a wider field, the music name truncates with the full name in the title, the ruler labels use the dim colour, and the tracks are 12px apart.
+- Mixer audit fixes: Escape closes the Mixer (a focused field only blurs) and durationSec is declared above its first read.
+
 ## 0.2.192-beta - 2026-12-06
 - Mixer layout: the Mixer spans the full width (Text panel and column handles hidden, saved widths untouched), the Resume/paused strip is hidden, and the bottom player bar plus Space and Left/Right are locked with "Close the Mixer first."
 - Mixer tracks: the label, mute toggle and volume slider sit in one controls row under each full-width wave; both toggles carry a title and an aria-label.

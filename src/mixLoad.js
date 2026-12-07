@@ -1,7 +1,7 @@
 // Music file guard and loader for the mixer. Returns the reason to show, or ''
 // when the file may be read. The name is logged, never the file content.
 export const MAX_MUSIC_BYTES = 31457280;
-export const MAX_MUSIC_SECONDS = 300;
+export const MAX_MUSIC_SECONDS = 600;
 export const MUSIC_EXTENSIONS = ['.mp3', '.wav', '.m4a', '.ogg'];
 
 function musicSecondsText(seconds) {
@@ -55,7 +55,7 @@ export async function loadMusicFile({ name, size, readBytes, decode, rate }) {
   const seconds = channels[0].length / rate;
   if (seconds > MAX_MUSIC_SECONDS) {
     throw new Error('Cannot load ' + (name == null ? '' : String(name))
-      + ': it is ' + musicSecondsText(seconds) + ' long and the limit is 5:00.');
+      + ': it is ' + musicSecondsText(seconds) + ' long and the limit is ' + musicSecondsText(MAX_MUSIC_SECONDS) + '.');
   }
 
   return { name, channels: channels.slice(0, 2), sampleRate: rate, seconds };

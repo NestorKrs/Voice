@@ -39,3 +39,18 @@ test('the Space handler returns while the Mixer is open', () => {
   const body = app.slice(start, app.indexOf('useEffect', start));
   assert.match(body, /if \(editorOpen \|\| mixerOpen\) return;/);
 });
+
+test('the scoped mixer-open rule spans every column', () => {
+  const start = css.indexOf('.columns:has(.reader-panel.mixer-open) > .reader-panel,');
+  assert.ok(start > -1, 'expected the scoped mixer-open reader rule');
+  const rule = css.slice(start, css.indexOf('}', start));
+  assert.match(rule, /grid-column:\s*1\s*\/\s*-1\s*!important/);
+});
+
+test('the clip editor two-thirds selector lists no longer name mixer-open', () => {
+  const editorRules = css.split('\n').filter((l) => l.includes('grid-template-columns: minmax(0, 25fr) 12px minmax(0, 75fr)') || l.includes('grid-template-columns: minmax(0, 75fr) 12px minmax(0, 25fr)'));
+  assert.ok(editorRules.length > 0, 'expected the clip editor width rules');
+  for (const rule of editorRules) {
+    assert.equal(rule.includes('mixer-open'), false, 'mixer-open must not be in a two-thirds rule: ' + rule);
+  }
+});

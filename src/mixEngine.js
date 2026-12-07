@@ -219,6 +219,12 @@ export function createMixEngine({ createContext }) {
     return { status, position: getPosition(), durationSec, hasMusic: Boolean(musicBuffer) };
   }
 
+  function setVolume(value) {
+    if (!master) return;
+    const v = Math.max(0, Math.min(1, value));
+    master.gain.setValueAtTime(v, ctx.currentTime);
+  }
+
   function setOnEnd(fn) {
     onEnd = fn;
   }
@@ -249,5 +255,5 @@ export function createMixEngine({ createContext }) {
     onEnd = null;
   }
 
-  return { load, setPlan, play, pause, seek, getPosition, getState, setOnEnd, close };
+  return { load, setPlan, play, pause, seek, getPosition, getState, setVolume, setOnEnd, close };
 }

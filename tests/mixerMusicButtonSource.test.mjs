@@ -12,10 +12,9 @@ test('the Choose music file button is found', () => {
 });
 
 test('its disabled expression reads only the voice state', () => {
-  const disabled = buttonLine.slice(buttonLine.indexOf('disabled={'), buttonLine.indexOf('} onClick', buttonLine.indexOf('disabled={')));
+  const disabled = buttonLine.slice(buttonLine.indexOf('disabled={'), buttonLine.indexOf(' title', buttonLine.indexOf('disabled={')));
   assert.match(disabled, /voiceInfo/, 'must read voiceInfo');
-  assert.match(disabled, /busy/, 'must read busy');
-  for (const banned of ['reading', 'schedState', 'playerState', 'paused']) {
+  for (const banned of ['busy', 'reading', 'schedState', 'playerState', 'paused']) {
     assert.equal(disabled.includes(banned), false, 'must not read ' + banned);
   }
 });
@@ -29,5 +28,5 @@ test('the three exact titles exist', () => {
 test('the Remove button is disabled only when no music is loaded', () => {
   assert.ok(removeLine, 'expected the Remove button');
   const disabled = removeLine.slice(removeLine.indexOf('disabled={'), removeLine.indexOf(' title', removeLine.indexOf('disabled={')));
-  assert.equal(disabled, 'disabled={!musicRef.current}', 'Remove must read only musicRef');
+  assert.equal(disabled, 'disabled={!musicInfo}', 'Remove must read only musicInfo');
 });

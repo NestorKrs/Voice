@@ -31,21 +31,21 @@ test('changing the scope stops playback and closes the engine', () => {
 });
 
 test('removing the music keeps the voice and reloads the engine without music', () => {
-  const removeBtn = panel.slice(panel.indexOf('onClick={() => { musicRef.current = null'));
+  const removeBtn = panel.slice(panel.indexOf('const removeMusic = () => {'));
   assert.ok(removeBtn.includes('musicRef.current = null'), 'must clear music ref');
-  assert.ok(removeBtn.includes('setMusicText(\'\')'), 'must clear music text');
+  assert.ok(removeBtn.includes("setMusicWarning('')"), 'must clear the music warning');
   assert.ok(removeBtn.includes('setMusicInfo(null)'), 'must clear music info');
   const engineEffect = panel.slice(panel.indexOf('Create the engine only when a voice is loaded'));
   assert.ok(engineEffect.includes('musicInfo'), 'engine effect must depend on musicInfo');
 });
 
 test('music handler checks voice first and shows exact reason', () => {
-  const start = panel.indexOf('const onMusicChosen =');
-  const end = panel.indexOf('};', start) + 2;
-  const onMusicChosen = panel.slice(start, end);
-  assert.ok(onMusicChosen.includes('if (!voiceRef.current)'), 'must check voiceRef.current first');
-  assert.ok(onMusicChosen.includes('Load a voice first.'), 'must show exact reason');
-  assert.ok(onMusicChosen.includes('return;'), 'must return early without decoding');
+  const start = panel.indexOf('const applyMusicFile = async (file) => {');
+  const end = panel.indexOf('const request = ++musicRequestRef.current', start);
+  const head = panel.slice(start, end);
+  assert.ok(head.includes('if (!voiceRef.current)'), 'must check voiceRef.current first');
+  assert.ok(head.includes('Load a voice first.'), 'must show exact reason');
+  assert.ok(head.includes('return;'), 'must return early without decoding');
 });
 
 test('MixerPanel.jsx still has no fetch, speak or requestSpeech', () => {

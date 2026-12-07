@@ -22,7 +22,7 @@ function channels(length, count = 1, rate = RATE) {
 
 test('constants are the agreed numbers', () => {
   assert.equal(MAX_MUSIC_BYTES, 31457280);
-  assert.equal(MAX_MUSIC_SECONDS, 300);
+  assert.equal(MAX_MUSIC_SECONDS, 600);
   assert.deepEqual(MUSIC_EXTENSIONS, ['.mp3', '.wav', '.m4a', '.ogg']);
 });
 
@@ -120,13 +120,13 @@ test('a rate mismatch gives the exact message', async () => {
   );
 });
 
-test('a 301 second fake is rejected with 5:01 and a 300 second one passes', async () => {
+test('a 601 second fake is rejected with 10:01 and a 600 second one passes', async () => {
   await assert.rejects(
-    () => loadMusicFile({ name: 'x.wav', size: 10, readBytes: fakeBytes, decode: () => channels(301 * RATE), rate: RATE }),
-    /Cannot load x\.wav: it is 5:01 long and the limit is 5:00\./,
+    () => loadMusicFile({ name: 'x.wav', size: 10, readBytes: fakeBytes, decode: () => channels(601 * RATE), rate: RATE }),
+    /Cannot load x\.wav: it is 10:01 long and the limit is 10:00\./,
   );
-  const ok = await loadMusicFile({ name: 'x.wav', size: 10, readBytes: fakeBytes, decode: () => channels(300 * RATE), rate: RATE });
-  assert.equal(ok.seconds, 300);
+  const ok = await loadMusicFile({ name: 'x.wav', size: 10, readBytes: fakeBytes, decode: () => channels(600 * RATE), rate: RATE });
+  assert.equal(ok.seconds, 600);
 });
 
 test('three decoded channels return two', async () => {

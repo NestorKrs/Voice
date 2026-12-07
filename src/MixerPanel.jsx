@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS } from './mixLoad.js';
+import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS, MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS } from './mixLoad.js';
 import { formatTime } from './clipCuts.js';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
 import { fullView } from './clipView.js';
 import { DEFAULT_PARAMS, normalizeParams, clampStartSec, parseOffsetTime, buildMixPlan } from './mixPlan.js';
 import { createMixEngine } from './mixEngine.js';
+import { nudgeTarget } from './seekNudge.js';
 
-export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading }) {
+export default function MixerPanel({ scopeOptions, loadVoice, logEvent }) {
   const [scope, setScope] = useState(scopeOptions[0]?.value || '');
   const [voiceText, setVoiceText] = useState('');
-  const [musicText, setMusicText] = useState('');
+  const [musicWarning, setMusicWarning] = useState('');
   const [status, setStatus] = useState('');
   const [statusError, setStatusError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,6 +22,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
   const [offsetError, setOffsetError] = useState('');
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
+  const [previewVolume, setPreviewVolume] = useState(1);
+  const [dropActive, setDropActive] = useState(false);
+  const dragDepthRef = useRef(0);
   const voiceRef = useRef(null);
   const musicRef = useRef(null);
   const fileRef = useRef(null);
@@ -30,6 +34,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
   const rulerCanvasRef = useRef(null);
   const timelineRef = useRef(null);
   const autoScopeRef = useRef(null);
+  const voiceRequestRef = useRef(0);
+  const musicRequestRef = useRef(0);
+  const lastGoodScopeRef = useRef('');
+  const pendingSeekRef = useRef(0);
   const engineRef = useRef(null);
 
   const showStatus = (message, isError) => {
@@ -38,22 +46,25 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
   };
 
   const loadVoiceInto = async (scopeId) => {
+    const request = ++voiceRequestRef.current;
     setBusy(true);
+    setVoiceText('Loading voice...');
     showStatus('Loading voice...', false);
     try {
       const v = await loadVoice(scopeId);
+      if (request !== voiceRequestRef.current) return;
       voiceRef.current = v;
+      lastGoodScopeRef.current = scopeId;
       setVoiceText('Voice: ' + formatTime(v.samples.length, v.rate));
       setVoiceInfo({ peaks: buildPeaks(v.samples), samples: v.samples, total: v.samples.length, rate: v.rate });
       showStatus('', false);
     } catch (e) {
-      voiceRef.current = null;
-      setVoiceText('');
-      setVoiceInfo(null);
+      if (request !== voiceRequestRef.current) return;
+      setScope(lastGoodScopeRef.current);
       showStatus(e.message, true);
       logEvent('Mixer voice failed: ' + e.message);
     } finally {
-      setBusy(false);
+      if (request === voiceRequestRef.current) setBusy(false);
     }
   };
 
@@ -62,25 +73,26 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
     loadVoiceInto(value);
   };
 
-  const onMusicChosen = async (file) => {
+  const applyMusicFile = async (file) => {
     if (!file) return;
-    const reason = musicFileRejection(file.name, file.size);
-    if (reason) {
-      musicRef.current = null;
-      setMusicText('');
-      setMusicInfo(null);
-      showStatus(reason, true);
-      logEvent('Mixer music rejected: ' + reason);
-      return;
-    }
     if (!voiceRef.current) {
-      const wait = 'Load a voice first.';
-      setMusicText('');
-      setMusicInfo(null);
+      const wait = busy ? 'Loading voice...' : 'Load a voice first.';
+      setMusicWarning(wait);
       showStatus(wait, true);
       logEvent('Mixer music rejected: ' + wait);
       return;
     }
+    const reason = musicFileRejection(file.name, file.size);
+    if (reason) {
+      setMusicWarning(reason);
+      showStatus(reason, true);
+      logEvent('Mixer music rejected: ' + reason);
+      return;
+    }
+    const request = ++musicRequestRef.current;
+    const wasPlaying = playing;
+    if (wasPlaying && engineRef.current) engineRef.current.pause();
+    setPlaying(false);
     setBusy(true);
     showStatus('Loading music...', false);
     try {
@@ -92,21 +104,83 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
         decode: decodeAudio,
         rate: voiceRef.current.rate,
       });
+      if (request !== musicRequestRef.current) return;
       musicRef.current = music;
-      setMusicText('Music: ' + music.name + ', ' + formatTime(music.channels[0].length, music.sampleRate));
-      setMusicInfo({ peaks: buildPeaks(music.channels[0]), samples: music.channels[0], total: music.channels[0].length, rate: music.sampleRate });
+      pendingSeekRef.current = wasPlaying ? position : 0;
+      setMusicWarning('');
+      setMusicInfo({
+        name: music.name,
+        peaks: buildPeaks(music.channels[0]),
+        samples: music.channels[0],
+        total: music.channels[0].length,
+        rate: music.sampleRate,
+      });
       showStatus('', false);
       logEvent('Mixer music loaded: ' + music.name);
     } catch (e) {
-      musicRef.current = null;
-      setMusicText('');
-      setMusicInfo(null);
+      if (request !== musicRequestRef.current) return;
+      setMusicWarning(e.message);
       showStatus(e.message, true);
       logEvent('Mixer music failed: ' + e.message);
     } finally {
-      setBusy(false);
-      if (fileRef.current) fileRef.current.value = '';
+      if (request === musicRequestRef.current) setBusy(false);
     }
+  };
+
+  const removeMusic = () => {
+    musicRequestRef.current += 1;
+    const wasPlaying = playing;
+    if (wasPlaying && engineRef.current) engineRef.current.pause();
+    setPlaying(false);
+    musicRef.current = null;
+    pendingSeekRef.current = wasPlaying ? position : 0;
+    setMusicWarning('');
+    setMusicInfo(null);
+    showStatus('', false);
+    logEvent('Mixer music removed');
+  };
+
+  const onMusicChosen = (file) => {
+    applyMusicFile(file);
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  const isFileDrag = (event) => Array.from(event.dataTransfer.types || []).includes('Files');
+
+  const onDragEnter = (event) => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    setDropActive(true);
+  };
+
+  const onDragOver = (event) => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  };
+
+  const onDragLeave = (event) => {
+    if (!isFileDrag(event)) return;
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDropActive(false);
+  };
+
+  const onDrop = (event) => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dragDepthRef.current = 0;
+    setDropActive(false);
+    const files = event.dataTransfer.files;
+    if (files.length > 1) {
+      const warning = 'Drop one music file at a time.';
+      setMusicWarning(warning);
+      showStatus(warning, true);
+      logEvent('Mixer music rejected: ' + warning);
+      return;
+    }
+    if (files.length === 1) applyMusicFile(files[0]);
   };
 
   // Open: select the first scope and load it, once. scopeOptions can be empty on
@@ -181,12 +255,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
         music: musicRef.current,
         rate: voiceInfo.rate,
       });
+      const resumeAt = pendingSeekRef.current;
+      pendingSeekRef.current = 0;
+      if (resumeAt > 0) engine.seek(resumeAt);
+      setPosition(resumeAt);
     } catch (e) {
       showStatus(e.message, true);
       logEvent('Mixer load failed: ' + e.message);
     }
     setPlaying(false);
-    setPosition(0);
     return () => {
       if (engineRef.current) {
         engineRef.current.close();
@@ -233,6 +310,46 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
     return () => cancelAnimationFrame(raf);
   }, [playing]);
 
+  // Keyboard shortcuts while the Mixer is open.
+  useEffect(() => {
+    const isTyping = (target) => target && (
+      target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA' || target.isContentEditable
+    );
+    const onKey = (event) => {
+      if (isTyping(event.target) || event.repeat) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.code === 'Space') {
+        event.preventDefault();
+        onPlayPause();
+        return;
+      }
+      if (event.code === 'Home') {
+        event.preventDefault();
+        const engine = engineRef.current;
+        if (engine) {
+          engine.seek(0);
+          setPosition(0);
+          setPlaying(false);
+        }
+        return;
+      }
+      if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {
+        if (!voiceInfo || !voiceInfo.total) return;
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 5;
+        const delta = event.code === 'ArrowLeft' ? -step : step;
+        const next = nudgeTarget(position, voiceInfo.total / voiceInfo.rate, delta);
+        const engine = engineRef.current;
+        if (engine) engine.seek(next);
+        return;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [voiceInfo, position, playing]);
+
+  const durationSec = voiceInfo ? voiceInfo.total / voiceInfo.rate : 0;
+
   // Draw both lanes like ClipEditor draws its waveform canvas.
   useEffect(() => {
     const root = rootRef.current;
@@ -240,6 +357,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
     const styles = getComputedStyle(root);
     const accent = styles.getPropertyValue('--accent').trim();
     const line = styles.getPropertyValue('--line').trim();
+    const muted = styles.getPropertyValue('--muted').trim();
     const panel = styles.getPropertyValue('--panel').trim();
     const dpr = window.devicePixelRatio || 1;
 
@@ -285,11 +403,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
       const ctx = ruler.getContext('2d');
       if (ctx) {
         ctx.clearRect(0, 0, deviceWidth, deviceHeight);
-        ctx.fillStyle = line;
+        ctx.fillStyle = muted;
         ctx.strokeStyle = line;
         ctx.font = '11px monospace';
         const pxPerSec = deviceWidth / durationSec;
-        const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300];
+        const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
         let step = steps[steps.length - 1];
         for (const s of steps) {
           if (s * pxPerSec >= 48) { step = s; break; }
@@ -306,12 +424,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
     }
   }, [voiceInfo, musicInfo, redraw]);
 
-  const durationSec = voiceInfo ? voiceInfo.total / voiceInfo.rate : 0;
-
   const applyOffset = (seconds) => {
     const clamped = clampStartSec(seconds, durationSec, musicInfo ? musicInfo.total / musicInfo.rate : 0);
     setParams((prev) => normalizeParams({ ...prev, musicStartSec: clamped }));
-    setOffsetText(String(clamped));
+    setOffsetText(clamped.toFixed(3));
     setOffsetError('');
   };
 
@@ -386,18 +502,21 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
   };
 
   const pct = (value) => Math.round(value * 100) + '%';
+  const musicHint = 'Choose or drop a music file (' + MUSIC_EXTENSIONS.join(', ')
+    + '; up to ' + Math.round(MAX_MUSIC_BYTES / (1024 * 1024)) + ' MB and '
+    + formatTime(MAX_MUSIC_SECONDS * 1000, 1000).slice(0, -4) + ')';
 
   return (
-    <div className="mixer-panel" ref={rootRef}>
+    <div className="mixer-panel" ref={rootRef} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       <div className="mixer-bar">
-        <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={busy || reading} onChange={(e) => onScopeChange(e.target.value)}>
+        <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={scopeOptions.length <= 1} title={scopeOptions.length <= 1 ? 'Only one voice source is available.' : ''} onChange={(e) => onScopeChange(e.target.value)}>
           {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
         </select>
         {voiceText ? <span className="mixer-bar-text">{voiceText}</span> : null}
-        <button type="button" className="btn-secondary" disabled={!voiceInfo || busy} title={!voiceInfo ? 'Load a voice first.' : busy ? 'Loading voice...' : ''} onClick={() => fileRef.current?.click()}>Choose music file</button>
-        <button type="button" className="btn-secondary" disabled={!musicRef.current} title={musicRef.current ? '' : 'No music loaded.'} onClick={() => { musicRef.current = null; setMusicText(''); setMusicInfo(null); }}>Remove</button>
+        <button type="button" className="btn-secondary" disabled={!voiceInfo} title={!voiceInfo ? (busy ? 'Loading voice...' : 'Load a voice first.') : ''} onClick={() => fileRef.current?.click()}>Choose music file</button>
+        <button type="button" className="btn-secondary" disabled={!musicInfo} title={musicInfo ? '' : 'No music loaded.'} onClick={removeMusic}>Remove</button>
         <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
-        {musicText ? <span className="mixer-bar-text">{musicText}</span> : null}
+        {musicInfo ? <span className="mixer-bar-text mixer-music-name"><span className="mixer-music-title" title={musicInfo.name}>{musicInfo.name}</span>, {formatTime(musicInfo.total, musicInfo.rate)}</span> : null}
       </div>
       <div className="mixer-timeline" ref={timelineRef}>
         <div className="mixer-lanes-wrap">
@@ -425,9 +544,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
               </div>
             </div>
             <div className="mixer-track">
-              <div className="mixer-lane mixer-lane-music" onClick={onMusicDrag}>
+              <div className={'mixer-lane mixer-lane-music' + (dropActive ? ' mixer-drop-active' : '')} onClick={onMusicDrag}>
                 <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
-                {musicInfo ? null : <div className="mixer-lane-empty">Choose a music file.</div>}
+                {musicInfo ? null : <div className="mixer-lane-empty">{musicHint}</div>}
                 {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
               </div>
               <div className="mixer-track-controls">
@@ -441,6 +560,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
                   <span className="slider-bubble">{pct(params.musicGain)}</span>
                 </div>
               </div>
+              {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
             </div>
           </div>
         </div>
@@ -461,7 +581,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
         <span className="mixer-mix-label">Fade out (seconds)</span>
         <input className="mixer-num" type="number" min="0" max="30" step="0.1" value={params.fadeOutSec} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, fadeOutSec: Number(e.target.value) }))} aria-label="Fade out seconds" />
         <span className="mixer-mix-label">Offset (seconds)</span>
-        <input className="mixer-num" type="text" value={offsetText} onChange={(e) => onOffsetTyped(e.target.value)} aria-label="Offset seconds" />
+        <input className="mixer-num mixer-num-offset" type="text" value={offsetText} onChange={(e) => onOffsetTyped(e.target.value)} aria-label="Offset seconds" />
         {offsetError ? <span className="mixer-offset-error">{offsetError}</span> : null}
       </div>
       <div className="mixer-message" role="status">
@@ -476,7 +596,19 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, reading 
               : <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>}
           </button>
         </div>
+        <div className="mixer-seek-wrap">
+          <div className="pill-slider mixer-volume mixer-seek-wide" style={{ '--val': voiceInfo && voiceInfo.total > 0 ? Math.min(1, Math.max(0, position / voiceInfo.total)) : 0 }}>
+            <input type="range" min="0" max={voiceInfo ? voiceInfo.total : 0} step="any" value={voiceInfo ? Math.min(position, voiceInfo.total) : 0} onChange={(e) => engineRef.current && engineRef.current.seek(Number(e.target.value))} disabled={!voiceInfo || voiceInfo.total === 0} aria-label="Seek" title={!voiceInfo || voiceInfo.total === 0 ? 'Load a voice first.' : ''} />
+            <span className="slider-bubble">{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)}</span>
+          </div>
+        </div>
         <div className="mixer-readout">{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</div>
+        <div className="mixer-preview-volume" title="Preview volume">
+          <div className="pill-slider mixer-volume" style={{ '--val': previewVolume }}>
+            <input type="range" min="0" max="1" step="0.01" value={previewVolume} onChange={(e) => { setPreviewVolume(Number(e.target.value)); engineRef.current && engineRef.current.setVolume(Number(e.target.value)); }} aria-label="Preview volume" />
+            <span className="slider-bubble">{pct(previewVolume)}</span>
+          </div>
+        </div>
       </div>
     </div>
   );

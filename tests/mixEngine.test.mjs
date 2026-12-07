@@ -89,6 +89,10 @@ function makeFakeContext() {
       calls.sources.push(src);
       return src;
     },
+    createDynamicsCompressor() {
+      const node = { kind: 'compressor', threshold: makeParam(), knee: makeParam(), ratio: makeParam(), attack: makeParam(), release: makeParam(), connectedTo: null, connect(target) { node.connectedTo = target; }, disconnect() { node.connectedTo = null; } };
+      return node;
+    },
   };
   return { ctx, calls, setTime(v) { currentTime = v; } };
 }
@@ -358,4 +362,36 @@ test('inputs are not modified', () => {
   engine.load({ voice, music: { channels: [channel] }, rate: RATE });
   assert.deepEqual(Array.from(voice), Array.from(voiceCopy));
   assert.deepEqual(Array.from(channel), Array.from(channelCopy));
+});
+
+test('setVolume clamps to 0..1 and sets master.gain.value at currentTime', () => {
+  const { ctx, calls } = makeFakeContext();
+  const engine = createMixEngine({ createContext: () => ctx });
+  engine.load({ voice: new Float32Array(VOICE_LEN), rate: RATE });
+  ctx.currentTime = 12.5;
+  engine.setVolume(0.7);
+  // master is the 5th gain created (voiceGain, musicGain, fadeNode, duckNode, master)
+  const master = calls.gains[4];
+  assert.ok(master, 'master gain must exist');
+  assert.equal(master.gain.value, 0.7);
+  assert.ok(master.gain.events.some((e) => e.type === 'set' && e.v === 0.7 && e.t === 12.5), 'event must be recorded at currentTime');
+});
+
+test('setVolume clamps below 0 to 0 and above 1 to 1', () => {
+  const { ctx, calls } = makeFakeContext();
+  const engine = createMixEngine({ createContext: () => ctx });
+  engine.load({ voice: new Float32Array(VOICE_LEN), rate: RATE });
+  engine.setVolume(-0.5);
+  const master = calls.gains[4];
+  assert.equal(master.gain.value, 0);
+  ctx.currentTime = 1;
+  engine.setVolume(1.5);
+  assert.equal(master.gain.value, 1);
+});
+
+test('setVolume is a no-op before load (no master)', () => {
+  const { ctx, calls } = makeFakeContext();
+  const engine = createMixEngine({ createContext: () => ctx });
+  engine.setVolume(0.5);
+  assert.equal(calls.gains.length, 0);
 });
