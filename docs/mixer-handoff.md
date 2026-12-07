@@ -1,33 +1,28 @@
 # Mixer handoff
 
 ## Goal
-Put music under one generated voice chunk locally, with zero extra speech requests, and preview the mix before export.
+Put music under the voice with a live preview and a WAV export, reusing the clip editor's player, sliders and layout instead of a second transport.
 
 ## What exists
-- src/MixerPanel.jsx: the panel inside the Reader (mixer-open). Source select, music choose/replace/remove, panel-wide file drop, per-track wave and controls row, Duck/Loop/Fade/Offset, live preview transport and readout, visible warning line.
-- src/mixPlan.js, src/mixEngine.js, src/mixLoad.js, src/mixDuck.js: pure plan, live graph, music decode guards, duck envelope.
-- src/mixCore.js and src/mixExport.js: mixdown and export, not wired into the app yet.
-- App.jsx: mixerOpen state, openMixer/closeMixer, loadMixerVoice with the 600 s cap, Mixer button in the Editor card, full-width layout, the player-bar lock and the Escape branch.
+- src/MixerPanel.jsx (Mixer section in the Reader), src/mixEngine.js (live graph), src/mixPlan.js (one shared plan), src/mixLoad.js (music file guards), src/mixCore.js + src/mixExport.js (export path, not imported by the app yet).
+- The Reader head holds, right-aligned, the source select, the voice length, Choose File and Close; the music name truncates to one line with the full name in its title.
+- The bottom player bar drives the Mixer through one control handle (toggle, stop, seekTo, home); the Mixer renders no transport, no preview volume and no key handler of its own. Space, Left/Right and Home act on the mix.
+- Each track is a wave with one controls row: speaker mute icon button (aria-pressed, dims the wave to 0.45 when muted) and a volume pill. Under the music strip sit Remove and the Offset pill slider (-60..+60 s, step 0.1, double-click resets); the timeline drag sets the same offset.
+- Layout follows the clip editor: big centred clip-time timer above the ruler, top-aligned column, Duck row 12px below.
 
 ## Decisions
-- The Mixer replaces the Reader body; one Close in the Reader head; Escape closes it, a focused field only blurs.
-- The Mixer spans the full width: the Text panel and the handles are hidden by CSS, the saved widths are untouched.
-- The bottom player bar, Space and Left/Right are locked while it is open.
-- Ruler, waves and playhead share one positioned box and one percent conversion.
-- One applyMusicFile path loads, replaces and removes music; a request counter makes the latest choice win; buttons read state, never a ref.
-- The Mixer makes no speech request and never touches the counter.
+- One volume element (the bar's) feeds the Mixer; the exported file is never changed by it.
+- The Mixer makes zero speech requests.
+- Music is decoded at the voice rate and re-decoded from the kept File when the voice rate changes; a failure shows its exact reason and the voice plays alone.
+- Duck is not built for the live graph yet and shows "Not available in the live preview yet."; Loop and the fades are wired to the plan.
+- Geometry, audio and keyboard behaviour are proven only by source-scan tests here; the owner verifies them live.
 
 ## Not verified
-- Build, lint, browser rendering, real audio, all geometry and sound. The source-scan tests prove markup and CSS text only.
+Build, lint, browser rendering, real audio, IndexedDB, live network, every geometry and sound claim. Full live list in docs/handoff.md.
 
 ## Next steps
-1. Live-test the list in docs/handoff.md, then take the backup (counter 3).
-2. Wire src/mixExport.js to a Mixer export button.
-3. Decide the open items below.
+1. Owner runs the live list in docs/handoff.md.
+2. Fix whatever fails, then the editing port (docs/mixer-edit-plan.md).
 
 ## Open decisions
-- Voice cap 600 s versus the editor's 900 s.
-- MP3 export for the Mixer.
-- Saving mixer settings.
-- The Mixer on phones.
-- Keep or remove the tools/mixer-*.mjs dev scripts.
+The answers the owner owes docs/mixer-edit-plan.md; the editing port (markers, fades, zoom) and the later removal of Duck, Loop and the typed fade inputs; MP3 export for the Mixer; saving mixer settings; the Mixer on phones; keep or remove the tools/mixer-*.mjs dev scripts; deleting the dead modules; chunk-row memoization after a live lag measurement.
