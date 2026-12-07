@@ -10,6 +10,7 @@ import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTri
 import { canRedo, canUndo, createHistory, push, redo, undo } from './mixHistory.js';
 import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
 import { clipLayout, peakWindow } from './mixLayout.js';
+import { SNAP_PX, snapSeconds, snapClipOffset } from './mixSnap.js';
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_COMMIT_MS = 100;
@@ -31,6 +32,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [scope, setScope] = useState(scopeOptions[0]?.value || '');
   const [voiceText, setVoiceText] = useState('');
   const [dragOffset, setDragOffset] = useState(null);
+  const [snapping, setSnapping] = useState(false);
   const [musicWarning, setMusicWarning] = useState('');
   const [status, setStatus] = useState('');
   const [statusError, setStatusError] = useState(false);
@@ -58,6 +60,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const musicCanvasRef = useRef(null);
   const rulerCanvasRef = useRef(null);
   const timelineRef = useRef(null);
+  const musicLaneRef = useRef(null);
   const autoScopeRef = useRef(null);
   const voiceRequestRef = useRef(0);
   const musicRequestRef = useRef(0);
@@ -711,7 +714,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     event.stopPropagation();
     event.preventDefault();
     const box = event.currentTarget;
-    const lane = box.parentElement;
+    const lane = musicLaneRef.current;
     if (!lane) return;
     const rect = lane.getBoundingClientRect();
     if (rect.width <= 0) return;
@@ -767,6 +770,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     dragRef.current = null;
     fadeDragSnapshotRef.current = null;
     setFadePreview(null);
+    setDragOffset(null);
+    setSnapping(false);
     const box = event.currentTarget;
     if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
     if (!drag.moved) return;
@@ -792,6 +797,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     dragRef.current = null;
     fadeDragSnapshotRef.current = null;
     setFadePreview(null);
+    setDragOffset(null);
+    setSnapping(false);
     const box = event.currentTarget;
     if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
   };
@@ -809,7 +816,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     event.stopPropagation();
     event.preventDefault();
     const box = event.currentTarget;
-    const lane = box.parentElement;
+    const lane = musicLaneRef.current;
     if (!lane) return;
     const rect = lane.getBoundingClientRect();
     if (rect.width <= 0) return;
@@ -825,6 +832,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       offsetSec0: params.musicStartSec,
       x0: event.clientX,
       pxPerSec0: pxPerSec,
+      lanePx: rect.width,
       side,
       pointerId: event.pointerId,
     };
@@ -846,15 +854,33 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (Math.abs(dSec) < 0.001) return;
     drag.moved = true;
     let preview;
+    let snapActive = false;
+    const bounds = offsetBounds();
     if (snap.side === 'left') {
       preview = trimDragLeft({
         startSec0: snap.startSec0,
         endSec0: snap.endSec0,
         offsetSec0: snap.offsetSec0,
         dSec,
-        offsetMin: offsetBounds().min,
-        offsetMax: offsetBounds().max,
+        offsetMin: bounds.min,
+        offsetMax: bounds.max,
       });
+      if (event.ctrlKey && snap.lanePx > 0) {
+        const thresholdSec = SNAP_PX / snap.lanePx * durationSec;
+        const edgeSec = preview.offsetSec;
+        const snappedEdge = snapSeconds(edgeSec, [0], thresholdSec);
+        if (snappedEdge.snapped) {
+          preview = trimDragLeft({
+            startSec0: snap.startSec0,
+            endSec0: snap.endSec0,
+            offsetSec0: snap.offsetSec0,
+            dSec: dSec + (snappedEdge.value - edgeSec),
+            offsetMin: bounds.min,
+            offsetMax: bounds.max,
+          });
+          snapActive = preview.offsetSec === snappedEdge.value;
+        }
+      }
     } else {
       preview = trimDragRight({
         startSec0: snap.startSec0,
@@ -863,7 +889,23 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         dSec,
         totalSec: fullMusicSeconds(),
       });
+      if (event.ctrlKey && snap.lanePx > 0) {
+        const thresholdSec = SNAP_PX / snap.lanePx * durationSec;
+        const edgeSec = preview.offsetSec + (preview.endSec - preview.startSec);
+        const snappedEdge = snapSeconds(edgeSec, [durationSec], thresholdSec);
+        if (snappedEdge.snapped) {
+          preview = trimDragRight({
+            startSec0: snap.startSec0,
+            endSec0: snap.endSec0,
+            offsetSec0: snap.offsetSec0,
+            dSec: dSec + (snappedEdge.value - edgeSec),
+            totalSec: fullMusicSeconds(),
+          });
+          snapActive = preview.offsetSec + (preview.endSec - preview.startSec) === snappedEdge.value;
+        }
+      }
     }
+    setSnapping(snapActive);
     setTrimPreview({ startSec: preview.startSec, endSec: preview.endSec });
     if (snap.side === 'left') {
       setDragOffset(preview.offsetSec - params.musicStartSec);
@@ -878,6 +920,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     trimDragSnapshotRef.current = null;
     setTrimPreview(null);
     setDragOffset(null);
+    setSnapping(false);
     const box = event.currentTarget;
     if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
     if (!drag.moved) return;
@@ -916,6 +959,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     trimDragSnapshotRef.current = null;
     setTrimPreview(null);
     setDragOffset(null);
+    setSnapping(false);
     const box = event.currentTarget;
     if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
   };
@@ -958,6 +1002,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (rect.width <= 0) return;
     box.setPointerCapture(event.pointerId);
     dragRef.current = {
+      kind: 'block',
       pointerId: event.pointerId,
       startX: event.clientX,
       base: params.musicStartSec,
@@ -969,25 +1014,40 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   const onMusicPointerMove = (event) => {
     const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (!drag || drag.kind !== 'block' || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
     if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
     drag.moved = true;
     const bounds = offsetBounds();
-    const raw = drag.base + (dx / drag.width) * durationSec;
+    let raw = drag.base + (dx / drag.width) * durationSec;
+    let snapActive = false;
+    if (event.ctrlKey && drag.width > 0) {
+      const thresholdSec = SNAP_PX / drag.width * durationSec;
+      const trimNow = musicTrimNow();
+      const snappedOffset = snapClipOffset({
+        offsetSec: raw,
+        lengthSec: trimmedSeconds(trimNow.startSec, trimNow.endSec),
+        durationSec,
+        thresholdSec,
+      });
+      raw = snappedOffset.offsetSec;
+      snapActive = snappedOffset.snapped !== null;
+    }
+    setSnapping(snapActive);
     setDragOffset(Math.min(bounds.max, Math.max(bounds.min, Math.round(raw * 100) / 100)));
     const now = Date.now();
     if (now - drag.lastCommit >= DRAG_COMMIT_MS) {
       drag.lastCommit = now;
-      applyOffset(drag.base + (dx / drag.width) * durationSec);
+      applyOffset(raw);
     }
   };
 
   const onMusicPointerUp = (event) => {
     const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (!drag || drag.kind !== 'block' || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
     setDragOffset(null);
+    setSnapping(false);
     const box = event.currentTarget;
     if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
     if (!drag.moved) {
@@ -996,6 +1056,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
     const dx = event.clientX - drag.startX;
     applyOffset(drag.base + (dx / drag.width) * durationSec);
+  };
+
+  const onMusicPointerCancel = (event) => {
+    const drag = dragRef.current;
+    if (!drag || drag.kind !== 'block' || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    setDragOffset(null);
+    setSnapping(false);
+    const box = event.currentTarget;
+    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
   };
 
   const onMusicDoubleClick = () => {
@@ -1111,11 +1181,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             </div>
             <div className={'mixer-track' + (params.musicGain === 0 ? ' mixer-track-muted' : '')}>
               <div
-                className={'mixer-lane mixer-lane-music' + (dropActive ? ' mixer-drop-active' : '') + (musicInfo ? ' mixer-lane-draggable' : '') + (dragOffset !== null ? ' mixer-lane-dragging' : '')}
+                ref={musicLaneRef}
+                className={'mixer-lane mixer-lane-music' + (dropActive ? ' mixer-drop-active' : '') + (musicInfo ? ' mixer-lane-draggable' : '') + (dragOffset !== null ? ' mixer-lane-dragging' : '') + (snapping ? ' mixer-snapping' : '')}
                 title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
                 onPointerDown={onMusicPointerDown}
                 onPointerMove={onMusicPointerMove}
                 onPointerUp={onMusicPointerUp}
+                onPointerCancel={onMusicPointerCancel}
+                onLostPointerCapture={onMusicPointerCancel}
                 onDoubleClick={onMusicDoubleClick}
               >
                 <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
@@ -1133,6 +1206,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       onPointerMove={onTrimHandleMove}
                       onPointerUp={onTrimHandleUp}
                       onPointerCancel={onTrimHandleCancel}
+                      onLostPointerCapture={onTrimHandleCancel}
                       onDoubleClick={onTrimHandleDoubleClick('left')}
                     />
                     <span
@@ -1142,6 +1216,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       onPointerMove={onTrimHandleMove}
                       onPointerUp={onTrimHandleUp}
                       onPointerCancel={onTrimHandleCancel}
+                      onLostPointerCapture={onTrimHandleCancel}
                       onDoubleClick={onTrimHandleDoubleClick('right')}
                     />
                     {/* SVG overlay for ramps, anchored at block corners */}
@@ -1169,6 +1244,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       onPointerMove={onFadeHandleMove}
                       onPointerUp={onFadeHandleUp}
                       onPointerCancel={onFadeHandleCancel}
+                      onLostPointerCapture={onFadeHandleCancel}
                       onDoubleClick={onFadeHandleDoubleClick('in')}
                     />
                     <span
@@ -1179,6 +1255,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       onPointerMove={onFadeHandleMove}
                       onPointerUp={onFadeHandleUp}
                       onPointerCancel={onFadeHandleCancel}
+                      onLostPointerCapture={onFadeHandleCancel}
                       onDoubleClick={onFadeHandleDoubleClick('out')}
                     />
                   </div>

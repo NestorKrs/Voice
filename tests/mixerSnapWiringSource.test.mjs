@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+
+const sliceBetween = (start, end) => {
+  const a = panel.indexOf(start);
+  const b = panel.indexOf(end, a + start.length);
+  assert.ok(a !== -1, `missing ${start}`);
+  assert.ok(b !== -1, `missing ${end}`);
+  return panel.slice(a, b);
+};
+
+test('mixSnap is imported with SNAP_PX, snapSeconds and snapClipOffset', () => {
+  assert.match(panel, /import \{ SNAP_PX, snapSeconds, snapClipOffset \} from '\.\/mixSnap\.js'/);
+});
+
+test('block move reads ctrlKey, calls snapClipOffset and uses SNAP_PX over the lane width', () => {
+  const move = sliceBetween('const onMusicPointerMove =', 'const onMusicPointerUp =');
+  assert.ok(move.includes('event.ctrlKey'), 'block move must read ctrlKey');
+  assert.ok(move.includes('snapClipOffset({'), 'block move must call snapClipOffset');
+  assert.ok(move.includes('SNAP_PX / drag.width * durationSec'), 'block threshold must use SNAP_PX and the lane width');
+  assert.ok(move.includes('lengthSec: trimmedSeconds(trimNow.startSec, trimNow.endSec)'), 'block snap must use the cropped clip length');
+  assert.ok(move.indexOf('snapClipOffset({') < move.indexOf('setDragOffset('), 'snap must happen before the readout is set');
+});
+
+test('trim move reads ctrlKey, snaps left edge to 0 and right edge to durationSec', () => {
+  const move = sliceBetween('const onTrimHandleMove =', 'const onTrimHandleUp =');
+  assert.ok(move.includes('event.ctrlKey'), 'trim move must read ctrlKey');
+  assert.match(move, /snapSeconds\(edgeSec, \[0\], thresholdSec\)/, 'left trim must snap its edge to 0');
+  assert.match(move, /snapSeconds\(edgeSec, \[durationSec\], thresholdSec\)/, 'right trim must snap its edge to durationSec');
+  assert.ok(move.includes('SNAP_PX / snap.lanePx * durationSec'), 'trim threshold must use SNAP_PX and the lane width');
+});
+
+test('trim down stores the lane width in the snapshot', () => {
+  const down = sliceBetween('const onTrimHandleDown =', 'const onTrimHandleMove =');
+  assert.ok(down.includes('lanePx: rect.width'), 'trim snapshot must carry the lane width');
+});
+
+test('no snap call appears in any pointerup handler', () => {
+  const upBlock = sliceBetween('const onMusicPointerUp =', 'const onMusicPointerCancel =');
+  assert.equal(upBlock.includes('snapSeconds('), false, 'block up must not call snapSeconds');
+  assert.equal(upBlock.includes('snapClipOffset('), false, 'block up must not call snapClipOffset');
+  const upTrim = sliceBetween('const onTrimHandleUp =', 'const onTrimHandleCancel =');
+  assert.equal(upTrim.includes('snapSeconds('), false, 'trim up must not call snapSeconds');
+  assert.equal(upTrim.includes('snapClipOffset('), false, 'trim up must not call snapClipOffset');
+  const upFade = sliceBetween('const onFadeHandleUp =', 'const onFadeHandleCancel =');
+  assert.equal(upFade.includes('snapSeconds('), false, 'fade up must not call snapSeconds');
+  assert.equal(upFade.includes('snapClipOffset('), false, 'fade up must not call snapClipOffset');
+});
+
+test('the snapping class is removed on up and cancel paths', () => {
+  const upBlock = sliceBetween('const onMusicPointerUp =', 'const onMusicPointerCancel =');
+  assert.ok(upBlock.includes('setSnapping(false)'), 'block up must clear snapping');
+  const cancelBlock = sliceBetween('const onMusicPointerCancel =', 'const onMusicDoubleClick =');
+  assert.ok(cancelBlock.includes('setSnapping(false)'), 'block cancel must clear snapping');
+  const upTrim = sliceBetween('const onTrimHandleUp =', 'const onTrimHandleCancel =');
+  assert.ok(upTrim.includes('setSnapping(false)'), 'trim up must clear snapping');
+  assert.ok(panel.includes("' mixer-snapping'"), 'the lane class must include mixer-snapping while active');
+});
+
+test('the mixer-snapping CSS rule has an outline and no colour literal', () => {
+  const match = css.match(/\.mixer-snapping \{([^}]*)\}/);
+  assert.ok(match, 'a .mixer-snapping rule must exist');
+  const rule = match[1];
+  assert.ok(rule.includes('outline:'), 'snapping rule must set an outline');
+  assert.ok(rule.includes('var(--accent)'), 'snapping outline must use the accent variable');
+  assert.equal(rule.includes('#'), false, 'snapping rule must not contain a hex colour literal');
+  assert.equal(rule.includes('rgb'), false, 'snapping rule must not contain an rgb colour literal');
+});

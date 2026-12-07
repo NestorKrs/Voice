@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.207-beta - 2026-12-07
+- Mixer: fix corrupted fade, trim and block drags with a drag-kind guard, a fade-up dragOffset reset, lane-width pxPerSec and touch-action none on the handles and block.
+- Mixer: pure snap helpers SNAP_PX, snapSeconds and snapClipOffset in src/mixSnap.js.
+- Mixer: holding Ctrl while dragging the block or a crop handle snaps the clip edges to the lane ends, with an accent outline on the lane while a snap is active.
+
 ## 0.2.206-beta - 2026-12-07
 - Mixer: flat Reader head row like the clip editor (slot and Close as direct children), the teal music info centred with a 1500px fallback, and the head group on one line.
 - Mixer: pure layout helpers clipLayout and peakWindow in src/mixLayout.js.

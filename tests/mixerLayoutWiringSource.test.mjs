@@ -44,8 +44,11 @@ test('offsetBounds is defined once and used for the commit clamp, the display cl
   assert.ok(clamp.includes('offsetBounds()'), 'the commit clamp must use offsetBounds');
   const move = panel.slice(panel.indexOf('const onMusicPointerMove ='), panel.indexOf('const onMusicPointerUp ='));
   assert.ok(move.includes('offsetBounds()'), 'the dragOffset display clamp must use offsetBounds');
-  assert.equal((panel.match(/offsetMin: offsetBounds\(\)\.min,/g) || []).length, 2, 'trimDragLeft must get offsetMin in move and up');
-  assert.equal((panel.match(/offsetMax: offsetBounds\(\)\.max,/g) || []).length, 2, 'trimDragLeft must get offsetMax in move and up');
+  const trimMove = panel.slice(panel.indexOf('const onTrimHandleMove ='), panel.indexOf('const onTrimHandleUp ='));
+  assert.equal((trimMove.match(/offsetMin: bounds\.min,/g) || []).length, 2, 'trimDragLeft in move must get offsetMin from offsetBounds via bounds (initial and snapped recompute)');
+  assert.equal((trimMove.match(/offsetMax: bounds\.max,/g) || []).length, 2, 'trimDragLeft in move must get offsetMax from offsetBounds via bounds (initial and snapped recompute)');
+  assert.equal((panel.match(/offsetMin: offsetBounds\(\)\.min,/g) || []).length, 1, 'trimDragLeft in up must get offsetMin from offsetBounds');
+  assert.equal((panel.match(/offsetMax: offsetBounds\(\)\.max,/g) || []).length, 1, 'trimDragLeft in up must get offsetMax from offsetBounds');
 });
 
 test('the music lane already clips its children (task 5.5 stays skipped)', () => {
