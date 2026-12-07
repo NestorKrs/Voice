@@ -24,7 +24,7 @@ test('the scope is auto-selected and loaded in an effect, once', () => {
 });
 
 test('the new mixer classes exist in MixerPanel.jsx and App.css', () => {
-  for (const name of ['mixer-bar', 'mixer-timeline', 'mixer-ruler', 'mixer-track', 'mixer-track-controls', 'mixer-lane', 'mixer-lane-empty', 'mixer-playhead']) {
+  for (const name of ['mixer-timeline', 'mixer-ruler', 'mixer-track', 'mixer-track-controls', 'mixer-lane', 'mixer-lane-empty', 'mixer-playhead']) {
     assert.ok(panel.includes('className="' + name) || panel.includes('className={' + name), name + ' must be used in MixerPanel.jsx');
     assert.ok(css.includes('.' + name + ' {'), name + ' must be defined in App.css');
   }

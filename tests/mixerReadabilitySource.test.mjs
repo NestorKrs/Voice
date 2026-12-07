@@ -5,14 +5,11 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('the offset slider uses one decimal and a sign', () => {
-  const open = panel.indexOf('<input', panel.indexOf('className="pill-slider mixer-volume"', panel.indexOf('aria-label="Music volume"')));
-  const line = panel.slice(open, panel.indexOf('>', open) + 1);
-  assert.ok(line, 'expected the offset slider');
-  assert.match(line, /type="range"/);
-  assert.match(line, /min="-60"/);
-  assert.match(line, /max="60"/);
-  assert.match(line, /step="0.1"/);
+test('the music strip drag readout uses two decimals and a sign', () => {
+  const line = panel.split('\n').find((l) => l.includes('const signedOffsetText ='));
+  assert.ok(line, 'expected the signed offset formatter');
+  assert.match(line, /toFixed\(2\)/);
+  assert.match(line, /seconds > 0 \? '\+' : ''/);
 });
 
 test('the name element truncates with an ellipsis and carries a title', () => {
@@ -28,7 +25,7 @@ test('the name element truncates with an ellipsis and carries a title', () => {
 
 test('the ruler tick labels use the dim variable', () => {
   assert.match(panel, /getPropertyValue\('--muted'\)/);
-  const ruler = panel.slice(panel.indexOf('const ruler = rulerCanvasRef.current'), panel.indexOf('}, [voiceInfo, musicInfo, redraw])'));
+  const ruler = panel.slice(panel.indexOf('const ruler = rulerCanvasRef.current'), panel.indexOf('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, durationSec])'));
   assert.match(ruler, /ctx\.fillStyle = muted/);
 });
 
@@ -37,6 +34,6 @@ test('the 12px spacing rule exists between the tracks', () => {
   assert.ok(rule, 'expected the .mixer-lanes 12px gap');
 });
 
-test('the offset slider carries the exact title text', () => {
-  assert.ok(panel.includes('Positive: the music starts later. Negative: the music starts earlier and its first seconds are skipped.'), 'expected the offset title');
+test('the music strip carries the exact drag title text', () => {
+  assert.ok(panel.includes('Drag to move the music: right starts it later, left starts it earlier. Double-click to reset.'), 'expected the drag title');
 });

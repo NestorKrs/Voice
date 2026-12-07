@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.203-beta - 2026-12-07
+- Mixer: the source select, Choose File and Close sit in one right-aligned head group with the music name truncating to their left; the voice length is a bare time under the voice wave.
+- Mixer: Remove is an X and the music strip repaints empty when the music is removed.
+- Mixer: the muted voice or music button lights up like the player's active button.
+- Mixer: drag the music strip to set the offset (double-click resets, a plain click still seeks) and the Offset slider is gone.
+
 ## 0.2.202-beta - 2026-12-07
 - Mixer: the source select, voice length and Choose File moved into the Reader head; music keeps playing when a single chunk is the source.
 - Mixer: the voice and music mute switches became speaker icon buttons that dim the muted wave.

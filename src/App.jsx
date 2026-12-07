@@ -2531,10 +2531,18 @@ export default function App() {
                       {mixerOpen ? <span className="editor-subtitle">Mixer</span> : null}
                       {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
                     </div>
-                    {editorOpen || mixerOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
-                    {editorOpen ? (<button type="button" className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label="Close editor" title="Close editor">Close</button>) : null}
-                    {libraryOpen && !editorOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
-                    {mixerOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>) : null}
+                    {mixerOpen ? (
+                      <span className="mixer-head-wrap">
+                        {editorOpen || mixerOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
+                        <button type="button" className="close-editor-btn" onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>
+                      </span>
+                    ) : (
+                      <>
+                        {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
+                        {editorOpen ? (<button type="button" className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label="Close editor" title="Close editor">Close</button>) : null}
+                        {libraryOpen && !editorOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
+                      </>
+                    )}
                   </div>
                   {mixerOpen ? (
                     <MixerPanel scopeOptions={editorScopes} loadVoice={loadMixerVoice} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} />

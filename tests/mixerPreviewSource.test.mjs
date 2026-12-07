@@ -32,9 +32,9 @@ test('the engine is created only when a voice is loaded', () => {
 });
 
 test('the drag handler clamps with clampStartSec', () => {
-  const drag = panel.slice(panel.indexOf('const onMusicDrag ='), panel.indexOf('const seekAt ='));
-  assert.ok(drag.includes('applyOffset(seconds)'), 'the drag must apply the offset');
-  const apply = panel.slice(panel.indexOf('const applyOffset ='), panel.indexOf('const onMusicDrag ='));
+  const drag = panel.slice(panel.indexOf('const onMusicPointerMove ='), panel.indexOf('const onMusicDoubleClick ='));
+  assert.ok(drag.includes('applyOffset('), 'the drag must apply the offset');
+  const apply = panel.slice(panel.indexOf('const applyOffset ='), panel.indexOf('const onMusicSeek ='));
   assert.ok(apply.includes('clampStartSec('), 'applyOffset must clamp with clampStartSec');
 });
 
