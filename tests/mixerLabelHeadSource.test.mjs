@@ -94,9 +94,16 @@ test('clip editor head rules unchanged', () => {
   assert.equal(clipHeadActions.includes('grid-template-columns'), false, 'clip editor head must not have grid layout');
 });
 
-test('music info JSX uses mixer-head-name with title and duration', () => {
+test('music info JSX uses mixer-head-name with title only; the length sits under the music', () => {
   assert.match(panel, /className="mixer-head-name"/);
   assert.match(panel, /className="mixer-music-title"/);
-  assert.match(panel, /className="mixer-music-duration"/);
+  assert.equal(panel.includes('mixer-music-duration'), false, 'no duration span may remain in the top row');
+  assert.equal(css.includes('.mixer-music-duration'), false, 'the old duration rule must be gone');
+  assert.match(panel, /className="mixer-music-length" title="Music length"/);
   assert.match(panel, /formatTime\(musicInfo\.total, musicInfo\.rate\)/);
+  const lenAt = panel.indexOf('mixer-music-length');
+  const controlsAt = panel.lastIndexOf('mixer-track-controls', panel.indexOf('aria-label="Redo"'));
+  assert.ok(lenAt > controlsAt && controlsAt > -1, 'the length sits in/under the music track controls');
+  const lenRule = css.split('\n').find((l) => l.includes('.mixer-music-length {'));
+  assert.ok(lenRule && lenRule.includes('margin-left: auto'), 'length is pushed to the right bottom side');
 });

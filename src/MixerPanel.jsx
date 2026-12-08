@@ -1376,7 +1376,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           {musicInfo ? (
             <span className="mixer-head-name">
               <span className="mixer-music-title" title={musicInfo.name}>{musicInfo.name}</span>
-              <span className="mixer-music-duration">, {formatTime(musicInfo.total, musicInfo.rate)}</span>
             </span>
           ) : null}
           <span className="mixer-head-group">
@@ -1554,6 +1553,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   disabled={!musicInfo || !canRedo(historyRef.current)}
                   onClick={onMixerRedo}
                 ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+                {musicInfo ? <span className="mixer-music-length" title="Music length">{formatTime(musicInfo.total, musicInfo.rate)}</span> : null}
               </div>
               {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
             </div>

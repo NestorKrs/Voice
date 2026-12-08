@@ -332,7 +332,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-head-name { display: inline-flex; flex: 1 1 0; align-items: baseline; gap: 4px; min-width: 0; color: var(--accent); font-size: 12px; }
 .mixer-head-name .mixer-music-title { color: var(--accent); }
 .mixer-music-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.mixer-music-duration { flex: none; }
 .mixer-track-name { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
 .mixer-volume { flex: none; width: 140px; margin: 0; }
 .mixer-track-controls .pill-slider { flex: 0 1 540px; width: 540px; min-width: 240px; }
@@ -440,6 +439,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-head-group button { white-space: nowrap; }
 .mixer-head-group select { flex: 0 1 auto; min-width: 0; max-width: 280px; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
 .mixer-voice-length { margin-left: auto; font-size: 12px; color: var(--accent); font-variant-nums: tabular-nums; }
+.mixer-music-length { margin-left: auto; font-size: 12px; color: var(--accent); font-variant-nums: tabular-nums; }
 .clip-head-actions { display: inline-flex; align-items: center; gap: 12px; }
 .clip-head-actions select { color: var(--muted); }
 .clip-ruler { position: absolute; left: 0; right: 0; top: 0; height: 20px; z-index: 2; cursor: ew-resize; background: rgba(0, 0, 0, 0.35); }

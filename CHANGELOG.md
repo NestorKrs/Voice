@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.217-beta - 2026-12-08
+- Mixer: the music clip length no longer sits next to the title in the top row; it is shown under the music lane at the right end of the music controls row (like the voice length), with the same formatted value.
+
 ## 0.2.216-beta - 2026-12-08
 - Mixer: the music title in the top row is displayed at every width again (the head slot is no longer a positioned ancestor, so the centred title resolves against the whole head row instead of clamping to zero width above 1500px).
 
