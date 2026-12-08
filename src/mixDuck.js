@@ -2,23 +2,29 @@
 
 export const DUCK_FRAME_MS = 10;
 
+// First-pass timings (attack 40, hold 400, release 500 ms); the owner tunes by ear.
 export const DEFAULT_DUCK = {
   amountDb: -12,
   thresholdDb: -45,
-  attackMs: 30,
-  releaseMs: 300,
-  holdMs: 150,
+  attackMs: 40,
+  releaseMs: 500,
+  holdMs: 400,
 };
 
 function resolveOptions(options) {
   const o = options || {};
   const pick = (key) => (o[key] === undefined ? DEFAULT_DUCK[key] : o[key]);
+  // A time of 0 disables that part (stepwise attack/release, no hold).
+  const time = (key) => {
+    const v = pick(key);
+    return Number.isFinite(v) ? Math.max(0, v) : DEFAULT_DUCK[key];
+  };
   return {
     amountDb: Math.min(0, pick('amountDb')),
     thresholdDb: pick('thresholdDb'),
-    attackMs: Math.max(1, pick('attackMs')),
-    releaseMs: Math.max(1, pick('releaseMs')),
-    holdMs: Math.max(0, pick('holdMs')),
+    attackMs: time('attackMs'),
+    releaseMs: time('releaseMs'),
+    holdMs: time('holdMs'),
   };
 }
 
@@ -29,11 +35,8 @@ export function duckEnvelope(voice, rate, options) {
   const frames = new Float32Array(frameCount);
   if (frameCount === 0) return { frames, frameSize };
 
-  const frameMs = (frameSize / rate) * 1000;
-  const holdFrames = Math.ceil(opts.holdMs / frameMs);
+  const holdFrames = Math.round(opts.holdMs / DUCK_FRAME_MS);
   const duckLinear = Math.pow(10, opts.amountDb / 20);
-  const attackCoef = Math.exp(-frameMs / opts.attackMs);
-  const releaseCoef = Math.exp(-frameMs / opts.releaseMs);
 
   let lastActive = -1;
   let prev = 1;
@@ -47,8 +50,10 @@ export function duckEnvelope(voice, rate, options) {
     if (loud) lastActive = i;
     const active = loud || (lastActive >= 0 && i - lastActive <= holdFrames);
     const target = active ? duckLinear : 1;
-    const coef = target < prev ? attackCoef : releaseCoef;
-    const gain = target + (prev - target) * coef;
+    const tau = target < prev ? opts.attackMs : opts.releaseMs;
+    const gain = tau <= 0
+      ? target
+      : prev + (target - prev) * (1 - Math.exp(-DUCK_FRAME_MS / tau));
     frames[i] = gain;
     prev = gain;
   }

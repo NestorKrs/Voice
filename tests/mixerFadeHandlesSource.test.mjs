@@ -23,8 +23,8 @@ test('the typed fade inputs are gone', () => {
 });
 
 test('Duck and Loop still exist', () => {
-  assert.ok(panel.includes('aria-label="Duck"'));
-  assert.ok(panel.includes('aria-label="Loop"'));
+  assert.ok(panel.includes('aria-label="Duck the music under the voice"'));
+  assert.ok(panel.includes('aria-label="Loop the music until the end of the voice"'));
 });
 
 test('the fade handles use pointer capture', () => {

@@ -21,12 +21,11 @@ test('a ruler canvas exists', () => {
   assert.match(source, /rulerCanvasRef/, 'ruler canvas ref wired');
 });
 
-// Duck and Loop use the switch markup; the two track mutes are icon buttons.
-test('Duck and Loop use the switch class', () => {
-  const switches = source.match(/className="switch"/g) || [];
-  assert.equal(switches.length, 2, 'two switches (duck, loop)');
-  assert.match(source, /aria-label="Duck"/, 'duck switch');
-  assert.match(source, /aria-label="Loop"/, 'loop switch');
+// Duck and Loop are icon buttons (batch 20261208-10); no switch markup remains.
+test('Duck and Loop are icon buttons with their exact labels', () => {
+  assert.equal(source.includes('className="switch"'), false, 'no switch markup remains in the Mixer');
+  assert.match(source, /aria-label="Duck the music under the voice"/, 'duck button');
+  assert.match(source, /aria-label="Loop the music until the end of the voice"/, 'loop button');
 });
 
 // The Mixer has no transport of its own; the bottom bar drives it.
@@ -36,12 +35,10 @@ test('the Mixer renders no transport controls', () => {
   assert.equal(/transport-side transport-left/.test(source), false, 'no transport side in the Mixer');
 });
 
-// No bare checkbox input remains outside the switch markup.
-test('no bare checkbox input remains outside the switch markup', () => {
-  const bare = source.match(/type="checkbox"/g) || [];
-  assert.equal(bare.length, 0, 'every checkbox uses the expression form inside .switch');
+// No checkbox remains in the Mixer (Duck/Loop are buttons, batch 20261208-10).
+test('no checkbox remains in the Mixer', () => {
   const expr = source.match(/type=\{'checkbox'\}/g) || [];
-  assert.equal(expr.length, 2, 'two switch checkboxes (duck, loop)');
+  assert.equal(expr.length, 0, 'no switch checkboxes remain');
 });
 
 // The lanes fill the timeline height and the playhead is lane-scoped in CSS.

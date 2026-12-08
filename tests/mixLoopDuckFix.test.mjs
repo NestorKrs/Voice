@@ -27,10 +27,10 @@ test('regression: the plan effect computes a duck envelope from the voice sample
   assert.ok(!panel.includes('duck: null'), 'the hardcoded duck: null argument is gone');
 });
 
-test('regression: the Duck toggle is not disabled when on and the old title is gone', () => {
-  const duckAt = panel.indexOf('aria-label="Duck"');
-  const duck = panel.slice(panel.lastIndexOf('<input', duckAt), panel.indexOf('>', duckAt) + 1);
-  assert.ok(!duck.includes('disabled'), 'Duck input must stay enabled so it can be switched off');
+test('regression: the Duck button is not disabled when on and the old title is gone', () => {
+  const duckAt = panel.indexOf('aria-label="Duck the music under the voice"');
+  const duck = panel.slice(panel.lastIndexOf('<button', duckAt), panel.indexOf('</button>', duckAt) + '</button>'.length);
+  assert.ok(!duck.includes('disabled'), 'Duck button must stay enabled so it can be switched off');
   assert.ok(!panel.includes('Not available in the live preview yet.'), 'the not-available title is gone');
   assert.ok(panel.includes('title="Duck the music under the voice"'), 'expected the constant Duck title');
 });
@@ -59,9 +59,10 @@ test('characterization: loop off with a negative offset ends at the clip end', (
 test('characterization: duck on follows the hand-computed default envelope', () => {
   // rate 1000 -> frameSize 10, frameMs 10. Voice constant 0.5 is loud at every
   // frame, so target = 10^(-12/20) and gain_k = target + (prev - target) *
-  // exp(-10/30), starting from prev = 1. Music is constant 1, voiceGain 0.
+  // exp(-10/40) (default attackMs 40), starting from prev = 1. Music is
+  // constant 1, voiceGain 0.
   const target = Math.pow(10, -12 / 20);
-  const coef = Math.exp(-10 / 30);
+  const coef = Math.exp(-10 / 40);
   const gains = [];
   let prev = 1;
   for (let k = 0; k < 10; k += 1) {
@@ -80,7 +81,7 @@ test('characterization: duck on follows the hand-computed default envelope', () 
   assert.ok(Math.abs(out.channels[0][5] - gains[0]) <= EPS, `sample 5: ${out.channels[0][5]} !== ${gains[0]}`);
   assert.ok(Math.abs(out.channels[0][15] - gains[1]) <= EPS, `sample 15: ${out.channels[0][15]} !== ${gains[1]}`);
   assert.ok(Math.abs(out.channels[0][95] - gains[9]) <= EPS, `sample 95: ${out.channels[0][95]} !== ${gains[9]}`);
-  assert.ok(out.channels[0][95] < 0.3, 'loud voice must push the music well down');
+  assert.ok(out.channels[0][95] < 0.35, 'loud voice must push the music well down');
 });
 
 test('characterization: duck off leaves the music untouched', () => {

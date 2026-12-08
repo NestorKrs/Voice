@@ -40,6 +40,8 @@ test('both mute buttons carry an aria-pressed state and a title', () => {
 
 test('the Duck/Loop row still exists', () => {
   assert.ok(panel.includes('className="mixer-mix-row"'), 'expected the mix row');
-  assert.ok(panel.includes('>Duck<'), 'expected the Duck label');
-  assert.ok(panel.includes('>Loop<'), 'expected the Loop label');
+  assert.equal(panel.includes('>Duck<'), false, 'the Duck text label is gone (icon button)');
+  assert.equal(panel.includes('>Loop<'), false, 'the Loop text label is gone (icon button)');
+  assert.ok(panel.includes('aria-label="Duck the music under the voice"'), 'expected the Duck button');
+  assert.ok(panel.includes('aria-label="Loop the music until the end of the voice"'), 'expected the Loop button');
 });

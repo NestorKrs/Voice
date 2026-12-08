@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.211-beta - 2026-12-08
+- Mixer: Loop and Duck are now highlighted icon buttons in the Mixer row (Loop copies the clip editor's loop icon button; Duck is a matching arrow-down icon; both use aria-pressed; the Mixer switch markup and its CSS are removed).
+- Mixer: duck smoothing (first-pass attack 40 ms, hold 400 ms, release 500 ms in mixDuck.js) so the music stays ducked across word gaps and recovers gently after longer pauses instead of pumping; diagnosis in docs/mixer-duck-pulse-diagnosis.md.
+
 ## 0.2.210-beta - 2026-12-08
 - Mixer: fix Duck in the live preview (the plan now carries a duck envelope computed from the voice samples, cached by identity) and remove the Duck toggle's disabled-when-on guard so it can be switched off again; the Loop code path was already complete (diagnosis in docs/mixer-loop-duck-diagnosis.md).
 - Mixer: pure sound-effects clip model in src/mixSfx.js (normalize/add/remove/update clips, total seconds, packRows row stacking; first-pass limits MAX_SFX_CLIPS 16 and MAX_SFX_CLIP_SECONDS 60) with tests; not imported by the app yet, no lane built.

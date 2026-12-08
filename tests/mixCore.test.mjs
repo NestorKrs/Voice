@@ -91,7 +91,7 @@ test('duck: loud first half pushes the music well down, quiet half lets it back'
     voice,
     music: { channels: musicChannels },
     rate: 1000,
-    options: { voiceGain: 0, duck: true, duckOptions: { attackMs: 1, releaseMs: 1 }, limit: false },
+    options: { voiceGain: 0, duck: true, duckOptions: { attackMs: 1, releaseMs: 1, holdMs: 0 }, limit: false },
   });
   const loud = out.channels[0][250];
   const quiet = out.channels[0][750];

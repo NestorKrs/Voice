@@ -16,7 +16,7 @@ function silence(seconds) {
 
 test('constants are the agreed numbers', () => {
   assert.equal(DUCK_FRAME_MS, 10);
-  assert.deepEqual(DEFAULT_DUCK, { amountDb: -12, thresholdDb: -45, attackMs: 30, releaseMs: 300, holdMs: 150 });
+  assert.deepEqual(DEFAULT_DUCK, { amountDb: -12, thresholdDb: -45, attackMs: 40, releaseMs: 500, holdMs: 400 });
 });
 
 test('empty voice gives zero frames and gainAtSample returns 1', () => {

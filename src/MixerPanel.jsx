@@ -1483,16 +1483,22 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         </div>
       </div>
       <div className="mixer-mix-row">
-        <span className="mixer-mix-label">Duck</span>
-        <label className="switch" title="Duck the music under the voice">
-          <input type={'checkbox'} checked={params.duck} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, duck: e.target.checked }))} aria-label="Duck" />
-          <span className="slider" />
-        </label>
-        <span className="mixer-mix-label">Loop</span>
-        <label className="switch" title="Loop the music">
-          <input type={'checkbox'} checked={params.loop} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, loop: e.target.checked }))} aria-label="Loop" />
-          <span className="slider" />
-        </label>
+        <button
+          type="button"
+          className={'icon-btn' + (params.duck ? ' active' : '')}
+          aria-label="Duck the music under the voice"
+          aria-pressed={Boolean(params.duck)}
+          title="Duck the music under the voice"
+          onClick={() => setParams((prev) => normalizeParams({ ...prev, duck: !prev.duck }))}
+        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></button>
+        <button
+          type="button"
+          className={'icon-btn' + (params.loop ? ' active' : '')}
+          aria-label="Loop the music until the end of the voice"
+          aria-pressed={Boolean(params.loop)}
+          title="Loop the music until the end of the voice"
+          onClick={() => setParams((prev) => normalizeParams({ ...prev, loop: !prev.loop }))}
+        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
       </div>
       <div className="mixer-message" role="status">
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>
