@@ -342,6 +342,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-fade-strip { position: relative; flex: none; height: 22px; }
 .mixer-wave-box { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .mixer-lane-draggable { cursor: grab; }
+.mixer-lane-choose { cursor: pointer; }
 .mixer-lane-dragging { cursor: grabbing; }
 .mixer-snapping { outline: 2px solid var(--accent); outline-offset: -2px; }
 .mixer-music-block { position: absolute; top: 0; bottom: 0; z-index: 2; border: 1px solid var(--accent); border-radius: 4px; background: rgba(79, 169, 162, 0.10); pointer-events: none; touch-action: none; }
@@ -361,7 +362,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-fade-line { stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
 
 .mixer-offset-readout { position: absolute; top: 4px; left: 6px; padding: 1px 6px; border-radius: 4px; background: var(--panel); color: var(--accent); font-size: 11px; font-variant-nums: tabular-nums; pointer-events: none; }
-.mixer-lane.mixer-drop-active { outline: 2px solid #4fa9a2; outline-offset: -2px; border-color: #4fa9a2; background: rgba(79, 169, 162, 0.18); }
+.mixer-lane.mixer-drop-active { outline: 3px solid var(--accent); outline-offset: -3px; border-color: var(--accent); background: rgba(79, 169, 162, 0.25); }
 .mixer-warning { font-size: 11px; color: var(--danger); }
 .mixer-lane canvas { display: block; width: 100%; height: 100%; }
 .mixer-lane-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }

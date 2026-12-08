@@ -392,6 +392,19 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (fileRef.current) fileRef.current.value = '';
   };
 
+  // Clicking the empty music lane opens the OS file picker. Without a voice
+  // the picker never opens and the exact reason is shown instead.
+  const openMusicPicker = () => {
+    if (!voiceInfo) {
+      const wait = busy ? 'Loading voice...' : 'Load a voice first.';
+      setMusicWarning(wait);
+      showStatus(wait, true);
+      logEvent('Mixer music rejected: ' + wait);
+      return;
+    }
+    fileRef.current?.click();
+  };
+
   const isFileDrag = (event) => Array.from(event.dataTransfer.types || []).includes('Files');
 
   const onDragEnter = (event) => {
@@ -1336,7 +1349,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
 
   const pct = (value) => Math.round(value * 100) + '%';
-  const musicHint = 'Choose or drop a music file (' + MUSIC_EXTENSIONS.join(', ')
+  const musicHint = 'Click or drop a music file (' + MUSIC_EXTENSIONS.join(', ')
     + '; up to ' + Math.round(MAX_MUSIC_BYTES / (1024 * 1024)) + ' MB and '
     + formatTime(MAX_MUSIC_SECONDS * 1000, 1000).slice(0, -4) + ')';
   const viewNow = viewSec();
@@ -1370,7 +1383,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={scopeOptions.length <= 1} title={scopeOptions.length <= 1 ? 'Only one voice source is available.' : ''} onChange={(e) => onScopeChange(e.target.value)}>
               {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
             </select>
-            <button type="button" className="btn-secondary" disabled={!voiceInfo} title={!voiceInfo ? (busy ? 'Loading voice...' : 'Load a voice first.') : ''} onClick={() => fileRef.current?.click()}>Choose File</button>
             <button type="button" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || (mixFormat === 'wav' ? 'Download the mix as WAV' : 'Download the mix as MP3')} onClick={onDownloadMix}>Download mix</button>
           </span>
         </>
@@ -1414,8 +1426,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             <div className={'mixer-track' + (params.musicGain === 0 ? ' mixer-track-muted' : '')}>
               <div
                 ref={musicLaneRef}
-                className={'mixer-lane mixer-lane-music' + (dropActive ? ' mixer-drop-active' : '') + (musicInfo ? ' mixer-lane-draggable' : '') + (dragOffset !== null ? ' mixer-lane-dragging' : '') + (snapping ? ' mixer-snapping' : '')}
+                className={'mixer-lane mixer-lane-music' + (dropActive ? ' mixer-drop-active' : '') + (musicInfo ? ' mixer-lane-draggable' : ' mixer-lane-choose') + (dragOffset !== null ? ' mixer-lane-dragging' : '') + (snapping ? ' mixer-snapping' : '')}
                 title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
+                onClick={musicInfo ? undefined : openMusicPicker}
                 onPointerDown={onMusicPointerDown}
                 onPointerMove={(event) => { onMusicPointerMove(event); onPanMove(event); }}
                 onPointerUp={(event) => { onMusicPointerUp(event); onPanUp(event); }}

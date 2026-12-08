@@ -15,7 +15,7 @@ function handlerBody() {
   return mixer.slice(start, end);
 }
 
-test('Download mix button exists in the head group after Choose File with the exact titles', () => {
+test('Download mix button exists in the head group with the exact titles and no Choose File button', () => {
   assert.ok(mixer.includes('>Download mix</button>'));
   assert.ok(mixer.includes("'No voice audio to mix.'"));
   assert.ok(mixer.includes("'Load a music file first.'"));
@@ -24,7 +24,7 @@ test('Download mix button exists in the head group after Choose File with the ex
   assert.ok(mixer.includes("'Download the mix as MP3'"));
   assert.ok(mixer.includes('disabled={Boolean(mixExportDisabledReason)}'));
   assert.ok(mixer.includes('title={mixExportDisabledReason ||'));
-  assert.ok(mixer.indexOf('>Choose File</button>') < mixer.indexOf('>Download mix</button>'));
+  assert.equal(mixer.includes('>Choose File</button>'), false, 'the Choose File button must be gone');
 });
 
 test('Download mix carries the same classNames as the clip editor head download button (none)', () => {

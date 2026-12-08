@@ -38,12 +38,12 @@ test('the empty hint is built from the mixLoad constants', () => {
   assert.match(hint, /MAX_MUSIC_SECONDS/);
 });
 
-test('the mixer-drop-active class exists in the CSS with the text tint', () => {
+test('the mixer-drop-active class teal-highlights the lane while a file is dragged over it', () => {
   const rule = css.split('\n').find((l) => l.includes('.mixer-lane.mixer-drop-active'));
   assert.ok(rule, 'expected the mixer-drop-active rule');
-  const text = css.split('\n').find((l) => l.includes('textarea.drop-active'));
-  assert.ok(text, 'expected the text drop-active rule');
-  assert.equal(rule.includes('rgba(79, 169, 162, 0.18)'), text.includes('rgba(79, 169, 162, 0.18)'), 'the tint must match the Text panel');
+  assert.ok(rule.includes('outline: 3px solid var(--accent)'), 'teal outline in the accent var');
+  assert.ok(rule.includes('border-color: var(--accent)'), 'teal border');
+  assert.ok(rule.includes('rgba(79, 169, 162, 0.25)'), 'teal tint over the lane');
 });
 
 test('the warning element is rendered under the music controls', () => {

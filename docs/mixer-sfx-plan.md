@@ -18,14 +18,15 @@ h) Owner decisions: clip count/total seconds caps; duck under voice or not; loop
 - Several clips in one lane (a list of effects, not a single effect slot).
 - Files come from the owner's own files first. A Freesound search (API token, as in the Blender add-on the owner linked) is planned for later and is UNVERIFIED here: browser access, licences and attribution are not checked, and there is no code for it.
 - Effects get trim, fades and loop like the music clip.
-- Ducking of effects is undecided: each clip carries a duck flag, default off, with no behaviour yet.
+- Ducking of effects is decided (batch 20261208-12): each clip carries a duck flag, default off, and effects are not ducked (the flag has no behaviour).
 - Upload limits are decided later; first-pass constants MAX_SFX_CLIPS 16 and MAX_SFX_CLIP_SECONDS 60 live in src/mixSfx.js for the owner to tune.
 - Effects stack in rows when they overlap (packRows in src/mixSfx.js).
 
 ## Next tasks in order (after the DONE pure model and renderer above)
 1. DONE (batch 20261208-11 task 5): pure effects bus renderer src/mixSfxRender.js (renderSfxBus: per-clip trim via sliceTrim, offset, loop, fades/gain via normalizeSfxClip, added contributions, no limiter); tests/mixSfxRender.test.mjs. Not imported by the app yet.
-2. Next batch: the live engine for a list of effect clips plus the history for the list, and adding the effects bus to the mixdown and the export (one finished mix of the Mixer timeline, as with the Download mix button).
-3. The batch after that: the lane UI (file drop, stacked rows by packRows, selection and delete, per-clip trim, fades, gain and loop).
+2. DONE (batch 20261208-12): pure schedule plan src/mixSfxPlan.js (sfxGainAt, sfxGainPoints, sfxSchedule; envelope proven against renderSfxBus), history helpers src/mixSfxState.js (plain-number records, buffers by id outside history), engine setSfx in src/mixEngine.js (lazy bus into master, per-clip source plus gain), and the effects bus in mixDown and renderMix; tests/mixSfxPlan.test.mjs, tests/mixSfxState.test.mjs, tests/mixEngineSfx.test.mjs, tests/mixSfxExport.test.mjs. Diagnosis: docs/mixer-sfx-engine-diagnosis.md. Nothing in the app passes effect clips yet, so nothing is audible and Download mix excludes effects.
+3. Next and last batch: the lane UI in MixerPanel (file drop at the voice rate, stacked rows by packRows, selection and delete, per-clip trim, fades, gain and loop, the effects list inside the Mixer history present, passing the clips to the engine and to renderMix).
+- Recorded (batch 20261208-12): effects are not ducked (the duck flag has no behaviour), effects are not affected by the voice or music mute, the engine rejects clips whose rate differs from the voice rate, and the Download mix button does not include effects until the lane batch wires them.
 
 ## Owner interpretation (2026-12-08, batch 20261208-11)
 - The third lane is the sound effects lane.

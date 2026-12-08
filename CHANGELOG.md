@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.214-beta - 2026-12-08
+- Mixer: the Choose File button is gone from the head row; click the empty music lane or drop a file anywhere in the panel to choose music, and the lane is teal-highlighted while a file is dragged over it (without a voice the click shows the exact reason instead of opening the picker).
+
 ## 0.2.213-beta - 2026-12-08
 - Mixer: pure effects schedule plan (src/mixSfxPlan.js, one envelope proven against renderSfxBus) and history helpers (src/mixSfxState.js: plain-number records, buffers held by id outside the history) with tests.
 - Mixer: live engine effects (setSfx in src/mixEngine.js): a lazy bus into master with a per-clip source and gain, and no new nodes or calls when no clips are passed; call sequences tested, sound unproven here.

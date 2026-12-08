@@ -39,12 +39,13 @@ test('a failed replacement leaves the current music untouched', () => {
   assert.equal(/setMusicInfo\(null\)/.test(rejectionBlock), false, 'a rejection must not clear the music state');
 });
 
-test('the Choose disabled and title expressions read no ref', () => {
-  const line = panel.split('\n').find((l) => l.includes('>Choose File</button>'));
-  assert.ok(line, 'expected the Choose button');
-  const attrs = line.slice(0, line.indexOf('onClick'));
-  assert.equal(/Ref\.current/.test(attrs), false, 'the disabled and title expressions must not read a ref');
-  assert.match(attrs, /disabled=\{!voiceInfo\}/);
+test('the lane-click picker gate reads no ref', () => {
+  const start = panel.indexOf('const openMusicPicker = () => {');
+  assert.ok(start > -1, 'expected openMusicPicker');
+  const picker = panel.slice(start, panel.indexOf('const isFileDrag = (event)', start));
+  const gate = picker.slice(0, picker.indexOf('fileRef.current?.click()'));
+  assert.equal(/Ref\.current/.test(gate), false, 'the gate must not read a ref');
+  assert.match(gate, /if \(!voiceInfo\) \{/);
 });
 
 test('the three exact titles exist', () => {
