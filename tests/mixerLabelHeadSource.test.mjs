@@ -72,7 +72,11 @@ test('clip editor head rules unchanged', () => {
 test('the music file name sits teal under the music lane; the length sits under the music', () => {
   assert.equal(panel.includes('mixer-head-name'), false, 'no head name may remain');
   assert.equal(panel.includes('mixer-music-title'), false, 'no head music title may remain');
-  assert.match(panel, /mixer-track-name mixer-track-name-accent" title=\{musicInfo \? musicInfo\.name : undefined\}/);
+  assert.match(panel, /mixer-track-name mixer-track-name-accent">MUSIC<\/span>/);
+  assert.match(panel, /className="mixer-music-name" title=\{musicInfo\.name\}/);
+  const nameAt = panel.indexOf('mixer-music-name');
+  const loopAt = panel.indexOf('aria-label="Loop the music');
+  assert.ok(nameAt > loopAt && loopAt > -1, 'the file name sits after the music icons, not at the row start');
   assert.equal(panel.includes('mixer-music-duration'), false, 'no duration span may remain in the top row');
   assert.equal(css.includes('.mixer-music-duration'), false, 'the old duration rule must be gone');
   assert.match(panel, /className="mixer-music-length" title="Music length"/);

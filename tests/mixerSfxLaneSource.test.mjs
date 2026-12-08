@@ -144,7 +144,7 @@ test('CSS has mixer-sfx rules and no new colour literal', () => {
 test('lane order top to bottom is chunks (voice), SFX, music', () => {
   const voiceAt = panel.indexOf('<span className="mixer-track-name">VOICE</span>');
   const sfxAt = panel.indexOf('mixer-sfx-track');
-  const musicAt = panel.indexOf("musicInfo.name : 'MUSIC'");
+  const musicAt = panel.indexOf('>MUSIC</span>');
   assert.ok(voiceAt > -1 && sfxAt > voiceAt && musicAt > sfxAt, 'expected VOICE, then SFX, then MUSIC');
 });
 
@@ -174,6 +174,11 @@ test('lane Duck and Loop are wired through master gain, loop-all and the duck en
   assert.ok(panel.includes('loop: record.loop || sfxLoopAll'));
   assert.ok(panel.includes('duckEnv: fxDuckEnv'));
   assert.ok(panel.includes('sfxDuckEnv: fxDuckEnv'));
+  assert.ok(panel.includes("(sfxDuck ? ' play-active' : '')"));
+  assert.ok(panel.includes("(sfxLoopAll ? ' play-active' : '')"));
+  assert.ok(panel.includes("(params.duck ? ' play-active' : '')"));
+  assert.ok(panel.includes("(params.loop ? ' play-active' : '')"));
+  assert.equal(panel.includes("? ' active' : ''"), false, 'no lane icon may keep the old active class');
 });
 
 test('music Duck and Loop sit next to the music Remove X, not in the under-lanes row', () => {

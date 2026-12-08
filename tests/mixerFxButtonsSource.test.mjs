@@ -29,8 +29,8 @@ test('both buttons exist with aria-pressed and the exact titles', () => {
 });
 
 test('both buttons carry the highlighted-state class driven by their param', () => {
-  assert.ok(buttonSlice('Duck the music under the voice').includes("className={'icon-btn' + (params.duck ? ' active' : '')}"));
-  assert.ok(buttonSlice('Loop the music until the end of the voice').includes("className={'icon-btn' + (params.loop ? ' active' : '')}"));
+  assert.ok(buttonSlice('Duck the music under the voice').includes("className={'icon-btn' + (params.duck ? ' play-active' : '')}"));
+  assert.ok(buttonSlice('Loop the music until the end of the voice').includes("className={'icon-btn' + (params.loop ? ' play-active' : '')}"));
 });
 
 test('the Loop button svg is copied exactly from the clip editor loop button', () => {
@@ -57,12 +57,11 @@ test('the Duck button is never disabled by the duck param', () => {
   assert.equal(panel.includes('disabled={params.duck}'), false, 'no disabled-when-on expression');
 });
 
-test('the pressed style is scoped to the Mixer row and the shared switch rules remain', () => {
-  const rule = css.split('\n').find((l) => l.includes('.mixer-mix-row .icon-btn.active {'));
-  assert.ok(rule, 'expected the scoped pressed rule');
-  assert.ok(rule.includes('border-color: var(--accent)'), 'pressed border');
-  assert.ok(rule.includes('color: var(--accent)'), 'pressed color');
-  assert.ok(rule.includes('background: var(--accent-fill)'), 'pressed background');
+test('the pressed style is the shared play-active highlight and the shared switch rules remain', () => {
+  const rule = css.split('\n').find((l) => l.includes('.mixer-track-controls .icon-btn.play-active {'));
+  assert.ok(rule, 'expected the track-controls play-active rule (same highlight as the mute buttons)');
+  assert.ok(rule.includes('background: var(--accent)'), 'pressed background');
+  assert.equal(css.includes('.mixer-mix-row .icon-btn.active'), false, 'the old mix-row active rule must be gone');
   assert.equal(css.includes('.mixer-panel .switch'), false, 'Mixer-only switch CSS removed');
   assert.equal(css.includes('.mixer-mix-label'), false, 'label CSS removed');
   assert.ok(css.includes('.drawer .switch {'), 'shared Settings switch rules stay');

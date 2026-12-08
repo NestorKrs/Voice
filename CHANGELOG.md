@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.223-beta - 2026-12-08
+- Mixer: the music file name sits after the music icons (teal, ellipsis, full name in the title) instead of at the row start; the static MUSIC label is back at the row start.
+- Mixer: triggered Duck and Loop icons (music and SFX) now highlight with the same play-active teal fill as the mute buttons; the old mix-row active rule is removed and the pressed-style tests retargeted.
+
 ## 0.2.222-beta - 2026-12-08
 - Mixer: the duplicate per-clip SFX volume slider is gone (adding a clip no longer makes a second volume control appear); the lane master slider is the only SFX volume control.
 - Mixer: lane titles, mute buttons and volume sliders align in fixed columns (160px title slot, 540px sliders), and muting SFX now dims its lane like voice and music.

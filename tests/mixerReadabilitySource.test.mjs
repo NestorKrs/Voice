@@ -13,9 +13,9 @@ test('the music strip drag readout uses two decimals and a sign', () => {
 });
 
 test('the name element truncates with an ellipsis and carries a title', () => {
-  const line = panel.split('\n').find((l) => l.includes('mixer-track-name-accent') && l.includes('musicInfo.name'));
+  const line = panel.split('\n').find((l) => l.includes('mixer-music-name'));
   assert.ok(line, 'expected the music name line under its lane');
-  assert.match(line, /title=\{musicInfo \? musicInfo\.name : undefined\}/);
+  assert.match(line, /title=\{musicInfo\.name\}/);
   const rule = css.split('\n').find((l) => l.includes('.mixer-track-name {') && l.includes('text-overflow'));
   assert.ok(rule, 'expected the .mixer-track-name rule');
   assert.match(rule, /text-overflow:\s*ellipsis/);
