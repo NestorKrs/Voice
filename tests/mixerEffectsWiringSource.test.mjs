@@ -21,6 +21,10 @@ test('the fade handles write their param keys', () => {
   assert.match(fade, /fadeOutSec: value/);
 });
 
-test('the Duck control shows the exact disabled reason', () => {
-  assert.ok(panel.includes('Not available in the live preview yet.'), 'expected the Duck disabled reason');
+test('the Duck control stays switchable and carries its title', () => {
+  const duckAt = panel.indexOf('aria-label="Duck"');
+  const duck = panel.slice(panel.lastIndexOf('<input', duckAt), panel.indexOf('>', duckAt) + 1);
+  assert.ok(!duck.includes('disabled'), 'Duck must not be disabled when it is on');
+  assert.ok(!panel.includes('Not available in the live preview yet.'), 'the old not-available title is gone');
+  assert.ok(panel.includes('title="Duck the music under the voice"'), 'expected the constant Duck title');
 });

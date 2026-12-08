@@ -5,6 +5,7 @@ import { formatTime } from './clipCuts.js';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
 import { fullView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
 import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
+import { duckEnvelope } from './mixDuck.js';
 import { createMixEngine } from './mixEngine.js';
 import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTrim.js';
 import { canRedo, canUndo, createHistory, push, redo, undo } from './mixHistory.js';
@@ -43,6 +44,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [dropActive, setDropActive] = useState(false);
   const dragDepthRef = useRef(0);
   const voiceRef = useRef(null);
+  const duckEnvRef = useRef(null);
   const musicRef = useRef(null);
   const musicFileRef = useRef(null);
   const musicTrimRef = useRef(null);
@@ -459,12 +461,25 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const engine = engineRef.current;
     if (!engine || !voiceInfo) return;
     const mixMusic = getMixMusic();
+    // Duck needs the envelope from the voice samples; cache it by identity so
+    // unrelated param changes do not recompute it or rebuild the music source.
+    let duck = null;
+    const voice = voiceRef.current;
+    if (params.duck && voice && voice.samples) {
+      const cached = duckEnvRef.current;
+      if (cached && cached.samples === voice.samples && cached.rate === voiceInfo.rate) {
+        duck = cached.env;
+      } else {
+        duck = duckEnvelope(voice.samples, voiceInfo.rate);
+        duckEnvRef.current = { samples: voice.samples, rate: voiceInfo.rate, env: duck };
+      }
+    }
     const plan = buildMixPlan({
       voiceLength: voiceInfo.total,
       musicLength: mixMusic && mixMusic.channels.length > 0 ? mixMusic.channels[0].length : 0,
       rate: voiceInfo.rate,
       params,
-      duck: null,
+      duck,
     });
     try {
       engine.setPlan(plan);
@@ -1469,8 +1484,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       </div>
       <div className="mixer-mix-row">
         <span className="mixer-mix-label">Duck</span>
-        <label className="switch" title={params.duck ? 'Not available in the live preview yet.' : 'Duck the music under the voice'}>
-          <input type={'checkbox'} checked={params.duck} disabled={params.duck} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, duck: e.target.checked }))} aria-label="Duck" />
+        <label className="switch" title="Duck the music under the voice">
+          <input type={'checkbox'} checked={params.duck} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, duck: e.target.checked }))} aria-label="Duck" />
           <span className="slider" />
         </label>
         <span className="mixer-mix-label">Loop</span>

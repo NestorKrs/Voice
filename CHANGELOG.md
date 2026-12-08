@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.210-beta - 2026-12-08
+- Mixer: fix Duck in the live preview (the plan now carries a duck envelope computed from the voice samples, cached by identity) and remove the Duck toggle's disabled-when-on guard so it can be switched off again; the Loop code path was already complete (diagnosis in docs/mixer-loop-duck-diagnosis.md).
+- Mixer: pure sound-effects clip model in src/mixSfx.js (normalize/add/remove/update clips, total seconds, packRows row stacking; first-pass limits MAX_SFX_CLIPS 16 and MAX_SFX_CLIP_SECONDS 60) with tests; not imported by the app yet, no lane built.
+
 ## 0.2.209-beta - 2026-12-08
 - Mixer: lane boxes (140px), ruler strip and timer chip now match the clip editor; waveform drawing already used the same parameters.
 - Mixer: one 2px coral playhead across the ruler and both lanes with a handle on the ruler (--mixer-coral #ff6f6f, declared on the Mixer panel root only).
