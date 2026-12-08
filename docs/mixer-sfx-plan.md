@@ -22,13 +22,29 @@ h) Owner decisions: clip count/total seconds caps; duck under voice or not; loop
 - Upload limits are decided later; first-pass constants MAX_SFX_CLIPS 16 and MAX_SFX_CLIP_SECONDS 60 live in src/mixSfx.js for the owner to tune.
 - Effects stack in rows when they overlap (packRows in src/mixSfx.js).
 
+## Lane decisions (batch 20261208-14, built)
+- Limits: 16 clips, 60 s per clip, 120 s total live trimmed, 240 s retained decoded buffers for undo, 10 MB per file (src/mixSfxLane.js; MAX_SFX_CLIPS/MAX_SFX_CLIP_SECONDS in src/mixSfx.js).
+- A new clip starts at the playhead (placeOffset(position, durationSec)).
+- Effect records live in the Mixer history present (mixerPresent + sfxToPresent) with buffers held by id outside history; loading or removing music resets the history as before, and a pruned clip is not restored by undo (sfxFromPresent drops it).
+- Clips are decoded at the voice rate and decoded again from the kept File when the voice rate changes; a failed re-decode removes the clip with its exact reason.
+- Effects are not ducked and are not muted by the voice or music mute buttons (the per-clip duck flag has no behaviour).
+- Download mix includes committed effects (full decoded buffers through renderMix) but still needs music loaded.
+
 ## Next tasks in order (after the DONE pure model and renderer above)
 1. DONE (batch 20261208-11 task 5): pure effects bus renderer src/mixSfxRender.js (renderSfxBus: per-clip trim via sliceTrim, offset, loop, fades/gain via normalizeSfxClip, added contributions, no limiter); tests/mixSfxRender.test.mjs. Not imported by the app yet.
 2. DONE (batch 20261208-12): pure schedule plan src/mixSfxPlan.js (sfxGainAt, sfxGainPoints, sfxSchedule; envelope proven against renderSfxBus), history helpers src/mixSfxState.js (plain-number records, buffers by id outside history), engine setSfx in src/mixEngine.js (lazy bus into master, per-clip source plus gain), and the effects bus in mixDown and renderMix; tests/mixSfxPlan.test.mjs, tests/mixSfxState.test.mjs, tests/mixEngineSfx.test.mjs, tests/mixSfxExport.test.mjs. Diagnosis: docs/mixer-sfx-engine-diagnosis.md. Nothing in the app passes effect clips yet, so nothing is audible and Download mix excludes effects.
-3. Next and last batch: the lane UI in MixerPanel (file drop at the voice rate, stacked rows by packRows, selection and delete, per-clip trim, fades, gain and loop, the effects list inside the Mixer history present, passing the clips to the engine and to renderMix).
-- Recorded (batch 20261208-12): effects are not ducked (the duck flag has no behaviour), effects are not affected by the voice or music mute, the engine rejects clips whose rate differs from the voice rate, and the Download mix button does not include effects until the lane batch wires them.
+3. DONE (batch 20261208-14): the lane UI in MixerPanel/App.css (src/mixSfxLane.js helpers+loader; third Effects track with drop/Add at the voice rate, stacked rows by packRows, selection and Delete/Backspace/X, per-clip move/trim/fades/gain/Loop on separate preview state, effects records in the Mixer history present via mixerPresent, live playback through engine setSfx, effects in Download mix); tests/mixSfxLane.test.mjs, tests/mixerSfxLaneSource.test.mjs, tests/mixerSfxEditSource.test.mjs, tests/mixerSfxExportSource.test.mjs. Diagnosis: docs/mixer-sfx-lane-diagnosis.md. Drop, drag, layout, drawing, sound and saved files are unproven here (owner live list in docs/handoff.md).
+- Recorded (batch 20261208-12, updated batch 20261208-14): effects are not ducked (the duck flag has no behaviour), effects are not affected by the voice or music mute, clips are decoded at the voice rate and decoded again when it changes (a failure removes the clip with its exact reason), and Download mix now includes committed effects but still needs music loaded ("Load a music file first.").
 
 ## Owner interpretation (2026-12-08, batch 20261208-11)
 - The third lane is the sound effects lane.
 - The export is one finished mix of the Mixer timeline (voice length, Settings WAV/MP3, save dialog first — built in batch 20261208-11 task 4).
 - A multi-clip export or stems may come later; none exists now.
+
+## Open decisions (batch 20261208-14)
+- Effects-only export (Download mix with effects but no music) or keep the music requirement.
+- Freesound search (planned earlier; browser access, licences and attribution unverified, no code).
+- Saving effect clips with the project (buffers/Files are session-only today).
+- Snapping for effects (move/trim snap to 0 and the mix end, like music).
+- Per-clip duck flag behaviour (today the flag is stored but has no effect).
+- Effects in the shortcuts panel (Delete/Backspace for the selected effect are not listed there).
