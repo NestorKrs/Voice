@@ -10,7 +10,7 @@ Built from the code, as of version 0.2.182-beta. One line per src module: path, 
 - src/chunkDownload.js - file names, WAV/MP3 conversion for chunk download; exports chunkFileName, audioKind, toWavBytes, encodeWav, convertChunk; imported by App.jsx; tests/chunkDownload.test.mjs.
 - src/chunkOffset.js - character offset of a chunk inside the raw text; exports chunkStartInText; imported by App.jsx; tests/chunkOffset.test.mjs.
 - src/clipCsv.js - cut list CSV building; exports csvEscape, buildCutListCsv; imported by clipExport.js; tests/clipCsv.test.mjs.
-- src/clipCuts.js - cut marker state (add/move/nudge/delete/undo/redo/segments); exports createCuts, msToSamples, samplesToMs, formatTime, addMarker, moveMarker, nudgeMarker, deleteMarker, nearestMarkerIndex, undo, redo, segments; imported by clipCsv.js, clipTime.js, ClipEditor.jsx; tests/clipCuts.test.mjs.
+- src/clipCuts.js - cut marker state (add/move/nudge/delete/undo/redo/segments); exports createCuts, msToSamples, samplesToMs, formatTime, addMarker, moveMarker, nudgeMarker, deleteMarker, nearestMarkerIndex, undo, redo, segments; imported by clipCsv.js, ClipEditor.jsx; tests/clipCuts.test.mjs.
 - src/clipEditorAudio.js - joins mono parts; exports concatMono; imported by clipEditorLoad.js; tests/clipEditorAudio.test.mjs.
 - src/clipEditorLoad.js - joins cached chunk audio for the editor with length limit; exports MAX_EDIT_SECONDS, loadEditorAudio; imported by App.jsx; tests/clipEditorLoad.test.mjs.
 - src/clipExport.js - clip file names, per-clip encode and ZIP entries; exports clipFileNames, buildClipFiles, buildCutListFile, buildZipEntries; imported by ClipEditor.jsx; tests/clipExport.test.mjs.
@@ -23,7 +23,6 @@ Built from the code, as of version 0.2.182-beta. One line per src module: path, 
 - src/clipSlices.js - slice/fade and unique names; exports fadeSamples, sliceClip, sliceAll, defaultClipName, safeBaseName, uniqueNames, nameFromText; imported by clipExport.js, ClipEditor.jsx; tests/clipSlices.test.mjs.
 - src/clipSnap.js - key compensation and snap to quiet; exports REACTION_COMP_MS, SNAP_RADIUS_MS, SNAP_FRAME_MS, FADE_MS, compensateKeyPress, snapToQuiet; imported by ClipEditor.jsx; tests/clipSnap.test.mjs.
 - src/clipText.js - maps clip audio to spoken text ranges; exports SNAP_CHARS, MAX_TEXT_CHARS, createClipTextMapper; imported by ClipEditor.jsx; tests/clipText.test.mjs.
-- src/clipTime.js - parses typed cut times; exports parseTime; imported by nothing in src (tests only); tests/clipTime.test.mjs.
 - src/clipView.js - waveform zoom/pan view math; exports MIN_SPAN, fullView, clampView, zoomAt, wheelFactor, panBy, panByPixels, sampleAtX, xAtSample, ensureVisible, isFullView; imported by ClipEditor.jsx; tests/clipView.test.mjs.
 - src/deliveryTags.js - delivery tag catalog; exports TAG_CATEGORIES, RETEST_TAGS, TAGS_TESTED_ON, allTags, isKnownTag; imported by slashMenu.js, libraryModel.js, LibraryPanel.jsx; tests/deliveryTags.test.mjs.
 - src/directives.js - tag/break parsing, normalize, safe split, strip with map; exports TAG_RE, BREAK_RE, formatBreak, formatTag, findBreaks, normalizeBreaks, directiveRanges, safeSplitIndex, stripWithMap, stripDirectives, hasSpeakableText, insertAt; imported by pauseMarkers.js, textPipeline.js, slashMenu.js, pauseApply.js, libraryModel.js, ClipEditor.jsx, App.jsx; tests/directives.test.mjs.
@@ -44,7 +43,6 @@ Built from the code, as of version 0.2.182-beta. One line per src module: path, 
 - src/panelWidths.js - panel width math and persistence; exports SIDE_MIN_PX, SIDE_MAX_PCT, MID_MIN_PX, MID_MAX_PCT, DEFAULT_WIDTHS, WIDTHS_KEY, middlePct, usableWidth, limitsFor, clampWidths, resizeFromHandle, columnsTemplate, loadWidths, saveWidths; imported by App.jsx; tests/panelWidths.test.mjs.
 - src/pauseApply.js - maps pauses to spoken text and inserts silence; exports mapPausesToSpoken, applyPauses; imported by App.jsx; tests/pauseApply.test.mjs.
 - src/pauseMarkers.js - extracts break markers and strips for request; exports extractPauses, hasPauses, stripForRequest; imported by App.jsx; tests/pauseMarkers.test.mjs.
-- src/phoneView.js - phone media query check; exports isPhoneView; imported by nothing in src (tests only); tests/phoneView.test.mjs.
 - src/playerCore.js - player state reducer and estimates; exports RATES, createInitialState, reduce, getView, wantedWindow, estimateTimes, activeRowIndex; imported by playerEngine.js, App.jsx; tests/playerCore.test.mjs.
 - src/playerEngine.js - two-slot audio player; exports createPlayerEngine; imported by App.jsx; tests/playerEngine.test.mjs, tests/playerEngineReset.test.mjs.
 - src/projectHistory.js - project list records (make/upsert/touch/remove/format); exports MAX_PROJECTS, projectId, projectTitle, makeRecord, upsertRecord, touchRecord, removeRecord, normalizeList, formatDate; imported by projectStore.js, App.jsx; tests/projectHistory.test.mjs.
@@ -63,7 +61,6 @@ Built from the code, as of version 0.2.182-beta. One line per src module: path, 
 - src/textPipeline.js - clean and split text; exports cleanText, chunkText; imported by textStats.js, selectionSpeech.js, projectHistory.js, App.jsx; tests/textPipeline.test.mjs.
 - src/textScroll.js - scrolls a textarea to an index; exports scrollTextareaToIndex; imported by App.jsx; no test file.
 - src/textStats.js - text/chunk/limit stats; exports computeStats; imported by App.jsx; tests/textStats.test.mjs.
-- src/timeMap.js - older linear time-to-index map; exports buildTimeMap; imported by nothing in src (tests only); tests/timeMap.test.mjs.
 - src/version.js - app version from package.json; exports APP_VERSION; imported by App.jsx; tests/version.test.mjs.
 - src/waveformPeaks.js - downsampled min/max peaks; exports toMono, buildPeaks, peaksForRange; imported by App.jsx, ClipEditor.jsx; tests/waveformPeaks.test.mjs.
 - src/wiring.js - builds services and the speak function; exports makeSpeak, keyArgs, createServices; imported by App.jsx; tests/wiring.test.mjs.
@@ -93,7 +90,8 @@ Built from the code, as of version 0.2.182-beta. One line per src module: path, 
 
 ## Dead or unwired code
 
-- src/clipTime.js, src/mixCore.js, src/mixEngine.js, src/mixLoad.js, src/phoneView.js, src/timeMap.js: imported only by tests, not by the app.
+Removed in 0.2.218-beta: src/timeMap.js, src/phoneView.js, src/clipTime.js (dead modules, tests deleted)
+- src/mixSfxState.js: no src importer yet (tests only); the effects lane batch wires it.
 
 ## How data flows
 

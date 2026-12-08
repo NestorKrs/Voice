@@ -21,6 +21,10 @@ test('the name element truncates with an ellipsis and carries a title', () => {
   assert.match(rule, /text-overflow:\s*ellipsis/);
   const headRule = css.split('\n').find((l) => l.includes('.mixer-head-name {'));
   assert.ok(headRule.includes('color: var(--accent)'), 'the head name must be teal: ' + headRule.trim());
+  const baseRules = css.split('\n').filter((l) => l.trim().startsWith('.mixer-head-name {'));
+  assert.equal(baseRules.length, 1, 'exactly one base head-name rule');
+  const titleRules = css.split('\n').filter((l) => l.trim().startsWith('.mixer-head-name .mixer-music-title {'));
+  assert.equal(titleRules.length, 1, 'exactly one head-name title rule');
 });
 
 test('the ruler tick labels use the dim variable', () => {

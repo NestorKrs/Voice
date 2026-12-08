@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.218-beta - 2026-12-08
+- Mixer cleanup phase 1: deleted the dead modules src/timeMap.js, src/phoneView.js and src/clipTime.js with their tests (24 tests gone); no behaviour change.
+- Mixer cleanup phase 1: removed the dead .mixer-music-name CSS rule and the earlier duplicate .mixer-head-name pair (the surviving later pair is byte-identical, so nothing moves).
+
 ## 0.2.217-beta - 2026-12-08
 - Mixer: the music clip length no longer sits next to the title in the top row; it is shown under the music lane at the right end of the music controls row (like the voice length), with the same formatted value.
 

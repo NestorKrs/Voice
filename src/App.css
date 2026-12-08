@@ -328,9 +328,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-track { display: flex; flex-direction: column; gap: 12px; flex: none; }
 .mixer-track-controls { flex: none; display: flex; align-items: center; gap: 8px; }
 .mixer-track-muted .mixer-lane { opacity: 0.45; }
-.mixer-music-name { display: inline-flex; flex: 1 1 0; align-items: baseline; gap: 4px; min-width: 0; max-width: 320px; }
-.mixer-head-name { display: inline-flex; flex: 1 1 0; align-items: baseline; gap: 4px; min-width: 0; color: var(--accent); font-size: 12px; }
-.mixer-head-name .mixer-music-title { color: var(--accent); }
 .mixer-music-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .mixer-track-name { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); }
 .mixer-volume { flex: none; width: 140px; margin: 0; }

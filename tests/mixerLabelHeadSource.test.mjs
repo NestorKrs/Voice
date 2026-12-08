@@ -24,6 +24,10 @@ test('mixer-head-name centered with absolute positioning and media fallback', ()
   assert.ok(baseRule.includes('min-width: 0'), 'base must have min-width: 0');
   assert.ok(baseRule.includes('color: var(--accent)'), 'base must have accent color');
   assert.ok(baseRule.includes('font-size: 12px'), 'base must have font-size 12px');
+  const baseRules = css.split('\n').filter(l => l.trim().startsWith('.mixer-head-name {'));
+  assert.equal(baseRules.length, 1, 'exactly one base head-name rule');
+  const titleRules = css.split('\n').filter(l => l.trim().startsWith('.mixer-head-name .mixer-music-title {'));
+  assert.equal(titleRules.length, 1, 'exactly one head-name title rule');
 
   // Mixer mode rule: absolute positioning
   const mixerRule = css.split('\n').find(l => l.includes('.app.mixer-mode .mixer-head-name {'));
