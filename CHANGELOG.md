@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.216-beta - 2026-12-08
+- Mixer: the music title in the top row is displayed at every width again (the head slot is no longer a positioned ancestor, so the centred title resolves against the whole head row instead of clamping to zero width above 1500px).
+
 ## 0.2.215-beta - 2026-12-08
 - Mixer: clicking the empty music lane to open the picker no longer seeks the playhead (the music-lane click-to-seek in onPanUp now runs only with music loaded; with music loaded the click-to-seek is unchanged).
 

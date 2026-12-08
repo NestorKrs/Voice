@@ -430,7 +430,6 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .reader-head-line { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .editor-subtitle { margin: 2px 0 0; font-size: 10px; line-height: 1.2; color: var(--muted); white-space: nowrap; }
 .reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
-.app.mixer-mode .reader-head-slot { position: relative; }
 .mixer-head-name { display: inline-flex; flex: 1 1 0; align-items: baseline; gap: 4px; min-width: 0; color: var(--accent); font-size: 12px; }
 .mixer-head-name .mixer-music-title { color: var(--accent); }
 .app.mixer-mode .mixer-head-name { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: calc(100% - 1100px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }

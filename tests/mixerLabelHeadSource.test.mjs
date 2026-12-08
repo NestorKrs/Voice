@@ -77,10 +77,11 @@ test('mixer-head-group select has flex, min-width, max-width, ellipsis', () => {
   assert.ok(selectRule.includes('color: var(--muted)'), 'must have muted color');
 });
 
-test('reader-head-slot has position relative in mixer mode', () => {
+test('reader-head-slot is not positioned in mixer mode, so the centred title resolves against the head row', () => {
   const slotRule = css.split('\n').find(l => l.includes('.app.mixer-mode .reader-head-slot'));
-  assert.ok(slotRule, '.app.mixer-mode .reader-head-slot rule must exist');
-  assert.ok(slotRule.includes('position: relative'), 'must have position: relative');
+  assert.equal(slotRule, undefined, 'no positioned slot rule may exist in mixer mode');
+  const headRule = css.split('\n').find(l => l.includes('.panel-head {'));
+  assert.ok(headRule && headRule.includes('position: relative'), 'panel-head is the containing block');
 });
 
 test('clip editor head rules unchanged', () => {
