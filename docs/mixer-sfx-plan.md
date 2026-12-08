@@ -11,5 +11,20 @@ c) ESTIMATE memory: decoded Float32 = seconds*rate*4*channels. At 44100 Hz: voic
 d) loadMusicFile as-is (mixLoad.js:33-76): rejects non mp3/wav/m4a/ogg (30 MB cap), decodes, requires sampleRate === voice rate, caps 600 s, returns first 2 channels. Reusable per file with a smaller per-clip cap; must differ: per-clip/total SFX limits, name kept, rate re-decode on voice change like music.
 e) History: mixHistory stores one present object (JSON-compared, 100 past, mixHistory.js:9-17); music present is five numbers in practice. SFX needs present.sfxClips as plain numbers only ({name,offsetSec,trimStartSec,trimEndSec,gain,fadeInSec,fadeOutSec} — buffer held outside history by name/index), else JSON compare/dupes break.
 f) Reusable as-is: view-aware geometry (viewSec/pxPerSec/secToX/xToSec, mixView rulerTicks), fade strip + thin SVG ramps, trim/fade drag maths (mixDrag.js), snap (mixSnap.js), history (numeric present), peakWindow/clipLayout proportions.
-g) Split (order matters, each ≤2 files, ~100 lines): 1 pure SFX clip model+limits (new mixSfx.js+tests); 2 plan+mixDown effects sum (mixPlan.js/mixCore.js+tests); 3 engine load/setPlan effects (mixEngine.js+tests); 4 history present shape (MixerPanel+tests); 5 SFX lane UI reusing strip/geometry (MixerPanel/App.css+tests); 6 export renderMix effects (mixExport.js+tests).
+g) Split (order matters, each ≤2 files, ~100 lines): 1 pure SFX clip model+limits (new mixSfx.js+tests) DONE (batch 20261208-9 task 3 — MAX_SFX_CLIPS 16, MAX_SFX_CLIP_SECONDS 60, packRows); 2 plan+mixDown effects sum (mixPlan.js/mixCore.js+tests); 3 engine load/setPlan effects (mixEngine.js+tests); 4 history present shape (MixerPanel+tests); 5 SFX lane UI reusing strip/geometry (MixerPanel/App.css+tests); 6 export renderMix effects (mixExport.js+tests).
 h) Owner decisions: clip count/total seconds caps; duck under voice or not; loop per clip or not; gain range (0-1.5 like music?); file source (drop/pick/multiple at once, same extensions?); stereo kept or mono downmix; fade maximum (600 s like music?); saved in project or session only.
+
+## Owner decisions (2026-12-08)
+- Several clips in one lane (a list of effects, not a single effect slot).
+- Files come from the owner's own files first. A Freesound search (API token, as in the Blender add-on the owner linked) is planned for later and is UNVERIFIED here: browser access, licences and attribution are not checked, and there is no code for it.
+- Effects get trim, fades and loop like the music clip.
+- Ducking of effects is undecided: each clip carries a duck flag, default off, with no behaviour yet.
+- Upload limits are decided later; first-pass constants MAX_SFX_CLIPS 16 and MAX_SFX_CLIP_SECONDS 60 live in src/mixSfx.js for the owner to tune.
+- Effects stack in rows when they overlap (packRows in src/mixSfx.js).
+
+## Next tasks in order (after the DONE pure model above)
+1. SFX history: mixHistory carries the effects list as plain numbers.
+2. Engine and mixdown for a list of clips (needs the Loop and Duck fix first — batch 20261208-9 task 2).
+3. The lane markup with the file drop.
+4. Per-clip selection and delete.
+5. Per-clip trim/fade/gain controls.
