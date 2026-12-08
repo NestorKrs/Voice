@@ -5,9 +5,12 @@ import { readFileSync } from 'node:fs';
 const mixerPanel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 
-test('MixerPanel adds no keydown listener of its own', () => {
-  assert.equal(mixerPanel.includes("addEventListener('keydown'"), false, 'the Mixer must not add a key listener');
-  assert.equal(mixerPanel.includes("removeEventListener('keydown'"), false, 'the Mixer must not remove a key listener');
+test('MixerPanel adds only its own Delete/Backspace removal listener', () => {
+  assert.ok(mixerPanel.includes("window.addEventListener('keydown', onMixerKeyDown)"), 'the sfx removal listener must exist');
+  const start = mixerPanel.indexOf('const onMixerKeyDown =');
+  const handler = mixerPanel.slice(start, mixerPanel.indexOf("window.addEventListener('keydown', onMixerKeyDown)", start));
+  assert.ok(handler.includes("event.key !== 'Delete' && event.key !== 'Backspace'"), 'only the removal keys are handled');
+  assert.ok(handler.includes("tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'"), 'the typing guard must apply');
 });
 
 test('App.jsx Space handler routes to the Mixer handle', () => {

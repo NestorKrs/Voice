@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.219-beta - 2026-12-08
+- Mixer: pure sound-effects lane helpers and loader in src/mixSfxLane.js (10 MB per file, 16 clips, 60 s each, 120 s total trimmed, retained-buffer pruning for undo, exact rejection reasons) with tests.
+- Mixer: third Effects lane in the Mixer (drop and Add at the voice rate, stacked rows, selection with Delete/Backspace/X, live playback through the engine setSfx with a sliced-channel cache, effects records in the Mixer history present, re-decode when the voice sample rate changes) with source tests; drop, layout, drawing and sound unproven here.
+- Mixer: per-effect editing (move, trim and fade drags on separate preview state so the engine is not rescheduled mid-drag, gain slider, Loop button, one commit path through the history) with source tests; drag feel and sound unproven here.
+- Mixer: Download mix now includes the committed effects through renderMix (full decoded buffers, the old call unchanged when there are no effects) with source and pure fixture tests; the saved file is unproven here.
+
 ## 0.2.218-beta - 2026-12-08
 - Mixer cleanup phase 1: deleted the dead modules src/timeMap.js, src/phoneView.js and src/clipTime.js with their tests (24 tests gone); no behaviour change.
 - Mixer cleanup phase 1: removed the dead .mixer-music-name CSS rule and the earlier duplicate .mixer-head-name pair (the surviving later pair is byte-identical, so nothing moves).

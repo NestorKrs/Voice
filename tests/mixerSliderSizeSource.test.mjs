@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('both volume sliders stop at 1.5', () => {
-  assert.equal((panel.match(/max="1\.5"/g) || []).length, 2, 'both Mixer sliders must have max 1.5');
-  assert.equal(panel.includes('max="2"'), false, 'no Mixer slider may keep max 2');
+test('voice and music sliders stop at 1.5 and the effect slider stops at 2', () => {
+  assert.equal((panel.match(/max="1\.5"/g) || []).length, 2, 'both track Mixer sliders must have max 1.5');
+  assert.equal((panel.match(/max="2"/g) || []).length, 1, 'the effect gain slider must have max 2');
   assert.ok(panel.includes("'--val': params.voiceGain / 1.5"), 'the voice fill must scale by 1.5');
   assert.ok(panel.includes("'--val': params.musicGain / 1.5"), 'the music fill must scale by 1.5');
 });

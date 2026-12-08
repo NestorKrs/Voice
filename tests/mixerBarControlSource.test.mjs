@@ -54,7 +54,7 @@ test('the previous/next carry the Mixer title and the speed slider is gone while
 test('the Mixer renders no transport markup of its own', () => {
   assert.equal(panel.includes('type="range"'), true, 'the Mixer still renders the track volume sliders');
   assert.equal(panel.includes('Preview volume'), false, 'the Mixer must not render a preview volume');
-  assert.equal(panel.includes("addEventListener('keydown'"), false, 'the Mixer must not add its own key handler');
+  assert.ok(panel.includes("window.addEventListener('keydown', onMixerKeyDown)"), 'the Mixer adds only its effect-removal key handler');
 });
 
 test('onTransport is throttled with a 250 constant', () => {

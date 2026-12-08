@@ -19,7 +19,7 @@ test('a request counter ref exists and is compared before applying a response', 
   assert.match(panel, /const voiceRequestRef = useRef\(0\)/);
   const load = panel.slice(panel.indexOf('const loadVoiceInto = async'), panel.indexOf('const onScopeChange'));
   assert.match(load, /\+\+voiceRequestRef\.current/);
-  assert.equal((load.match(/request !== voiceRequestRef\.current/g) || []).length, 4, 'the success, the failure, the music re-decode and the decode-failure path must drop a stale response');
+  assert.equal((load.match(/request !== voiceRequestRef\.current/g) || []).length, 6, 'the success, the failure, the music re-decode, the decode-failure and the two effects re-decode paths must drop a stale response');
 });
 
 test('the failure path restores the previous scope id', () => {

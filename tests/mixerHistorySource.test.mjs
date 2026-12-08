@@ -15,7 +15,7 @@ test('MixerPanel imports the history helpers', () => {
 });
 
 test('push is called by the commit helper and by no pointermove handler', () => {
-  assert.match(body('const commitMusicClip =', 'const applyMusicClip ='), /push\(historyRef\.current, next\)/);
+  assert.match(body('const commitMusicClip =', 'const applyMusicClip ='), /push\(historyRef\.current, mixerPresent\(next\)\)/);
   for (const name of ['const onMusicPointerMove =', 'const onTrimHandleMove =', 'const onFadeHandleMove =']) {
     const at = panel.indexOf(name);
     const end = panel.indexOf('const on', at + name.length);
