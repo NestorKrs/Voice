@@ -1,6 +1,8 @@
-// Live mix engine over an AudioContext-like object. One shared plan (src/mixPlan.js) drives the graph. No imports beyond the plan.
+// Live mix engine over an AudioContext-like object. One shared plan (src/mixPlan.js) drives the graph.
 
 import { scheduleAt } from './mixPlan.js';
+import { MAX_SFX_CLIPS } from './mixSfx.js';
+import { sfxSchedule } from './mixSfxPlan.js';
 
 function stopSource(source) {
   if (!source) return;
@@ -40,6 +42,9 @@ export function createMixEngine({ createContext }) {
 
   let voiceSource = null;
   let musicSource = null;
+  let voiceRate = 0, closed = false;
+  let sfxBus = null, sfxBusMaster = null;
+  let sfxClips = [], sfxSources = [], sfxBufferCache = [];
   let startedAt = 0;
   let startPos = 0;
   let onEnd = null;
@@ -75,9 +80,11 @@ export function createMixEngine({ createContext }) {
     voiceSource = null;
     stopSource(musicSource);
     musicSource = null;
+    stopSfxSources();
 
     if (!ctx) ctx = createContext();
     buildGraph();
+    closed = false; voiceRate = Number.isFinite(sampleRate) ? sampleRate : 0;
 
     const voiceArray = voice || new Float32Array(0);
     const voiceLength = voiceArray.length;
@@ -113,7 +120,77 @@ export function createMixEngine({ createContext }) {
 
     if (status !== 'playing') return;
     if (previous && sameStructure(previous, next)) return;
-    scheduleMusic(getPosition());
+    const rescheduleAt = getPosition();
+    scheduleMusic(rescheduleAt);
+    scheduleSfx(rescheduleAt);
+  }
+
+  // Lazy bus into master: bypasses fade, duck and music gain; created only once clips exist.
+  function ensureSfxBus() {
+    if (!ctx || !master) return null;
+    if (sfxBus && sfxBusMaster === master) return sfxBus;
+    if (sfxBus) sfxBus.disconnect?.();
+    sfxBus = ctx.createGain();
+    sfxBus.gain.value = 1; sfxBus.connect(master); sfxBusMaster = master;
+    return sfxBus;
+  }
+  function stopSfxSources() {
+    for (const item of sfxSources) { stopSource(item.source); item.source.disconnect?.(); item.gain.disconnect?.(); }
+    sfxSources = [];
+  }
+
+  function sfxBufferFor(stored) {
+    const hit = sfxBufferCache.find((e) => e.id === stored.id && e.channels === stored.channels && e.rate === voiceRate);
+    if (hit) return hit.buffer;
+    const channels = stored.channels.slice(0, 2);
+    const buffer = ctx.createBuffer(channels.length, channels[0].length, voiceRate);
+    channels.forEach((channel, index) => buffer.copyToChannel(channel, index));
+    sfxBufferCache.push({ id: stored.id, channels: stored.channels, rate: voiceRate, buffer });
+    return buffer;
+  }
+
+  function scheduleSfx(positionSec) {
+    stopSfxSources();
+    if (!ctx || !master || !sfxClips.length) return;
+    const bus = ensureSfxBus();
+    const usable = sfxClips.filter((clip) => clip.rate === voiceRate);
+    const sliced = usable.map((clip) => ({ id: clip.id, lengthSamples: clip.lengthSamples, offsetSec: clip.offsetSec, gain: clip.gain, fadeInSec: clip.fadeInSec, fadeOutSec: clip.fadeOutSec, loop: clip.loop }));
+    const storedById = new Map(usable.map((clip) => [clip.id, clip]));
+    const entries = sfxSchedule({ clips: sliced, rate: voiceRate, durationSec, positionSec });
+    for (const entry of entries) {
+      const stored = storedById.get(entry.id);
+      if (!stored) continue;
+      const source = ctx.createBufferSource();
+      source.buffer = sfxBufferFor(stored);
+      source.loop = entry.loop;
+      if (entry.loop) { source.loopStart = 0; source.loopEnd = stored.lengthSamples / voiceRate; }
+      const gain = ctx.createGain();
+      source.connect(gain); gain.connect(bus);
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      entry.points.forEach((point, index) => { if (index === 0) gain.gain.setValueAtTime(point.v, now + point.t); else gain.gain.linearRampToValueAtTime(point.v, now + point.t); });
+      source.start(now + entry.whenSec, entry.bufferOffsetSec); sfxSources.push({ source, gain });
+    }
+  }
+
+  function setSfx(clips) {
+    if (closed) return 0;
+    const accepted = [];
+    if (Array.isArray(clips)) {
+      for (const clip of clips) {
+        if (accepted.length >= MAX_SFX_CLIPS) break;
+        if (!clip || typeof clip !== 'object' || clip.rate !== voiceRate) continue;
+        const channels = clip.channels;
+        if (!Array.isArray(channels) || !channels[0] || !(channels[0].length > 0)) continue;
+        accepted.push({
+          id: String(clip.id ?? ''), channels, rate: clip.rate, offsetSec: clip.offsetSec, gain: clip.gain,
+          fadeInSec: clip.fadeInSec, fadeOutSec: clip.fadeOutSec, loop: clip.loop, lengthSamples: channels[0].length });
+      }
+    }
+    sfxClips = accepted;
+    if (accepted.length) ensureSfxBus();
+    if (status === 'playing') scheduleSfx(getPosition());
+    return accepted.length;
   }
 
   function startVoice(p) {
@@ -130,6 +207,7 @@ export function createMixEngine({ createContext }) {
       if (voiceSource !== source) return;
       stopSource(musicSource);
       musicSource = null;
+      stopSfxSources();
       voiceSource = null;
       status = 'idle';
       position = durationSec;
@@ -181,6 +259,7 @@ export function createMixEngine({ createContext }) {
     startVoice(p);
     status = 'playing';
     scheduleMusic(p);
+    scheduleSfx(p);
     return true;
   }
 
@@ -191,6 +270,7 @@ export function createMixEngine({ createContext }) {
     voiceSource = null;
     stopSource(musicSource);
     musicSource = null;
+    stopSfxSources();
     const now = ctx.currentTime;
     fadeNode.gain.cancelScheduledValues(now);
     duckNode.gain.cancelScheduledValues(now);
@@ -202,6 +282,7 @@ export function createMixEngine({ createContext }) {
     if (status === 'playing') {
       startVoice(at);
       scheduleMusic(at);
+      scheduleSfx(at);
       return;
     }
     position = at;
@@ -234,6 +315,9 @@ export function createMixEngine({ createContext }) {
     voiceSource = null;
     stopSource(musicSource);
     musicSource = null;
+    stopSfxSources();
+    if (sfxBus) sfxBus.disconnect?.();
+    sfxBus = null; sfxBusMaster = null; sfxClips = []; sfxBufferCache = []; closed = true;
     if (limiter) limiter.disconnect();
     limiter = null;
     if (ctx) ctx.close();
@@ -255,5 +339,5 @@ export function createMixEngine({ createContext }) {
     onEnd = null;
   }
 
-  return { load, setPlan, play, pause, seek, getPosition, getState, setVolume, setOnEnd, close };
+  return { load, setPlan, setSfx, play, pause, seek, getPosition, getState, setVolume, setOnEnd, close };
 }

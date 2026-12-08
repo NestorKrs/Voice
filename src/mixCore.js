@@ -24,6 +24,13 @@ export function mixDown({ voice, music, rate, options }) {
   const right = new Float32Array(n);
   if (n === 0) return { channels: [left, right], peak: 0, scaled: false };
 
+  const sfxLeft = opts.sfx ? opts.sfx.left : null;
+  const sfxRight = opts.sfx ? opts.sfx.right : null;
+  const hasSfx = Boolean(opts.sfx && ((sfxLeft && sfxLeft.length > 0) || (sfxRight && sfxRight.length > 0)));
+  if (hasSfx && (!sfxLeft || !sfxRight || sfxLeft.length !== n || sfxRight.length !== n)) {
+    throw new Error('Effects bus length does not match the voice.');
+  }
+
   const musicChannels = music && music.channels ? music.channels : null;
   const musicLength = musicChannels && musicChannels.length > 0 ? musicChannels[0].length : 0;
   const hasMusic = musicLength > 0;
@@ -61,8 +68,8 @@ export function mixDown({ voice, music, rate, options }) {
         musicRightSample = musicSampleAt(musicRight, m) * scale;
       }
     }
-    const l = voiceSample + musicLeftSample;
-    const r = voiceSample + musicRightSample;
+    const l = voiceSample + musicLeftSample + (hasSfx ? sfxLeft[i] : 0);
+    const r = voiceSample + musicRightSample + (hasSfx ? sfxRight[i] : 0);
     left[i] = l;
     right[i] = r;
     const absL = Math.abs(l);

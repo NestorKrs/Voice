@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.213-beta - 2026-12-08
+- Mixer: pure effects schedule plan (src/mixSfxPlan.js, one envelope proven against renderSfxBus) and history helpers (src/mixSfxState.js: plain-number records, buffers held by id outside the history) with tests.
+- Mixer: live engine effects (setSfx in src/mixEngine.js): a lazy bus into master with a per-clip source and gain, and no new nodes or calls when no clips are passed; call sequences tested, sound unproven here.
+- Mixer: effects bus in the export (options.sfx added in mixDown before the limiter; renderMix renders clips via renderSfxBus) with tests; nothing passes clips yet, so Download mix is unchanged.
+
 ## 0.2.212-beta - 2026-12-08
 - Mixer: duck alignment diagnosis found no proven cause in code (docs/mixer-duck-align-diagnosis.md); invariant tests pin polarity, alignment and the export maths (tests/mixDuckAlign.test.mjs), no behaviour change.
 - Mixer: Download mix button in the head group after Choose File (save dialog first, Settings WAV/MP3 format, a <name>-mix stereo file rendered from the trimmed music buffer and the current params via renderMix; diagnosis in docs/mixer-export-diagnosis.md).
