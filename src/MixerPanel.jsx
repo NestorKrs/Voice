@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS, MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS } from './mixLoad.js';
 import { formatTime } from './clipCuts.js';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
-import { fullView } from './clipView.js';
+import { fullView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
 import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
 import { createMixEngine } from './mixEngine.js';
 import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTrim.js';
@@ -11,6 +11,7 @@ import { canRedo, canUndo, createHistory, push, redo, undo } from './mixHistory.
 import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
 import { clipLayout, peakWindow } from './mixLayout.js';
 import { SNAP_PX, snapSeconds, snapClipOffset } from './mixSnap.js';
+import { rulerTicks } from './mixView.js';
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_COMMIT_MS = 100;
@@ -18,14 +19,6 @@ const DRAG_COMMIT_MS = 100;
 const signedOffsetText = (seconds) => {
   if (!Number.isFinite(seconds)) return '';
   return (seconds > 0 ? '+' : '') + seconds.toFixed(2) + ' s';
-};
-
-// Single source of truth for music lane pixels-per-second.
-// Uses the music lane element's width and the voice duration.
-const getMusicLanePxPerSec = (laneElement, durationSec) => {
-  if (!laneElement || !Number.isFinite(durationSec) || durationSec <= 0) return 0;
-  const rect = laneElement.getBoundingClientRect();
-  return rect.width > 0 ? rect.width / durationSec : 0;
 };
 
 export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null }) {
@@ -73,6 +66,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   onTransportRef.current = onTransport;
   const lastSentRef = useRef(0);
   const dragRef = useRef(null);
+  const panRef = useRef(null);
+  const suppressSeekRef = useRef(false);
   const trimDragSnapshotRef = useRef(null);
   const fadeDragSnapshotRef = useRef(null);
 
@@ -554,6 +549,74 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   const durationSec = voiceInfo ? voiceInfo.total / voiceInfo.rate : 0;
 
+  // Zoomed view over the voice length in samples (clipView.js units). One
+  // writer: setMixView assigns the ref, then the state.
+  const [mixView, setMixViewState] = useState(null);
+  const mixViewRef = useRef(null);
+  const setMixView = (next) => {
+    mixViewRef.current = next;
+    setMixViewState(next);
+  };
+  useEffect(() => {
+    setMixView(fullView(voiceInfo ? voiceInfo.total : 0));
+  }, [voiceInfo?.total, voiceInfo?.rate]);
+  const viewSec = () => {
+    const rate = voiceInfo ? voiceInfo.rate : 0;
+    const view = mixViewRef.current || (voiceInfo ? fullView(voiceInfo.total) : { start: 0, span: 0 });
+    if (!rate || rate <= 0) return { startSec: 0, spanSec: 0 };
+    return { startSec: view.start / rate, spanSec: view.span / rate };
+  };
+  const pxPerSec = (widthPx) => {
+    const { spanSec } = viewSec();
+    return spanSec > 0 && widthPx > 0 ? widthPx / spanSec : 0;
+  };
+  const secToX = (sec, widthPx) => {
+    const { startSec, spanSec } = viewSec();
+    return spanSec > 0 ? ((sec - startSec) / spanSec) * widthPx : 0;
+  };
+  const xToSec = (x, widthPx) => {
+    const { startSec, spanSec } = viewSec();
+    return widthPx > 0 ? startSec + (x / widthPx) * spanSec : startSec;
+  };
+
+  // Wheel zoom around the pointer, like the clip editor (native listener so
+  // preventDefault works). Does nothing while a drag is active.
+  useEffect(() => {
+    const wrap = timelineRef.current;
+    if (!wrap || !voiceInfo || voiceInfo.total <= 0) return undefined;
+    const onWheel = (event) => {
+      if (dragRef.current || panRef.current) return;
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      event.preventDefault();
+      const total = voiceInfo.total;
+      const base = mixViewRef.current || fullView(total);
+      const anchorSample = Math.round(xToSec(event.clientX - rect.left, rect.width) * voiceInfo.rate);
+      setMixView(zoomAt(base, total, wheelFactor(event.deltaY), anchorSample));
+    };
+    wrap.addEventListener('wheel', onWheel, { passive: false });
+    return () => wrap.removeEventListener('wheel', onWheel, { passive: false });
+  }, [voiceInfo]);
+
+  // Playhead follow while playing: keep the playhead inside the view.
+  useEffect(() => {
+    if (!playing) return undefined;
+    let raf = 0;
+    const tick = () => {
+      if (playingRef.current && voiceInfo && !dragRef.current && !panRef.current) {
+        const engine = engineRef.current;
+        if (engine) {
+          const base = mixViewRef.current || fullView(voiceInfo.total);
+          const next = ensureVisible(base, voiceInfo.total, Math.round(engine.getPosition() * voiceInfo.rate));
+          if (next !== base) setMixView(next);
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, voiceInfo]);
+
   // The trim and offset the strip shows: preview while a handle drags, else the
   // committed clip. A left-trim preview moves the offset with its start; a
   // strip drag previews through dragOffset (an absolute offset).
@@ -606,7 +669,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       ctx.stroke();
     };
 
-    const view = fullView(voiceInfo ? voiceInfo.total : 0);
+    const view = mixView || (voiceInfo ? fullView(voiceInfo.total) : { start: 0, span: 0 });
     draw(voiceCanvasRef.current, voiceInfo, view.start, view.span);
 
     // Music: only the cropped clip's peaks, inside its block on the timeline.
@@ -632,10 +695,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       ctx.stroke();
       const trim = musicTrimNow();
       const win = peakWindow({
-        offsetSec: musicOffsetNow(),
+        offsetSec: musicOffsetNow() - viewSec().startSec,
         startSec: trim.startSec,
         endSec: trim.endSec,
-        durationSec,
+        durationSec: viewSec().spanSec,
         rate: musicInfo.rate,
         columns: deviceWidth,
       });
@@ -665,23 +728,18 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         ctx.fillStyle = muted;
         ctx.strokeStyle = line;
         ctx.font = '11px monospace';
-        const pxPerSec = deviceWidth / durationSec;
-        const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
-        let step = steps[steps.length - 1];
-        for (const s of steps) {
-          if (s * pxPerSec >= 48) { step = s; break; }
-        }
-        for (let t = 0; t <= durationSec; t += step) {
-          const x = Math.round(t * pxPerSec) + 0.5;
+        const ticks = rulerTicks({ viewStartSec: viewSec().startSec, viewSpanSec: viewSec().spanSec, widthPx: deviceWidth });
+        for (const tick of ticks) {
+          const x = Math.round(tick.x) + 0.5;
           ctx.beginPath();
           ctx.moveTo(x, deviceHeight - 6);
           ctx.lineTo(x, deviceHeight);
           ctx.stroke();
-          ctx.fillText(formatTime(Math.round(t * voiceInfo.rate), voiceInfo.rate).slice(0, -4), x + 3, deviceHeight - 8);
+          ctx.fillText(tick.label, x + 3, deviceHeight - 8);
         }
       }
     }
-  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, durationSec, trimPreview, dragOffset]);
+  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, durationSec, trimPreview, dragOffset, mixView]);
 
   const applyOffset = (seconds) => {
     commitMusicClip({ musicStartSec: clampMusicOffset(seconds) });
@@ -694,13 +752,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (!musicInfo || total <= 0) return null;
     const trim = musicTrimNow();
     const layout = clipLayout({
-      offsetSec: musicOffsetNow(),
+      offsetSec: musicOffsetNow() - viewSec().startSec,
       startSec: trim.startSec,
       endSec: trim.endSec,
-      durationSec,
+      durationSec: viewSec().spanSec,
     });
     const fadeIn = fadePreview ? fadePreview.fadeInSec : params.fadeInSec;
     const fadeOut = fadePreview ? fadePreview.fadeOutSec : params.fadeOutSec;
+    if (layout.widthPct <= 0 || layout.leftPct >= 100 || layout.leftPct + layout.widthPct <= 0) return null;
     return {
       left: layout.leftPct,
       width: layout.widthPct,
@@ -721,15 +780,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     box.setPointerCapture(event.pointerId);
     const length = musicTrim ? trimmedSeconds(musicTrim.startSec, musicTrim.endSec) : fullMusicSeconds();
     const base = { fadeInSec: params.fadeInSec, fadeOutSec: params.fadeOutSec };
-    const pxPerSec = getMusicLanePxPerSec(lane, durationSec);
-    if (pxPerSec <= 0) return;
+    const lanePps = pxPerSec(rect.width);
+    if (lanePps <= 0) return;
     // Snapshot at pointer down
     fadeDragSnapshotRef.current = {
       fadeSec0: side === 'in' ? base.fadeInSec : base.fadeOutSec,
       otherFadeSec: side === 'in' ? base.fadeOutSec : base.fadeInSec,
       clipSec: length,
       x0: event.clientX,
-      pxPerSec0: pxPerSec,
+      pxPerSec0: lanePps,
       edge: side,
       pointerId: event.pointerId,
     };
@@ -823,15 +882,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     box.setPointerCapture(event.pointerId);
     const total = fullMusicSeconds();
     const base = musicTrim || { startSec: 0, endSec: total };
-    const pxPerSec = getMusicLanePxPerSec(lane, durationSec);
-    if (pxPerSec <= 0) return;
+    const lanePps = pxPerSec(rect.width);
+    if (lanePps <= 0) return;
     // Snapshot at pointer down: committed values + pointer position + pxPerSec
     trimDragSnapshotRef.current = {
       startSec0: base.startSec,
       endSec0: base.endSec,
       offsetSec0: params.musicStartSec,
       x0: event.clientX,
-      pxPerSec0: pxPerSec,
+      pxPerSec0: lanePps,
       lanePx: rect.width,
       side,
       pointerId: event.pointerId,
@@ -866,7 +925,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         offsetMax: bounds.max,
       });
       if (event.ctrlKey && snap.lanePx > 0) {
-        const thresholdSec = SNAP_PX / snap.lanePx * durationSec;
+        const thresholdSec = SNAP_PX / snap.pxPerSec0;
         const edgeSec = preview.offsetSec;
         const snappedEdge = snapSeconds(edgeSec, [0], thresholdSec);
         if (snappedEdge.snapped) {
@@ -890,7 +949,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         totalSec: fullMusicSeconds(),
       });
       if (event.ctrlKey && snap.lanePx > 0) {
-        const thresholdSec = SNAP_PX / snap.lanePx * durationSec;
+        const thresholdSec = SNAP_PX / snap.pxPerSec0;
         const edgeSec = preview.offsetSec + (preview.endSec - preview.startSec);
         const snappedEdge = snapSeconds(edgeSec, [durationSec], thresholdSec);
         if (snappedEdge.snapped) {
@@ -984,7 +1043,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const rect = timeline.getBoundingClientRect();
     if (rect.width <= 0) return;
     const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left));
-    const at = (x / rect.width) * durationSec;
+    const at = xToSec(x, rect.width);
     try {
       engineRef.current?.seek(at);
       setPosition(at);
@@ -994,12 +1053,74 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
   };
 
+  const onPanDown = (event, fromMusic = false) => {
+    if (event.button !== 0 || !voiceInfo || dragRef.current || panRef.current) return;
+    const box = event.currentTarget;
+    const rect = box.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    box.setPointerCapture(event.pointerId);
+    panRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      width: rect.width,
+      view: mixViewRef.current || fullView(voiceInfo.total),
+      moved: false,
+      fromMusic: Boolean(fromMusic),
+    };
+  };
+
+  const onPanMove = (event) => {
+    const pan = panRef.current;
+    if (!pan || pan.pointerId !== event.pointerId || !voiceInfo) return;
+    const dx = event.clientX - pan.startX;
+    if (!pan.moved && Math.abs(dx) < 4) return;
+    if (isFullView(pan.view, voiceInfo.total)) return;
+    pan.moved = true;
+    setMixView(panByPixels(pan.view, voiceInfo.total, -dx, pan.width));
+  };
+
+  const onPanUp = (event) => {
+    const pan = panRef.current;
+    if (!pan || pan.pointerId !== event.pointerId) return;
+    panRef.current = null;
+    const box = event.currentTarget;
+    if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) {
+      box.releasePointerCapture(event.pointerId);
+    }
+    if (pan.moved) {
+      if (!pan.fromMusic) suppressSeekRef.current = true;
+      return;
+    }
+    if (pan.fromMusic) onMusicSeek(event);
+  };
+
+  const onPanCancel = (event) => {
+    const pan = panRef.current;
+    if (!pan || pan.pointerId !== event.pointerId) return;
+    panRef.current = null;
+    const box = event.currentTarget;
+    if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) {
+      box.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const showFullView = () => {
+    if (voiceInfo) setMixView(fullView(voiceInfo.total));
+  };
+
   const onMusicPointerDown = (event) => {
-    if (!musicInfo || event.button !== 0) return;
+    if (event.button !== 0) return;
     if (dragRef.current) return;
     const box = event.currentTarget;
     const rect = box.getBoundingClientRect();
     if (rect.width <= 0) return;
+    const blockNow = musicInfo ? musicBlock() : null;
+    const fx = ((event.clientX - rect.left) / rect.width) * 100;
+    const insideBlock = Boolean(blockNow) && fx >= blockNow.left && fx <= blockNow.left + blockNow.width;
+    if (!insideBlock) {
+      onPanDown(event, true);
+      return;
+    }
     box.setPointerCapture(event.pointerId);
     dragRef.current = {
       kind: 'block',
@@ -1007,6 +1128,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       startX: event.clientX,
       base: params.musicStartSec,
       width: rect.width,
+      pxPerSec0: pxPerSec(rect.width),
       moved: false,
       lastCommit: 0,
     };
@@ -1019,10 +1141,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
     drag.moved = true;
     const bounds = offsetBounds();
-    let raw = drag.base + (dx / drag.width) * durationSec;
+    let raw = drag.pxPerSec0 > 0 ? drag.base + dx / drag.pxPerSec0 : drag.base;
     let snapActive = false;
     if (event.ctrlKey && drag.width > 0) {
-      const thresholdSec = SNAP_PX / drag.width * durationSec;
+      const thresholdSec = drag.pxPerSec0 > 0 ? SNAP_PX / drag.pxPerSec0 : 0;
       const trimNow = musicTrimNow();
       const snappedOffset = snapClipOffset({
         offsetSec: raw,
@@ -1055,7 +1177,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       return;
     }
     const dx = event.clientX - drag.startX;
-    applyOffset(drag.base + (dx / drag.width) * durationSec);
+    applyOffset(drag.pxPerSec0 > 0 ? drag.base + dx / drag.pxPerSec0 : drag.base);
   };
 
   const onMusicPointerCancel = (event) => {
@@ -1068,12 +1190,24 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
   };
 
-  const onMusicDoubleClick = () => {
+  const onMusicDoubleClick = (event) => {
     if (dragRef.current) return;
-    applyOffset(0);
+    const rect = event.currentTarget.getBoundingClientRect();
+    const blockNow = musicInfo ? musicBlock() : null;
+    const fx = rect.width > 0 ? ((event.clientX - rect.left) / rect.width) * 100 : -1;
+    const insideBlock = Boolean(blockNow) && fx >= blockNow.left && fx <= blockNow.left + blockNow.width;
+    if (insideBlock) {
+      applyOffset(0);
+      return;
+    }
+    showFullView();
   };
 
   const seekAt = (event) => {
+    if (suppressSeekRef.current) {
+      suppressSeekRef.current = false;
+      return;
+    }
     const engine = engineRef.current;
     if (!engine || durationSec <= 0) return;
     const timeline = timelineRef.current;
@@ -1081,7 +1215,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const rect = timeline.getBoundingClientRect();
     if (rect.width <= 0) return;
     const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left));
-    const at = (x / rect.width) * durationSec;
+    const at = xToSec(x, rect.width);
     try {
       engine.seek(at);
       setPosition(at);
@@ -1126,6 +1260,22 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const musicHint = 'Choose or drop a music file (' + MUSIC_EXTENSIONS.join(', ')
     + '; up to ' + Math.round(MAX_MUSIC_BYTES / (1024 * 1024)) + ' MB and '
     + formatTime(MAX_MUSIC_SECONDS * 1000, 1000).slice(0, -4) + ')';
+  const viewNow = viewSec();
+  const playheadVisible = Boolean(voiceInfo) && position >= viewNow.startSec && position <= viewNow.startSec + viewNow.spanSec;
+  const playheadLeft = secToX(position, 100) + '%';
+  const currentMixView = mixView || fullView(voiceInfo ? voiceInfo.total : 0);
+  const onZoomInClick = () => {
+    if (voiceInfo) setMixView(zoomAt(currentMixView, voiceInfo.total, 1.5, currentMixView.start + currentMixView.span / 2));
+  };
+  const onZoomOutClick = () => {
+    if (voiceInfo) setMixView(zoomAt(currentMixView, voiceInfo.total, 1 / 1.5, currentMixView.start + currentMixView.span / 2));
+  };
+  const musicBlockNow = musicBlock();
+  const fadeInHandlePct = musicBlockNow ? musicBlockNow.left + (musicBlockNow.width * musicBlockNow.fadeIn) / 100 : 0;
+  const fadeOutHandlePct = musicBlockNow ? musicBlockNow.left + musicBlockNow.width - (musicBlockNow.width * musicBlockNow.fadeOut) / 100 : 0;
+  const fadeDragSide = fadePreview && dragRef.current && dragRef.current.kind === 'fade' ? dragRef.current.side : null;
+  const fadeInLabelMs = fadePreview ? Math.round(fadePreview.fadeInSec * 10000) / 10 : 0;
+  const fadeOutLabelMs = fadePreview ? Math.round(fadePreview.fadeOutSec * 10000) / 10 : 0;
 
   return (
     <div className="mixer-panel" ref={rootRef} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
@@ -1151,16 +1301,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       </div>
       <div className="mixer-timeline" ref={timelineRef}>
         <div className="mixer-lanes-wrap">
-          <div className="mixer-ruler" onClick={seekAt}>
+          {playheadVisible ? <div className="mixer-playhead" style={{ left: playheadLeft }} aria-hidden="true" /> : null}
+          <div className="mixer-ruler" onClick={seekAt} onPointerDown={onPanDown} onPointerMove={onPanMove} onPointerUp={onPanUp} onPointerCancel={onPanCancel} onDoubleClick={showFullView}>
             <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
-            {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
+            {playheadVisible ? <div className="mixer-playhead-handle" style={{ left: playheadLeft }} aria-hidden="true" /> : null}
           </div>
           <div className="mixer-lanes">
             <div className={'mixer-track' + (params.voiceGain === 0 ? ' mixer-track-muted' : '')}>
-              <div className="mixer-lane" onClick={seekAt}>
+              <div className="mixer-lane" onClick={seekAt} onPointerDown={onPanDown} onPointerMove={onPanMove} onPointerUp={onPanUp} onPointerCancel={onPanCancel} onDoubleClick={showFullView}>
                 <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
                 {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
-                {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
               </div>
               <div className="mixer-track-controls">
                 <span className="mixer-track-name">VOICE</span>
@@ -1176,6 +1326,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   <input type="range" min="0" max="1.5" step="0.01" value={params.voiceGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: Number(e.target.value) }))} aria-label="Voice volume" />
                   <span className="slider-bubble">{pct(params.voiceGain)}</span>
                 </div>
+                <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(currentMixView, voiceInfo ? voiceInfo.total : 0) ? 'Already showing everything.' : 'Zoom out'} disabled={isFullView(currentMixView, voiceInfo ? voiceInfo.total : 0)} onClick={onZoomOutClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14" /></svg></button>
+                <button type="button" className="icon-btn" aria-label="Zoom in" title={currentMixView.span <= MIN_SPAN ? 'Maximum zoom.' : 'Zoom in'} disabled={currentMixView.span <= MIN_SPAN} onClick={onZoomInClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14" /></svg></button>
                 {voiceText ? <span className="mixer-voice-length" title="Voice length">{voiceText}</span> : null}
               </div>
             </div>
@@ -1185,60 +1337,17 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 className={'mixer-lane mixer-lane-music' + (dropActive ? ' mixer-drop-active' : '') + (musicInfo ? ' mixer-lane-draggable' : '') + (dragOffset !== null ? ' mixer-lane-dragging' : '') + (snapping ? ' mixer-snapping' : '')}
                 title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
                 onPointerDown={onMusicPointerDown}
-                onPointerMove={onMusicPointerMove}
-                onPointerUp={onMusicPointerUp}
-                onPointerCancel={onMusicPointerCancel}
-                onLostPointerCapture={onMusicPointerCancel}
+                onPointerMove={(event) => { onMusicPointerMove(event); onPanMove(event); }}
+                onPointerUp={(event) => { onMusicPointerUp(event); onPanUp(event); }}
+                onPointerCancel={(event) => { onMusicPointerCancel(event); onPanCancel(event); }}
+                onLostPointerCapture={(event) => { onMusicPointerCancel(event); onPanCancel(event); }}
                 onDoubleClick={onMusicDoubleClick}
               >
-                <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
-                {musicInfo ? null : <div className="mixer-lane-empty">{musicHint}</div>}
-                {musicBlock() ? (
-                  <div
-                    className="mixer-music-block"
-                    style={{ left: musicBlock().left + '%', width: musicBlock().width + '%' }}
-                    title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
-                  >
-                    <span
-                      className="mixer-trim-handle mixer-trim-start"
-                      title="Drag to crop the music"
-                      onPointerDown={onTrimHandleDown('left')}
-                      onPointerMove={onTrimHandleMove}
-                      onPointerUp={onTrimHandleUp}
-                      onPointerCancel={onTrimHandleCancel}
-                      onLostPointerCapture={onTrimHandleCancel}
-                      onDoubleClick={onTrimHandleDoubleClick('left')}
-                    />
-                    <span
-                      className="mixer-trim-handle mixer-trim-end"
-                      title="Drag to crop the music"
-                      onPointerDown={onTrimHandleDown('right')}
-                      onPointerMove={onTrimHandleMove}
-                      onPointerUp={onTrimHandleUp}
-                      onPointerCancel={onTrimHandleCancel}
-                      onLostPointerCapture={onTrimHandleCancel}
-                      onDoubleClick={onTrimHandleDoubleClick('right')}
-                    />
-                    {/* SVG overlay for ramps, anchored at block corners */}
-                    <svg className="mixer-fade-ramp-svg" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%', pointerEvents: 'none' }}>
-                      {musicBlock().fadeIn > 0 && (
-                        <line
-                          className="mixer-fade-ramp mixer-fade-in"
-                          x1="0" y1="100"
-                          x2={musicBlock().fadeIn} y2="0"
-                        />
-                      )}
-                      {musicBlock().fadeOut > 0 && (
-                        <line
-                          className="mixer-fade-ramp mixer-fade-out"
-                          x1={100 - musicBlock().fadeOut} y1="0"
-                          x2="100" y2="100"
-                        />
-                      )}
-                    </svg>
+                <div className="mixer-fade-strip">
+                  {musicBlockNow && fadeInHandlePct >= 0 && fadeInHandlePct <= 100 ? (
                     <span
                       className="mixer-fade-handle mixer-fade-in"
-                      style={{ left: musicBlock().fadeIn + '%' }}
+                      style={{ left: fadeInHandlePct + '%' }}
                       title="Drag to set the fade in"
                       onPointerDown={onFadeHandleDown('in')}
                       onPointerMove={onFadeHandleMove}
@@ -1247,9 +1356,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       onLostPointerCapture={onFadeHandleCancel}
                       onDoubleClick={onFadeHandleDoubleClick('in')}
                     />
+                  ) : null}
+                  {fadeDragSide === 'in' && fadePreview ? <span className="mixer-fade-label" style={{ left: 'calc(' + fadeInHandlePct + '% + 14px)' }}>{'in ' + fadeInLabelMs + ' ms'}</span> : null}
+                  {musicBlockNow && fadeOutHandlePct >= 0 && fadeOutHandlePct <= 100 ? (
                     <span
                       className="mixer-fade-handle mixer-fade-out"
-                      style={{ left: (100 - musicBlock().fadeOut) + '%' }}
+                      style={{ left: fadeOutHandlePct + '%' }}
                       title="Drag to set the fade out"
                       onPointerDown={onFadeHandleDown('out')}
                       onPointerMove={onFadeHandleMove}
@@ -1258,10 +1370,58 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       onLostPointerCapture={onFadeHandleCancel}
                       onDoubleClick={onFadeHandleDoubleClick('out')}
                     />
-                  </div>
-                ) : null}
-                {dragOffset !== null ? <span className="mixer-offset-readout">{signedOffsetText(dragOffset)}</span> : null}
-                {voiceInfo ? <div className="mixer-playhead" style={{ left: (durationSec > 0 ? Math.min(1, Math.max(0, position / durationSec)) : 0) * 100 + '%' }} aria-hidden="true" /> : null}
+                  ) : null}
+                  {fadeDragSide === 'out' && fadePreview ? <span className="mixer-fade-label" style={{ left: 'calc(' + fadeOutHandlePct + '% + 14px)' }}>{'out ' + fadeOutLabelMs + ' ms'}</span> : null}
+                </div>
+                <div className="mixer-wave-box">
+                  <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
+                  {musicInfo ? null : <div className="mixer-lane-empty">{musicHint}</div>}
+                  {musicBlockNow ? (
+                    <>
+                      <div
+                        className="mixer-music-block"
+                        style={{ left: musicBlockNow.left + '%', width: musicBlockNow.width + '%' }}
+                        title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
+                      >
+                        <span
+                          className="mixer-trim-handle mixer-trim-start"
+                          title="Drag to crop the music"
+                          onPointerDown={onTrimHandleDown('left')}
+                          onPointerMove={onTrimHandleMove}
+                          onPointerUp={onTrimHandleUp}
+                          onPointerCancel={onTrimHandleCancel}
+                          onLostPointerCapture={onTrimHandleCancel}
+                          onDoubleClick={onTrimHandleDoubleClick('left')}
+                        />
+                        <span
+                          className="mixer-trim-handle mixer-trim-end"
+                          title="Drag to crop the music"
+                          onPointerDown={onTrimHandleDown('right')}
+                          onPointerMove={onTrimHandleMove}
+                          onPointerUp={onTrimHandleUp}
+                          onPointerCancel={onTrimHandleCancel}
+                          onLostPointerCapture={onTrimHandleCancel}
+                          onDoubleClick={onTrimHandleDoubleClick('right')}
+                        />
+                      </div>
+                      <svg className="mixer-fade-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                        {musicBlockNow.fadeIn > 0 ? (
+                          <>
+                            <polygon className="mixer-fade-fill" points={musicBlockNow.left + ',0 ' + fadeInHandlePct + ',0 ' + musicBlockNow.left + ',100'} />
+                            <line className="mixer-fade-line" x1={musicBlockNow.left} y1="100" x2={fadeInHandlePct} y2="0" />
+                          </>
+                        ) : null}
+                        {musicBlockNow.fadeOut > 0 ? (
+                          <>
+                            <polygon className="mixer-fade-fill" points={fadeOutHandlePct + ',0 ' + (musicBlockNow.left + musicBlockNow.width) + ',0 ' + (musicBlockNow.left + musicBlockNow.width) + ',100'} />
+                            <line className="mixer-fade-line" x1={fadeOutHandlePct} y1="0" x2={musicBlockNow.left + musicBlockNow.width} y2="100" />
+                          </>
+                        ) : null}
+                      </svg>
+                    </>
+                  ) : null}
+                  {dragOffset !== null ? <span className="mixer-offset-readout">{signedOffsetText(dragOffset)}</span> : null}
+                </div>
               </div>
               <div className="mixer-track-controls">
                 <span className="mixer-track-name">MUSIC</span>

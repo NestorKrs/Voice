@@ -20,7 +20,7 @@ test('the drag offset clamps to offsetBounds and rounds to 0.01 s', () => {
 });
 
 test('double-click resets the offset and the strip carries the title', () => {
-  assert.ok(panel.includes('const onMusicDoubleClick = () => {'), 'the double-click handler must exist');
+  assert.ok(panel.includes('const onMusicDoubleClick = (event) => {'), 'the double-click handler must exist');
   assert.ok(panel.includes('Drag to move the music: right starts it later, left starts it earlier. Double-click to reset.'), 'the title string must exist');
 });
 

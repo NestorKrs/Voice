@@ -70,8 +70,8 @@ test('pointermove handler bodies contain no getBoundingClientRect', () => {
   assert.equal(moveBody.includes('getBoundingClientRect'), false, 'pointermove must not call getBoundingClientRect');
 });
 
-test('pxPerSec is defined once via getMusicLanePxPerSec', () => {
-  assert.match(panel, /const getMusicLanePxPerSec = /);
-  // Used in onTrimHandleDown
-  assert.match(panel, /const pxPerSec = getMusicLanePxPerSec\(/);
+test('pxPerSec is defined once as the view-aware helper', () => {
+  assert.match(panel, /const pxPerSec = \(widthPx\) => \{/);
+  assert.equal((panel.match(/const pxPerSec =/g) || []).length, 1);
+  assert.ok(panel.includes('pxPerSec(rect.width)'), 'down handlers read pxPerSec from the lane width');
 });

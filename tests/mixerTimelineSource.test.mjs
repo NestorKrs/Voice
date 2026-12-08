@@ -53,13 +53,13 @@ test('exactly one mixer-timeline container holds the ruler and both wave boxes',
   assert.ok(ruler < mixRow && voice < mixRow && music < mixRow, 'the timeline must close before the controls row');
 });
 
-test('the playhead is a percent of position over total', () => {
+test('the playhead position comes from secToX over the view', () => {
   const lines = panel.split('\n').filter((l) => l.includes('className="mixer-playhead"'));
   assert.ok(lines.length >= 1, 'expected at least one playhead');
   for (const line of lines) {
-    assert.match(line, /position \/ durationSec/);
-    assert.match(line, /\+ '%'/);
+    assert.match(line, /playheadLeft/);
   }
+  assert.match(panel, /secToX\(position, 100\) \+ '%'/);
 });
 
 test('no hard-coded gutter pixel constant remains', () => {

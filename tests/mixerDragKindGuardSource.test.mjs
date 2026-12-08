@@ -18,7 +18,7 @@ test('lane move returns unless drag kind is block, before any offset maths', () 
   const guard = move.indexOf("drag.kind !== 'block'");
   assert.ok(guard !== -1, 'onMusicPointerMove must check kind block');
   assert.ok(guard < move.indexOf('setDragOffset('), 'kind check must come before setDragOffset');
-  assert.ok(guard < move.indexOf('raw = drag.base'), 'kind check must come before offset maths');
+  assert.ok(guard < move.indexOf('let raw'), 'kind check must come before offset maths');
 });
 
 test('lane up returns unless drag kind is block, before any offset write', () => {
@@ -69,10 +69,10 @@ test('fade and trim down handlers no longer measure from box.parentElement', () 
 test('fade and trim down handlers use the lane width ref', () => {
   const fadeDown = sliceBetween('const onFadeHandleDown =', 'const onFadeHandleMove =');
   assert.ok(fadeDown.includes('musicLaneRef.current'), 'fade down must read musicLaneRef');
-  assert.ok(fadeDown.includes('getMusicLanePxPerSec(lane, durationSec)'), 'fade down must compute pxPerSec from the lane');
+  assert.ok(fadeDown.includes('pxPerSec(rect.width)'), 'fade down must compute pxPerSec from the lane');
   const trimDown = sliceBetween('const onTrimHandleDown =', 'const onTrimHandleMove =');
   assert.ok(trimDown.includes('musicLaneRef.current'), 'trim down must read musicLaneRef');
-  assert.ok(trimDown.includes('getMusicLanePxPerSec(lane, durationSec)'), 'trim down must compute pxPerSec from the lane');
+  assert.ok(trimDown.includes('pxPerSec(rect.width)'), 'trim down must compute pxPerSec from the lane');
   assert.ok(panel.includes('ref={musicLaneRef}'), 'the music lane element must carry musicLaneRef');
 });
 

@@ -1,0 +1,15 @@
+# Mixer sound effects lane plan (read-only investigation, batch 20261208-8 task 6)
+No code changed. Raw grep:
+```
+mixPlan.js:83 buildMixPlan({voiceLength,musicLength,rate,params,duck})   mixCore.js:10 mixDown({voice,music,rate,options})
+mixEngine.js:23 createMixEngine({createContext}) :73 load({voice,music,rate}) :105 setPlan(next)
+mixExport.js:7 renderMix({voice,music,rate,params})   mixLoad.js:3-5 limits   mixHistory.js:5-43 present/past/future
+```
+a) Two-source shapes: buildMixPlan returns one music window (musicMode/fadeIn/fadeOut, mixPlan.js:83-123); engine load takes one voice+one music buffer and setPlan one plan (mixEngine.js:73,105); mixDown sums one music channel pair at one start (mixCore.js:10-60); renderMix wraps mixDown (mixExport.js:7). Each needs an `effects` list param threaded through, summed after music.
+b) Model: lane state = array of clips `{name,buffer,offsetSec,trimStartSec,trimEndSec,gain,fadeInSec,fadeOutSec}`, hard limits MAX_SFX_CLIPS=8 and MAX_SFX_TOTAL_SECONDS=120 (decoded, sum), each clip also capped 60 s; offsets clamp like music offsetBounds.
+c) ESTIMATE memory: decoded Float32 = seconds*rate*4*channels. At 44100 Hz: voice 600 s mono = 105840000 B (100.9 MiB); music 600 s stereo = 211680000 B (201.9 MiB); SFX cap 120 s stereo = 42336000 B (40.4 MiB). Scales linearly with rate (48000: x1.089).
+d) loadMusicFile as-is (mixLoad.js:33-76): rejects non mp3/wav/m4a/ogg (30 MB cap), decodes, requires sampleRate === voice rate, caps 600 s, returns first 2 channels. Reusable per file with a smaller per-clip cap; must differ: per-clip/total SFX limits, name kept, rate re-decode on voice change like music.
+e) History: mixHistory stores one present object (JSON-compared, 100 past, mixHistory.js:9-17); music present is five numbers in practice. SFX needs present.sfxClips as plain numbers only ({name,offsetSec,trimStartSec,trimEndSec,gain,fadeInSec,fadeOutSec} — buffer held outside history by name/index), else JSON compare/dupes break.
+f) Reusable as-is: view-aware geometry (viewSec/pxPerSec/secToX/xToSec, mixView rulerTicks), fade strip + thin SVG ramps, trim/fade drag maths (mixDrag.js), snap (mixSnap.js), history (numeric present), peakWindow/clipLayout proportions.
+g) Split (order matters, each ≤2 files, ~100 lines): 1 pure SFX clip model+limits (new mixSfx.js+tests); 2 plan+mixDown effects sum (mixPlan.js/mixCore.js+tests); 3 engine load/setPlan effects (mixEngine.js+tests); 4 history present shape (MixerPanel+tests); 5 SFX lane UI reusing strip/geometry (MixerPanel/App.css+tests); 6 export renderMix effects (mixExport.js+tests).
+h) Owner decisions: clip count/total seconds caps; duck under voice or not; loop per clip or not; gain range (0-1.5 like music?); file source (drop/pick/multiple at once, same extensions?); stereo kept or mono downmix; fade maximum (600 s like music?); saved in project or session only.

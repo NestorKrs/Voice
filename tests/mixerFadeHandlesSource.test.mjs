@@ -42,10 +42,12 @@ test('the clamp uses clipSec and otherFadeSec from snapshot', () => {
 });
 
 test('the ramps are drawn via SVG overlay', () => {
-  assert.ok(panel.includes('mixer-fade-ramp-svg'));
-  assert.ok(panel.includes('mixer-fade-ramp'));
-  assert.ok(css.includes('.mixer-fade-ramp-svg {'));
-  assert.ok(css.includes('.mixer-fade-ramp {'));
+  assert.ok(panel.includes('mixer-fade-svg'));
+  assert.ok(panel.includes('mixer-fade-fill'));
+  assert.equal(panel.includes('mixer-fade-ramp'), false, 'old ramp class must be gone');
+  assert.ok(css.includes('.mixer-fade-svg {'));
+  assert.ok(css.includes('.mixer-fade-line {'));
+  assert.equal(css.includes('.mixer-fade-ramp'), false, 'old ramp CSS must be gone');
   // Old CSS rotated ramp rules should be gone
   assert.equal(css.includes('transform: rotate(-8deg)'), false, 'old rotated ramp CSS must be removed');
   assert.equal(css.includes('transform-origin: left centre'), false, 'old rotated ramp CSS must be removed');
@@ -59,26 +61,25 @@ test('Mixer fade handles have their own classes (no clip-fade-handle)', () => {
 
 test('Mixer CSS has mixer-fade-handle rules with absolute positioning', () => {
   assert.match(css, /\.mixer-fade-handle \{[^}]*position: absolute/);
-  assert.match(css, /\.mixer-fade-handle \{[^}]*width: 10px/);
-  assert.match(css, /\.mixer-fade-handle \{[^}]*height: 10px/);
+  assert.match(css, /\.mixer-fade-handle \{[^}]*width: 12px/);
+  assert.match(css, /\.mixer-fade-handle \{[^}]*height: 12px/);
   assert.match(css, /\.mixer-fade-handle \{[^}]*background: var\(--accent\)/);
-  assert.match(css, /\.mixer-fade-handle:hover \{[^}]*z-index: 5/);
+  assert.match(css, /\.mixer-fade-handle:hover[^{]*\{[^}]*z-index: 7/);
 });
 
 test('Mixer CSS has SVG ramp overlay rules', () => {
-  assert.match(css, /\.mixer-fade-ramp-svg \{[^}]*position: absolute/);
-  assert.match(css, /\.mixer-fade-ramp-svg \{[^}]*pointer-events: none/);
-  assert.match(css, /\.mixer-fade-ramp \{[^}]*stroke: var\(--accent\)/);
-  assert.match(css, /\.mixer-fade-ramp \{[^}]*stroke-width: 1\.5/);
+  assert.match(css, /\.mixer-fade-svg \{[^}]*position: absolute/);
+  assert.match(css, /\.mixer-fade-svg \{[^}]*pointer-events: none/);
+  assert.match(css, /\.mixer-fade-line \{[^}]*stroke: var\(--accent\)/);
+  assert.match(css, /\.mixer-fade-line \{[^}]*stroke-width: 1;/);
 });
 
 test('Mixer markup contains SVG ramp overlay with pointer-events none', () => {
-  assert.match(panel, /className="mixer-fade-ramp-svg"/);
-  assert.match(panel, /pointerEvents: 'none'/);
-  // Ramp lines use x1,y1,x2,y2 anchored at corners
-  assert.match(panel, /x1="0" y1="100"/); // fade in from bottom-left
-  assert.match(panel, /y2="0"/); // fade in to top
-  assert.match(panel, /x2="100" y2="100"/); // fade out to bottom-right
+  assert.match(panel, /className="mixer-fade-svg"/);
+  assert.match(css, /\.mixer-fade-svg \{[^}]*pointer-events: none/);
+  assert.match(panel, /<polygon className="mixer-fade-fill"/);
+  assert.match(panel, /x2=\{fadeInHandlePct\}/);
+  assert.match(panel, /x1=\{fadeOutHandlePct\}/);
 });
 
 test('Fade handle pointerdown stores snapshot with fadeDrag params', () => {

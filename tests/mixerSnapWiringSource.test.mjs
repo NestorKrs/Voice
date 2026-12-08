@@ -21,7 +21,7 @@ test('block move reads ctrlKey, calls snapClipOffset and uses SNAP_PX over the l
   const move = sliceBetween('const onMusicPointerMove =', 'const onMusicPointerUp =');
   assert.ok(move.includes('event.ctrlKey'), 'block move must read ctrlKey');
   assert.ok(move.includes('snapClipOffset({'), 'block move must call snapClipOffset');
-  assert.ok(move.includes('SNAP_PX / drag.width * durationSec'), 'block threshold must use SNAP_PX and the lane width');
+  assert.ok(move.includes('SNAP_PX / drag.pxPerSec0'), 'block threshold must use SNAP_PX and the lane width');
   assert.ok(move.includes('lengthSec: trimmedSeconds(trimNow.startSec, trimNow.endSec)'), 'block snap must use the cropped clip length');
   assert.ok(move.indexOf('snapClipOffset({') < move.indexOf('setDragOffset('), 'snap must happen before the readout is set');
 });
@@ -31,7 +31,7 @@ test('trim move reads ctrlKey, snaps left edge to 0 and right edge to durationSe
   assert.ok(move.includes('event.ctrlKey'), 'trim move must read ctrlKey');
   assert.match(move, /snapSeconds\(edgeSec, \[0\], thresholdSec\)/, 'left trim must snap its edge to 0');
   assert.match(move, /snapSeconds\(edgeSec, \[durationSec\], thresholdSec\)/, 'right trim must snap its edge to durationSec');
-  assert.ok(move.includes('SNAP_PX / snap.lanePx * durationSec'), 'trim threshold must use SNAP_PX and the lane width');
+  assert.ok(move.includes('SNAP_PX / snap.pxPerSec0'), 'trim threshold must use SNAP_PX and the lane width');
 });
 
 test('trim down stores the lane width in the snapshot', () => {

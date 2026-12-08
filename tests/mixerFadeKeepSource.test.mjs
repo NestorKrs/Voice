@@ -27,7 +27,7 @@ test('block drag handlers write no fade value', () => {
   const up = sliceBetween('const onMusicPointerUp =', 'const onMusicPointerCancel =');
   assert.equal(up.includes('fadeInSec'), false, 'block up must not write fadeInSec');
   assert.equal(up.includes('fadeOutSec'), false, 'block up must not write fadeOutSec');
-  assert.ok(up.includes('applyOffset(drag.base + (dx / drag.width) * durationSec)'), 'block up must commit only through applyOffset');
+  assert.ok(up.includes('applyOffset(drag.pxPerSec0 > 0 ? drag.base + dx / drag.pxPerSec0 : drag.base)'), 'block up must commit only through applyOffset');
 });
 
 test('trim commit writes no fade value', () => {
@@ -39,8 +39,8 @@ test('trim commit writes no fade value', () => {
 
 test('the ramp reads the block edges, not the lane', () => {
   const block = sliceBetween('const musicBlock =', 'const onFadeHandleDown =');
-  assert.ok(block.includes('offsetSec: musicOffsetNow()'), 'the block left edge must come from the clip offset');
+  assert.ok(block.includes('offsetSec: musicOffsetNow() - viewSec().startSec'), 'the block left edge must come from the clip offset relative to the view');
   assert.ok(block.includes('fadeIn: layout.lengthSec > 0 ? Math.min(fadeIn / layout.lengthSec, 1) * 100 : 0'), 'the fade-in ramp must be a share of the block length');
-  assert.ok(panel.includes('x2={musicBlock().fadeIn}'), 'the fade-in ramp must end at its block-relative share');
-  assert.ok(panel.includes('x1={100 - musicBlock().fadeOut}'), 'the fade-out ramp must start at its block-relative share');
+  assert.ok(panel.includes('x2={fadeInHandlePct}'), 'the fade-in ramp must end at its handle');
+  assert.ok(panel.includes('x1={fadeOutHandlePct}'), 'the fade-out ramp must start at its handle');
 });

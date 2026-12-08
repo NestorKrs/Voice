@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.209-beta - 2026-12-08
+- Mixer: lane boxes (140px), ruler strip and timer chip now match the clip editor; waveform drawing already used the same parameters.
+- Mixer: one 2px coral playhead across the ruler and both lanes with a handle on the ruler (--mixer-coral #ff6f6f, declared on the Mixer panel root only).
+- Mixer: zoomable timeline view (pure mixView ruler ticks, wheel zoom around the pointer, drag pan, double-click to show everything, zoom buttons, playhead follow while playing).
+- Mixer: fade strip above the music waveform with 12px ringed handles, live ms labels and thin filled SVG ramps.
+
 ## 0.2.208-beta - 2026-12-07
 - Mixer: fades can now run up to 600 seconds (MAX_FADE_SECONDS in mixPlan.js) instead of 30 seconds.
 - Mixer: a fade belongs to the clip, so its gain at a clip position no longer depends on the clip offset in the plan, the live preview or the export mixdown.
