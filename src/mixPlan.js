@@ -1,6 +1,7 @@
 // Pure mix plan shared by the live preview graph and the offline export graph. No imports, no audio.
 
 export const MAX_MIX_VOICE_SECONDS = 600;
+export const MAX_FADE_SECONDS = 600;
 
 export const DEFAULT_PARAMS = {
   voiceGain: 1,
@@ -22,12 +23,12 @@ function clamp(value, lo, hi) {
 
 export function normalizeParams(p) {
   const src = p || {};
-  const voiceGain = clamp(finiteOr(src.voiceGain, DEFAULT_PARAMS.voiceGain), 0, 2);
-  const musicGain = clamp(finiteOr(src.musicGain, DEFAULT_PARAMS.musicGain), 0, 2);
+  const voiceGain = clamp(finiteOr(src.voiceGain, DEFAULT_PARAMS.voiceGain), 0, 1.5);
+  const musicGain = clamp(finiteOr(src.musicGain, DEFAULT_PARAMS.musicGain), 0, 1.5);
   const roundedStart = Math.round(finiteOr(src.musicStartSec, DEFAULT_PARAMS.musicStartSec) * 1000) / 1000;
   const musicStartSec = roundedStart === 0 ? 0 : roundedStart;
-  const fadeInSec = clamp(finiteOr(src.fadeInSec, DEFAULT_PARAMS.fadeInSec), 0, 30);
-  const fadeOutSec = clamp(finiteOr(src.fadeOutSec, DEFAULT_PARAMS.fadeOutSec), 0, 30);
+  const fadeInSec = clamp(finiteOr(src.fadeInSec, DEFAULT_PARAMS.fadeInSec), 0, MAX_FADE_SECONDS);
+  const fadeOutSec = clamp(finiteOr(src.fadeOutSec, DEFAULT_PARAMS.fadeOutSec), 0, MAX_FADE_SECONDS);
   const loop = Boolean(src.loop);
   const duck = Boolean(src.duck);
   return { voiceGain, musicGain, musicStartSec, loop, fadeInSec, fadeOutSec, duck };
@@ -92,13 +93,17 @@ export function buildMixPlan({ voiceLength, musicLength, rate, params, duck } = 
     musicMode = 'none';
   }
 
+  // Fades belong to the clip: fade-in from the clip start (musicStartSec, which
+  // may be negative), fade-out ending at the clip end. With loop the music
+  // repeats to the mix end, so its effective end is the mix duration.
+  const clipEndSec = p.loop ? durationSec : startSec + musicSec;
   const fadeIn = {
-    startSec: audibleStartSec,
-    endSec: Math.min(durationSec, audibleStartSec + p.fadeInSec),
+    startSec,
+    endSec: startSec + p.fadeInSec,
   };
   const fadeOut = {
-    startSec: Math.max(fadeIn.endSec, durationSec - p.fadeOutSec),
-    endSec: durationSec,
+    startSec: Math.max(fadeIn.endSec, clipEndSec - p.fadeOutSec),
+    endSec: clipEndSec,
   };
 
   return {
@@ -118,18 +123,17 @@ export function buildMixPlan({ voiceLength, musicLength, rate, params, duck } = 
 }
 
 export function fadeValueAt(plan, t) {
-  const { audibleStartSec, durationSec, fadeIn, fadeOut } = plan;
+  const { audibleStartSec, fadeIn, fadeOut } = plan;
   if (t < audibleStartSec) return 1;
 
   const fadeInLength = fadeIn.endSec - fadeIn.startSec;
   const fadeOutLength = fadeOut.endSec - fadeOut.startSec;
 
-  if (t >= durationSec) return fadeOutLength > 0 ? 0 : 1;
-  if (fadeInLength > 0 && t < fadeIn.endSec) {
+  if (fadeInLength > 0 && t >= fadeIn.startSec && t < fadeIn.endSec) {
     return (t - fadeIn.startSec) / fadeInLength;
   }
   if (fadeOutLength > 0 && t >= fadeOut.startSec) {
-    return (fadeOut.endSec - t) / fadeOutLength;
+    return clamp((fadeOut.endSec - t) / fadeOutLength, 0, 1);
   }
   return 1;
 }

@@ -30,7 +30,6 @@ export function mixDown({ voice, music, rate, options }) {
   const musicLeft = hasMusic ? musicChannels[0] : null;
   const musicRight = hasMusic && musicChannels.length > 1 ? musicChannels[1] : musicLeft;
 
-  const audibleStart = Math.max(0, musicStartSamples);
   const env = duck && hasMusic ? duckEnvelope(voice, rate, duckOptions) : null;
 
   let peak = 0;
@@ -39,7 +38,12 @@ export function mixDown({ voice, music, rate, options }) {
     let musicLeftSample = 0;
     let musicRightSample = 0;
     if (hasMusic) {
-      let m = i - musicStartSamples;
+      // Clip position before any loop wrap: fades belong to the clip, so the
+      // fade-in measures from the clip start even when it starts before the
+      // mix, and the fade-out measures to the clip end (with loop, to the
+      // mix end, since the clip repeats until then; see mixPlan.js).
+      const clipPos = i - musicStartSamples;
+      let m = clipPos;
       if (m < 0) {
         m = -1;
       } else if (m >= musicLength) {
@@ -47,9 +51,10 @@ export function mixDown({ voice, music, rate, options }) {
       }
       if (m >= 0) {
         const fadeInGain = fadeInSamples > 0
-          ? Math.max(0, Math.min(1, (i - audibleStart + 1) / fadeInSamples))
+          ? Math.max(0, Math.min(1, (clipPos + 1) / fadeInSamples))
           : 1;
-        const fadeOutGain = fadeOutSamples > 0 ? Math.min(1, (n - i) / fadeOutSamples) : 1;
+        const remaining = loop ? n - i : musicLength - clipPos;
+        const fadeOutGain = fadeOutSamples > 0 ? Math.max(0, Math.min(1, remaining / fadeOutSamples)) : 1;
         const duckGain = env ? gainAtSample(env, i) : 1;
         const scale = musicGain * fadeInGain * fadeOutGain * duckGain;
         musicLeftSample = musicSampleAt(musicLeft, m) * scale;

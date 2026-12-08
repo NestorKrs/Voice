@@ -1172,8 +1172,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   title={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}
                   onClick={() => setParams((prev) => normalizeParams({ ...prev, voiceGain: prev.voiceGain === 0 ? 1 : 0 }))}
                 >{params.voiceGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-                <div className="pill-slider mixer-volume" style={{ '--val': params.voiceGain / 2 }}>
-                  <input type="range" min="0" max="2" step="0.01" value={params.voiceGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: Number(e.target.value) }))} aria-label="Voice volume" />
+                <div className="pill-slider mixer-volume" style={{ '--val': params.voiceGain / 1.5 }}>
+                  <input type="range" min="0" max="1.5" step="0.01" value={params.voiceGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: Number(e.target.value) }))} aria-label="Voice volume" />
                   <span className="slider-bubble">{pct(params.voiceGain)}</span>
                 </div>
                 {voiceText ? <span className="mixer-voice-length" title="Voice length">{voiceText}</span> : null}
@@ -1273,8 +1273,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   title={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
                   onClick={() => setParams((prev) => normalizeParams({ ...prev, musicGain: prev.musicGain === 0 ? 0.5 : 0 }))}
                 >{params.musicGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-                <div className="pill-slider mixer-volume" style={{ '--val': params.musicGain / 2 }}>
-                  <input type="range" min="0" max="2" step="0.01" value={params.musicGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, musicGain: Number(e.target.value) }))} aria-label="Music volume" />
+                <div className="pill-slider mixer-volume" style={{ '--val': params.musicGain / 1.5 }}>
+                  <input type="range" min="0" max="1.5" step="0.01" value={params.musicGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, musicGain: Number(e.target.value) }))} aria-label="Music volume" />
                   <span className="slider-bubble">{pct(params.musicGain)}</span>
                 </div>
                 <button

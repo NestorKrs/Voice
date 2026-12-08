@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.208-beta - 2026-12-07
+- Mixer: fades can now run up to 600 seconds (MAX_FADE_SECONDS in mixPlan.js) instead of 30 seconds.
+- Mixer: a fade belongs to the clip, so its gain at a clip position no longer depends on the clip offset in the plan, the live preview or the export mixdown.
+- Mixer: the Voice and Music volume sliders are about four times wider (540px in the Mixer rows) and stop at 150 percent.
+
 ## 0.2.207-beta - 2026-12-07
 - Mixer: fix corrupted fade, trim and block drags with a drag-kind guard, a fade-up dragOffset reset, lane-width pxPerSec and touch-action none on the handles and block.
 - Mixer: pure snap helpers SNAP_PX, snapSeconds and snapClipOffset in src/mixSnap.js.

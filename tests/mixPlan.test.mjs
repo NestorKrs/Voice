@@ -36,11 +36,11 @@ test('normalizeParams fills defaults for an empty object', () => {
   assert.deepEqual(normalizeParams(), DEFAULT_PARAMS);
 });
 
-test('normalizeParams clamps gains to 0..2 and fades to 0..30', () => {
+test('normalizeParams clamps gains to 0..1.5 and fades to 0..600', () => {
   const p = normalizeParams({ voiceGain: 5, musicGain: -1, fadeInSec: 100, fadeOutSec: -4 });
-  assert.equal(p.voiceGain, 2);
+  assert.equal(p.voiceGain, 1.5);
   assert.equal(p.musicGain, 0);
-  assert.equal(p.fadeInSec, 30);
+  assert.equal(p.fadeInSec, 100);
   assert.equal(p.fadeOutSec, 0);
 });
 
@@ -161,7 +161,7 @@ test('buildMixPlan fade overlap shortens the fade-out', () => {
     params: { fadeInSec: 8, fadeOutSec: 8 },
   });
   assert.deepEqual(plan.fadeIn, { startSec: 0, endSec: 8 });
-  assert.deepEqual(plan.fadeOut, { startSec: 8, endSec: 10 });
+  assert.deepEqual(plan.fadeOut, { startSec: 8, endSec: 8 });
 });
 
 test('buildMixPlan passes duck through only when params.duck and mode is play', () => {
@@ -183,7 +183,7 @@ test('fadeValueAt is linear in the fade-in, 1 in the middle, linear in the fade-
   });
   assert.equal(fadeValueAt(plan, 1), 0.5);
   assert.equal(fadeValueAt(plan, 5), 1);
-  assert.equal(fadeValueAt(plan, 9), 0.5);
+  assert.equal(fadeValueAt(plan, 9), 0);
   assert.equal(fadeValueAt(plan, 10), 0);
   assert.equal(fadeValueAt(plan, -1), 1);
 });
@@ -226,8 +226,8 @@ test('scheduleAt fade list starts with the current value and lists only later bo
   assert.deepEqual(s.fade, [
     { t: 0, v: 0 },
     { t: 2, v: 1 },
-    { t: 8, v: 1 },
-    { t: 10, v: 0 },
+    { t: 6, v: 1 },
+    { t: 8, v: 0 },
   ]);
 });
 
@@ -242,8 +242,8 @@ test('scheduleAt inside a fade-in starts at the right partial value', () => {
   assert.deepEqual(s.fade, [
     { t: 0, v: 0.5 },
     { t: 1, v: 1 },
-    { t: 7, v: 1 },
-    { t: 9, v: 0 },
+    { t: 5, v: 1 },
+    { t: 7, v: 0 },
   ]);
 });
 
@@ -286,4 +286,77 @@ test('no function mutates its inputs', () => {
   assert.deepEqual(params, paramsCopy);
   assert.deepEqual(Array.from(duck.frames), Array.from(duckCopy));
   assert.equal(plan.duck, duck);
+});
+
+import { MAX_FADE_SECONDS } from '../src/mixPlan.js';
+
+test('MAX_FADE_SECONDS is the music maximum 600', () => {
+  assert.equal(MAX_FADE_SECONDS, 600);
+});
+
+test('normalizeParams keeps a 120 second fade in and out', () => {
+  const p = normalizeParams({ fadeInSec: 120, fadeOutSec: 120 });
+  assert.equal(p.fadeInSec, 120);
+  assert.equal(p.fadeOutSec, 120);
+});
+
+test('normalizeParams clamps a 700 second fade to 600', () => {
+  const p = normalizeParams({ fadeInSec: 700, fadeOutSec: 700 });
+  assert.equal(p.fadeInSec, 600);
+  assert.equal(p.fadeOutSec, 600);
+});
+
+test('normalizeParams negative and NaN fades give 0', () => {
+  const p = normalizeParams({ fadeInSec: -5, fadeOutSec: NaN });
+  assert.equal(p.fadeInSec, 0);
+  assert.equal(p.fadeOutSec, 0);
+});
+
+test('fade-in gain at a clip position does not depend on the offset', () => {
+  const at = (offsetSec, t) => fadeValueAt(buildMixPlan({
+    voiceLength: 20000,
+    musicLength: 10000,
+    rate: RATE,
+    params: { musicStartSec: offsetSec, fadeInSec: 4 },
+  }), t);
+  assert.equal(at(0, 2), 0.5);
+  assert.equal(at(5, 7), 0.5);
+  assert.equal(at(-1, 1), 0.5);
+});
+
+test('with a negative offset the audible part starts inside the fade-in', () => {
+  const at = (offsetSec, t) => fadeValueAt(buildMixPlan({
+    voiceLength: 20000,
+    musicLength: 10000,
+    rate: RATE,
+    params: { musicStartSec: offsetSec, fadeInSec: 4 },
+  }), t);
+  assert.equal(at(-1, 0), 0.25);
+  assert.equal(at(0, 1), 0.25);
+});
+
+test('fade-out gain at a clip position does not depend on the offset', () => {
+  const at = (offsetSec, t) => fadeValueAt(buildMixPlan({
+    voiceLength: 20000,
+    musicLength: 10000,
+    rate: RATE,
+    params: { musicStartSec: offsetSec, fadeOutSec: 4 },
+  }), t);
+  assert.equal(at(0, 8), 0.5);
+  assert.equal(at(5, 13), 0.5);
+});
+
+test('normalizeParams clamps both gains to 1.5', () => {
+  const p = normalizeParams({ voiceGain: 2, musicGain: 1.7 });
+  assert.equal(p.voiceGain, 1.5);
+  assert.equal(p.musicGain, 1.5);
+});
+
+test('normalizeParams keeps a gain of 1.2 and clamps negative to 0', () => {
+  const p = normalizeParams({ voiceGain: 1.2, musicGain: 1.2 });
+  assert.equal(p.voiceGain, 1.2);
+  assert.equal(p.musicGain, 1.2);
+  const n = normalizeParams({ voiceGain: -1, musicGain: -2 });
+  assert.equal(n.voiceGain, 0);
+  assert.equal(n.musicGain, 0);
 });

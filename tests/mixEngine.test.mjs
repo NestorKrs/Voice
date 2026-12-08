@@ -227,7 +227,7 @@ test('the fade list is applied with setValueAtTime then linearRampToValueAtTime 
   const events = fadeNode.gain.events.filter((e) => e.type !== 'cancel');
   assert.deepEqual(events.map((e) => e.type), ['set', 'ramp', 'ramp', 'ramp']);
   assert.deepEqual(events.map((e) => e.v), [0, 1, 1, 0]);
-  assert.deepEqual(events.map((e) => e.t), [0, 2, 8, 10]);
+  assert.deepEqual(events.map((e) => e.t), [0, 2, 6, 8]);
 });
 
 test('the duck curve is applied with setValueCurveAtTime and the right duration', () => {
