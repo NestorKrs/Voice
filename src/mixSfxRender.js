@@ -1,8 +1,10 @@
 // Pure sound-effects bus renderer for the Mixer. No DOM, no limiter here:
 // contributions of all clips are added and a later mixer step limits.
-// Not imported by the app yet (the lane engine is a later batch).
+// Used by renderMix (src/mixExport.js); an optional duck envelope
+// (src/mixDuck.js shape) scales every contribution by voice activity.
 import { sliceTrim } from './mixTrim.js';
 import { normalizeSfxClip } from './mixSfx.js';
+import { gainAtSample } from './mixDuck.js';
 
 function channelsOf(buffer) {
   if (buffer instanceof Float32Array) return [buffer, buffer];
@@ -14,7 +16,7 @@ function channelsOf(buffer) {
   return null;
 }
 
-export function renderSfxBus({ clips, rate, totalSec } = {}) {
+export function renderSfxBus({ clips, rate, totalSec, duckEnv } = {}) {
   if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(totalSec) || totalSec <= 0) {
     return { left: new Float32Array(0), right: new Float32Array(0) };
   }
@@ -49,7 +51,7 @@ export function renderSfxBus({ clips, rate, totalSec } = {}) {
       if (fadeOutSamples > 0 && j >= endIdx - fadeOutSamples) {
         fade = Math.min(fade, (endIdx - j) / fadeOutSamples);
       }
-      const gain = norm.gain * fade;
+      const gain = norm.gain * fade * (duckEnv ? gainAtSample(duckEnv, i) : 1);
       if (src < slices[0].length) left[i] += slices[0][src] * gain;
       if (src < slices[1].length) right[i] += slices[1][src] * gain;
     }

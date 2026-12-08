@@ -43,7 +43,7 @@ export function createMixEngine({ createContext }) {
   let voiceSource = null;
   let musicSource = null;
   let voiceRate = 0, closed = false;
-  let sfxBus = null, sfxBusMaster = null;
+  let sfxBus = null, sfxBusMaster = null, sfxBusDucked = false;
   let sfxClips = [], sfxSources = [], sfxBufferCache = [];
   let startedAt = 0;
   let startPos = 0;
@@ -131,6 +131,7 @@ export function createMixEngine({ createContext }) {
     if (sfxBus && sfxBusMaster === master) return sfxBus;
     if (sfxBus) sfxBus.disconnect?.();
     sfxBus = ctx.createGain();
+    sfxBusDucked = false;
     sfxBus.gain.value = 1; sfxBus.connect(master); sfxBusMaster = master;
     return sfxBus;
   }
@@ -154,6 +155,22 @@ export function createMixEngine({ createContext }) {
     if (!ctx || !master || !sfxClips.length) return;
     const bus = ensureSfxBus();
     const usable = sfxClips.filter((clip) => clip.rate === voiceRate);
+    const duckClip = usable.find((clip) => clip.duckEnv);
+    const busNow = ctx.currentTime;
+    if (duckClip) {
+      const { frames, frameSize } = duckClip.duckEnv;
+      const k = Math.floor(positionSec / (frameSize / voiceRate));
+      const curve = frames.subarray ? frames.subarray(k) : null;
+      if (curve && curve.length >= 2) {
+        bus.gain.cancelScheduledValues(busNow);
+        bus.gain.setValueCurveAtTime(curve, busNow, ((curve.length - 1) * frameSize) / voiceRate);
+        sfxBusDucked = true;
+      }
+    } else if (sfxBusDucked) {
+      bus.gain.cancelScheduledValues(busNow);
+      bus.gain.setValueAtTime(1, busNow);
+      sfxBusDucked = false;
+    }
     const sliced = usable.map((clip) => ({ id: clip.id, lengthSamples: clip.lengthSamples, offsetSec: clip.offsetSec, gain: clip.gain, fadeInSec: clip.fadeInSec, fadeOutSec: clip.fadeOutSec, loop: clip.loop }));
     const storedById = new Map(usable.map((clip) => [clip.id, clip]));
     const entries = sfxSchedule({ clips: sliced, rate: voiceRate, durationSec, positionSec });
@@ -182,9 +199,10 @@ export function createMixEngine({ createContext }) {
         if (!clip || typeof clip !== 'object' || clip.rate !== voiceRate) continue;
         const channels = clip.channels;
         if (!Array.isArray(channels) || !channels[0] || !(channels[0].length > 0)) continue;
+        const duckEnv = clip.duckEnv && clip.duckEnv.frames && Number.isFinite(clip.duckEnv.frameSize) && clip.duckEnv.frameSize > 0 ? clip.duckEnv : null;
         accepted.push({
           id: String(clip.id ?? ''), channels, rate: clip.rate, offsetSec: clip.offsetSec, gain: clip.gain,
-          fadeInSec: clip.fadeInSec, fadeOutSec: clip.fadeOutSec, loop: clip.loop, lengthSamples: channels[0].length });
+          fadeInSec: clip.fadeInSec, fadeOutSec: clip.fadeOutSec, loop: clip.loop, duckEnv, lengthSamples: channels[0].length });
       }
     }
     sfxClips = accepted;

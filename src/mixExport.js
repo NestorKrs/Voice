@@ -5,7 +5,7 @@ import { renderSfxBus } from './mixSfxRender.js';
 import { normalizeParams, MAX_MIX_VOICE_SECONDS } from './mixPlan.js';
 import { pcmToWav } from './audioFormat.js';
 
-export function renderMix({ voice, music, rate, params, sfx }) {
+export function renderMix({ voice, music, rate, params, sfx, sfxDuckEnv }) {
   if (!voice || voice.length === 0) throw new Error('No voice audio.');
   const seconds = voice.length / rate;
   if (seconds > MAX_MIX_VOICE_SECONDS) {
@@ -13,7 +13,7 @@ export function renderMix({ voice, music, rate, params, sfx }) {
   }
   const p = normalizeParams(params);
   const sfxPair = Array.isArray(sfx) && sfx.length > 0
-    ? renderSfxBus({ clips: sfx, rate, totalSec: seconds })
+    ? renderSfxBus({ clips: sfx, rate, totalSec: seconds, duckEnv: sfxDuckEnv || null })
     : null;
   const result = mixDown({
     voice,

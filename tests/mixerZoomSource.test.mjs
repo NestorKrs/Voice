@@ -37,8 +37,8 @@ test('zoom buttons exist with the four titles and disabled expressions', () => {
   assert.ok(panel.includes('disabled={isFullView(currentMixView, voiceInfo ? voiceInfo.total : 0)}'));
   assert.ok(panel.includes('disabled={currentMixView.span <= MIN_SPAN}'));
   const outAt = panel.indexOf('aria-label="Zoom out"');
-  const lenAt = panel.indexOf('mixer-voice-length');
-  assert.ok(outAt > -1 && outAt < lenAt, 'buttons sit left of the duration readout');
+  const rowAt = panel.indexOf('className="mixer-mix-row"');
+  assert.ok(outAt > rowAt, 'zoom buttons sit in the row under all lanes');
 });
 
 test('ensureVisible is used only inside a playing branch', () => {

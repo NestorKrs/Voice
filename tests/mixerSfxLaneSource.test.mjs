@@ -17,22 +17,24 @@ const body = (from, to) => {
   return panel.slice(at, panel.indexOf(to, at));
 };
 
-test('lane markup: Effects label, Add button, hidden multiple input, constant-built hint', () => {
-  assert.ok(panel.includes('<span className="mixer-track-name">Effects</span>'));
-  assert.ok(panel.includes('>Add effects</button>'));
+test('lane markup: no Effects title or Add button, hidden multiple input, click-or-drop hint', () => {
+  assert.equal(panel.includes('<span className="mixer-track-name">Effects</span>'), false, 'the Effects title under the lane must be gone');
+  assert.equal(panel.includes('>Add effects</button>'), false, 'the Add effects button must be gone');
   const inputAt = panel.indexOf('ref={sfxFileRef}');
   assert.ok(inputAt > -1, 'hidden effects input exists');
   const inputLine = panel.slice(panel.lastIndexOf('<input', inputAt), panel.indexOf('\n', inputAt));
   assert.ok(inputLine.includes('type="file"'));
   assert.ok(inputLine.includes('multiple'));
   assert.ok(inputLine.includes("accept={MUSIC_EXTENSIONS.join(',')}"));
-  const hint = body('const sfxHint =', 'const sfxAddDisabledReason');
-  assert.ok(hint.includes("'Drop sound effects here ('"));
+  const hint = body('const sfxHint =', 'const viewNow');
+  assert.ok(hint.includes("'Click or drop sound effects here ('"));
   assert.ok(hint.includes("MUSIC_EXTENSIONS.join(' ')"));
   assert.ok(hint.includes('MAX_SFX_CLIP_SECONDS'));
   assert.ok(hint.includes('MAX_SFX_CLIPS'));
-  assert.ok(panel.includes('className="mixer-sfx-lane"') || panel.includes('mixer-sfx-lane'));
+  assert.ok(panel.includes('mixer-sfx-lane'));
   assert.ok(panel.includes('ref={sfxLaneRef}'));
+  assert.ok(panel.includes('mixer-lane mixer-sfx-lane mixer-lane-choose'));
+  assert.ok(panel.includes('onClick={() => { setSfxSelectedId(null); openSfxPicker(); }}'));
 });
 
 test('applyEffectFiles runs the guard, loader and checks, with one history push after the loop', () => {
@@ -63,18 +65,29 @@ test('engine setSfx effect sits below the engine effect and reuses sliced channe
   assert.ok(setAt > -1, 'setSfx call exists');
   assert.ok(setAt > panel.indexOf('}, [voiceInfo, musicInfo, redraw]);'), 'setSfx effect must follow the engine effect');
   const effectStart = panel.lastIndexOf('useEffect(() => {', setAt);
-  const effect = panel.slice(effectStart, panel.indexOf('}, [sfxClips, voiceInfo, musicInfo, redraw]);', setAt));
+  const effect = panel.slice(effectStart, panel.indexOf('}, [sfxClips, voiceInfo, musicInfo, redraw, sfxMasterGain, sfxLoopAll, sfxDuck]);', setAt));
   assert.ok(effect.includes('sfxSlicedRef'));
   assert.ok(effect.includes('sliceTrim('));
   assert.ok(effect.includes('entry.rate !== voiceInfo.rate'));
 });
 
-test('the three Add disabled titles exist', () => {
-  const reason = body('const sfxAddDisabledReason =', 'const viewNow');
-  assert.ok(reason.includes("'Loading voice...'"));
-  assert.ok(reason.includes("'Load a voice first.'"));
-  assert.ok(reason.includes("'Effects limit reached ('"));
-  assert.ok(panel.includes("|| 'Add sound effects'"));
+test('clicking the empty lane opens the picker, with the exact voice reasons and no picker without a voice', () => {
+  const picker = body('const openSfxPicker =', 'const removeAllSfx =');
+  assert.ok(picker.includes('if (!voiceInfo)'));
+  assert.ok(picker.includes("busy ? 'Loading voice...' : 'Load a voice first.'"));
+  assert.ok(picker.includes('setSfxWarning(wait)'));
+  assert.ok(picker.includes("logEvent('Mixer effect rejected: ' + wait)"));
+  assert.ok(picker.includes('sfxFileRef.current?.click()'));
+});
+
+test('the Remove X removes all effects in one history push, like music Remove', () => {
+  const removeAll = body('const removeAllSfx =', '// Per-clip editing');
+  assert.ok(removeAll.includes('setSfxClips([])'));
+  assert.ok(removeAll.includes('setSfxSelectedId(null)'));
+  assert.ok(removeAll.includes('push(historyRef.current, mixerPresent(undefined, []))'));
+  assert.ok(panel.includes("title={sfxClips.length > 0 ? 'Remove effects' : 'No effects loaded.'}"));
+  assert.ok(panel.includes('disabled={sfxClips.length === 0}'));
+  assert.equal(panel.includes('title="Remove the selected effect"'), false, 'the selected-clip X must be gone');
 });
 
 test('history present is built by mixerPresent and resetMusicTrim uses it', () => {
@@ -126,4 +139,39 @@ test('CSS has mixer-sfx rules and no new colour literal', () => {
   assert.ok(css.includes('overflow-y: auto'));
   const block = css.split('\n').find((l) => l.includes('.mixer-sfx-block {'));
   assert.ok(block.includes('touch-action: none'));
+});
+
+test('lane order top to bottom is chunks (voice), SFX, music', () => {
+  const voiceAt = panel.indexOf('<span className="mixer-track-name">VOICE</span>');
+  const sfxAt = panel.indexOf('className="mixer-track mixer-sfx-track"');
+  const musicAt = panel.indexOf('<span className="mixer-track-name">MUSIC</span>');
+  assert.ok(voiceAt > -1 && sfxAt > voiceAt && musicAt > sfxAt, 'expected VOICE, then SFX, then MUSIC');
+});
+
+test('the SFX controls row reads SFX, mute, volume slider, Remove X like the other lanes', () => {
+  const titleAt = panel.indexOf('<span className="mixer-track-name">SFX</span>');
+  const muteAt = panel.indexOf("'Unmute SFX' : 'Mute SFX'", titleAt);
+  const volumeAt = panel.indexOf('aria-label="SFX volume"', titleAt);
+  const removeAt = panel.indexOf("'Remove effects'", volumeAt);
+  assert.ok(titleAt > -1 && muteAt > titleAt && volumeAt > muteAt && removeAt > volumeAt, 'expected SFX title, mute, slider, X in order');
+  assert.ok(panel.includes("aria-label={sfxMasterGain === 0 ? 'Unmute SFX' : 'Mute SFX'}"));
+  assert.ok(panel.includes('max="1.5"'));
+});
+
+test('Undo, Redo and Zoom sit in the row under all lanes, exactly once each', () => {
+  const rowAt = panel.indexOf('className="mixer-mix-row"');
+  const row = panel.slice(rowAt, panel.indexOf('className="mixer-message"', rowAt));
+  for (const label of ['aria-label="Undo"', 'aria-label="Redo"', 'aria-label="Zoom out"', 'aria-label="Zoom in"']) {
+    assert.ok(row.includes(label), label + ' must be in the under-lanes row');
+    assert.equal((panel.match(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length, 1, label + ' rendered once');
+  }
+});
+
+test('lane Duck and Loop are wired through master gain, loop-all and the duck envelope', () => {
+  assert.ok(panel.includes('title="Duck the effects under the voice"'));
+  assert.ok(panel.includes('title="Loop the effects until the end of the voice"'));
+  assert.ok(panel.includes('gain: record.gain * sfxMasterGain'));
+  assert.ok(panel.includes('loop: record.loop || sfxLoopAll'));
+  assert.ok(panel.includes('duckEnv: fxDuckEnv'));
+  assert.ok(panel.includes('sfxDuckEnv: fxDuckEnv'));
 });

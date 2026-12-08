@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.221-beta - 2026-12-08
+- Mixer: lane order is now chunks (voice), SFX, music; Undo, Redo and the zoom buttons sit in the row under all lanes.
+- Mixer: the SFX lane adds several clips by clicking the lane (multi-select picker) or dropping files, and its controls row reads SFX, mute, volume slider, Remove X exactly like the other lanes (the slider is the lane master gain).
+- Mixer: SFX has its own Duck and Loop icons: Duck follows the voice with the same envelope timings as music duck (effects bus curve live, envelope multiply in Download mix), Loop loops every effect clip.
+- Mixer: tests retargeted for the new row, lane order and slider counts, plus engine bus-duck and export duck tests.
+
+## 0.2.220-beta - 2026-12-08
+- Mixer: the effects lane adds clips like the music lane (click the empty lane or drop files on it; the Add effects button and the Effects title under the lane are gone) and its Remove X, like the music Remove, clears all effects at once; tests/mixerSfxLaneSource.test.mjs retargeted plus one remove-all test.
+
 ## 0.2.219-beta - 2026-12-08
 - Mixer: pure sound-effects lane helpers and loader in src/mixSfxLane.js (10 MB per file, 16 clips, 60 s each, 120 s total trimmed, retained-buffer pruning for undo, exact rejection reasons) with tests.
 - Mixer: third Effects lane in the Mixer (drop and Add at the voice rate, stacked rows, selection with Delete/Backspace/X, live playback through the engine setSfx with a sliced-channel cache, effects records in the Mixer history present, re-decode when the voice sample rate changes) with source tests; drop, layout, drawing and sound unproven here.

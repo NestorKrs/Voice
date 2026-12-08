@@ -21,7 +21,7 @@ test('renderMix receives sfx only through the conditional list built from commit
   const body = handler();
   assert.ok(body.includes('for (const record of sfxClips)'));
   assert.ok(body.includes('buffer: entry.channels'));
-  assert.ok(body.includes('params, sfx })'));
+  assert.ok(body.includes('params, sfx, sfxDuckEnv: fxDuckEnv })'));
   assert.ok(body.includes('renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params })'), 'the empty-list call stays exactly the old call');
   assert.equal(body.includes('sfxPreview'), false, 'export must never read the drag preview');
 });
@@ -73,5 +73,34 @@ test('renderMix with one effect: 0.1 outside, 0.6 at indices 2 to 6, on both cha
     assert.ok(near(left[i], expected), 'left[' + i + ']=' + left[i] + ' want ' + expected);
     assert.ok(near(right[i], expected), 'right[' + i + ']=' + right[i] + ' want ' + expected);
     assert.equal(left[i], right[i]);
+  }
+});
+
+// Hand-derived: the same fixture with a flat 0.5 duck envelope (one frame,
+// frameSize 1) halves every effect contribution through the real renderMix:
+// indices 0..4 are music 0.1 + effect 1 x 0.5 = 0.6, indices 5..9 stay 0.1.
+test('renderMix with an SFX duck envelope halves the effect contribution', () => {
+  const near = (a, b) => Math.abs(a - b) <= 1e-6;
+  const { left, right } = renderMix({
+    voice: new Float32Array(10),
+    music: { channels: [new Float32Array([0.1, 0.1])] },
+    rate: 10,
+    params: { voiceGain: 1, musicGain: 1, loop: true, musicStartSec: 0, duck: false, fadeInSec: 0, fadeOutSec: 0 },
+    sfx: [{
+      buffer: new Float32Array([1, 1, 1, 1, 1]),
+      offsetSec: 0,
+      trimStartSec: 0,
+      trimEndSec: 0.5,
+      gain: 1,
+      fadeInSec: 0,
+      fadeOutSec: 0,
+      loop: false,
+    }],
+    sfxDuckEnv: { frames: new Float32Array([0.5]), frameSize: 1 },
+  });
+  for (let i = 0; i < 10; i += 1) {
+    const expected = i <= 4 ? 0.6 : 0.1;
+    assert.ok(near(left[i], expected), 'left[' + i + ']=' + left[i] + ' want ' + expected);
+    assert.ok(near(right[i], expected), 'right[' + i + ']=' + right[i] + ' want ' + expected);
   }
 });

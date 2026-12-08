@@ -277,3 +277,20 @@ test('sfx 10: music and duck nodes receive identical calls with and without effe
   };
   assert.deepEqual(run(true), run(false));
 });
+
+test('sfx 11: a clip duckEnv curves the effects bus gain, and removing it restores unity', () => {
+  const { engine, calls } = setup();
+  const frames = new Float32Array([0.25, 0.5, 1]);
+  engine.setSfx([sfxClip({ duckEnv: { frames, frameSize: RATE } })]);
+  engine.play();
+  const bus = calls.gains[5];
+  const curveEvents = bus.gain.events.filter((e) => e.type === 'curve');
+  assert.equal(curveEvents.length, 1, 'the bus gain must receive exactly one duck curve');
+  assert.deepEqual(Array.from(curveEvents[0].curve), [0.25, 0.5, 1]);
+  assert.equal(curveEvents[0].d, 2);
+  engine.setSfx([sfxClip()]);
+  assert.ok(
+    bus.gain.events.some((e) => e.type === 'set' && e.v === 1),
+    'removing the envelope must reset the bus gain to unity',
+  );
+});

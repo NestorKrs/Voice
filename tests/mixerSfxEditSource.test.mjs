@@ -97,7 +97,7 @@ test('the offset write is guarded against NaN', () => {
 });
 
 test('block geometry follows the preview record during a drag', () => {
-  assert.ok(panel.includes('const eff = sfxRecordNow(record);'));
+  assert.ok(panel.includes('const effBase = sfxRecordNow(record);'));
   assert.ok(panel.includes('sfxBlockFor(eff)'));
   assert.ok(panel.includes("{ id: drag.id, offsetSec:"));
 });
