@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.215-beta - 2026-12-08
+- Mixer: clicking the empty music lane to open the picker no longer seeks the playhead (the music-lane click-to-seek in onPanUp now runs only with music loaded; with music loaded the click-to-seek is unchanged).
+
 ## 0.2.214-beta - 2026-12-08
 - Mixer: the Choose File button is gone from the head row; click the empty music lane or drop a file anywhere in the panel to choose music, and the lane is teal-highlighted while a file is dragged over it (without a voice the click shows the exact reason instead of opening the picker).
 

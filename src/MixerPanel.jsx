@@ -1183,7 +1183,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (!pan.fromMusic) suppressSeekRef.current = true;
       return;
     }
-    if (pan.fromMusic) onMusicSeek(event);
+    if (pan.fromMusic && musicInfo) onMusicSeek(event);
   };
 
   const onPanCancel = (event) => {

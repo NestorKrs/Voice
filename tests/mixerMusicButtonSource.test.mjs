@@ -29,6 +29,15 @@ test('without a voice the lane click shows the exact reason and never opens the 
   assert.ok(gate.includes("logEvent('Mixer music rejected: ' + wait)"), 'reason in the event log');
 });
 
+test('clicking the empty lane does not seek: the music pan seek is gated on loaded music', () => {
+  const down = panel.indexOf('const onPanUp = (event) => {');
+  assert.ok(down > -1, 'expected onPanUp');
+  const up = panel.slice(down, panel.indexOf('const onPanCancel = (event) => {', down));
+  assert.equal((up.match(/pan\.fromMusic && musicInfo/g) || []).length, 1, 'exactly one gated music seek');
+  assert.ok(up.includes('if (pan.fromMusic && musicInfo) onMusicSeek(event);'), 'seek only with music loaded');
+  assert.ok(up.indexOf('if (pan.moved)') < up.indexOf('pan.fromMusic && musicInfo'), 'a moved pan still never seeks');
+});
+
 test('the empty lane shows a pointer cursor and the hint says click or drop', () => {
   assert.ok(panel.includes("' mixer-lane-choose'"), 'empty lane gets the choose class');
   const rule = css.split('\n').find((l) => l.includes('.mixer-lane-choose {'));
