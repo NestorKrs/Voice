@@ -22,9 +22,12 @@ h) Owner decisions: clip count/total seconds caps; duck under voice or not; loop
 - Upload limits are decided later; first-pass constants MAX_SFX_CLIPS 16 and MAX_SFX_CLIP_SECONDS 60 live in src/mixSfx.js for the owner to tune.
 - Effects stack in rows when they overlap (packRows in src/mixSfx.js).
 
-## Next tasks in order (after the DONE pure model above)
-1. SFX history: mixHistory carries the effects list as plain numbers.
-2. Engine and mixdown for a list of clips (needs the Loop and Duck fix first — batch 20261208-9 task 2).
-3. The lane markup with the file drop.
-4. Per-clip selection and delete.
-5. Per-clip trim/fade/gain controls.
+## Next tasks in order (after the DONE pure model and renderer above)
+1. DONE (batch 20261208-11 task 5): pure effects bus renderer src/mixSfxRender.js (renderSfxBus: per-clip trim via sliceTrim, offset, loop, fades/gain via normalizeSfxClip, added contributions, no limiter); tests/mixSfxRender.test.mjs. Not imported by the app yet.
+2. Next batch: the live engine for a list of effect clips plus the history for the list, and adding the effects bus to the mixdown and the export (one finished mix of the Mixer timeline, as with the Download mix button).
+3. The batch after that: the lane UI (file drop, stacked rows by packRows, selection and delete, per-clip trim, fades, gain and loop).
+
+## Owner interpretation (2026-12-08, batch 20261208-11)
+- The third lane is the sound effects lane.
+- The export is one finished mix of the Mixer timeline (voice length, Settings WAV/MP3, save dialog first — built in batch 20261208-11 task 4).
+- A multi-clip export or stems may come later; none exists now.
