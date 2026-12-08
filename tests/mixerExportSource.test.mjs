@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const mixer = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+const clipEditor = readFileSync(new URL('../src/ClipEditor.jsx', import.meta.url), 'utf8');
+
+function handlerBody() {
+  const start = mixer.indexOf('const onDownloadMix =');
+  assert.ok(start >= 0, 'onDownloadMix definition found');
+  const end = mixer.indexOf('const resetMusicTrim', start);
+  assert.ok(end > start, 'handler slice end found');
+  return mixer.slice(start, end);
+}
+
+test('Download mix button exists in the head group after Choose File with the exact titles', () => {
+  assert.ok(mixer.includes('>Download mix</button>'));
+  assert.ok(mixer.includes("'No voice audio to mix.'"));
+  assert.ok(mixer.includes("'Load a music file first.'"));
+  assert.ok(mixer.includes("'Mixing...'"));
+  assert.ok(mixer.includes("'Download the mix as WAV'"));
+  assert.ok(mixer.includes("'Download the mix as MP3'"));
+  assert.ok(mixer.includes('disabled={Boolean(mixExportDisabledReason)}'));
+  assert.ok(mixer.includes('title={mixExportDisabledReason ||'));
+  assert.ok(mixer.indexOf('>Choose File</button>') < mixer.indexOf('>Download mix</button>'));
+});
+
+test('Download mix carries the same classNames as the clip editor head download button (none)', () => {
+  const mixAt = mixer.indexOf('>Download mix</button>');
+  const mixTag = mixer.slice(mixer.lastIndexOf('<button', mixAt), mixAt);
+  assert.ok(!mixTag.includes('className'), mixTag);
+  const clipAt = clipEditor.indexOf('Download clip(s)');
+  assert.ok(clipAt >= 0);
+  const clipTag = clipEditor.slice(clipEditor.lastIndexOf('<button', clipAt), clipAt);
+  assert.ok(!clipTag.includes('className'), clipTag);
+  // The shared head-group button rule styles it (theme.css gives plain buttons their look).
+  assert.ok(css.includes('.mixer-head-group button'));
+});
+
+test('click handler calls the save dialog before the first await and renders from the live sources', () => {
+  const body = handlerBody();
+  const saveAt = body.indexOf('saveFile(');
+  const awaitAt = body.indexOf('await ');
+  assert.ok(saveAt >= 0 && awaitAt >= 0);
+  assert.ok(saveAt < awaitAt, `save at ${saveAt}, await at ${awaitAt}`);
+  assert.ok(body.includes('await new Promise((resolve) => setTimeout(resolve, 0))'));
+  assert.ok(body.includes('renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params })'));
+  assert.ok(body.indexOf('ensureDuckEnv()') < body.indexOf('renderMix('));
+  const ensureStart = mixer.indexOf('const ensureDuckEnv =');
+  const ensureEnd = mixer.indexOf('const mixFormat', ensureStart);
+  assert.ok(mixer.slice(ensureStart, ensureEnd).includes('duckEnvRef.current'));
+  assert.ok(mixer.includes('getMixMusic()'));
+});
+
+test('cancel branch relies on the shared helper Save cancelled log and shows no strip message', () => {
+  const saveStart = app.indexOf('const saveClipFile =');
+  const saveEnd = app.indexOf('const clipExportDeps =', saveStart);
+  assert.ok(app.slice(saveStart, saveEnd).includes("logEvent('Save cancelled')"));
+  const body = handlerBody();
+  assert.ok(body.includes('ok === null'));
+  assert.ok(body.includes("'Save cancelled'"));
+  assert.ok(body.includes("'Mixer export saved: '"));
+});
+
+test('export handler makes no speech request', () => {
+  const body = handlerBody();
+  assert.ok(!body.includes('requestSpeech'));
+  assert.ok(!body.includes('speak('));
+  assert.ok(!body.includes('counter'));
+});
+
+test('App.jsx forwards saveFile and downloadFormat to the MixerPanel element only', () => {
+  const at = app.indexOf('<MixerPanel');
+  const element = app.slice(at, app.indexOf('/>', at));
+  assert.ok(element.includes('saveFile={saveClipFile}'), element);
+  assert.ok(element.includes("downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'}"), element);
+  assert.ok(element.includes('logEvent={logEvent}'), element);
+});

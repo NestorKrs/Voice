@@ -85,7 +85,7 @@ export function totalSfxSeconds(list) {
 }
 
 export function packRows(list) {
-  const rows = new Array(list.length).fill(0);
+  const rows = Array.from({ length: list.length }).fill(0);
   const order = list
     .map((clip, index) => ({ index, offsetSec: finiteOr(clip.offsetSec, 0) }))
     .sort((a, b) => (a.offsetSec - b.offsetSec) || (a.index - b.index));

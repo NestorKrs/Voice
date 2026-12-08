@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.212-beta - 2026-12-08
+- Mixer: duck alignment diagnosis found no proven cause in code (docs/mixer-duck-align-diagnosis.md); invariant tests pin polarity, alignment and the export maths (tests/mixDuckAlign.test.mjs), no behaviour change.
+- Mixer: Download mix button in the head group after Choose File (save dialog first, Settings WAV/MP3 format, a <name>-mix stereo file rendered from the trimmed music buffer and the current params via renderMix; diagnosis in docs/mixer-export-diagnosis.md).
+- Mixer: pure sound-effects bus renderer src/mixSfxRender.js (renderSfxBus: trim, offset, loop, fades and gain with added contributions and no limiter) with tests; not imported by the app yet; mixSfx.js lint fix (Array.from).
+
 ## 0.2.211-beta - 2026-12-08
 - Mixer: Loop and Duck are now highlighted icon buttons in the Mixer row (Loop copies the clip editor's loop icon button; Duck is a matching arrow-down icon; both use aria-pressed; the Mixer switch markup and its CSS are removed).
 - Mixer: duck smoothing (first-pass attack 40 ms, hold 400 ms, release 500 ms in mixDuck.js) so the music stays ducked across word gaps and recovers gently after longer pauses instead of pumping; diagnosis in docs/mixer-duck-pulse-diagnosis.md.

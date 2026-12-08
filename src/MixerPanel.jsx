@@ -13,6 +13,10 @@ import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
 import { clipLayout, peakWindow } from './mixLayout.js';
 import { SNAP_PX, snapSeconds, snapClipOffset } from './mixSnap.js';
 import { rulerTicks } from './mixView.js';
+import { renderMix } from './mixExport.js';
+import { encodeWav } from './chunkDownload.js';
+import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
+import { uniqueNames } from './clipSlices.js';
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_COMMIT_MS = 100;
@@ -22,7 +26,7 @@ const signedOffsetText = (seconds) => {
   return (seconds > 0 ? '+' : '') + seconds.toFixed(2) + ' s';
 };
 
-export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null }) {
+export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3' }) {
   const [scope, setScope] = useState(scopeOptions[0]?.value || '');
   const [voiceText, setVoiceText] = useState('');
   const [dragOffset, setDragOffset] = useState(null);
@@ -31,6 +35,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [status, setStatus] = useState('');
   const [statusError, setStatusError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [voiceInfo, setVoiceInfo] = useState(null);
   const [musicInfo, setMusicInfo] = useState(null);
   const [musicTrim, setMusicTrim] = useState(null);
@@ -168,6 +173,65 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       sampleRate: music.sampleRate,
       seconds: trimmedSeconds(start, end),
     };
+  };
+
+  // Keeps the cached duck envelope populated from the same voice samples the
+  // plan effect uses. renderMix has no envelope parameter (diagnosis E6): it
+  // recomputes identical frames from params.duck, so this only maintains the
+  // shared cache source without touching the plan effect.
+  const ensureDuckEnv = () => {
+    const voice = voiceRef.current;
+    if (!params.duck || !voice || !voice.samples || !voiceInfo) return null;
+    const cached = duckEnvRef.current;
+    if (cached && cached.samples === voice.samples && cached.rate === voiceInfo.rate) return cached.env;
+    const env = duckEnvelope(voice.samples, voiceInfo.rate);
+    duckEnvRef.current = { samples: voice.samples, rate: voiceInfo.rate, env };
+    return env;
+  };
+
+  const mixFormat = downloadFormat === 'wav' ? 'wav' : 'mp3';
+  const mixExportDisabledReason = !voiceInfo
+    ? 'No voice audio to mix.'
+    : (!musicInfo ? 'Load a music file first.' : (exporting ? 'Mixing...' : ''));
+
+  const onDownloadMix = () => {
+    const voice = voiceRef.current;
+    if (!voice || !voice.samples || !voiceInfo || !musicRef.current) return;
+    if (!saveFile) {
+      showStatus('Export is not available.', true);
+      logEvent('Export is not available.');
+      return;
+    }
+    const format = mixFormat;
+    const mime = format === 'wav' ? 'audio/wav' : 'audio/mpeg';
+    const musicBase = String(musicRef.current.name || '').replace(/\.[^.]*$/, '');
+    const fileName = uniqueNames([musicBase])[0] + '-mix.' + format;
+    const seconds = voice.samples.length / voiceInfo.rate;
+    const saved = saveFile(fileName, mime, async () => {
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        ensureDuckEnv();
+        const rendered = renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params });
+        if (format === 'wav') return encodeWav([rendered.left, rendered.right], rendered.rate);
+        return encodeMp3([floatToInt16(rendered.left), floatToInt16(rendered.right)], rendered.rate, 128);
+      } catch (e) {
+        const msg = e && e.message ? e.message : 'error';
+        showStatus(msg, true);
+        throw e;
+      }
+    });
+    setExporting(true);
+    saved.then((ok) => {
+      setExporting(false);
+      if (ok === true) logEvent('Mixer export saved: ' + format + ', ' + seconds.toFixed(1) + ' s');
+      // ok === null: the save helper already logged 'Save cancelled'; show nothing.
+      // ok === false: the helper already logged and showed the exact reason.
+    }).catch((e) => {
+      setExporting(false);
+      const msg = e && e.message ? e.message : 'error';
+      showStatus(msg, true);
+      logEvent(msg);
+    });
   };
 
   // Called for every new music buffer: loaded, replaced, re-decoded or removed.
@@ -1307,6 +1371,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
             </select>
             <button type="button" className="btn-secondary" disabled={!voiceInfo} title={!voiceInfo ? (busy ? 'Loading voice...' : 'Load a voice first.') : ''} onClick={() => fileRef.current?.click()}>Choose File</button>
+            <button type="button" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || (mixFormat === 'wav' ? 'Download the mix as WAV' : 'Download the mix as MP3')} onClick={onDownloadMix}>Download mix</button>
           </span>
         </>
       , headSlot) : null}

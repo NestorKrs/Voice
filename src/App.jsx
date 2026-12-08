@@ -2569,7 +2569,7 @@ export default function App() {
                     )}
                   </div>
                   {mixerOpen ? (
-                    <MixerPanel scopeOptions={editorScopes} loadVoice={loadMixerVoice} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} />
+                    <MixerPanel scopeOptions={editorScopes} loadVoice={loadMixerVoice} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} />
                   ) : ! (libraryOpen && !editorOpen) ? (
                     <>
                       <div className="chunk-list">
