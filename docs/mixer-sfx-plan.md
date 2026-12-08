@@ -27,8 +27,12 @@ h) Owner decisions: clip count/total seconds caps; duck under voice or not; loop
 - A new clip starts at the playhead (placeOffset(position, durationSec)).
 - Effect records live in the Mixer history present (mixerPresent + sfxToPresent) with buffers held by id outside history; loading or removing music resets the history as before, and a pruned clip is not restored by undo (sfxFromPresent drops it).
 - Clips are decoded at the voice rate and decoded again from the kept File when the voice rate changes; a failed re-decode removes the clip with its exact reason.
-- Effects are not ducked and are not muted by the voice or music mute buttons (the per-clip duck flag has no behaviour).
+- Effects are not muted by the voice or music mute buttons (the per-clip duck flag has no behaviour; the lane Duck ducks the whole effects bus).
 - Download mix includes committed effects (full decoded buffers through renderMix) but still needs music loaded.
+- Feedback (2026-12-08): no Add button and no Effects title under the lane; click the empty lane (or drop files on it) to add clips, exactly like the music lane (picker only when the lane is empty); the Remove X in the effects controls row removes all effects at once.
+- Second feedback (2026-12-08): lane order chunks, SFX, music; the SFX row is title/mute/volume/X like the other lanes (master gain multiplies every clip, mute restores the last slider value); Undo/Redo/Zoom sit under all lanes; clicking the lane background opens the multi-select picker at any time; SFX Duck uses the music duck envelope (bus curve live, envelope multiply in the export) and SFX Loop loops every clip.
+- Third feedback (2026-12-08): no per-clip volume slider and no duplicate per-clip Loop icon (adding or selecting a clip shows no extra controls; the lane master slider, Duck and Loop-all are the only SFX level/loop controls); titles/mute/sliders align in fixed columns, muting SFX dims its lane, music Duck/Loop sit next to the music X, and MUSIC/SFX titles show only under their lanes in teal.
+- Fourth feedback (2026-12-08): the music file name sits after the music icons (static MUSIC label at the row start); triggered Duck/Loop icons use the same play-active teal highlight as the mute buttons.
 
 ## Next tasks in order (after the DONE pure model and renderer above)
 1. DONE (batch 20261208-11 task 5): pure effects bus renderer src/mixSfxRender.js (renderSfxBus: per-clip trim via sliceTrim, offset, loop, fades/gain via normalizeSfxClip, added contributions, no limiter); tests/mixSfxRender.test.mjs. Not imported by the app yet.
