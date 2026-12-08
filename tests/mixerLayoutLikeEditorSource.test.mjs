@@ -24,11 +24,12 @@ test('the Duck row sits 12px below the music controls', () => {
   assert.ok(rule.includes('margin-top: 12px;'), 'the mix row must carry the 12px spacing: ' + rule.trim());
 });
 
-test('the music name truncates and keeps the full name in the title', () => {
-  const nameRule = css.split('\n').find((l) => l.includes('.mixer-music-title {') && l.includes('text-overflow'));
+test('the music name truncates under its lane and keeps the full name in the title', () => {
+  const nameRule = css.split('\n').find((l) => l.includes('.mixer-track-name {') && l.includes('text-overflow'));
   assert.ok(nameRule.includes('text-overflow: ellipsis;'), 'the name must ellipsize');
-  const line = panel.split('\n').find((l) => l.includes('mixer-music-title'));
-  assert.ok(line.includes('title={musicInfo.name}'), 'the full name must stay in the title attribute');
+  const line = panel.split('\n').find((l) => l.includes('mixer-track-name-accent') && l.includes('musicInfo.name'));
+  assert.ok(line, 'expected the under-lane music name line');
+  assert.ok(line.includes('title={musicInfo ? musicInfo.name : undefined}'), 'the full name must stay in the title attribute');
 });
 
 test('slider-bubble appears only where the Mixer defines the markup', () => {

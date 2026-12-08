@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.222-beta - 2026-12-08
+- Mixer: the duplicate per-clip SFX volume slider is gone (adding a clip no longer makes a second volume control appear); the lane master slider is the only SFX volume control.
+- Mixer: lane titles, mute buttons and volume sliders align in fixed columns (160px title slot, 540px sliders), and muting SFX now dims its lane like voice and music.
+- Mixer: music Duck and Loop sit next to the music Remove X (like the SFX icons in the SFX row); the MUSIC and SFX titles show only under their lanes in teal, with the music file name under the music lane and no title in the head row (dead head-name CSS removed); tests retargeted accordingly.
+
 ## 0.2.221-beta - 2026-12-08
 - Mixer: lane order is now chunks (voice), SFX, music; Undo, Redo and the zoom buttons sit in the row under all lanes.
 - Mixer: the SFX lane adds several clips by clicking the lane (multi-select picker) or dropping files, and its controls row reads SFX, mute, volume slider, Remove X exactly like the other lanes (the slider is the lane master gain).

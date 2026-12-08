@@ -19,18 +19,11 @@ test('.mixer-head-group has the nowrap rule', () => {
   assert.ok(rule.includes('white-space: nowrap'), '.mixer-head-group must have white-space: nowrap');
 });
 
-test('.mixer-head-name has position absolute, translate transform, and media fallback', () => {
-  const nameRule = css.split('\n').find(l => l.includes('.app.mixer-mode .mixer-head-name {'));
-  assert.ok(nameRule, '.app.mixer-mode .mixer-head-name rule must exist');
-  assert.ok(nameRule.includes('position: absolute'), 'must have position: absolute');
-  assert.ok(nameRule.includes('transform: translate(-50%, -50%)'), 'must have translate transform');
-  // Check media query fallback
-  const mediaIdx = css.indexOf('@media (max-width: 1500px)');
-  assert.ok(mediaIdx >= 0, 'media query must exist');
-  const mediaBlock = css.slice(mediaIdx, mediaIdx + 500);
-  assert.ok(mediaBlock.includes('.app.mixer-mode .mixer-head-name'), 'media block must target .app.mixer-mode .mixer-head-name');
-  assert.ok(mediaBlock.includes('position: static'), 'media fallback must have position: static');
-  assert.ok(mediaBlock.includes('transform: none'), 'media fallback must have transform: none');
+test('no mixer-head-name remains; the music title lives teal under the music lane', () => {
+  assert.equal(css.includes('.mixer-head-name'), false, 'head-name rules must be gone');
+  assert.equal(mixerJsx.includes('mixer-head-name'), false, 'no head name span may remain');
+  assert.ok(mixerJsx.includes('mixer-track-name mixer-track-name-accent'), 'SFX and MUSIC titles use the accent class');
+  assert.ok(css.includes('.mixer-track-name-accent { color: var(--accent); }'), 'lane titles must be teal');
 });
 
 test("clip editor's .clip-head-actions rule still exists", () => {

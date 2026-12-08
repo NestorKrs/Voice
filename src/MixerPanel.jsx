@@ -798,14 +798,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (side === 'out' && record.fadeOutSec !== 0) commitSfxRecord(id, { fadeOutSec: 0 });
   };
 
-  const commitSfxGain = (event, id) => {
-    const value = Number(event.currentTarget.value);
-    if (!Number.isFinite(value)) return;
-    setSfxPreview(null);
-    const record = sfxClips.find((r) => r.id === id);
-    if (record && value !== record.gain) commitSfxRecord(id, { gain: value });
-  };
-
   const onSfxDragEnter = (event) => {
     if (!isFileDrag(event)) return;
     event.preventDefault();
@@ -1851,8 +1843,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const fadeDragSide = fadePreview && dragRef.current && dragRef.current.kind === 'fade' ? dragRef.current.side : null;
   const fadeInLabelMs = fadePreview ? Math.round(fadePreview.fadeInSec * 10000) / 10 : 0;
   const fadeOutLabelMs = fadePreview ? Math.round(fadePreview.fadeOutSec * 10000) / 10 : 0;
-  const sfxSelected = sfxClips.find((record) => record.id === sfxSelectedId) || null;
-  const sfxGainNow = sfxSelected && sfxPreview && sfxPreview.id === sfxSelected.id && Number.isFinite(sfxPreview.gain) ? sfxPreview.gain : (sfxSelected ? sfxSelected.gain : 1);
   const sfxRows = packRows(sfxClips);
   const sfxBlockFor = (record) => {
     const view = viewSec();
@@ -1868,11 +1858,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     <div className="mixer-panel" ref={rootRef} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {headSlot ? createPortal(
         <>
-          {musicInfo ? (
-            <span className="mixer-head-name">
-              <span className="mixer-music-title" title={musicInfo.name}>{musicInfo.name}</span>
-            </span>
-          ) : null}
           <span className="mixer-head-group">
             <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={scopeOptions.length <= 1} title={scopeOptions.length <= 1 ? 'Only one voice source is available.' : ''} onChange={(e) => onScopeChange(e.target.value)}>
               {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
@@ -1916,7 +1901,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 {voiceText ? <span className="mixer-voice-length" title="Voice length">{voiceText}</span> : null}
               </div>
             </div>
-            <div className="mixer-track mixer-sfx-track">
+            <div className={'mixer-track mixer-sfx-track' + (sfxMasterGain === 0 ? ' mixer-track-muted' : '')}>
               <div ref={sfxLaneRef} className={'mixer-lane mixer-sfx-lane mixer-lane-choose' + (sfxDropActive ? ' mixer-drop-active' : '')} onDragEnter={onSfxDragEnter} onDragOver={onSfxDragOver} onDragLeave={onSfxDragLeave} onDrop={onSfxDrop} onClick={() => { setSfxSelectedId(null); openSfxPicker(); }}>
                 <div className="mixer-sfx-scroll">
                   <div className="mixer-sfx-content" style={{ height: Math.max(sfxRows.rowCount, 1) * 40 + 'px' }}>
@@ -1952,7 +1937,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 </div>
               </div>
               <div className="mixer-track-controls">
-                <span className="mixer-track-name">SFX</span>
+                <span className="mixer-track-name mixer-track-name-accent">SFX</span>
                 <button
                   type="button"
                   className={'icon-btn' + (sfxMasterGain === 0 ? ' play-active' : '')}
@@ -1966,15 +1951,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   <span className="slider-bubble">{pct(sfxMasterGain)}</span>
                 </div>
                 <button type="button" className="icon-btn mixer-remove mixer-sfx-remove" aria-label="Remove effects" title={sfxClips.length > 0 ? 'Remove effects' : 'No effects loaded.'} disabled={sfxClips.length === 0} onClick={removeAllSfx}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-                {sfxSelected ? (
-                  <>
-                    <div className="pill-slider mixer-volume" style={{ '--val': sfxGainNow / 2 }}>
-                      <input type="range" min="0" max="2" step="0.01" value={sfxGainNow} onChange={(e) => setSfxPreview((prev) => (prev && prev.id === sfxSelected.id ? { ...prev, gain: Number(e.target.value) } : { id: sfxSelected.id, gain: Number(e.target.value) }))} onPointerUp={(e) => commitSfxGain(e, sfxSelected.id)} onKeyUp={(e) => commitSfxGain(e, sfxSelected.id)} onBlur={(e) => commitSfxGain(e, sfxSelected.id)} aria-label="Effect volume" title="Effect volume" />
-                      <span className="slider-bubble">{pct(sfxGainNow)}</span>
-                    </div>
-                    <button type="button" className={'icon-btn' + (sfxSelected.loop ? ' active' : '')} aria-label="Loop the effect" aria-pressed={Boolean(sfxSelected.loop)} title="Loop the effect" onClick={() => commitSfxRecord(sfxSelected.id, { loop: !sfxSelected.loop })}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 014-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 01-4 4H3" /></svg></button>
-                  </>
-                ) : null}
                 <button
                   type="button"
                   className={'icon-btn' + (sfxDuck ? ' active' : '')}
@@ -2088,7 +2064,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 </div>
               </div>
               <div className="mixer-track-controls">
-                <span className="mixer-track-name">MUSIC</span>
+                <span className="mixer-track-name mixer-track-name-accent" title={musicInfo ? musicInfo.name : undefined}>{musicInfo ? musicInfo.name : 'MUSIC'}</span>
                 <button
                   type="button"
                   className={'icon-btn' + (params.musicGain === 0 ? ' play-active' : '')}
@@ -2109,6 +2085,22 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   disabled={!musicInfo}
                   onClick={removeMusic}
                 ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                <button
+                  type="button"
+                  className={'icon-btn' + (params.duck ? ' active' : '')}
+                  aria-label="Duck the music under the voice"
+                  aria-pressed={Boolean(params.duck)}
+                  title="Duck the music under the voice"
+                  onClick={() => setParams((prev) => normalizeParams({ ...prev, duck: !prev.duck }))}
+                ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></button>
+                <button
+                  type="button"
+                  className={'icon-btn' + (params.loop ? ' active' : '')}
+                  aria-label="Loop the music until the end of the voice"
+                  aria-pressed={Boolean(params.loop)}
+                  title="Loop the music until the end of the voice"
+                  onClick={() => setParams((prev) => normalizeParams({ ...prev, loop: !prev.loop }))}
+                ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
                 {musicInfo ? <span className="mixer-music-length" title="Music length">{formatTime(musicInfo.total, musicInfo.rate)}</span> : null}
               </div>
               {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
@@ -2135,22 +2127,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
         <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(currentMixView, voiceInfo ? voiceInfo.total : 0) ? 'Already showing everything.' : 'Zoom out'} disabled={isFullView(currentMixView, voiceInfo ? voiceInfo.total : 0)} onClick={onZoomOutClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14" /></svg></button>
         <button type="button" className="icon-btn" aria-label="Zoom in" title={currentMixView.span <= MIN_SPAN ? 'Maximum zoom.' : 'Zoom in'} disabled={currentMixView.span <= MIN_SPAN} onClick={onZoomInClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14" /></svg></button>
-        <button
-          type="button"
-          className={'icon-btn' + (params.duck ? ' active' : '')}
-          aria-label="Duck the music under the voice"
-          aria-pressed={Boolean(params.duck)}
-          title="Duck the music under the voice"
-          onClick={() => setParams((prev) => normalizeParams({ ...prev, duck: !prev.duck }))}
-        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></button>
-        <button
-          type="button"
-          className={'icon-btn' + (params.loop ? ' active' : '')}
-          aria-label="Loop the music until the end of the voice"
-          aria-pressed={Boolean(params.loop)}
-          title="Loop the music until the end of the voice"
-          onClick={() => setParams((prev) => normalizeParams({ ...prev, loop: !prev.loop }))}
-        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
       </div>
       <div className="mixer-message" role="status">
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>

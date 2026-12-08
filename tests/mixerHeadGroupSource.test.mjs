@@ -25,8 +25,8 @@ test('the source select and Download mix are in mixer-head-group in portal, with
   const portalStart = mixer.indexOf('{headSlot ? createPortal(');
   const portalEnd = mixer.indexOf(', headSlot) : null}', portalStart);
   const portal = mixer.slice(portalStart, portalEnd);
-  // Portal should have mixer-head-name and mixer-head-group
-  assert.ok(portal.includes('mixer-head-name'), 'portal must have mixer-head-name');
+  // Portal should have only mixer-head-group (the music title lives under the music lane)
+  assert.equal(portal.includes('mixer-head-name'), false, 'portal must have no head name');
   assert.ok(portal.includes('mixer-head-group'), 'portal must have mixer-head-group');
   // In mixer-head-group: select and Download mix button
   const groupStart = portal.indexOf('mixer-head-group');

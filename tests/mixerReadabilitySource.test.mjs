@@ -13,18 +13,15 @@ test('the music strip drag readout uses two decimals and a sign', () => {
 });
 
 test('the name element truncates with an ellipsis and carries a title', () => {
-  const line = panel.split('\n').find((l) => l.includes('mixer-music-title'));
-  assert.ok(line, 'expected the music name line');
-  assert.match(line, /title=\{musicInfo\.name\}/);
-  const rule = css.split('\n').find((l) => l.includes('.mixer-music-title {') && l.includes('text-overflow'));
-  assert.ok(rule, 'expected the .mixer-music-title rule');
+  const line = panel.split('\n').find((l) => l.includes('mixer-track-name-accent') && l.includes('musicInfo.name'));
+  assert.ok(line, 'expected the music name line under its lane');
+  assert.match(line, /title=\{musicInfo \? musicInfo\.name : undefined\}/);
+  const rule = css.split('\n').find((l) => l.includes('.mixer-track-name {') && l.includes('text-overflow'));
+  assert.ok(rule, 'expected the .mixer-track-name rule');
   assert.match(rule, /text-overflow:\s*ellipsis/);
-  const headRule = css.split('\n').find((l) => l.includes('.mixer-head-name {'));
-  assert.ok(headRule.includes('color: var(--accent)'), 'the head name must be teal: ' + headRule.trim());
-  const baseRules = css.split('\n').filter((l) => l.trim().startsWith('.mixer-head-name {'));
-  assert.equal(baseRules.length, 1, 'exactly one base head-name rule');
-  const titleRules = css.split('\n').filter((l) => l.trim().startsWith('.mixer-head-name .mixer-music-title {'));
-  assert.equal(titleRules.length, 1, 'exactly one head-name title rule');
+  const accentRule = css.split('\n').find((l) => l.includes('.mixer-track-name-accent {'));
+  assert.ok(accentRule && accentRule.includes('color: var(--accent)'), 'the lane title must be teal: ' + (accentRule || '').trim());
+  assert.equal(css.includes('.mixer-head-name'), false, 'no head name rule may remain');
 });
 
 test('the ruler tick labels use the dim variable', () => {

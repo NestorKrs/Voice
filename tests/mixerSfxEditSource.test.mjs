@@ -75,20 +75,22 @@ test('commits go through commitSfx with exactly one history push', () => {
   assert.ok(panel.includes('commitSfxRecord(drag.id'));
 });
 
-test('gain slider uses the pill-slider mixer-volume markup with the exact strings', () => {
+test('there is no per-clip volume slider; the lane master slider is the only SFX volume control', () => {
+  assert.equal(panel.includes('aria-label="Effect volume"'), false, 'the per-clip Effect volume slider must be gone');
+  assert.equal(panel.includes('title="Effect volume"'), false);
+  assert.equal(panel.includes('max="2"'), false);
+  assert.equal(panel.includes('commitSfxGain'), false, 'the per-clip gain commit must be gone');
+  assert.equal(panel.includes('sfxGainNow'), false);
+  assert.ok(panel.includes('aria-label="SFX volume"'));
   assert.ok(panel.includes('className="pill-slider mixer-volume"'));
-  assert.ok(panel.includes('max="2"'));
-  assert.ok(panel.includes('step="0.01"'));
-  assert.ok(panel.includes('aria-label="Effect volume"'));
-  assert.ok(panel.includes('title="Effect volume"'));
-  assert.ok(panel.includes('onPointerUp={(e) => commitSfxGain(e, sfxSelected.id)}'));
-  assert.ok(panel.includes('onKeyUp={(e) => commitSfxGain(e, sfxSelected.id)}'));
-  assert.ok(panel.includes('onBlur={(e) => commitSfxGain(e, sfxSelected.id)}'));
 });
 
-test('the Loop button carries the exact title and pressed state', () => {
-  assert.ok(panel.includes('title="Loop the effect"'));
-  assert.ok(panel.includes('aria-pressed={Boolean(sfxSelected.loop)}'));
+test('there is no per-clip Loop icon; the lane Loop-all is the only SFX loop control', () => {
+  assert.equal(panel.includes('title="Loop the effect"'), false, 'the duplicate per-clip Loop icon must be gone');
+  assert.equal(panel.includes('sfxSelected.loop'), false);
+  assert.equal(panel.includes('const sfxSelected ='), false, 'the now-unused selected record lookup must be gone');
+  assert.ok(panel.includes('title="Loop the effects until the end of the voice"'));
+  assert.ok(panel.includes('aria-pressed={Boolean(sfxLoopAll)}'));
 });
 
 test('the offset write is guarded against NaN', () => {
