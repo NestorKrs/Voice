@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS, MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS } from './mixLoad.js';
 import { formatTime } from './clipCuts.js';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
+import { snapToQuiet } from './clipSnap.js';
 import { fullView, clampView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
 import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
 import { duckEnvelope } from './mixDuck.js';
@@ -915,11 +916,20 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     applyEffectFiles(event.dataTransfer.files);
   };
 
+  // Ctrl held while pressing I/O or dragging a range handle snaps the edge
+  // to the quietest spot nearby in the voice samples (same helper as the
+  // clip editor snap, 80 ms radius).
+  const snapEdgeSec = (sec) => {
+    if (!voiceInfo || !voiceInfo.samples) return sec;
+    return snapToQuiet(voiceInfo.samples, voiceInfo.rate, Math.round(sec * voiceInfo.rate)) / voiceInfo.rate;
+  };
+
   // Remove the selected effect with the keyboard. Same typing guard as the
   // App-level Mixer keys; this panel is mounted only while the Mixer is open.
   useEffect(() => {
     const onMixerKeyDown = (event) => {
-      if (event.ctrlKey || event.metaKey) return;
+      if (event.metaKey) return;
+      if (event.ctrlKey && event.key !== 'i' && event.key !== 'I' && event.key !== 'o' && event.key !== 'O') return;
       if (event.repeat || event.isComposing) return;
       const target = event.target;
       if (target instanceof HTMLElement) {
@@ -936,14 +946,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       }
       if (event.key === 'i' || event.key === 'I') {
         event.preventDefault();
-        const at = engineRef.current ? engineRef.current.getPosition() : 0;
-        setRange((prev) => setIn(prev, at, mixSecRef.current));
+        const raw = engineRef.current ? engineRef.current.getPosition() : 0;
+        setRange((prev) => setIn(prev, event.ctrlKey ? snapEdgeSec(raw) : raw, mixSecRef.current));
         return;
       }
       if (event.key === 'o' || event.key === 'O') {
         event.preventDefault();
-        const at = engineRef.current ? engineRef.current.getPosition() : 0;
-        setRange((prev) => setOut(prev, at, mixSecRef.current));
+        const raw = engineRef.current ? engineRef.current.getPosition() : 0;
+        setRange((prev) => setOut(prev, event.ctrlKey ? snapEdgeSec(raw) : raw, mixSecRef.current));
         return;
       }
       if (event.key !== 'Delete' && event.key !== 'Backspace') return;
@@ -953,7 +963,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     };
     window.addEventListener('keydown', onMixerKeyDown);
     return () => window.removeEventListener('keydown', onMixerKeyDown);
-  }, [sfxClips, sfxSelectedId]);
+  }, [sfxClips, sfxSelectedId, voiceInfo]);
 
   // Open: select the first scope and load it, once. scopeOptions can be empty on
   // the first render (no chunk ready yet), so re-check on every change until it fills.
@@ -1922,6 +1932,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   // Range end handles in the ruler: pixels per second measured from the
   // lanes wrap at pointerdown, each end commits through setIn/setOut.
+  const onZoomRangeClick = (event) => {
+    event.stopPropagation();
+    if (!range || !voiceInfo) return;
+    const start = Math.round(range.inSec * voiceInfo.rate);
+    const end = Math.round(range.outSec * voiceInfo.rate);
+    setMixView(clampView({ start, span: Math.max(MIN_SPAN, end - start) }, mixSamples));
+  };
+
   const onRangeHandleDown = (side) => (event) => {
     if (event.button !== 0 || !voiceInfo || rangeHandleDragRef.current) return;
     event.stopPropagation();
@@ -1945,7 +1963,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const drag = rangeHandleDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId || !voiceInfo) return;
     const x = Math.min(drag.width, Math.max(0, event.clientX - drag.left));
-    const at = xToSec(x, drag.width);
+    const rawAt = xToSec(x, drag.width);
+    const at = event.ctrlKey ? snapEdgeSec(rawAt) : rawAt;
     if (drag.side === 'in') setRange((prev) => setIn(prev, at, mixSecRef.current));
     else setRange((prev) => setOut(prev, at, mixSecRef.current));
   };
@@ -2302,6 +2321,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             {rangeBand ? <span className="mixer-range-handle mixer-range-handle-in" style={{ left: rangeBand.left + '%' }} title="Drag to move the range start" onPointerDown={onRangeHandleDown('in')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
             {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Drag to move the range end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
             {rangeBand ? <button type="button" className="mixer-range-clear" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Clear the range" aria-label="Clear the range" onClick={(event) => { event.stopPropagation(); setRange(clearRange()); }} onPointerDown={(event) => event.stopPropagation()}>&times;</button> : null}
+            {rangeBand ? <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button> : null}
             {playheadVisible ? <div className="mixer-playhead-handle" style={{ left: playheadLeft }} aria-hidden="true" /> : null}
           </div>
           <div className="mixer-lanes">

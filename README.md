@@ -87,6 +87,8 @@ The same list is in the app (keyboard button or `?`); the Mixer group comes firs
 
 - `I` — Set the preview range in-point at the playhead
 - `O` — Set the preview range out-point at the playhead
+- `Ctrl + I + Ctrl + O` — Snap the range in or out point to the quietest spot
+- `Zoom button` — Zoom the timeline to exactly the preview range
 - `Alt + X` — Clear the preview range
 - `Shift + Drag` — Drag on the ruler to set the range
 - `Delete + Backspace` — Delete the selected sound effect

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.231-beta - 2026-12-09
+- Mixer preview range: edges are now faded coral dashed strokes (lane tint and ruler band) over a very slight coral wash, so the range reads at a glance while the waveforms stay visible; Ctrl held while pressing I/O or dragging a range handle snaps that edge to the quietest spot in the voice (clipSnap snapToQuiet, 80 ms radius); a Zoom button on the range band zooms the timeline to exactly the range (clamped view, minimum span). Both are in the shortcuts catalog and README (53 items); tests/mixerRangeSnapZoomSource.test.mjs.
+
 ## 0.2.230-beta - 2026-12-09
 - Mixer preview range: the lane tint is now transparent with teal edge lines, so the waveforms stay visible inside the range (it was an opaque fill painted over the lanes); the preview Loop button highlights with the teal play-active fill like mute and play. Shortcuts: new Mixer group in src/shortcuts.js (I/O/Alt+X range, Shift+drag, Delete effect, undo, Home, wheel zoom, pan, folder tree keys) shown first while the Mixer is open, plus missing General/Text/Clip-editor/Library entries audited against the code; README gains a Shortcuts section listing every entry; tests/mixerRangeTintLoopShortcuts.test.mjs.
 

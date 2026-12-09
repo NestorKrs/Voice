@@ -296,6 +296,21 @@ export const SHORTCUT_GROUPS = [
         token: "event.key === 'o'",
       },
       {
+        id: 'mixer-range-snap',
+        keys: ['Ctrl', 'I'],
+        or: ['Ctrl', 'O'],
+        text: 'Snap the range in or out point to the quietest spot',
+        file: 'src/MixerPanel.jsx',
+        token: 'snapToQuiet(',
+      },
+      {
+        id: 'mixer-range-zoom',
+        keys: ['Zoom button'],
+        text: 'Zoom the timeline to exactly the preview range',
+        file: 'src/MixerPanel.jsx',
+        token: 'onZoomRangeClick',
+      },
+      {
         id: 'mixer-range-clear',
         keys: ['Alt', 'X'],
         text: 'Clear the preview range',

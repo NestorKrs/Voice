@@ -18,10 +18,10 @@ test('range tint leaves lane waveforms visible and marks the edges', () => {
   const at = css.indexOf('.mixer-range-tint {');
   assert.ok(at > -1, 'tint rule exists');
   const rule = css.slice(at, css.indexOf('}', at));
-  assert.ok(rule.includes('background: transparent'), 'tint background transparent');
+  assert.ok(rule.includes('background: color-mix(in srgb, var(--danger) 8%, transparent)'), 'slight coral wash over the range');
   assert.ok(!rule.includes('var(--accent-fill)'), 'no opaque fill over the lanes');
-  assert.ok(rule.includes('border-left: 2px solid var(--accent)'), 'left edge marked in lanes');
-  assert.ok(rule.includes('border-right: 2px solid var(--accent)'), 'right edge marked in lanes');
+  assert.ok(rule.includes('border-left: 2px dashed color-mix(in srgb, var(--danger) 65%, transparent)'), 'left edge coral dashed faded in lanes');
+  assert.ok(rule.includes('border-right: 2px dashed color-mix(in srgb, var(--danger) 65%, transparent)'), 'right edge coral dashed faded in lanes');
   assert.ok(rule.includes('pointer-events: none'), 'tint stays click-through');
 });
 
