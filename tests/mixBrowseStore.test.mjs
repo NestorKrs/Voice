@@ -83,7 +83,7 @@ test('put then get returns the same handle and name', async () => {
   const store = createBrowseStore({ idb: fake });
   const handle = { kind: 'directory', name: 'Music' };
   await store.put(handle, 'Music');
-  assert.deepEqual(await store.get(), { handle, name: 'Music' });
+  assert.deepEqual(await store.get(), { handle, name: 'Music', expanded: [], scrollTop: 0 });
   assert.deepEqual(fake.controller.opens[0], { name: 'voice-mixer-browser', version: 1 });
   assert.equal(fake.controller.keyPaths.get('roots'), 'id');
 });
@@ -116,4 +116,21 @@ test('put resolves only after the transaction completes', async () => {
   fake.controller.transactions[0].complete();
   await pending;
   assert.equal(done, true);
+});
+
+test('expanded and scroll state round trip, recents dedupe and cap at five', async () => {
+  const store = createBrowseStore({ idb: makeFakeIdb() });
+  const handle = { kind: 'directory', name: 'Music' };
+  await store.put(handle, 'Music');
+  await store.setFolderState(['Music', 'Music/Ambient'], 120);
+  const got = await store.get();
+  assert.deepEqual(got.expanded, ['Music', 'Music/Ambient']);
+  assert.equal(got.scrollTop, 120);
+  assert.equal(got.handle, handle);
+  for (let i = 0; i < 7; i += 1) await store.addRecent({ name: 'f' + i }, 'f' + i);
+  await store.addRecent(handle, 'Music');
+  const recents = await store.listRecents();
+  assert.equal(recents.length, 5);
+  assert.equal(recents[0].name, 'Music');
+  assert.equal(recents.filter((r) => r.name === 'Music').length, 1);
 });

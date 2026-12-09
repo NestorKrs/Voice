@@ -2292,7 +2292,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         <span className="clip-time">{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
       </div>
       <div className="mixer-body">
-        {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} /> : null}
+        {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} musicName={musicInfo ? musicInfo.name : ''} effectNames={sfxClips.map((c) => c.name)} /> : null}
       <div className="mixer-timeline" ref={timelineRef}>
         <div className="mixer-lanes-wrap" ref={lanesWrapRef} onPointerDownCapture={onMidPanDown} onPointerMove={onMidPanMove} onPointerUp={onMidPanUp} onPointerCancel={onMidPanCancel} onMouseDown={onMidMouseDown} onAuxClick={onMidAuxClick}>
           {playheadVisible ? <div className="mixer-playhead" style={{ left: playheadLeft }} aria-hidden="true" /> : null}

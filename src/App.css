@@ -322,11 +322,18 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mixer-timeline { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .mixer-body { display: flex; gap: 12px; align-items: stretch; }
-.mixer-browser { flex: 0 0 300px; width: 300px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--panel); }
+.mixer-browser { flex: 0 0 300px; width: 300px; min-width: 300px; min-height: 0; display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--panel); }
 .mixer-browser-head { display: flex; align-items: center; gap: 8px; }
 .mixer-browser-root { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--accent); }
 .mixer-browser-filter { width: 100%; box-sizing: border-box; }
 .mixer-browser-row svg, .mixer-browser-head svg { flex: none; }
+.mixer-browser-icon { flex: none; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.mixer-browser-icon svg { flex: none; width: 14px; height: 14px; }
+.mixer-browser-badge { flex: none; width: 7px; height: 7px; border-radius: 50%; margin-left: auto; }
+.mixer-browser-badge-music { background: var(--accent); }
+.mixer-browser-badge-sfx { background: var(--muted); }
+.mixer-browser-recents { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.mixer-browser-recent { background: none; border: none; padding: 0; cursor: pointer; font-size: 12px; color: var(--accent); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mixer-browser-action { flex: none; }
 .mixer-browser-list { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
 .mixer-browser-row { display: flex; align-items: center; gap: 6px; height: 28px; box-sizing: border-box; padding: 3px 6px; border: 1px solid transparent; border-radius: 4px; cursor: pointer; font-size: 12px; }
@@ -338,7 +345,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-browser-actions { margin-left: auto; flex: none; display: inline-flex; gap: 4px; opacity: 0; }
 .mixer-browser-row:hover .mixer-browser-actions, .mixer-browser-row:focus-within .mixer-browser-actions { opacity: 1; }
 .mixer-browser-more { font-size: 11px; color: var(--muted); padding: 3px 6px; }
-.mixer-browser-chevron { flex: none; display: inline-flex; color: var(--muted); transition: transform 0.1s ease; }
+.mixer-browser-chevron { flex: none; width: 12px; height: 12px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); transition: transform 0.1s ease; }
 .mixer-browser-chevron-open { transform: rotate(90deg); }
 .mixer-browser-dimline { font-size: 11px; color: var(--muted); }
 .mixer-browser-dimrow { color: var(--muted); cursor: default; }

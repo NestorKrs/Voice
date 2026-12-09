@@ -27,7 +27,7 @@ test('one object URL created; revocation at every exit site', () => {
   assert.ok(errored.includes('releasePreviewUrl()'), 'error revokes');
   const stop = body(browser, 'const stopPreview', 'const getPreviewAudio');
   assert.ok(stop.includes('releasePreviewUrl()'), 'stop revokes');
-  const toggle = body(browser, 'const togglePreview', 'useEffect(() => () =>');
+  const toggle = body(browser, 'const runPreviewToggle', 'const togglePreview');
   assert.ok(toggle.includes('releasePreviewUrl()'), 'failed play revokes in catch');
   const cleanup = body(browser, 'useEffect(() => () =>', 'const focusRow');
   assert.ok(cleanup.includes('releasePreviewUrl()'), 'unmount cleanup revokes');

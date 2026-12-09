@@ -52,16 +52,48 @@ function write(db, issue) {
 
 export function createBrowseStore(options = {}) {
   const idbFactory = options && options.idb !== undefined ? options.idb : globalThis.indexedDB;
+  const readRecord = async (id) => {
+    const db = await openDatabase(idbFactory);
+    return read(db, (os) => os.get(id));
+  };
+  const writeRecord = async (record) => {
+    const db = await openDatabase(idbFactory);
+    await write(db, (os, reject) => onRequestError(os.put(record), reject));
+  };
   return {
     async get() {
-      const db = await openDatabase(idbFactory);
-      const record = await read(db, (os) => os.get(ROOT_ID));
+      const record = await readRecord(ROOT_ID);
       if (record === undefined || record === null) return null;
-      return { handle: record.handle, name: record.name };
+      return {
+        handle: record.handle,
+        name: record.name,
+        expanded: Array.isArray(record.expanded) ? record.expanded.slice() : [],
+        scrollTop: typeof record.scrollTop === 'number' && record.scrollTop > 0 ? record.scrollTop : 0,
+      };
     },
     async put(handle, name) {
-      const db = await openDatabase(idbFactory);
-      await write(db, (os, reject) => onRequestError(os.put({ id: ROOT_ID, handle, name }), reject));
+      await writeRecord({ id: ROOT_ID, handle, name, expanded: [], scrollTop: 0 });
+    },
+    async setFolderState(expanded, scrollTop) {
+      const record = await readRecord(ROOT_ID);
+      if (record === undefined || record === null) return;
+      await writeRecord({
+        ...record,
+        expanded: Array.isArray(expanded) ? expanded.slice() : [],
+        scrollTop: typeof scrollTop === 'number' && scrollTop > 0 ? scrollTop : 0,
+      });
+    },
+    async listRecents() {
+      const record = await readRecord('recents');
+      if (record === undefined || record === null || !Array.isArray(record.items)) return [];
+      return record.items.map((item) => ({ handle: item.handle, name: item.name }));
+    },
+    async addRecent(handle, name) {
+      const db0 = await openDatabase(idbFactory);
+      const record = await read(db0, (os) => os.get('recents'));
+      const items = record && Array.isArray(record.items) ? record.items : [];
+      const next = [{ handle, name }, ...items.filter((item) => item.name !== name)].slice(0, 5);
+      await writeRecord({ id: 'recents', items: next });
     },
     async clear() {
       const db = await openDatabase(idbFactory);

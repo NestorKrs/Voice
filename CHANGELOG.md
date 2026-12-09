@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.229-beta - 2026-12-09
+- Mixer folder panel: icons fixed at 14px in fixed-size wrappers and panel minimum width 300px so nothing squeezes on resize; expanded folders and tree scroll position persist with the remembered folder (mixBrowseStore setFolderState); recent folders list (last 5) in the empty state; double-click a file or press Enter to toggle preview; type-to-jump in the tree (mixBrowseTree typeJump); used-file badges (teal dot current music, grey dot in effects) and lazy file sizes in tooltips; tests/mixerBrowserFiveIdeasSource.test.mjs.
+
 ## 0.2.228-beta - 2026-12-09
 - Mixer folder panel fixes: row and header icons can no longer squeeze when the window resizes (flex none on svgs/buttons, panel basis 300px); browser errors no longer stick on the panel (fail goes to logEvent bottom status bar plus Mixer status line, which auto-clears errors after 6 seconds); tests/mixerBrowserErrorIconsSource.test.mjs.
 

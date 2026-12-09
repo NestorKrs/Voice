@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { toggleSelection } from './mixBrowse.js';
-import { nodeId, toggleExpanded, flattenRows, keyAction } from './mixBrowseTree.js';
+import { nodeId, toggleExpanded, flattenRows, keyAction, typeJump } from './mixBrowseTree.js';
 import { createBrowseStore } from './mixBrowseStore.js';
 
 // Read-only folder tree for the Mixer. Folders are read lazily on expand;
@@ -15,7 +15,7 @@ const playSvg = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentCo
 const stopSvg = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="6" width="12" height="12" /></svg>);
 const TREE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
 
-export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEffect, onError }) {
+export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEffect, onError, musicName = '', effectNames = [] }) {
   const [rootName, setRootName] = useState('');
   const [loaded, setLoaded] = useState({});
   const [expanded, setExpanded] = useState([]);
@@ -24,18 +24,34 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
   const [focusId, setFocusId] = useState(null);
   const [remembered, setRemembered] = useState(null);
   const [playingId, setPlayingId] = useState(null);
+  const [recents, setRecents] = useState([]);
+  const [sizes, setSizes] = useState({});
   const previewUrlRef = useRef('');
   const audioRef = useRef(null);
   const handlesRef = useRef(new Map());
   const rowRefs = useRef(new Map());
   const dragSeqRef = useRef(0);
   const browseStoreRef = useRef(null);
+  const treeScrollRef = useRef(null);
+  const typeBufferRef = useRef({ text: '', timer: null });
+  const scrollTimerRef = useRef(null);
+  const sizesRequestedRef = useRef(new Set());
   const getBrowseStore = () => {
     if (!browseStoreRef.current) browseStoreRef.current = createBrowseStore({ idb: window.indexedDB });
     return browseStoreRef.current;
   };
 
   const canOpenFolders = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
+  const formatSize = (bytes) => {
+    if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) return '';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+  const persistFolderState = (nextExpanded) => {
+    const top = treeScrollRef.current ? treeScrollRef.current.scrollTop : 0;
+    getBrowseStore().setFolderState(nextExpanded, top).catch((e) => fail(e && e.message ? e.message : String(e)));
+  };
   const rows = flattenRows({ loaded, expanded, query });
   const folderOpen = rootName !== '' || Object.prototype.hasOwnProperty.call(loaded, '');
 
@@ -64,15 +80,19 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
     return list;
   };
 
-  const loadRoot = async (handle, name) => {
+  const loadRoot = async (handle, name, restore = null) => {
     setLoaded({});
-    setExpanded([]);
+    setExpanded(restore && Array.isArray(restore.expanded) ? restore.expanded : []);
     setSelected([]);
     setFocusId(null);
     handlesRef.current.clear();
     const entries = await readDirectory(handle, '');
     setRootName(name);
     setLoaded({ '': entries });
+    if (restore && restore.scrollTop) {
+      const top = restore.scrollTop;
+      setTimeout(() => { if (treeScrollRef.current) treeScrollRef.current.scrollTop = top; }, 0);
+    }
   };
 
   const openFolder = async () => {
@@ -82,6 +102,8 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
       setQuery('');
       try {
         await getBrowseStore().put(handle, handle.name);
+        await getBrowseStore().addRecent(handle, handle.name);
+        setRecents(await getBrowseStore().listRecents());
       } catch (e) {
         const message = e && e.message ? e.message : String(e);
         fail(message);
@@ -101,9 +123,26 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
       if (permission === 'granted') {
         const record = remembered;
         setRemembered(null);
-        await loadRoot(record.handle, record.name);
+        await loadRoot(record.handle, record.name, record);
       } else {
         fail('Permission was not granted for ' + remembered.name + '.');
+      }
+    } catch (e) {
+      const message = e && e.message ? e.message : String(e);
+      fail(message);
+    }
+  };
+
+  const reconnectRecent = (item) => async () => {
+    try {
+      const permission = await item.handle.queryPermission({ mode: 'read' });
+      if (permission === 'granted') {
+        setRemembered(null);
+        await loadRoot(item.handle, item.name);
+      } else if (permission === 'prompt') {
+        setRemembered(item);
+      } else {
+        fail('Permission was not granted for ' + item.name + '.');
       }
     } catch (e) {
       const message = e && e.message ? e.message : String(e);
@@ -115,12 +154,14 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
     let cancelled = false;
     (async () => {
       try {
+        const recentItems = await getBrowseStore().listRecents();
+        if (!cancelled && recentItems.length > 0) setRecents(recentItems);
         const record = await getBrowseStore().get();
         if (!record || cancelled) return;
         const permission = await record.handle.queryPermission({ mode: 'read' });
         if (cancelled) return;
         if (permission === 'granted') {
-          await loadRoot(record.handle, record.name);
+          await loadRoot(record.handle, record.name, record);
         } else if (permission === 'prompt') {
           setRemembered(record);
         }
@@ -150,12 +191,10 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
   };
 
   const toggleDirectory = async (row) => {
-    if (expanded.includes(row.id)) {
-      setExpanded((prev) => toggleExpanded(prev, row.id));
-      return;
-    }
-    setExpanded((prev) => toggleExpanded(prev, row.id));
-    if (!Object.prototype.hasOwnProperty.call(loaded, row.id)) await readSubfolder(row);
+    const next = toggleExpanded(expanded, row.id);
+    setExpanded(next);
+    persistFolderState(next);
+    if (!expanded.includes(row.id) && !Object.prototype.hasOwnProperty.call(loaded, row.id)) await readSubfolder(row);
   };
 
   const selectedHandles = () => selected
@@ -215,8 +254,7 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
     }
     return audioRef.current;
   };
-  const togglePreview = (row) => async (event) => {
-    event.stopPropagation();
+  const runPreviewToggle = async (row) => {
     if (playingId === row.id) { stopPreview(); return; }
     const handle = handlesRef.current.get(row.id);
     if (!handle) return;
@@ -235,6 +273,20 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
       const message = e && e.message ? e.message : String(e);
       fail(message);
       logEvent('Mixer browser preview failed: ' + row.name + ' ' + message);
+    }
+  };
+  const togglePreview = (row) => async (event) => { event.stopPropagation(); await runPreviewToggle(row); };
+  const ensureSize = async (row) => {
+    if (sizesRequestedRef.current.has(row.id)) return;
+    sizesRequestedRef.current.add(row.id);
+    const handle = handlesRef.current.get(row.id);
+    if (!handle) return;
+    try {
+      const file = await handle.getFile();
+      const label = formatSize(file.size);
+      if (label) setSizes((prev) => ({ ...prev, [row.id]: label }));
+    } catch (e) {
+      // Size is only tooltip metadata; a failed read leaves the plain name.
     }
   };
   useEffect(() => () => { if (audioRef.current) audioRef.current.pause(); releasePreviewUrl(); }, []);
@@ -257,6 +309,24 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
       setSelected((prev) => toggleSelection(prev, row.id, true));
       return;
     }
+    if (event.key === 'Enter') {
+      if (index < 0) return;
+      event.preventDefault();
+      const row = rows[index];
+      if (row.kind === 'file') runPreviewToggle(row);
+      else if (row.kind === 'directory') toggleDirectory(row);
+      return;
+    }
+    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      const buf = typeBufferRef.current;
+      if (buf.timer) clearTimeout(buf.timer);
+      buf.text += event.key;
+      buf.timer = setTimeout(() => { buf.text = ''; }, 800);
+      const jump = typeJump(rows, index, buf.text);
+      if (jump && rows[jump.focus]) focusRow(rows[jump.focus].id);
+      return;
+    }
     if (!TREE_KEYS.includes(event.key)) return;
     event.preventDefault();
     if (index < 0) return;
@@ -266,10 +336,14 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
       if (rows[action.focus]) focusRow(rows[action.focus].id);
     } else if (action.expand) {
       const row = rows[index];
-      setExpanded((prev) => (prev.includes(action.expand) ? prev : toggleExpanded(prev, action.expand)));
+      const next = expanded.includes(action.expand) ? expanded : toggleExpanded(expanded, action.expand);
+      setExpanded(next);
+      persistFolderState(next);
       if (!Object.prototype.hasOwnProperty.call(loaded, action.expand)) readSubfolder(row);
     } else if (action.collapse) {
-      setExpanded((prev) => toggleExpanded(prev, action.collapse));
+      const next = toggleExpanded(expanded, action.collapse);
+      setExpanded(next);
+      persistFolderState(next);
     }
   };
 
@@ -292,10 +366,11 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
           ref={(el) => { if (el) rowRefs.current.set(row.id, el); else rowRefs.current.delete(row.id); }}
           draggable={row.kind === 'file'}
           onClick={() => toggleDirectory(row)}
+          onDoubleClick={() => toggleDirectory(row)}
           onFocus={() => setFocusId(row.id)}
         >
           <span className={'mixer-browser-chevron' + (row.expanded ? ' mixer-browser-chevron-open' : '')}>{chevronSvg}</span>
-          {folderSvg}
+          <span className="mixer-browser-icon">{folderSvg}</span>
           <span className="mixer-browser-name" title={row.name}>{row.name}</span>
         </div>
       );
@@ -303,6 +378,9 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
     if (row.kind === 'file') {
       const isSelected = selected.includes(row.id);
       const isPlaying = playingId === row.id;
+      const isMusic = musicName !== '' && row.name === musicName;
+      const isEffect = effectNames.includes(row.name);
+      const sizeLabel = sizes[row.id] || '';
       return (
         <div
           key={row.id}
@@ -315,12 +393,16 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
           ref={(el) => { if (el) rowRefs.current.set(row.id, el); else rowRefs.current.delete(row.id); }}
           draggable={row.kind === 'file'}
           onClick={(event) => setSelected((prev) => toggleSelection(prev, row.id, event.ctrlKey || event.metaKey || event.shiftKey))}
-          onFocus={() => setFocusId(row.id)}
+          onDoubleClick={() => runPreviewToggle(row)}
+          onMouseEnter={() => ensureSize(row)}
+          onFocus={() => { setFocusId(row.id); ensureSize(row); }}
           onDragStart={onFileDragStart(row)}
           onDragEnd={onFileDragEnd}
         >
-          {noteSvg}
-          <span className="mixer-browser-name" title={row.name}>{row.name}</span>
+          <span className="mixer-browser-icon">{noteSvg}</span>
+          <span className="mixer-browser-name" title={sizeLabel ? row.name + ' (' + sizeLabel + ')' : row.name}>{row.name}</span>
+          {isMusic ? <span className="mixer-browser-badge mixer-browser-badge-music" title="Current music" aria-label="Current music" /> : null}
+          {isEffect ? <span className="mixer-browser-badge mixer-browser-badge-sfx" title="In sound effects" aria-label="In sound effects" /> : null}
           <span className="mixer-browser-actions">
             <button type="button" className="icon-btn mixer-browser-action" title={isPlaying ? 'Stop preview' : 'Play preview'} aria-label={isPlaying ? 'Stop preview' : 'Play preview'} onClick={togglePreview(row)}>{isPlaying ? stopSvg : playSvg}</button>
             <button type="button" className="icon-btn mixer-browser-action" title="Use as music" aria-label="Use as music" onClick={useAsMusic(row)}>{musicSvg}</button>
@@ -358,6 +440,14 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
             >Open folder</button>
             {remembered ? <button type="button" onClick={reconnectFolder}>Reconnect {remembered.name}</button> : null}
           </span>
+          {recents.length > 0 ? (
+            <span className="mixer-browser-recents">
+              <span className="mixer-browser-dimline">Recent folders:</span>
+              {recents.map((item) => (
+                <button key={item.name} type="button" className="mixer-browser-recent" title={item.name} onClick={reconnectRecent(item)}>{item.name}</button>
+              ))}
+            </span>
+          ) : null}
         </div>
       </div>
     );
@@ -366,7 +456,7 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
   return (
     <div className="mixer-browser">
       <div className="mixer-browser-head">
-        {folderSvg}
+        <span className="mixer-browser-icon">{folderSvg}</span>
         <span className="mixer-browser-root" title={rootName}>{rootName}</span>
         <button
           type="button"
@@ -385,7 +475,20 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
         onChange={(e) => setQuery(e.target.value)}
       />
       {query.trim() ? <div className="mixer-browser-dimline">Filter searches opened folders only.</div> : null}
-      <div className="mixer-browser-list" role="tree" aria-label="Folder tree" onKeyDown={onTreeKeyDown}>
+      <div
+        className="mixer-browser-list"
+        role="tree"
+        aria-label="Folder tree"
+        onKeyDown={onTreeKeyDown}
+        ref={treeScrollRef}
+        onScroll={(event) => {
+          if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
+          const top = event.currentTarget.scrollTop;
+          scrollTimerRef.current = setTimeout(() => {
+            getBrowseStore().setFolderState(expanded, top).catch((e) => fail(e && e.message ? e.message : String(e)));
+          }, 300);
+        }}
+      >
         {rows.map(renderRow)}
       </div>
       <div className="mixer-browser-dimline">Drag a file onto SFX or MUSIC.</div>

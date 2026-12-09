@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nodeId, parentOf, toggleExpanded, flattenRows, keyAction } from '../src/mixBrowseTree.js';
+import { nodeId, parentOf, toggleExpanded, flattenRows, keyAction, typeJump } from '../src/mixBrowseTree.js';
 
 const deepFreeze = (v) => { if (v && typeof v === 'object') { Object.values(v).forEach(deepFreeze); Object.freeze(v); } return v; };
 const L = () => deepFreeze({
@@ -109,4 +109,14 @@ test('inputs frozen and unchanged', () => {
   flattenRows({ loaded, expanded, query: 'x' });
   assert.equal(JSON.stringify(loaded), before);
   assert.deepEqual(expanded, ['Music']);
+});
+
+test('typeJump finds next matching focusable row, wrapping', () => {
+  const rows = flattenRows({ loaded: L(), expanded: ['Music'], query: '' });
+  assert.deepEqual(typeJump(rows, 0, 'a'), { focus: 1 });
+  assert.deepEqual(typeJump(rows, 1, 'a'), { focus: 4 });
+  assert.deepEqual(typeJump(rows, 4, 'mu'), { focus: 0 });
+  assert.deepEqual(typeJump(rows, 0, 'S'), { focus: 3 });
+  assert.equal(typeJump(rows, 0, 'zzz'), null);
+  assert.equal(typeJump(rows, 0, ''), null);
 });

@@ -95,6 +95,18 @@ export function flattenRows({ loaded, expanded, query } = {}) {
   return rows;
 }
 
+export function typeJump(rows, index, text) {
+  const q = text == null ? '' : String(text).toLowerCase();
+  if (!q || !Array.isArray(rows) || rows.length === 0) return null;
+  const start = Number.isInteger(index) && index >= 0 && index < rows.length ? index + 1 : 0;
+  for (let step = 0; step < rows.length; step += 1) {
+    const i = (start + step) % rows.length;
+    const row = rows[i];
+    if (FOCUSABLE(row) && String(row.name || '').toLowerCase().startsWith(q)) return { focus: i };
+  }
+  return null;
+}
+
 const FOCUSABLE = (row) => row && (row.kind === 'directory' || row.kind === 'file');
 
 export function keyAction(rows, index, key) {
