@@ -124,3 +124,10 @@ test('browserOpen stays in both lane draw effect deps', () => {
   const deps = panel.match(/\[[^\]]*browserOpen[^\]]*\]/g) || [];
   assert.ok(deps.length >= 2, `expected at least two deps with browserOpen, got ${deps.length}`);
 });
+
+test('the box portal sizes from boxStyle and has no raw boxRect width/height', () => {
+  const panel = read('../src/MixerPanel.jsx');
+  assert.match(panel, /boxStyle\(/);
+  assert.ok(!panel.includes('boxRect.width'), 'the portal must not use boxRect.width');
+  assert.ok(!panel.includes('boxRect.height'), 'the portal must not use boxRect.height');
+});

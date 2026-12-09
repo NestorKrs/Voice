@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { normalizeBox, boxExceeded, rectsIntersect, hitItems, mergeSelection, isInteractiveTarget } from '../src/mixBoxSelect.js';
+import { normalizeBox, boxExceeded, rectsIntersect, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from '../src/mixBoxSelect.js';
 
 test('normalizeBox orders reversed corners', () => {
   assert.deepEqual(normalizeBox({ x0: 10, y0: 20, x1: 4, y1: 8 }), { left: 4, top: 8, right: 10, bottom: 20 });
@@ -94,4 +94,25 @@ test('isInteractiveTarget accepts the listed tags/roles and the flags', () => {
   assert.doesNotThrow(() => isInteractiveTarget('div', null, undefined));
   assert.equal(isInteractiveTarget('input', 'x', undefined), true);
   assert.equal(isInteractiveTarget('DIV', 'SLIDER', {}), true);
+});
+
+test('boxStyle maps a plain box to width and height', () => {
+  assert.deepEqual(boxStyle({ left: 10, top: 20, right: 110, bottom: 70 }), { left: 10, top: 20, width: 100, height: 50 });
+});
+
+test('boxStyle sizes a normalized reversed box', () => {
+  assert.deepEqual(boxStyle(normalizeBox({ x0: 110, y0: 70, x1: 10, y1: 20 })), { left: 10, top: 20, width: 100, height: 50 });
+});
+
+test('boxStyle returns null for null', () => {
+  assert.equal(boxStyle(null), null);
+});
+
+test('boxStyle returns null for non-finite edges', () => {
+  assert.equal(boxStyle({ left: 10, top: 20, right: Number.NaN, bottom: 70 }), null);
+  assert.equal(boxStyle({ left: 10, top: 20, right: 110, bottom: Number.POSITIVE_INFINITY }), null);
+});
+
+test('boxStyle keeps a zero-size box at zero width and height', () => {
+  assert.deepEqual(boxStyle({ left: 5, top: 5, right: 5, bottom: 5 }), { left: 5, top: 5, width: 0, height: 0 });
 });

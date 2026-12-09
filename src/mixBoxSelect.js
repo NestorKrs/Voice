@@ -13,6 +13,13 @@ export function normalizeBox(box) {
   };
 }
 
+export function boxStyle(box) {
+  if (!box) return null;
+  const { left, top, right, bottom } = box;
+  if (!Number.isFinite(left) || !Number.isFinite(top) || !Number.isFinite(right) || !Number.isFinite(bottom)) return null;
+  return { left, top, width: right - left, height: bottom - top };
+}
+
 export function boxExceeded(x0, y0, x1, y1, threshold = 4) {
   return Math.abs(x1 - x0) >= threshold || Math.abs(y1 - y0) >= threshold;
 }

@@ -25,7 +25,7 @@ import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
 import { uniqueNames } from './clipSlices.js';
 import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix } from './mixRange.js';
 import MixerBrowser from './MixerBrowser.jsx';
-import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget } from './mixBoxSelect.js';
+import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_COMMIT_MS = 100;
@@ -80,6 +80,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const suppressBlockClickRef = useRef(false);
   const suppressNextClickRef = useRef(false);
   const clickHandlerRef = useRef(null);
+  const boxLogCountRef = useRef(0);
   const dragDepthRef = useRef(0);
   const sfxDragDepthRef = useRef(0);
   const sfxBuffersRef = useRef(new Map());
@@ -202,15 +203,40 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }, 0);
   };
 
+  const boxLog = (message) => {
+    if (boxLogCountRef.current >= 40) return;
+    boxLogCountRef.current += 1;
+    logEvent(message);
+  };
+
+  const boxIgnoreReason = (target, event) => {
+    if (event.button !== 0) return 'button';
+    if (!event.isPrimary) return 'primary';
+    if (boxGestureRef.current || dragRef.current || sfxDragRef.current || panRef.current || midPanRef.current || rangeDragRef.current || rangeHandleDragRef.current) return 'active-drag';
+    if (!(target instanceof Element)) return 'other';
+    if (target.closest('.mixer-sfx-block, .mixer-music-block')) return 'block';
+    if (target.closest('.mixer-trim-handle, .mixer-fade-handle')) return 'handle';
+    if (target.closest('.mixer-ruler')) return 'ruler';
+    if (target.closest('.mixer-fade-strip, .mixer-volume, .statusbar, .drawer, .playerbar')) return 'panel';
+    if (target.closest('[data-no-box]') || target.closest('[draggable="true"]')) return 'other';
+    if (isInteractiveTarget(target.tagName, target.getAttribute('role'), {
+      contentEditable: target.isContentEditable,
+      noBox: Boolean(target.closest('[data-no-box]')),
+    })) return 'interactive';
+    if (isNativeScrollbar(event)) return 'other';
+    return null;
+  };
+
   useEffect(() => {
     const onDocumentPointerDown = (event) => {
-      if (event.button !== 0 || !event.isPrimary) return;
-      if (boxGestureRef.current) return;
-      if (dragRef.current || sfxDragRef.current || panRef.current || midPanRef.current || rangeDragRef.current || rangeHandleDragRef.current) return;
+      boxLogCountRef.current = 0;
       const target = event.target;
-      if (!(target instanceof Element)) return;
-      if (isIgnoredTarget(target)) return;
-      if (isNativeScrollbar(event)) return;
+      boxLog(`box: down button=${event.button} primary=${event.isPrimary} target=${target instanceof Element ? target.tagName + '.' + (target.classList[0] || '') : String(target)}`);
+      const reason = boxIgnoreReason(target, event);
+      if (reason) {
+        boxLog(`box: ignored: ${reason}`);
+        return;
+      }
       boxGestureRef.current = {
         pointerId: event.pointerId,
         startX: event.clientX,
@@ -232,6 +258,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         document.body.classList.add('mixer-box-dragging');
         event.preventDefault();
         window.getSelection()?.removeAllRanges();
+        boxLog('box: start');
       }
       const box = normalizeBox({ x0: gesture.startX, y0: gesture.startY, x1: event.clientX, y1: event.clientY });
       if (!box) return;
@@ -239,7 +266,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       applyBoxHits(hitItems(box, boxItems()), gesture.additive);
     };
 
-    const endBoxGesture = (event, commit) => {
+    const endBoxGesture = (event, commit, logEnd = false) => {
       const gesture = boxGestureRef.current;
       if (!gesture || gesture.pointerId !== event.pointerId) return;
       boxGestureRef.current = null;
@@ -250,14 +277,20 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (gesture.moved) {
         if (commit) {
           const box = normalizeBox({ x0: gesture.startX, y0: gesture.startY, x1: event.clientX, y1: event.clientY });
-          if (box) applyBoxHits(hitItems(box, boxItems()), gesture.additive);
+          const hits = box ? hitItems(box, boxItems()) : [];
+          if (box) applyBoxHits(hits, gesture.additive);
+          if (logEnd) {
+            boxLog(`box: end hits=${hits.length} sfx=${hits.filter((id) => id !== MUSIC_SELECTION_ID).length} music=${hits.includes(MUSIC_SELECTION_ID) ? 1 : 0}`);
+          }
         }
         suppressNextClick();
+      } else if (logEnd) {
+        boxLog('box: end hits=0 sfx=0 music=0');
       }
       setBoxRect(null);
     };
 
-    const onWindowPointerUp = (event) => endBoxGesture(event, true);
+    const onWindowPointerUp = (event) => endBoxGesture(event, true, true);
     const onWindowPointerCancel = (event) => endBoxGesture(event, false);
 
     const onDocumentMouseDown = (event) => {
@@ -273,6 +306,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     document.addEventListener('pointerdown', onDocumentPointerDown, true);
     document.addEventListener('mousedown', onDocumentMouseDown, true);
     document.addEventListener('selectstart', onDocumentSelectStart, true);
+    logEvent('box: listener on');
     return () => {
       document.removeEventListener('pointerdown', onDocumentPointerDown, true);
       document.removeEventListener('mousedown', onDocumentMouseDown, true);
@@ -280,6 +314,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       window.removeEventListener('pointermove', onWindowPointerMove, true);
       window.removeEventListener('pointerup', onWindowPointerUp, true);
       window.removeEventListener('pointercancel', onWindowPointerCancel, true);
+      logEvent('box: listener off');
       if (clickHandlerRef.current) {
         document.removeEventListener('click', clickHandlerRef.current, true);
         clickHandlerRef.current = null;
@@ -2797,7 +2832,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             </div>
           </div>
           {rangeBand ? <div className="mixer-range-tint" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true" /> : null}
-          {boxRect ? createPortal(<div className="mixer-box-select" style={{ left: boxRect.left, top: boxRect.top, width: boxRect.width, height: boxRect.height }} aria-hidden="true" />, document.body) : null}
+          {(() => {
+            const style = boxStyle(boxRect);
+            return style ? createPortal(<div className="mixer-box-select" style={style} aria-hidden="true" />, document.body) : null;
+          })()}
         </div>
       </div>
       </div>

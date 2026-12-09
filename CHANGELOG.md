@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.236-beta - 2026-12-09
+- Mixer box select: the portal now sizes the box from boxStyle(boxRect) (width/height from the right/bottom edges) instead of reading undefined width/height, so the box is its real size.
+
 ## 0.2.235-beta - 2026-12-09
 - Mixer box select v2: a left drag from anywhere in the app with the Mixer open starts a box (document-level pointerdown, capture phase, no lane pans); Shift/Ctrl adds; Delete removes the selection in one push and the music through Remove music; the box is a fixed portal in client pixels; user-select none in the panel (inputs/textareas excepted) plus body.dragging rules; a moved box suppresses exactly the next click so the picker/seek do not fire; the shortcuts key is Drag (anywhere). Tests updated; pointer behaviour/layout still need a live pass. Chunk/voice lane unaffected.
 
