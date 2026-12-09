@@ -18,7 +18,7 @@ const body = (src, from, to) => {
 };
 
 test('picker is called in the click handler; disabled title exact; AbortError silent', () => {
-  const open = body(browser, 'const openFolder', 'const updateNode');
+  const open = body(browser, 'const openFolder', 'const readSubfolder');
   assert.ok(open.includes("window.showDirectoryPicker({ mode: 'read' })"), 'read-only picker in handler');
   assert.ok(open.includes("e.name === 'AbortError'"), 'AbortError branch');
   const abortAt = open.indexOf("e.name === 'AbortError'");
@@ -31,7 +31,7 @@ test('picker is called in the click handler; disabled title exact; AbortError si
 
 test('browser never writes and never fetches', () => {
   assert.ok(!browser.includes('createWritable'), 'no createWritable');
-  assert.ok(!browser.includes('requestPermission'), 'no requestPermission');
+  assert.ok(!browser.includes("'readwrite'"), 'no readwrite permission');
   assert.ok(!browser.includes('fetch('), 'no fetch');
   assert.ok(!browser.includes('requestSpeech'), 'no speech request');
   assert.ok(!browser.includes('speak('), 'no speak');
@@ -39,6 +39,8 @@ test('browser never writes and never fetches', () => {
 
 test('dragstart stores handles and sets the custom type', () => {
   const drag = body(browser, 'const onFileDragStart', 'const useAsMusic');
+  assert.ok(drag.includes('setDragImage'), 'drag ghost image set');
+  assert.ok(drag.includes('dragRef.current = null'), 'dragend clears dragRef');
   assert.ok(drag.includes("setData('application/x-voice-browser'"), 'custom drag type');
   assert.ok(drag.includes('dragRef.current = { handles'), 'handles stored in dragRef');
   assert.ok(drag.includes("effectAllowed = 'copy'"), 'copy effect');
@@ -60,12 +62,12 @@ test('both drop paths check the custom type before dataTransfer.files', () => {
 test('row buttons have exact titles; browse helpers are used', () => {
   assert.ok(browser.includes('title="Use as music"'), 'music button title');
   assert.ok(browser.includes('title="Add as sound effect"'), 'effect button title');
-  for (const fn of ['sortEntries(', 'filterEntries(', 'capEntries(', 'toggleSelection(']) {
-    assert.ok(browser.includes(fn), fn + ' used');
-  }
+  assert.ok(browser.includes('toggleSelection('), 'toggleSelection used');
+  assert.ok(browser.includes('flattenRows('), 'flattenRows used');
   assert.ok(browser.includes('aria-label="Filter files"'), 'filter input label');
-  assert.ok(browser.includes("more not shown. Use the filter."), 'hidden line text');
-  assert.ok(browser.includes('aria-expanded={node.expanded}'), 'folder aria-expanded');
+  const tree = readFileSync(new URL('../src/mixBrowseTree.js', import.meta.url), 'utf8');
+  assert.ok(tree.includes("more not shown. Use the filter."), 'hidden line text lives in the tree model');
+  assert.ok(browser.includes('aria-expanded={row.expanded}'), 'folder aria-expanded');
 });
 
 test('panel toggle titles exist and toggle state is in the draw deps', () => {
@@ -84,7 +86,7 @@ test('browser CSS selectors exist with no colour literal in the browser block', 
   const at = css.indexOf('.mixer-browser {');
   const block = css.slice(at, css.indexOf('.mixer-lanes-wrap', at));
   assert.ok(!block.includes('#'), 'no colour literal in browser CSS');
-  assert.ok(block.includes('width: 260px'), '260px column');
+  assert.ok(block.includes('width: 300px'), '300px column');
 });
 
 test('panel and browser add no speech request or request counter', () => {

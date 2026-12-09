@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.227-beta - 2026-12-09
+- Mixer folder tree model: pure src/mixBrowseTree.js (nodeId, parentOf, toggleExpanded, flattenRows, keyAction reusing src/mixBrowse.js helpers; rows carry depth, query searches loaded folders only); tests/mixBrowseTree.test.mjs.
+- Mixer folder panel as a tree: src/MixerBrowser.jsx rewritten (300px full-height panel via .mixer-body stretch, chevron rows, keyboard arrows/Home/End/Space, drag ghost and dragend reset); tests/mixerBrowserTreeSource.test.mjs; tests/mixerBrowserSource.test.mjs and tests/mixerLayoutLikeEditorSource.test.mjs retargeted.
+- Remembered Mixer folder: pure src/mixBrowseStore.js (IndexedDB voice-mixer-browser, read-only handle stored, Reconnect after one permission click); tests/mixBrowseStore.test.mjs, tests/mixerBrowserRememberSource.test.mjs.
+- Mixer preview play: per-file Play preview / Stop preview on its own Audio element, object URL revoked on ended/error/stop/catch/cleanup, mix and Requests counter untouched; tests/mixerBrowserPreviewSource.test.mjs.
+
 ## 0.2.226-beta - 2026-12-09
 - Mixer range and browser helpers: pure src/mixRange.js (normalizeRange, setIn, setOut, loopTarget, startPosition, sliceRange, rangeSuffix; seconds) and src/mixBrowse.js (isAudioName, sortEntries, filterEntries, capEntries, toggleSelection reusing MUSIC_EXTENSIONS); tests/mixRange.test.mjs, tests/mixBrowse.test.mjs.
 - Mixer SFX lane hint: always-visible teal capital line CLICK OR DROP FILES HERE TO ADD SOUND EFFECTS inside the static lane content box, pointer-events none so clicks still open the picker; tests/mixerSfxHintSource.test.mjs.
