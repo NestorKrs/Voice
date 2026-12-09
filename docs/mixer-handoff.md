@@ -11,6 +11,11 @@
 - Pure helpers: mixTimeline.js (mixSeconds, clipEndSec, padToSeconds), mixEdgeCrop.js (edgeCropMove with round3), mixSfxLane.js extended (SFX_MAX_ROWS=2, rowsNeeded, placeEffects, fitMove).
 - Stale "Music starts after the end of this voice" warning removed completely; .mixer-warning gets user-select: none.
 - New pure modules: src/mixTimeline.js, src/mixEdgeCrop.js; src/mixSfxLane.js extended.
+- Range (0.2.226-beta): seconds in src/mixRange.js; band/tint drawn with secToX(view width); I/O/Alt+X keys; Shift+drag ruler; handles; Loop in the RAF loop via loopTarget; ranged Download slices after renderMix. No range = identical export.
+- SFX hint: static DOM line inside the lane content box (not canvas, not state), pointer-events none, z-index 5; clicks and hit-tests are untouched.
+- Folder panel (0.2.227-beta): src/MixerBrowser.jsx is a real tree (src/mixBrowseTree.js pure model: nodeId, parentOf, toggleExpanded, flattenRows, keyAction; rows carry depth and chevrons; keyboard arrows/Home/End/Space) in a 300px full-height column (.mixer-body stretch; width changes pixels only, view never recomputed; browserOpen stays in both draw deps); filter searches opened folders only; drag ghost via setDragImage and dragend clears dragRef; read-only (read permission only, no fetch, no writes).
+- Remembered folder (0.2.227-beta): root handle stored in IndexedDB database voice-mixer-browser (src/mixBrowseStore.js, store roots, key root) and reused after one Reconnect click; requestPermission only inside the click handler; expanded state and selection are session only.
+- Preview play (0.2.227-beta): each file row has Play preview / Stop preview on its own Audio element (no crossOrigin); object URL revoked on ended, error, stop, failed play and unmount cleanup; never touches the engine, transport, playhead, range, params or the Requests counter.
 
 ## Decisions
 - Timeline uses mixSec (longest lane capped at 660s) not voice length.
@@ -22,5 +27,5 @@
 - Stale musicWarning text removed; .mixer-warning user-select:none.
 
 ## Next
-- Owner live test: music/effects drag-out crop, middle-mouse pan, fade triangles, crop handles, Download mix length, ruler/pan to end.
+- Owner live test: folder tree (chevrons, keyboard, filter over opened folders, remembered folder/Reconnect, drag ghost to both lanes, preview play/stop); hint always visible and click-through; I/O range band/tint after zoom/pan; Shift+drag and handles; Loop with/without range; ranged Download; lanes repaint after panel open/close, deleted-file message, Firefox disabled title.
 - Decide open items, then live lag measurement before chunk-row memoization.
