@@ -24,11 +24,11 @@ test('the Escape branch blurs a focused field instead of closing', () => {
   assert.match(branch, /\.blur\(\)/);
 });
 
-test('durationSec is declared above its first use', () => {
-  const declaration = panel.indexOf('const durationSec = voiceInfo ?');
-  const firstUse = panel.indexOf('durationSec', 0);
-  const firstRealUse = panel.indexOf('durationSec > 0');
-  assert.ok(declaration > -1, 'expected the durationSec declaration');
+test('mixSec is declared above its first use', () => {
+  const declaration = panel.indexOf('const mixSec =');
+  const firstUse = panel.indexOf('mixSec', 0);
+  const firstRealUse = panel.indexOf('mixSec > 0');
+  assert.ok(declaration > -1, 'expected the mixSec declaration');
   assert.ok(declaration < firstRealUse, 'the declaration must come before the first read');
   assert.ok(firstUse < firstRealUse, 'sanity: the first mention is the declaration');
 });

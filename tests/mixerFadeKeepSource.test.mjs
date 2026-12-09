@@ -23,11 +23,19 @@ test('block drag handlers write no fade value', () => {
   const move = sliceBetween('const onMusicPointerMove =', 'const onMusicPointerUp =');
   assert.equal(move.includes('fadeInSec'), false, 'block move must not write fadeInSec');
   assert.equal(move.includes('fadeOutSec'), false, 'block move must not write fadeOutSec');
-  assert.equal(move.includes('commitMusicClip'), false, 'block move must not commit a clip state directly');
+  // block move now commits periodically via commitMusicClip with edgeCropMove
+  assert.ok(move.includes('commitMusicClip({'), 'block move must commit via commitMusicClip');
+  assert.ok(move.includes('edgeCropMove({'), 'block move must use edgeCropMove');
+  assert.ok(move.includes('musicStartSec'), 'commitMusicClip call must include musicStartSec');
+  assert.ok(move.includes('trimStartSec'), 'commitMusicClip call must include trimStartSec');
   const up = sliceBetween('const onMusicPointerUp =', 'const onMusicPointerCancel =');
   assert.equal(up.includes('fadeInSec'), false, 'block up must not write fadeInSec');
   assert.equal(up.includes('fadeOutSec'), false, 'block up must not write fadeOutSec');
-  assert.ok(up.includes('applyOffset(drag.pxPerSec0 > 0 ? drag.base + dx / drag.pxPerSec0 : drag.base)'), 'block up must commit only through applyOffset');
+  // block up commits via commitMusicClip with edgeCropMove
+  assert.ok(up.includes('commitMusicClip({'), 'block up must commit via commitMusicClip');
+  assert.ok(up.includes('edgeCropMove({'), 'block up must use edgeCropMove');
+  assert.ok(up.includes('musicStartSec'), 'commitMusicClip call must include musicStartSec');
+  assert.ok(up.includes('trimStartSec'), 'commitMusicClip call must include trimStartSec');
 });
 
 test('trim commit writes no fade value', () => {

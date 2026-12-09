@@ -11,11 +11,12 @@ test('the drag uses pointer capture and a 4 pixel threshold', () => {
   assert.ok(panel.includes('Math.abs(dx) < DRAG_THRESHOLD_PX'), 'the threshold must gate the drag');
 });
 
-test('the drag offset clamps to offsetBounds and rounds to 0.01 s', () => {
+test('the drag offset uses edgeCropMove for left-edge clamp and rounds to 0.01 s', () => {
   assert.ok(/const offsetBounds = \(\) => \(\{ min: -fullMusicSeconds\(\), max: durationSec \}\);/.test(panel), 'offsetBounds must carry the clampStartSec numbers');
   const move = panel.slice(panel.indexOf('const onMusicPointerMove ='), panel.indexOf('const onMusicPointerUp ='));
-  assert.ok(move.includes('offsetBounds()'), 'the display clamp must use offsetBounds');
-  assert.ok(move.includes('Math.round(raw * 100) / 100'), 'the offset must round to 0.01 s');
+  assert.ok(move.includes('edgeCropMove({'), 'the drag uses edgeCropMove for drag-out crop');
+  assert.ok(move.includes('Math.round(crop.offsetSec * 1000) / 1000'), 'the offset must round to 0.001 s');
+  assert.ok(move.includes('commitMusicClip({'), 'the drag commits via commitMusicClip');
   assert.equal(panel.includes('OFFSET_LIMIT_SEC'), false, 'the old fixed 60 second limit must be gone');
 });
 

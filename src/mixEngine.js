@@ -75,7 +75,7 @@ export function createMixEngine({ createContext }) {
     }
   }
 
-  function load({ voice, music, rate: sampleRate } = {}) {
+  function load({ voice, music, rate: sampleRate, durationSec: planDurationSec } = {}) {
     stopSource(voiceSource);
     voiceSource = null;
     stopSource(musicSource);
@@ -103,7 +103,8 @@ export function createMixEngine({ createContext }) {
       musicSec = musicLength / sampleRate;
     }
 
-    durationSec = voiceLength / sampleRate;
+    const voiceBufferDuration = voiceLength / sampleRate;
+    durationSec = Number.isFinite(planDurationSec) && planDurationSec > voiceBufferDuration ? planDurationSec : voiceBufferDuration;
     position = 0;
     status = 'idle';
     plan = null;
@@ -273,7 +274,8 @@ export function createMixEngine({ createContext }) {
     if (ctx.state === 'suspended') ctx.resume();
 
     let p = position;
-    if (p >= durationSec) p = 0;
+    const maxDuration = plan && Number.isFinite(plan.durationSec) && plan.durationSec > durationSec ? plan.durationSec : durationSec;
+    if (p >= maxDuration) p = 0;
     startVoice(p);
     status = 'playing';
     scheduleMusic(p);
@@ -296,7 +298,8 @@ export function createMixEngine({ createContext }) {
   }
 
   function seek(sec) {
-    const at = Math.min(durationSec, Math.max(0, sec));
+    const maxDuration = plan && Number.isFinite(plan.durationSec) && plan.durationSec > durationSec ? plan.durationSec : durationSec;
+    const at = Math.min(maxDuration, Math.max(0, sec));
     if (status === 'playing') {
       startVoice(at);
       scheduleMusic(at);
@@ -311,7 +314,8 @@ export function createMixEngine({ createContext }) {
     const latency = Number.isFinite(ctx.outputLatency) && ctx.outputLatency >= 0
       ? ctx.outputLatency
       : 0;
-    return Math.min(durationSec, Math.max(startPos, startPos + (ctx.currentTime - startedAt - latency)));
+    const maxDuration = plan && Number.isFinite(plan.durationSec) && plan.durationSec > durationSec ? plan.durationSec : durationSec;
+    return Math.min(maxDuration, Math.max(startPos, startPos + (ctx.currentTime - startedAt - latency)));
   }
 
   function getState() {

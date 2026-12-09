@@ -80,23 +80,24 @@ export function parseOffsetTime(text) {
   return { ok: true, seconds: rounded === 0 ? 0 : rounded };
 }
 
-export function buildMixPlan({ voiceLength, musicLength, rate, params, duck } = {}) {
+export function buildMixPlan({ voiceLength, musicLength, rate, params, duck, durationSec } = {}) {
   const p = normalizeParams(params);
-  const durationSec = voiceLength / rate;
+  const voiceDurationSec = voiceLength / rate;
+  const mixDurationSec = Number.isFinite(durationSec) && durationSec > voiceDurationSec ? durationSec : voiceDurationSec;
   const musicSec = (musicLength || 0) / rate;
-  const startSec = clampStartSec(p.musicStartSec, durationSec, musicSec);
+  const startSec = clampStartSec(p.musicStartSec, mixDurationSec, musicSec);
   const audibleStartSec = Math.max(0, startSec);
   const offsetIntoMusicSec = startSec < 0 ? -startSec : 0;
 
   let musicMode = 'play';
-  if (!musicSec || audibleStartSec >= durationSec || (!p.loop && offsetIntoMusicSec >= musicSec)) {
+  if (!musicSec || audibleStartSec >= mixDurationSec || (!p.loop && offsetIntoMusicSec >= musicSec)) {
     musicMode = 'none';
   }
 
   // Fades belong to the clip: fade-in from the clip start (musicStartSec, which
   // may be negative), fade-out ending at the clip end. With loop the music
   // repeats to the mix end, so its effective end is the mix duration.
-  const clipEndSec = p.loop ? durationSec : startSec + musicSec;
+  const clipEndSec = p.loop ? mixDurationSec : startSec + musicSec;
   const fadeIn = {
     startSec,
     endSec: startSec + p.fadeInSec,
@@ -108,7 +109,7 @@ export function buildMixPlan({ voiceLength, musicLength, rate, params, duck } = 
 
   return {
     rate,
-    durationSec,
+    durationSec: mixDurationSec,
     musicSec,
     voiceGain: p.voiceGain,
     musicGain: p.musicGain,

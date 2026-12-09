@@ -3,12 +3,13 @@
 // loadMusicFile (mixLoad.js) takes no limit parameters, so its decode logic
 // is copied here with the sfx limits below (diagnosis L7).
 import { MUSIC_EXTENSIONS } from './mixLoad.js';
-import { MAX_SFX_CLIP_SECONDS, MAX_SFX_CLIPS } from './mixSfx.js';
+import { MAX_SFX_CLIP_SECONDS, MAX_SFX_CLIPS, packRows } from './mixSfx.js';
 import { sfxToPresent } from './mixSfxState.js';
 
 export const MAX_SFX_BYTES = 10 * 1024 * 1024;
 export const MAX_SFX_TOTAL_SECONDS = 120;
 export const MAX_SFX_RETAINED_SECONDS = 240;
+export const SFX_MAX_ROWS = 2;
 
 function fileNameOf(file) {
   if (typeof file === 'string') return file;
@@ -153,4 +154,98 @@ export async function loadSfxFile(file, rate, deps) {
   }
 
   return { name, channels: channels.slice(0, 2), sampleRate: theRate, seconds };
+}
+
+// rowsNeeded returns the number of rows packRows uses for the records.
+// 0 for empty/no records. Looping records occupy until durationSec.
+export function rowsNeeded(records, durationSec) {
+  if (!Array.isArray(records) || records.length === 0) return 0;
+  const { rowCount } = packRows(records.map((r) => ({
+    ...r,
+    // For looping records, extend end to durationSec
+    trimEndSec: r.loop && Number.isFinite(durationSec) && durationSec > r.offsetSec
+      ? durationSec
+      : r.trimEndSec,
+  })));
+  return rowCount;
+}
+
+// placeEffects places clips end-to-end in order, moving right if a third row would be needed.
+// records: existing committed records
+// clips: array of { seconds, loop } to place
+// startSec: starting cursor position (non-finite counts as 0)
+// durationSec: timeline duration (mixSec)
+// Returns array of offsets, one per clip in clips order.
+export function placeEffects({ records, clips, startSec, durationSec } = {}) {
+  const existing = Array.isArray(records) ? records : [];
+  const toPlace = Array.isArray(clips) ? clips : [];
+  const cursorStart = Number.isFinite(startSec) && startSec >= 0 ? startSec : 0;
+  const maxRows = SFX_MAX_ROWS;
+  const result = [];
+  let cursor = cursorStart;
+
+  for (const clip of toPlace) {
+    const secs = Number.isFinite(clip.seconds) && clip.seconds > 0 ? clip.seconds : 0;
+    if (secs <= 0) {
+      result.push(cursor);
+      continue;
+    }
+    let candidate = cursor;
+    let iterations = 0;
+    while (iterations < 50) {
+      const testRecords = [...existing, ...result.map((offset, i) => ({
+        offsetSec: offset,
+        trimStartSec: 0,
+        trimEndSec: toPlace[i].seconds,
+        loop: toPlace[i].loop,
+      })), {
+        offsetSec: candidate,
+        trimStartSec: 0,
+        trimEndSec: secs,
+        loop: clip.loop,
+      }];
+      const needed = rowsNeeded(testRecords, durationSec);
+      if (needed <= maxRows) break;
+      // Find the largest end time of overlapping records
+      let maxEnd = candidate;
+      for (const rec of testRecords.slice(0, -1)) {
+        const recLength = rec.trimEndSec - rec.trimStartSec;
+        const recEnd = rec.loop && Number.isFinite(durationSec) ? durationSec : rec.offsetSec + recLength;
+        const recStart = rec.offsetSec;
+        if (recStart < candidate + secs && recEnd > candidate) {
+          if (recEnd > maxEnd) maxEnd = recEnd;
+        }
+      }
+      if (maxEnd <= candidate) {
+        // No overlap found that pushes us forward, break to avoid infinite loop
+        break;
+      }
+      candidate = maxEnd;
+      iterations += 1;
+    }
+    const offset = Math.round(candidate * 1000) / 1000;
+    result.push(offset);
+    cursor = candidate + secs;
+  }
+  return result;
+}
+
+// fitMove checks if moving a record to offsetSec keeps rowsNeeded <= SFX_MAX_ROWS.
+// records: current committed records
+// id: record id to move
+// offsetSec: proposed new offset
+// durationSec: timeline duration
+// Returns { ok: true, offsetSec } if fits, else { ok: false, offsetSec: currentOffset }.
+export function fitMove({ records, id, offsetSec, durationSec } = {}) {
+  const list = Array.isArray(records) ? records : [];
+  const idx = list.findIndex((r) => r.id === id);
+  if (idx === -1) return { ok: false, offsetSec: 0 };
+  const currentOffset = list[idx].offsetSec;
+  const proposed = Number.isFinite(offsetSec) ? offsetSec : currentOffset;
+  const testRecords = list.map((r, i) => i === idx ? { ...r, offsetSec: proposed } : r);
+  const needed = rowsNeeded(testRecords, durationSec);
+  if (needed <= SFX_MAX_ROWS) {
+    return { ok: true, offsetSec: Math.round(proposed * 1000) / 1000 };
+  }
+  return { ok: false, offsetSec: currentOffset };
 }

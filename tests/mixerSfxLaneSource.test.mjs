@@ -42,8 +42,7 @@ test('applyEffectFiles runs the guard, loader and checks, with one history push 
   assert.ok(apply.includes('sfxFileRejection(file)'));
   assert.ok(apply.includes('await loadSfxFile('));
   assert.ok(apply.includes('checkEffectAdd({ records: current'));
-  assert.ok(apply.includes('newSfxRecord({ id'));
-  assert.ok(apply.includes('placeOffset(position, durationSec)'));
+  assert.ok(apply.includes('placeEffects({ records: sfxClips'));
   const loopAt = apply.indexOf('for (const file of list)');
   const pushAt = apply.indexOf('push(historyRef.current');
   assert.ok(loopAt > -1 && pushAt > loopAt, 'the single history push must come after the file loop');
@@ -135,10 +134,11 @@ test('CSS has mixer-sfx rules and no new colour literal', () => {
   }
   assert.ok(css.includes('.mixer-sfx-lane {'));
   assert.ok(css.includes('.mixer-sfx-block {'));
-  assert.ok(css.includes('.mixer-sfx-scroll {'));
-  assert.ok(css.includes('overflow-y: auto'));
+  assert.ok(css.includes('.mixer-sfx-divider {'));
+  assert.ok(css.includes('.mixer-sfx-block-danger {'));
   const block = css.split('\n').find((l) => l.includes('.mixer-sfx-block {'));
   assert.ok(block.includes('touch-action: none'));
+  assert.ok(block.includes('height: 66px'));
 });
 
 test('lane order top to bottom is chunks (voice), SFX, music', () => {

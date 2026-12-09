@@ -3,20 +3,23 @@
 import { mixDown } from './mixCore.js';
 import { renderSfxBus } from './mixSfxRender.js';
 import { normalizeParams, MAX_MIX_VOICE_SECONDS } from './mixPlan.js';
+import { padToSeconds } from './mixTimeline.js';
 import { pcmToWav } from './audioFormat.js';
 
-export function renderMix({ voice, music, rate, params, sfx, sfxDuckEnv }) {
+export function renderMix({ voice, music, rate, params, sfx, sfxDuckEnv, totalSec }) {
   if (!voice || voice.length === 0) throw new Error('No voice audio.');
   const seconds = voice.length / rate;
   if (seconds > MAX_MIX_VOICE_SECONDS) {
     throw new Error(`Voice is too long for the Mixer (${Math.floor(seconds)} s, maximum ${MAX_MIX_VOICE_SECONDS} s). Choose a single chunk.`);
   }
   const p = normalizeParams(params);
+  const mixTotalSec = Number.isFinite(totalSec) && totalSec > seconds ? totalSec : seconds;
+  const paddedVoice = padToSeconds(voice, rate, mixTotalSec);
   const sfxPair = Array.isArray(sfx) && sfx.length > 0
-    ? renderSfxBus({ clips: sfx, rate, totalSec: seconds, duckEnv: sfxDuckEnv || null })
+    ? renderSfxBus({ clips: sfx, rate, totalSec: mixTotalSec, duckEnv: sfxDuckEnv || null })
     : null;
   const result = mixDown({
-    voice,
+    voice: paddedVoice,
     music: music || null,
     rate,
     options: {

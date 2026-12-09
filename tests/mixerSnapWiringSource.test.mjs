@@ -17,13 +17,13 @@ test('mixSnap is imported with SNAP_PX, snapSeconds and snapClipOffset', () => {
   assert.match(panel, /import \{ SNAP_PX, snapSeconds, snapClipOffset \} from '\.\/mixSnap\.js'/);
 });
 
-test('block move reads ctrlKey, calls snapClipOffset and uses SNAP_PX over the lane width', () => {
+test('block move reads ctrlKey, calls snapSeconds via edgeCropMove and uses SNAP_PX over the lane width', () => {
   const move = sliceBetween('const onMusicPointerMove =', 'const onMusicPointerUp =');
   assert.ok(move.includes('event.ctrlKey'), 'block move must read ctrlKey');
-  assert.ok(move.includes('snapClipOffset({'), 'block move must call snapClipOffset');
+  assert.ok(move.includes('snapSeconds('), 'block move must call snapSeconds for edge snapping');
   assert.ok(move.includes('SNAP_PX / drag.pxPerSec0'), 'block threshold must use SNAP_PX and the lane width');
-  assert.ok(move.includes('lengthSec: trimmedSeconds(trimNow.startSec, trimNow.endSec)'), 'block snap must use the cropped clip length');
-  assert.ok(move.indexOf('snapClipOffset({') < move.indexOf('setDragOffset('), 'snap must happen before the readout is set');
+  assert.ok(move.includes('edgeCropMove({'), 'block move must use edgeCropMove for drag-out crop');
+  assert.ok(move.indexOf('edgeCropMove({') < move.indexOf('setDragOffset('), 'edgeCropMove must happen before the readout is set');
 });
 
 test('trim move reads ctrlKey, snaps left edge to 0 and right edge to durationSec', () => {

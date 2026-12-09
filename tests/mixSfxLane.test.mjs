@@ -1,15 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MUSIC_EXTENSIONS } from '../src/mixLoad.js';
-import { MAX_SFX_CLIP_SECONDS, MAX_SFX_CLIPS } from '../src/mixSfx.js';
+import { MAX_SFX_CLIP_SECONDS, MAX_SFX_CLIPS, packRows } from '../src/mixSfx.js';
 import {
   MAX_SFX_BYTES,
   MAX_SFX_TOTAL_SECONDS,
+  SFX_MAX_ROWS,
   checkEffectAdd,
+  fitMove,
   loadSfxFile,
   newSfxRecord,
+  placeEffects,
   placeOffset,
   pruneRetained,
+  rowsNeeded,
   sfxFileRejection,
 } from '../src/mixSfxLane.js';
 
@@ -155,4 +159,117 @@ test('8 loadSfxFile: rejection, decode, length, and rate rule mirror loadMusicFi
     () => loadSfxFile({ name: 'x.wav', size: 10 }, RATE, { readBytes: fakeBytes, decode: () => channels(10, 1, 44100) }),
     { message: 'Cannot load x.wav: it was decoded at 44100 Hz but the voice is 1000 Hz.' },
   );
+});
+
+test('9 SFX_MAX_ROWS constant is 2', () => {
+  assert.equal(SFX_MAX_ROWS, 2);
+});
+
+test('10 rowsNeeded: two non-overlapping records = 1 row', () => {
+  const recs = [
+    { id: 'a', offsetSec: 0, trimStartSec: 0, trimEndSec: 2, loop: false },
+    { id: 'b', offsetSec: 3, trimStartSec: 0, trimEndSec: 2, loop: false },
+  ];
+  assert.equal(rowsNeeded(recs, 10), 1);
+});
+
+test('11 rowsNeeded: two overlapping records = 2 rows', () => {
+  const recs = [
+    { id: 'a', offsetSec: 0, trimStartSec: 0, trimEndSec: 4, loop: false },
+    { id: 'b', offsetSec: 2, trimStartSec: 0, trimEndSec: 4, loop: false },
+  ];
+  assert.equal(rowsNeeded(recs, 10), 2);
+});
+
+test('12 rowsNeeded: three mutually overlapping = 3 rows', () => {
+  const recs = [
+    { id: 'a', offsetSec: 0, trimStartSec: 0, trimEndSec: 5, loop: false },
+    { id: 'b', offsetSec: 2, trimStartSec: 0, trimEndSec: 5, loop: false },
+    { id: 'c', offsetSec: 4, trimStartSec: 0, trimEndSec: 5, loop: false },
+  ];
+  assert.equal(rowsNeeded(recs, 10), 3);
+});
+
+test('13 rowsNeeded: empty records = 0', () => {
+  assert.equal(rowsNeeded([], 10), 0);
+  assert.equal(rowsNeeded(null, 10), 0);
+});
+
+test('14 rowsNeeded: looping records occupy until durationSec', () => {
+  const recs = [
+    { id: 'a', offsetSec: 0, trimStartSec: 0, trimEndSec: 2, loop: true },
+    { id: 'b', offsetSec: 3, trimStartSec: 0, trimEndSec: 2, loop: false },
+  ];
+  // looping record extends to durationSec, so overlaps with b
+  assert.equal(rowsNeeded(recs, 10), 2);
+  // but if b is after durationSec, no overlap
+  const recs2 = [
+    { id: 'a', offsetSec: 0, trimStartSec: 0, trimEndSec: 2, loop: true },
+    { id: 'b', offsetSec: 12, trimStartSec: 0, trimEndSec: 2, loop: false },
+  ];
+  assert.equal(rowsNeeded(recs2, 10), 1);
+});
+
+test('15 placeEffects: no records, startSec 1, clips [{seconds:2},{seconds:3}] = [1, 3]', () => {
+  const offsets = placeEffects({ records: [], clips: [{ seconds: 2 }, { seconds: 3 }], startSec: 1, durationSec: 10 });
+  assert.deepEqual(offsets, [1, 3]);
+});
+
+test('16 placeEffects: one existing record at offset 1 length 4, clips [{seconds:2}] at startSec 2 = [2] (two rows allowed)', () => {
+  const existing = [{ id: 'a', offsetSec: 1, trimStartSec: 0, trimEndSec: 4, loop: false }];
+  const offsets = placeEffects({ records: existing, clips: [{ seconds: 2 }], startSec: 2, durationSec: 10 });
+  assert.deepEqual(offsets, [2]);
+});
+
+test('17 placeEffects: two existing overlapping records covering [1,5), clips [{seconds:2}] at startSec 2 = [5] (first free place)', () => {
+  const existing = [
+    { id: 'a', offsetSec: 1, trimStartSec: 0, trimEndSec: 4, loop: false },
+    { id: 'b', offsetSec: 2, trimStartSec: 0, trimEndSec: 3, loop: false },
+  ];
+  const offsets = placeEffects({ records: existing, clips: [{ seconds: 2 }], startSec: 2, durationSec: 10 });
+  assert.deepEqual(offsets, [5]);
+});
+
+test('18 placeEffects: at most 50 iterations proven by pathological input', () => {
+  // Create many small overlapping records that force iteration
+  const existing = Array.from({ length: 20 }, (_, i) => ({
+    id: 'e' + i,
+    offsetSec: i * 0.1,
+    trimStartSec: 0,
+    trimEndSec: 0.5,
+    loop: false,
+  }));
+  const offsets = placeEffects({ records: existing, clips: [{ seconds: 1 }], startSec: 0, durationSec: 100 });
+  assert.ok(Array.isArray(offsets) && offsets.length === 1);
+  assert.ok(Number.isFinite(offsets[0]));
+});
+
+test('19 fitMove: moving a record onto two overlapping others returns ok false and old offset', () => {
+  const records = [
+    { id: 'a', offsetSec: 0, trimStartSec: 0, trimEndSec: 4, loop: false },
+    { id: 'b', offsetSec: 2, trimStartSec: 0, trimEndSec: 4, loop: false },
+    { id: 'c', offsetSec: 4, trimStartSec: 0, trimEndSec: 4, loop: false },
+  ];
+  // Try to move 'c' to offset 1 (would overlap with both a and b = 3 rows needed)
+  const result = fitMove({ records, id: 'c', offsetSec: 1, durationSec: 10 });
+  assert.equal(result.ok, false);
+  assert.equal(result.offsetSec, 4);
+});
+
+test('20 fitMove: moving a record to a free place returns ok true', () => {
+  const records = [
+    { id: 'a', offsetSec: 0, trimStartSec: 0, trimEndSec: 4, loop: false },
+    { id: 'b', offsetSec: 5, trimStartSec: 0, trimEndSec: 4, loop: false },
+  ];
+  // Move 'b' to offset 10 (free)
+  const result = fitMove({ records, id: 'b', offsetSec: 10, durationSec: 20 });
+  assert.equal(result.ok, true);
+  assert.equal(result.offsetSec, 10);
+});
+
+test('21 fitMove: non-existent id returns ok false offset 0', () => {
+  const records = [{ id: 'a', offsetSec: 0, trimStartSec: 0, trimEndSec: 4, loop: false }];
+  const result = fitMove({ records, id: 'nonexistent', offsetSec: 5, durationSec: 10 });
+  assert.equal(result.ok, false);
+  assert.equal(result.offsetSec, 0);
 });

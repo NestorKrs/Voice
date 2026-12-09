@@ -31,11 +31,12 @@ test('the engine is created only when a voice is loaded', () => {
   assert.ok(body.indexOf('if (!voiceInfo)') !== -1 && body.indexOf('if (!voiceInfo)') < body.indexOf('createMixEngine('), 'the voice gate must come before createMixEngine');
 });
 
-test('the drag handler clamps with clampStartSec', () => {
+test('the drag handler commits via commitMusicClip with edgeCropMove', () => {
   const drag = panel.slice(panel.indexOf('const onMusicPointerMove ='), panel.indexOf('const onMusicDoubleClick ='));
-  assert.ok(drag.includes('applyOffset('), 'the drag must apply the offset');
-  const apply = panel.slice(panel.indexOf('const clampMusicOffset ='), panel.indexOf('const onMusicSeek ='));
-  assert.ok(apply.includes('clampStartSec('), 'applyOffset must clamp with clampStartSec through clampMusicOffset');
+  assert.ok(drag.includes('commitMusicClip({'), 'the drag must commit via commitMusicClip');
+  assert.ok(drag.includes('edgeCropMove({'), 'the drag must use edgeCropMove');
+  assert.ok(drag.includes('musicStartSec'), 'commitMusicClip call must include musicStartSec');
+  assert.ok(drag.includes('trimStartSec'), 'commitMusicClip call must include trimStartSec');
 });
 
 test('requestAnimationFrame is cancelled in a cleanup', () => {

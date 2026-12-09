@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.225-beta - 2026-12-09
+- Mixer: the view is built from the mix length in samples (mixSamples), not seconds or the voice length; a full view stays full when mixSec changes and a zoomed view keeps its start and span clamped; draw effects depend on mixSamples.
+- Mixer: voice peaks draw only in the voice fraction of the view (voiceSec/mixSec of a full view) instead of stretching the first samples over the whole lane.
+- Mixer: effect fade ramps use block-local coordinates (0 to 100 across the block) instead of lane coordinates copied from the music ramp.
+
+## 0.2.224-beta - 2026-12-09
+- Mixer: timeline equals longest non-looping lane (voice, music, effects) capped at 660 s; plan.durationSec drives engine end; export pads voice with zeros after 600 s voice limit.
+- Mixer: music and effects drag-out crop (left overshoot becomes trimStart); left trim handle restores crop (offsetMin 0); both commit trimStartSec and offsetSec in ONE history entry via edgeCropMove.
+- Mixer: SFX lane two fixed rows with divider, end-to-end multi-drop, fade triangles copied from music, crop handles on every block >24px screen width, fitMove refuses third overlapping row.
+- Mixer: middle-mouse pan on lanes wrap with onPointerDownCapture; separate midPanRef; onMouseDown/onAuxClick preventDefault for button 1; no block/handle/trim/fade handler runs for button 1.
+- Pure helpers: src/mixTimeline.js (mixSeconds, clipEndSec, padToSeconds), src/mixEdgeCrop.js (edgeCropMove with round3), src/mixSfxLane.js extended (SFX_MAX_ROWS=2, rowsNeeded, placeEffects, fitMove).
+- Stale "Music starts after the end of this voice" warning removed; .mixer-warning user-select: none.
+
 ## 0.2.223-beta - 2026-12-08
 - Mixer: the music file name sits after the music icons (teal, ellipsis, full name in the title) instead of at the row start; the static MUSIC label is back at the row start.
 - Mixer: triggered Duck and Loop icons (music and SFX) now highlight with the same play-active teal fill as the mute buttons; the old mix-row active rule is removed and the pressed-style tests retargeted.

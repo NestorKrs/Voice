@@ -17,16 +17,14 @@ test('lane move returns unless drag kind is block, before any offset maths', () 
   const move = sliceBetween('const onMusicPointerMove =', 'const onMusicPointerUp =');
   const guard = move.indexOf("drag.kind !== 'block'");
   assert.ok(guard !== -1, 'onMusicPointerMove must check kind block');
-  assert.ok(guard < move.indexOf('setDragOffset('), 'kind check must come before setDragOffset');
-  assert.ok(guard < move.indexOf('let raw'), 'kind check must come before offset maths');
+  assert.ok(guard < move.indexOf('edgeCropMove('), 'kind check must come before edgeCropMove');
 });
 
 test('lane up returns unless drag kind is block, before any offset write', () => {
   const up = sliceBetween('const onMusicPointerUp =', 'const onMusicDoubleClick =');
   const guard = up.indexOf("drag.kind !== 'block'");
   assert.ok(guard !== -1, 'onMusicPointerUp must check kind block');
-  assert.ok(guard < up.indexOf('setDragOffset('), 'kind check must come before setDragOffset');
-  assert.ok(guard < up.indexOf('applyOffset('), 'kind check must come before applyOffset');
+  assert.ok(guard < up.indexOf('commitMusicClip('), 'kind check must come before commitMusicClip');
 });
 
 test('every drag object in fade, trim and block down handlers has a kind', () => {

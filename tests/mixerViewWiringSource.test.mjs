@@ -7,7 +7,8 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 test('mixView rulerTicks and clipView are imported', () => {
   assert.match(panel, /import \{ rulerTicks \} from '\.\/mixView\.js'/);
   assert.match(panel, /from '\.\/clipView\.js'/);
-  assert.ok(panel.includes('fullView(voiceInfo.total)'));
+  assert.ok(panel.includes('Math.round(mixSec * voiceInfo.rate)'));
+  assert.equal(panel.includes('fullView(voiceInfo.total)'), false);
 });
 
 test('setMixView is the only writer of the view state and ref', () => {

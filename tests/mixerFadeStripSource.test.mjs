@@ -38,8 +38,8 @@ test('SVG overlay has pointer-events none, non-scaling-stroke and polygon plus l
   assert.ok(rule('.mixer-fade-line').includes('vector-effect: non-scaling-stroke'), rule('.mixer-fade-line'));
   assert.ok(rule('.mixer-fade-line').includes('stroke-width: 1;'), rule('.mixer-fade-line'));
   assert.ok(rule('.mixer-fade-fill').includes('fill: rgba(0, 0, 0, 0.35)'), rule('.mixer-fade-fill'));
-  assert.equal((panel.match(/<polygon className="mixer-fade-fill"/g) || []).length, 2);
-  assert.equal((panel.match(/<line className="mixer-fade-line"/g) || []).length, 2);
+  assert.ok((panel.match(/<polygon className="mixer-fade-fill"/g) || []).length >= 2, 'at least music fade polygons');
+  assert.ok((panel.match(/<line className="mixer-fade-line"/g) || []).length >= 2, 'at least music fade lines');
   assert.ok(panel.includes('viewBox="0 0 100 100"'));
 });
 

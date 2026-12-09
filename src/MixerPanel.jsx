@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS, MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS } from './mixLoad.js';
 import { formatTime } from './clipCuts.js';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
-import { fullView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
+import { fullView, clampView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
 import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
 import { duckEnvelope } from './mixDuck.js';
 import { createMixEngine } from './mixEngine.js';
@@ -14,9 +14,11 @@ import { clipLayout, peakWindow } from './mixLayout.js';
 import { SNAP_PX, snapSeconds, snapClipOffset } from './mixSnap.js';
 import { rulerTicks } from './mixView.js';
 import { renderMix } from './mixExport.js';
+import { mixSeconds, clipEndSec } from './mixTimeline.js';
 import { MAX_SFX_CLIP_SECONDS, MAX_SFX_CLIPS, packRows } from './mixSfx.js';
 import { sfxFromPresent, sfxToPresent } from './mixSfxState.js';
-import { MAX_SFX_RETAINED_SECONDS, checkEffectAdd, loadSfxFile, newSfxRecord, placeOffset, pruneRetained, sfxFileRejection } from './mixSfxLane.js';
+import { MAX_SFX_RETAINED_SECONDS, checkEffectAdd, fitMove, loadSfxFile, newSfxRecord, placeOffset, placeEffects, pruneRetained, sfxFileRejection } from './mixSfxLane.js';
+import { edgeCropMove } from './mixEdgeCrop.js';
 import { encodeWav } from './chunkDownload.js';
 import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
 import { uniqueNames } from './clipSlices.js';
@@ -94,6 +96,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const lastSentRef = useRef(0);
   const dragRef = useRef(null);
   const panRef = useRef(null);
+  const midPanRef = useRef(null);
+  const lanesWrapRef = useRef(null);
   const suppressSeekRef = useRef(false);
   const trimDragSnapshotRef = useRef(null);
   const fadeDragSnapshotRef = useRef(null);
@@ -107,6 +111,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // placed at params.musicStartSec. The engine and the offline render get the
   // sliced copy; the panel keeps the full buffer in musicRef.
   const fullMusicSeconds = () => (musicRef.current ? musicRef.current.seconds : 0);
+  const durationSec = voiceInfo ? voiceInfo.total / voiceInfo.rate : 0;
   // One bounds pair for every offset clamp: the same numbers clampStartSec uses.
   const offsetBounds = () => ({ min: -fullMusicSeconds(), max: durationSec });
   const clampMusicOffset = (seconds) => {
@@ -261,8 +266,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         }
         const fxDuckEnv = sfxDuck ? duckEnvelope(voice.samples, voiceInfo.rate) : null;
         const rendered = sfx.length > 0
-          ? renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv })
-          : renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params });
+          ? renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, totalSec: mixSec })
+          : renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, totalSec: mixSec });
         if (format === 'wav') return encodeWav([rendered.left, rendered.right], rendered.rate);
         return encodeMp3([floatToInt16(rendered.left), floatToInt16(rendered.right)], rendered.rate, 128);
       } catch (e) {
@@ -367,11 +372,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           if (sfxSelectedId && !kept.some((record) => record.id === sfxSelectedId)) setSfxSelectedId(null);
           setSfxWarning(failures.join('\n'));
         }
-      }
-      if (music && v.samples.length / v.rate <= (music.seconds || 0) + (music.offsetIntoMusicSec || 0)) {
-        setMusicWarning('Music starts after the end of this voice (offset '
-          + (music.offsetIntoMusicSec || 0).toFixed(1) + ' s, voice '
-          + (v.samples.length / v.rate).toFixed(1) + ' s).');
       }
       pendingSeekRef.current = 0;
       setVoiceText(formatTime(v.samples.length, v.rate));
@@ -526,6 +526,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   // Effects lane add path: files load one by one; a failure shows its exact
   // reason and the other files still load. One history push after the loop.
+  // Multiple files are placed end-to-end via placeEffects (multi-drop).
   const applyEffectFiles = async (files) => {
     const list = Array.from(files || []);
     if (list.length === 0) return;
@@ -542,6 +543,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       logEvent('Mixer effect rejected: ' + reason);
     };
     let current = sfxClips.slice();
+    const clipsToPlace = [];
     let added = 0;
     for (const file of list) {
       const rejection = sfxFileRejection(file);
@@ -555,10 +557,17 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       sfxIdRef.current += 1;
       const id = 'sfx-' + sfxIdRef.current;
       sfxBuffersRef.current.set(id, { name: loaded.name, file, channels: loaded.channels, rate: loaded.sampleRate, seconds: loaded.seconds, peaks: buildPeaks(loaded.channels[0]) });
-      const record = newSfxRecord({ id, name: loaded.name, seconds: loaded.seconds, offsetSec: placeOffset(position, durationSec) });
-      current = [...current, record];
+      clipsToPlace.push({ id, name: loaded.name, seconds: loaded.seconds });
+      current = [...current, { id, name: loaded.name, seconds: loaded.seconds, offsetSec: 0, trimStartSec: 0, trimEndSec: loaded.seconds, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false }];
       added += 1;
-      setSfxSelectedId(id);
+    }
+    if (clipsToPlace.length > 0) {
+      const offsets = placeEffects({ records: sfxClips, clips: clipsToPlace.map(c => ({ seconds: c.seconds, loop: false })), startSec: position, durationSec: mixSec });
+      clipsToPlace.forEach((clip, i) => {
+        const idx = current.findIndex(r => r.id === clip.id);
+        if (idx >= 0) current[idx].offsetSec = offsets[i];
+      });
+      setSfxSelectedId(clipsToPlace[clipsToPlace.length - 1].id);
     }
     if (failures.length > 0) {
       setSfxWarning(failures.join('\n'));
@@ -645,8 +654,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     drag.moved = true;
     const raw = drag.offsetSec0 + pxToSec(dx, drag.pxPerSec0);
     if (!Number.isFinite(raw)) return;
-    const clamped = Math.min(durationSec, Math.max(-drag.clipSec, raw));
-    setSfxPreview({ id: drag.id, offsetSec: Math.round(clamped * 1000) / 1000 });
+    // Use edgeCropMove for drag-out crop (left edge)
+    const record = sfxClips.find((r) => r.id === drag.id);
+    const crop = edgeCropMove({ offset0: drag.offsetSec0, trimStart0: record?.trimStartSec || 0, trimEnd0: record?.trimEndSec || 0, dSec: raw - drag.offsetSec0, minTrim: MIN_TRIM_SECONDS });
+    const croppedOffset = crop.offsetSec;
+    // Check if the move would exceed 2 rows using fitMove
+    const fit = fitMove({ records: sfxClips, id: drag.id, offsetSec: croppedOffset, durationSec: mixSec });
+    const previewOffset = fit.ok ? croppedOffset : drag.offsetSec0;
+    const showDanger = !fit.ok;
+    setSfxPreview({ id: drag.id, offsetSec: previewOffset, danger: showDanger });
   };
 
   const onSfxBlockUp = (event) => {
@@ -659,9 +675,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (!drag.moved) return;
     const raw = drag.offsetSec0 + pxToSec(event.clientX - drag.startX, drag.pxPerSec0);
     if (!Number.isFinite(raw)) return;
-    const value = Math.round(Math.min(durationSec, Math.max(-drag.clipSec, raw)) * 1000) / 1000;
     const record = sfxClips.find((r) => r.id === drag.id);
-    if (record && value !== record.offsetSec) commitSfxRecord(drag.id, { offsetSec: value });
+    const crop = edgeCropMove({ offset0: drag.offsetSec0, trimStart0: record?.trimStartSec || 0, trimEnd0: record?.trimEndSec || 0, dSec: raw - drag.offsetSec0, minTrim: MIN_TRIM_SECONDS });
+    const croppedOffset = crop.offsetSec;
+    const fit = fitMove({ records: sfxClips, id: drag.id, offsetSec: croppedOffset, durationSec: mixSec });
+    if (!fit.ok) return;
+    commitSfxRecord(drag.id, { offsetSec: fit.offsetSec, trimStartSec: crop.trimStartSec });
   };
 
   const onSfxBlockCancel = (event) => {
@@ -1070,22 +1089,41 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     sendTransport(true);
   }, [playing]);
 
-  const durationSec = voiceInfo ? voiceInfo.total / voiceInfo.rate : 0;
+  // Mixer timeline length = longest lane (voice, music, sfx), capped at 660s.
+  // Computed from committed values only (not drag preview), so timeline doesn't jump while dragging.
+  const musicEndSec = musicInfo && params.musicStartSec >= 0 && !params.loop
+    ? clipEndSec({ offsetSec: params.musicStartSec, trimmedSec: musicInfo.total / musicInfo.rate, loop: false })
+    : 0;
+  const sfxEndsSec = sfxClips.map((record) => {
+    const eff = sfxRecordNow(record);
+    if (eff.loop) return 0;
+    return clipEndSec({ offsetSec: eff.offsetSec, trimmedSec: eff.trimEndSec - eff.trimStartSec, loop: false });
+  });
+  const mixSec = mixSeconds({ voiceSec: durationSec, musicEndSec, sfxEndsSec });
+  // clipView views are in samples, not seconds: every view total below uses
+  // the mix length converted at the voice rate.
+  const mixSamples = voiceInfo ? Math.round(mixSec * voiceInfo.rate) : 0;
 
-  // Zoomed view over the voice length in samples (clipView.js units). One
+  // Zoomed view over the mix length in samples (clipView.js units). One
   // writer: setMixView assigns the ref, then the state.
   const [mixView, setMixViewState] = useState(null);
   const mixViewRef = useRef(null);
+  const lastMixSamplesRef = useRef(0);
   const setMixView = (next) => {
     mixViewRef.current = next;
     setMixViewState(next);
   };
   useEffect(() => {
-    setMixView(fullView(voiceInfo ? voiceInfo.total : 0));
-  }, [voiceInfo?.total, voiceInfo?.rate]);
+    if (mixSamples <= 0) { lastMixSamplesRef.current = 0; return; }
+    const prev = mixViewRef.current;
+    const wasFull = !prev || (lastMixSamplesRef.current > 0 && prev.span >= lastMixSamplesRef.current);
+    if (wasFull) setMixView(fullView(mixSamples));
+    else setMixView(clampView(prev, mixSamples));
+    lastMixSamplesRef.current = mixSamples;
+  }, [mixSamples]);
   const viewSec = () => {
     const rate = voiceInfo ? voiceInfo.rate : 0;
-    const view = mixViewRef.current || (voiceInfo ? fullView(voiceInfo.total) : { start: 0, span: 0 });
+    const view = mixViewRef.current || fullView(mixSamples);
     if (!rate || rate <= 0) return { startSec: 0, spanSec: 0 };
     return { startSec: view.start / rate, spanSec: view.span / rate };
   };
@@ -1106,20 +1144,19 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // preventDefault works). Does nothing while a drag is active.
   useEffect(() => {
     const wrap = timelineRef.current;
-    if (!wrap || !voiceInfo || voiceInfo.total <= 0) return undefined;
+    if (!wrap || !voiceInfo || mixSec <= 0) return undefined;
     const onWheel = (event) => {
       if (dragRef.current || panRef.current) return;
       const rect = wrap.getBoundingClientRect();
       if (rect.width <= 0) return;
       event.preventDefault();
-      const total = voiceInfo.total;
-      const base = mixViewRef.current || fullView(total);
+      const base = mixViewRef.current || fullView(mixSamples);
       const anchorSample = Math.round(xToSec(event.clientX - rect.left, rect.width) * voiceInfo.rate);
-      setMixView(zoomAt(base, total, wheelFactor(event.deltaY), anchorSample));
+      setMixView(zoomAt(base, mixSamples, wheelFactor(event.deltaY), anchorSample));
     };
     wrap.addEventListener('wheel', onWheel, { passive: false });
     return () => wrap.removeEventListener('wheel', onWheel, { passive: false });
-  }, [voiceInfo]);
+  }, [voiceInfo, mixSec]);
 
   // Playhead follow while playing: keep the playhead inside the view.
   useEffect(() => {
@@ -1129,8 +1166,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (playingRef.current && voiceInfo && !dragRef.current && !panRef.current) {
         const engine = engineRef.current;
         if (engine) {
-          const base = mixViewRef.current || fullView(voiceInfo.total);
-          const next = ensureVisible(base, voiceInfo.total, Math.round(engine.getPosition() * voiceInfo.rate));
+          const base = mixViewRef.current || fullView(mixSamples);
+          const next = ensureVisible(base, mixSamples, Math.round(engine.getPosition() * voiceInfo.rate));
           if (next !== base) setMixView(next);
         }
       }
@@ -1138,7 +1175,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, voiceInfo]);
+  }, [playing, voiceInfo, mixSec]);
 
   // The trim and offset the strip shows: preview while a handle drags, else the
   // committed clip. A left-trim preview moves the offset with its start; a
@@ -1182,17 +1219,25 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       ctx.moveTo(0, centre);
       ctx.lineTo(deviceWidth, centre);
       ctx.stroke();
-      const { min, max } = peaksForRange(info.peaks, info.samples, viewStart, viewStart + viewSpan, deviceWidth);
-      ctx.strokeStyle = accent;
-      ctx.beginPath();
-      for (let x = 0; x < deviceWidth; x += 1) {
-        ctx.moveTo(x + 0.5, centre - max[x] * centre);
-        ctx.lineTo(x + 0.5, centre - min[x] * centre);
+      // Voice peaks only in the part of the view they occupy (left fraction
+      // voiceSec/mixSec of a full view), never stretched over the whole lane.
+      const voiceStart = Math.max(viewStart, 0);
+      const voiceEnd = Math.min(viewStart + viewSpan, info.total);
+      if (viewSpan > 0 && voiceEnd > voiceStart) {
+        const x0 = Math.round(((voiceStart - viewStart) / viewSpan) * deviceWidth);
+        const voiceWidth = Math.max(1, Math.round(((voiceEnd - voiceStart) / viewSpan) * deviceWidth));
+        const { min, max } = peaksForRange(info.peaks, info.samples, voiceStart, voiceEnd, voiceWidth);
+        ctx.strokeStyle = accent;
+        ctx.beginPath();
+        for (let x = 0; x < voiceWidth; x += 1) {
+          ctx.moveTo(x0 + x + 0.5, centre - max[x] * centre);
+          ctx.lineTo(x0 + x + 0.5, centre - min[x] * centre);
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
     };
 
-    const view = mixView || (voiceInfo ? fullView(voiceInfo.total) : { start: 0, span: 0 });
+    const view = mixView || fullView(mixSamples);
     draw(voiceCanvasRef.current, voiceInfo, view.start, view.span);
 
     // Music: only the cropped clip's peaks, inside its block on the timeline.
@@ -1239,7 +1284,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
     // Ruler: ticks and m:ss labels across the lane width, like the editor ruler.
     const ruler = rulerCanvasRef.current;
-    if (ruler && voiceInfo && durationSec > 0) {
+    if (ruler && voiceInfo && mixSec > 0) {
       const css = ruler.getBoundingClientRect();
       const deviceWidth = Math.max(1, Math.round(css.width * dpr));
       const deviceHeight = Math.max(1, Math.round(css.height * dpr));
@@ -1262,7 +1307,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         }
       }
     }
-  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, durationSec, trimPreview, dragOffset, mixView]);
+  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);
 
   // Draw each effects block's own canvas from its committed trim peaks.
   useEffect(() => {
@@ -1304,7 +1349,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       }
       ctx.stroke();
     }
-  }, [sfxClips, voiceInfo, mixView, redraw]);
+  }, [sfxClips, voiceInfo, mixView, mixSamples, redraw]);
 
   const applyOffset = (seconds) => {
     commitMusicClip({ musicStartSec: clampMusicOffset(seconds) });
@@ -1486,7 +1531,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         endSec0: snap.endSec0,
         offsetSec0: snap.offsetSec0,
         dSec,
-        offsetMin: bounds.min,
+        offsetMin: 0,
         offsetMax: bounds.max,
       });
       if (event.ctrlKey && snap.lanePx > 0) {
@@ -1499,7 +1544,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             endSec0: snap.endSec0,
             offsetSec0: snap.offsetSec0,
             dSec: dSec + (snappedEdge.value - edgeSec),
-            offsetMin: bounds.min,
+            offsetMin: 0,
             offsetMax: bounds.max,
           });
           snapActive = preview.offsetSec === snappedEdge.value;
@@ -1628,7 +1673,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       pointerId: event.pointerId,
       startX: event.clientX,
       width: rect.width,
-      view: mixViewRef.current || fullView(voiceInfo.total),
+      view: mixViewRef.current || fullView(mixSamples),
       moved: false,
       fromMusic: Boolean(fromMusic),
     };
@@ -1639,9 +1684,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (!pan || pan.pointerId !== event.pointerId || !voiceInfo) return;
     const dx = event.clientX - pan.startX;
     if (!pan.moved && Math.abs(dx) < 4) return;
-    if (isFullView(pan.view, voiceInfo.total)) return;
+    if (isFullView(pan.view, mixSamples)) return;
     pan.moved = true;
-    setMixView(panByPixels(pan.view, voiceInfo.total, -dx, pan.width));
+    setMixView(panByPixels(pan.view, mixSamples, -dx, pan.width));
   };
 
   const onPanUp = (event) => {
@@ -1669,8 +1714,74 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
   };
 
+  // Middle-mouse pan: separate ref, capture handler on lanes wrap
+  const onMidPanDown = (event) => {
+    if (event.button !== 1) return;
+    if (midPanRef.current) return;
+    const wrap = lanesWrapRef.current;
+    if (!wrap || !voiceInfo || mixSec <= 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    wrap.setPointerCapture(event.pointerId);
+    midPanRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      width: rect.width,
+      view: mixViewRef.current || fullView(mixSamples),
+      moved: false,
+    };
+    wrap.classList.add('mixer-panning');
+  };
+
+  const onMidPanMove = (event) => {
+    const pan = midPanRef.current;
+    if (!pan || pan.pointerId !== event.pointerId) return;
+    const dx = event.clientX - pan.startX;
+    if (!pan.moved && Math.abs(dx) < 4) return;
+    if (isFullView(pan.view, mixSamples)) return;
+    pan.moved = true;
+    setMixView(panByPixels(pan.view, mixSamples, -dx, pan.width));
+  };
+
+  const onMidPanUp = (event) => {
+    const pan = midPanRef.current;
+    if (!pan || pan.pointerId !== event.pointerId) return;
+    midPanRef.current = null;
+    const wrap = lanesWrapRef.current;
+    if (wrap) {
+      if (wrap.hasPointerCapture && wrap.hasPointerCapture(event.pointerId)) {
+        wrap.releasePointerCapture(event.pointerId);
+      }
+      wrap.classList.remove('mixer-panning');
+    }
+  };
+
+  const onMidPanCancel = (event) => {
+    const pan = midPanRef.current;
+    if (!pan || pan.pointerId !== event.pointerId) return;
+    midPanRef.current = null;
+    const wrap = lanesWrapRef.current;
+    if (wrap) {
+      if (wrap.hasPointerCapture && wrap.hasPointerCapture(event.pointerId)) {
+        wrap.releasePointerCapture(event.pointerId);
+      }
+      wrap.classList.remove('mixer-panning');
+    }
+  };
+
+  // Prevent browser autoscroll on middle-click
+  const onMidMouseDown = (event) => {
+    if (event.button === 1) event.preventDefault();
+  };
+
+  const onMidAuxClick = (event) => {
+    if (event.button === 1) event.preventDefault();
+  };
+
   const showFullView = () => {
-    if (voiceInfo) setMixView(fullView(voiceInfo.total));
+    if (voiceInfo) setMixView(fullView(mixSamples));
   };
 
   const onMusicPointerDown = (event) => {
@@ -1687,6 +1798,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       return;
     }
     box.setPointerCapture(event.pointerId);
+    const trimNow = musicTrimNow();
     dragRef.current = {
       kind: 'block',
       pointerId: event.pointerId,
@@ -1696,6 +1808,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       pxPerSec0: pxPerSec(rect.width),
       moved: false,
       lastCommit: 0,
+      trimStart0: trimNow.startSec,
+      trimEnd0: trimNow.endSec,
     };
   };
 
@@ -1705,27 +1819,50 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const dx = event.clientX - drag.startX;
     if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
     drag.moved = true;
-    const bounds = offsetBounds();
-    let raw = drag.pxPerSec0 > 0 ? drag.base + dx / drag.pxPerSec0 : drag.base;
+    const raw = drag.pxPerSec0 > 0 ? drag.base + dx / drag.pxPerSec0 : drag.base;
+    // Use edgeCropMove for drag-out crop (left edge)
+    const crop = edgeCropMove({
+      offset0: drag.base,
+      trimStart0: drag.trimStart0,
+      trimEnd0: drag.trimEnd0,
+      dSec: raw - drag.base,
+      minTrim: MIN_TRIM_SECONDS,
+    });
+    const croppedOffset = crop.offsetSec;
+    const croppedTrimStart = crop.trimStartSec;
     let snapActive = false;
     if (event.ctrlKey && drag.width > 0) {
       const thresholdSec = drag.pxPerSec0 > 0 ? SNAP_PX / drag.pxPerSec0 : 0;
-      const trimNow = musicTrimNow();
-      const snappedOffset = snapClipOffset({
-        offsetSec: raw,
-        lengthSec: trimmedSeconds(trimNow.startSec, trimNow.endSec),
-        durationSec,
-        thresholdSec,
-      });
-      raw = snappedOffset.offsetSec;
-      snapActive = snappedOffset.snapped !== null;
+      const snappedEdge = snapSeconds(croppedOffset, [0], thresholdSec);
+      if (snappedEdge.snapped) {
+        // Recompute crop with snapped offset
+        const snapCrop = edgeCropMove({
+          offset0: drag.base,
+          trimStart0: drag.trimStart0,
+          trimEnd0: drag.trimEnd0,
+          dSec: snappedEdge.value - drag.base,
+          minTrim: MIN_TRIM_SECONDS,
+        });
+        crop.offsetSec = snapCrop.offsetSec;
+        crop.trimStartSec = snapCrop.trimStartSec;
+        snapActive = true;
+      }
     }
     setSnapping(snapActive);
-    setDragOffset(Math.min(bounds.max, Math.max(bounds.min, Math.round(raw * 100) / 100)));
+    // Show preview with both offset and trimStart; also show crop readout
+    const preview = { offsetSec: Math.round(crop.offsetSec * 1000) / 1000, trimStartSec: Math.round(crop.trimStartSec * 1000) / 1000 };
+    setTrimPreview({ startSec: preview.trimStartSec, endSec: drag.trimEnd0 });
+    setDragOffset(preview.offsetSec);
+    // Crop readout text
+    if (drag.base + dx / drag.pxPerSec0 < 0) {
+      const cropSec = drag.trimStart0 - (drag.base + dx / drag.pxPerSec0);
+      setDragOffset(`crop ${cropSec.toFixed(2)} s`);
+    }
     const now = Date.now();
     if (now - drag.lastCommit >= DRAG_COMMIT_MS) {
       drag.lastCommit = now;
-      applyOffset(raw);
+      // Commit both offsetSec and trimStartSec in one commit
+      commitMusicClip({ musicStartSec: crop.offsetSec, trimStartSec: crop.trimStartSec });
     }
   };
 
@@ -1735,6 +1872,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     dragRef.current = null;
     setDragOffset(null);
     setSnapping(false);
+    setTrimPreview(null);
     const box = event.currentTarget;
     if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
     if (!drag.moved) {
@@ -1742,7 +1880,17 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       return;
     }
     const dx = event.clientX - drag.startX;
-    applyOffset(drag.pxPerSec0 > 0 ? drag.base + dx / drag.pxPerSec0 : drag.base);
+    const raw = drag.pxPerSec0 > 0 ? drag.base + dx / drag.pxPerSec0 : drag.base;
+    // Use edgeCropMove for final commit
+    const crop = edgeCropMove({
+      offset0: drag.base,
+      trimStart0: drag.trimStart0,
+      trimEnd0: drag.trimEnd0,
+      dSec: raw - drag.base,
+      minTrim: MIN_TRIM_SECONDS,
+    });
+    // Commit both offsetSec and trimStartSec in one commit
+    commitMusicClip({ musicStartSec: crop.offsetSec, trimStartSec: crop.trimStartSec });
   };
 
   const onMusicPointerCancel = (event) => {
@@ -1751,6 +1899,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     dragRef.current = null;
     setDragOffset(null);
     setSnapping(false);
+    setTrimPreview(null);
     const box = event.currentTarget;
     if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
   };
@@ -1774,7 +1923,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       return;
     }
     const engine = engineRef.current;
-    if (!engine || durationSec <= 0) return;
+    if (!engine || mixSec <= 0) return;
     const timeline = timelineRef.current;
     if (!timeline) return;
     const rect = timeline.getBoundingClientRect();
@@ -1830,12 +1979,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const viewNow = viewSec();
   const playheadVisible = Boolean(voiceInfo) && position >= viewNow.startSec && position <= viewNow.startSec + viewNow.spanSec;
   const playheadLeft = secToX(position, 100) + '%';
-  const currentMixView = mixView || fullView(voiceInfo ? voiceInfo.total : 0);
+  const currentMixView = mixView || fullView(mixSamples);
   const onZoomInClick = () => {
-    if (voiceInfo) setMixView(zoomAt(currentMixView, voiceInfo.total, 1.5, currentMixView.start + currentMixView.span / 2));
+    if (voiceInfo) setMixView(zoomAt(currentMixView, mixSamples, 1.5, currentMixView.start + currentMixView.span / 2));
   };
   const onZoomOutClick = () => {
-    if (voiceInfo) setMixView(zoomAt(currentMixView, voiceInfo.total, 1 / 1.5, currentMixView.start + currentMixView.span / 2));
+    if (voiceInfo) setMixView(zoomAt(currentMixView, mixSamples, 1 / 1.5, currentMixView.start + currentMixView.span / 2));
   };
   const musicBlockNow = musicBlock();
   const fadeInHandlePct = musicBlockNow ? musicBlockNow.left + (musicBlockNow.width * musicBlockNow.fadeIn) / 100 : 0;
@@ -1847,12 +1996,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const sfxBlockFor = (record) => {
     const view = viewSec();
     const endSec = record.loop
-      ? record.trimStartSec + Math.max(durationSec - record.offsetSec, 0)
+      ? record.trimStartSec + Math.max(mixSec - record.offsetSec, 0)
       : record.trimEndSec;
     const layout = clipLayout({ offsetSec: record.offsetSec - view.startSec, startSec: record.trimStartSec, endSec, durationSec: view.spanSec });
     if (layout.widthPct <= 0 || layout.leftPct >= 100 || layout.leftPct + layout.widthPct <= 0) return null;
     return { left: layout.leftPct, width: layout.widthPct, clipSec: Math.max(record.trimEndSec - record.trimStartSec, 0) };
   };
+
+  const SFX_ROW_HEIGHT = 70;
+  const SFX_MAX_ROWS = 2;
+  const getSfxRowTop = (rowIndex) => Math.min(rowIndex, 1) * SFX_ROW_HEIGHT;
 
   return (
     <div className="mixer-panel" ref={rootRef} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
@@ -1872,7 +2025,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         <span className="clip-time">{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
       </div>
       <div className="mixer-timeline" ref={timelineRef}>
-        <div className="mixer-lanes-wrap">
+        <div className="mixer-lanes-wrap" ref={lanesWrapRef} onPointerDownCapture={onMidPanDown} onPointerMove={onMidPanMove} onPointerUp={onMidPanUp} onPointerCancel={onMidPanCancel} onMouseDown={onMidMouseDown} onAuxClick={onMidAuxClick}>
           {playheadVisible ? <div className="mixer-playhead" style={{ left: playheadLeft }} aria-hidden="true" /> : null}
           <div className="mixer-ruler" onClick={seekAt} onPointerDown={onPanDown} onPointerMove={onPanMove} onPointerUp={onPanUp} onPointerCancel={onPanCancel} onDoubleClick={showFullView}>
             <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
@@ -1903,37 +2056,54 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             </div>
             <div className={'mixer-track mixer-sfx-track' + (sfxMasterGain === 0 ? ' mixer-track-muted' : '')}>
               <div ref={sfxLaneRef} className={'mixer-lane mixer-sfx-lane mixer-lane-choose' + (sfxDropActive ? ' mixer-drop-active' : '')} onDragEnter={onSfxDragEnter} onDragOver={onSfxDragOver} onDragLeave={onSfxDragLeave} onDrop={onSfxDrop} onClick={() => { setSfxSelectedId(null); openSfxPicker(); }}>
-                <div className="mixer-sfx-scroll">
-                  <div className="mixer-sfx-content" style={{ height: Math.max(sfxRows.rowCount, 1) * 40 + 'px' }}>
-                    {sfxClips.map((record, index) => {
-                      const effBase = sfxRecordNow(record);
-                      const eff = sfxLoopAll ? { ...effBase, loop: true } : effBase;
-                      const block = sfxBlockFor(eff);
-                      if (!block) return null;
-                      const selected = sfxSelectedId === record.id;
-                      const fadeInPct = block.clipSec > 0 ? (eff.fadeInSec / block.clipSec) * 100 : 0;
-                      const fadeOutPct = block.clipSec > 0 ? (eff.fadeOutSec / block.clipSec) * 100 : 0;
-                      const sfxDragKind = sfxDragRef.current && sfxDragRef.current.id === record.id ? sfxDragRef.current.kind : null;
-                      return (
-                        <div key={record.id} className={'mixer-sfx-block' + (selected ? ' mixer-sfx-block-selected' : '') + (eff.loop ? ' mixer-sfx-block-loop' : '')} style={{ left: block.left + '%', width: block.width + '%', top: sfxRows.rows[index] * 40 + 'px' }} title={record.name} onClick={(event) => { event.stopPropagation(); setSfxSelectedId(record.id); }} onPointerDown={(event) => onSfxBlockDown(event, record)} onPointerMove={onSfxBlockMove} onPointerUp={onSfxBlockUp} onPointerCancel={onSfxBlockCancel} onLostPointerCapture={onSfxBlockCancel}>
-                          <canvas className="mixer-sfx-canvas" ref={(el) => { if (el) sfxCanvasRefs.current.set(record.id, el); else sfxCanvasRefs.current.delete(record.id); }} />
-                          <span className="mixer-sfx-name">{record.name}</span>
-                          {selected ? (
+                <div className="mixer-sfx-content" style={{ height: SFX_MAX_ROWS * SFX_ROW_HEIGHT + 'px' }}>
+                  {sfxClips.map((record, index) => {
+                    const effBase = sfxRecordNow(record);
+                    const eff = sfxLoopAll ? { ...effBase, loop: true } : effBase;
+                    const block = sfxBlockFor(eff);
+                    if (!block) return null;
+                    const selected = sfxSelectedId === record.id;
+                    const fadeInPct = block.clipSec > 0 ? (eff.fadeInSec / block.clipSec) * 100 : 0;
+                    const fadeOutPct = block.clipSec > 0 ? (eff.fadeOutSec / block.clipSec) * 100 : 0;
+                    const sfxDragKind = sfxDragRef.current && sfxDragRef.current.id === record.id ? sfxDragRef.current.kind : null;
+                    const blockWidthPx = block.width / 100 * (sfxLaneRef.current?.clientWidth || 0);
+                    const showTrimHandles = blockWidthPx > 24;
+                    const isPreview = sfxPreview && sfxPreview.id === record.id;
+                    const danger = isPreview && sfxPreview.danger;
+                    return (
+                      <div key={record.id} className={'mixer-sfx-block' + (selected ? ' mixer-sfx-block-selected' : '') + (eff.loop ? ' mixer-sfx-block-loop' : '') + (danger ? ' mixer-sfx-block-danger' : '')} style={{ left: block.left + '%', width: block.width + '%', top: getSfxRowTop(sfxRows.rows[index]) + 'px' }} title={record.name} onClick={(event) => { event.stopPropagation(); setSfxSelectedId(record.id); }} onPointerDown={(event) => onSfxBlockDown(event, record)} onPointerMove={onSfxBlockMove} onPointerUp={onSfxBlockUp} onPointerCancel={onSfxBlockCancel} onLostPointerCapture={onSfxBlockCancel}>
+                        <canvas className="mixer-sfx-canvas" ref={(el) => { if (el) sfxCanvasRefs.current.set(record.id, el); else sfxCanvasRefs.current.delete(record.id); }} />
+                        <span className="mixer-sfx-name">{record.name}</span>
+                        <svg className="mixer-fade-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                          {eff.fadeInSec > 0 && block.clipSec > 0 ? (
                             <>
-                              <span className="mixer-trim-handle mixer-trim-start mixer-sfx-trim-handle" title="Drag to crop the effect" onPointerDown={onSfxTrimDown('left', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('left', record.id)} />
-                              <span className="mixer-trim-handle mixer-trim-end mixer-sfx-trim-handle" title="Drag to crop the effect" onPointerDown={onSfxTrimDown('right', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('right', record.id)} />
-                              <span className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle" style={{ left: fadeInPct + '%' }} title="Drag to set the fade in" onPointerDown={onSfxFadeDown('in', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('in', record.id)} />
-                              <span className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle" style={{ left: (100 - fadeOutPct) + '%' }} title="Drag to set the fade out" onPointerDown={onSfxFadeDown('out', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('out', record.id)} />
-                              {sfxDragKind === 'fade-in' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + fadeInPct + '% + 14px)' }}>{'in ' + Math.round(eff.fadeInSec * 10000) / 10 + ' ms'}</span> : null}
-                              {sfxDragKind === 'fade-out' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + (100 - fadeOutPct) + '% + 14px)' }}>{'out ' + Math.round(eff.fadeOutSec * 10000) / 10 + ' ms'}</span> : null}
+                              <polygon className="mixer-fade-fill" points={'0,0 ' + fadeInPct + ',0 0,100'} />
+                              <line className="mixer-fade-line" x1="0" y1="100" x2={fadeInPct} y2="0" />
                             </>
                           ) : null}
-                          {sfxDragKind === 'block' ? <span className="mixer-offset-readout mixer-sfx-offset-readout">{signedOffsetText(eff.offsetSec)}</span> : null}
-                        </div>
-                      );
-                    })}
-                  </div>
+                          {eff.fadeOutSec > 0 && block.clipSec > 0 ? (
+                            <>
+                              <polygon className="mixer-fade-fill" points={(100 - fadeOutPct) + ',0 100,0 100,100'} />
+                              <line className="mixer-fade-line" x1={100 - fadeOutPct} y1="0" x2="100" y2="100" />
+                            </>
+                          ) : null}
+                        </svg>
+                        {showTrimHandles ? (
+                          <>
+                            <span className="mixer-trim-handle mixer-trim-start mixer-sfx-trim-handle" title="Drag to crop the effect" onPointerDown={onSfxTrimDown('left', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('left', record.id)} />
+                            <span className="mixer-trim-handle mixer-trim-end mixer-sfx-trim-handle" title="Drag to crop the effect" onPointerDown={onSfxTrimDown('right', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('right', record.id)} />
+                          </>
+                        ) : null}
+                        <span className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle" style={{ left: fadeInPct + '%' }} title="Drag to set the fade in" onPointerDown={onSfxFadeDown('in', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('in', record.id)} />
+                        <span className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle" style={{ left: (100 - fadeOutPct) + '%' }} title="Drag to set the fade out" onPointerDown={onSfxFadeDown('out', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('out', record.id)} />
+                        {sfxDragKind === 'fade-in' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + fadeInPct + '% + 14px)' }}>{'in ' + Math.round(eff.fadeInSec * 10000) / 10 + ' ms'}</span> : null}
+                        {sfxDragKind === 'fade-out' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + (100 - fadeOutPct) + '% + 14px)' }}>{'out ' + Math.round(eff.fadeOutSec * 10000) / 10 + ' ms'}</span> : null}
+                        {sfxDragKind === 'block' ? <span className="mixer-offset-readout mixer-sfx-offset-readout">{signedOffsetText(eff.offsetSec)}</span> : null}
+                      </div>
+                    );
+                  })}
                   {sfxClips.length === 0 ? <div className="mixer-lane-empty">{sfxHint}</div> : null}
+                  <div className="mixer-sfx-divider" style={{ top: SFX_ROW_HEIGHT + 'px' }} />
                 </div>
               </div>
               <div className="mixer-track-controls">
@@ -2126,7 +2296,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           disabled={!musicInfo || !canRedo(historyRef.current)}
           onClick={onMixerRedo}
         ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
-        <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(currentMixView, voiceInfo ? voiceInfo.total : 0) ? 'Already showing everything.' : 'Zoom out'} disabled={isFullView(currentMixView, voiceInfo ? voiceInfo.total : 0)} onClick={onZoomOutClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14" /></svg></button>
+        <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(currentMixView, mixSamples) ? 'Already showing everything.' : 'Zoom out'} disabled={isFullView(currentMixView, mixSamples)} onClick={onZoomOutClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14" /></svg></button>
         <button type="button" className="icon-btn" aria-label="Zoom in" title={currentMixView.span <= MIN_SPAN ? 'Maximum zoom.' : 'Zoom in'} disabled={currentMixView.span <= MIN_SPAN} onClick={onZoomInClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14" /></svg></button>
       </div>
       <div className="mixer-message" role="status">

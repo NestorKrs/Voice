@@ -27,7 +27,7 @@ test('the music draw uses peakWindow and no longer passes the full music length 
 });
 
 test('the draw effect depends on the trim preview and the drag offset', () => {
-  assert.ok(panel.includes('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, durationSec, trimPreview, dragOffset, mixView]);'), 'the draw deps must include trimPreview and dragOffset');
+  assert.ok(panel.includes('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);'), 'the draw deps must include trimPreview and dragOffset');
 });
 
 test('the plan musicLength comes from getMixMusic', () => {
@@ -37,15 +37,17 @@ test('the plan musicLength comes from getMixMusic', () => {
   assert.equal(plan.includes('musicInfo.total'), false, 'the plan must not use the full music length');
 });
 
-test('offsetBounds is defined once and used for the commit clamp, the display clamp and trimDragLeft', () => {
+test('offsetBounds is defined once and used for the commit clamp and trimDragLeft; edgeCropMove handles left-edge clamp', () => {
   assert.equal((panel.match(/const offsetBounds = /g) || []).length, 1, 'offsetBounds must be defined once');
   assert.ok(panel.includes('const offsetBounds = () => ({ min: -fullMusicSeconds(), max: durationSec });'), 'offsetBounds must carry the clampStartSec numbers');
   const clamp = panel.slice(panel.indexOf('const clampMusicOffset ='), panel.indexOf('const trimStartOf ='));
   assert.ok(clamp.includes('offsetBounds()'), 'the commit clamp must use offsetBounds');
+  // edgeCropMove now handles the left-edge clamp (offset never below 0) internally
   const move = panel.slice(panel.indexOf('const onMusicPointerMove ='), panel.indexOf('const onMusicPointerUp ='));
-  assert.ok(move.includes('offsetBounds()'), 'the dragOffset display clamp must use offsetBounds');
+  assert.ok(move.includes('edgeCropMove({'), 'the drag uses edgeCropMove for drag-out crop');
   const trimMove = panel.slice(panel.indexOf('const onTrimHandleMove ='), panel.indexOf('const onTrimHandleUp ='));
-  assert.equal((trimMove.match(/offsetMin: bounds\.min,/g) || []).length, 2, 'trimDragLeft in move must get offsetMin from offsetBounds via bounds (initial and snapped recompute)');
+  // trimDragLeft now uses offsetMin: 0 (not bounds.min) for left trim handle
+  assert.equal((trimMove.match(/offsetMin: 0,/g) || []).length, 2, 'trimDragLeft in move must use offsetMin 0 for left handle (initial and snapped recompute)');
   assert.equal((trimMove.match(/offsetMax: bounds\.max,/g) || []).length, 2, 'trimDragLeft in move must get offsetMax from offsetBounds via bounds (initial and snapped recompute)');
   assert.equal((panel.match(/offsetMin: offsetBounds\(\)\.min,/g) || []).length, 1, 'trimDragLeft in up must get offsetMin from offsetBounds');
   assert.equal((panel.match(/offsetMax: offsetBounds\(\)\.max,/g) || []).length, 1, 'trimDragLeft in up must get offsetMax from offsetBounds');

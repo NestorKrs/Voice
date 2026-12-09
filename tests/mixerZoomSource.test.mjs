@@ -7,7 +7,7 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 test('wheel listener is native passive:false with matching removal and drag guard', () => {
   assert.ok(panel.includes("wrap.addEventListener('wheel', onWheel, { passive: false })"));
   assert.ok(panel.includes("wrap.removeEventListener('wheel', onWheel, { passive: false })"));
-  assert.ok(panel.includes('zoomAt(base, total, wheelFactor(event.deltaY), anchorSample)'));
+  assert.ok(panel.includes('zoomAt(base, mixSamples, wheelFactor(event.deltaY), anchorSample)'));
   assert.ok(panel.includes('if (dragRef.current || panRef.current) return;'));
   const wheelAt = panel.indexOf("wrap.addEventListener('wheel'");
   const wheelSlice = panel.slice(wheelAt - 900, wheelAt);
@@ -16,13 +16,13 @@ test('wheel listener is native passive:false with matching removal and drag guar
 
 test('pan uses panByPixels from the snapshot with a 4 px threshold', () => {
   assert.ok(panel.includes('Math.abs(dx) < 4'));
-  assert.ok(panel.includes('panByPixels(pan.view, voiceInfo.total, -dx, pan.width)'));
+  assert.ok(panel.includes('panByPixels(pan.view, mixSamples, -dx, pan.width)'));
   assert.ok(panel.includes('setPointerCapture(event.pointerId)'));
   assert.ok(panel.includes('onPointerDown={onPanDown}'));
 });
 
 test('double-click shows full view through setMixView', () => {
-  assert.ok(panel.includes('setMixView(fullView(voiceInfo.total))'));
+  assert.ok(panel.includes('setMixView(fullView(mixSamples))'));
   assert.ok(panel.includes('onDoubleClick={showFullView}'));
   assert.ok(panel.includes('if (insideBlock) {'));
 });
@@ -34,7 +34,7 @@ test('zoom buttons exist with the four titles and disabled expressions', () => {
   assert.ok(panel.includes("'Maximum zoom.'"));
   assert.ok(panel.includes("'Zoom out'"));
   assert.ok(panel.includes("'Zoom in'"));
-  assert.ok(panel.includes('disabled={isFullView(currentMixView, voiceInfo ? voiceInfo.total : 0)}'));
+  assert.ok(panel.includes('disabled={isFullView(currentMixView, mixSamples)}'));
   assert.ok(panel.includes('disabled={currentMixView.span <= MIN_SPAN}'));
   const outAt = panel.indexOf('aria-label="Zoom out"');
   const rowAt = panel.indexOf('className="mixer-mix-row"');
@@ -47,7 +47,7 @@ test('ensureVisible is used only inside a playing branch', () => {
   const slice = panel.slice(followAt, followAt + 1200);
   assert.ok(slice.includes('if (!playing) return undefined;'));
   assert.ok(slice.includes('playingRef.current'));
-  assert.ok(slice.includes('ensureVisible(base, voiceInfo.total'));
+  assert.ok(slice.includes('ensureVisible(base, mixSamples'));
   assert.ok(slice.indexOf('playingRef.current') < slice.indexOf('ensureVisible('));
 });
 

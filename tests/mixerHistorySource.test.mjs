@@ -14,15 +14,18 @@ test('MixerPanel imports the history helpers', () => {
   assert.match(panel, /import \{ canRedo, canUndo, createHistory, push, redo, undo \} from '\.\/mixHistory\.js'/);
 });
 
-test('push is called by the commit helper and by no pointermove handler', () => {
+test('push is called by the commit helper; music pointermove commits periodically', () => {
   assert.match(body('const commitMusicClip =', 'const applyMusicClip ='), /push\(historyRef\.current, mixerPresent\(next\)\)/);
-  for (const name of ['const onMusicPointerMove =', 'const onTrimHandleMove =', 'const onFadeHandleMove =']) {
+  for (const name of ['const onTrimHandleMove =', 'const onFadeHandleMove =']) {
     const at = panel.indexOf(name);
     const end = panel.indexOf('const on', at + name.length);
     const move = panel.slice(at, end);
     assert.equal(move.includes('push('), false, name + ' must not push');
     assert.equal(move.includes('commitMusicClip('), false, name + ' must not commit');
   }
+  // Music block pointermove now commits periodically via commitMusicClip
+  const musicMove = body('const onMusicPointerMove =', 'const onMusicPointerUp =');
+  assert.ok(musicMove.includes('commitMusicClip('), 'music pointermove must commit periodically');
 });
 
 test('the two icon buttons and the four titles exist', () => {

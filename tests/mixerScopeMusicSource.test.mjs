@@ -29,7 +29,7 @@ test('a sample-rate comparison with a re-decode through the shared load path exi
   assert.ok(load.indexOf('musicFileRejection(') < load.indexOf('loadMusicFile('), 'rejection before load');
 });
 
-test('the two exact music warning texts exist', () => {
+test('the exact music warning text for decode failure exists', () => {
   assert.ok(panel.includes('Music could not be used with this voice: '), 'decode-failure warning');
-  assert.ok(panel.includes('Music starts after the end of this voice (offset '), 'offset-past-end warning');
+  // The "Music starts after the end of this voice" warning was removed in the longest-lane timeline update
 });
