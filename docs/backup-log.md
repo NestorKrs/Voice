@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 6 (merged behavior changes since the last backup)
+Counter: 0 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-09 | 0.2.231-beta | v0.2.231-beta | backup made |
 | 2026-12-09 | 0.2.225-beta | v0.2.225-beta | backup made; Mixer drawing fix: view built from mix length in samples, voice peaks in voice fraction, effect fade ramps block-local |
 | 2026-12-09 | 0.2.224-beta | v0.2.224-beta | Mixer timeline=longest lane, drag-out crop, SFX two rows, middle-mouse pan |
 | 2026-12-08 | 0.2.221-beta | v0.2.221-beta | backup made |
