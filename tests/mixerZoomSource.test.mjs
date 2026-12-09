@@ -14,11 +14,14 @@ test('wheel listener is native passive:false with matching removal and drag guar
   assert.ok(wheelSlice.indexOf('if (dragRef.current || panRef.current) return;') < wheelSlice.indexOf('event.preventDefault()'), 'preventDefault only after the drag guard');
 });
 
-test('pan uses panByPixels from the snapshot with a 4 px threshold', () => {
+test('pan uses panByPixels from the snapshot with a 4 px threshold (ruler and middle pan)', () => {
   assert.ok(panel.includes('Math.abs(dx) < 4'));
   assert.ok(panel.includes('panByPixels(pan.view, mixSamples, -dx, pan.width)'));
   assert.ok(panel.includes('setPointerCapture(event.pointerId)'));
-  assert.ok(panel.includes('onPointerDown={onPanDown}'));
+  // Retargeted 2026-12-09: the voice lane left pan was removed by the
+  // 0.2.235 box task; the pan still lives on the ruler and the middle-mouse lanes wrap.
+  assert.ok(panel.includes('onPointerDown={onRulerDown}'), 'the ruler pan remains');
+  assert.ok(panel.includes('onPointerDownCapture={onMidPanDown}'), 'the middle-mouse pan remains');
 });
 
 test('double-click shows full view through setMixView', () => {

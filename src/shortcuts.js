@@ -325,12 +325,19 @@ export const SHORTCUT_GROUPS = [
         token: 'onRangeDragDown',
       },
       {
+        id: 'mixer-select-box',
+        keys: ['Drag (anywhere)'],
+        text: 'Box select SFX/music; Shift/Ctrl adds. Delete removes selection',
+        file: 'src/MixerPanel.jsx',
+        token: 'onDocumentPointerDown',
+      },
+      {
         id: 'mixer-delete-effect',
         keys: ['Delete'],
         or: ['Backspace'],
         text: 'Delete the selected sound effect; X does the same',
         file: 'src/MixerPanel.jsx',
-        token: 'removeSfxById(sfxSelectedId)',
+        token: 'removeSfxByIds(sfxSelectedIds)',
       },
       {
         id: 'mixer-undo-redo',

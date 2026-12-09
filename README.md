@@ -98,7 +98,7 @@ The same list is in the app (keyboard button or `?`); the Mixer group comes firs
 - `Drag` — Pan the timeline by dragging the ruler
 - `Double-click` — Show the whole timeline
 - `Click ruler` — Move the playhead from the ruler
-- `Drag on empty SFX/music lane` — Box-select multiple clips across both lanes
+- `Drag (anywhere)` — Box select SFX/music; Shift/Ctrl adds. Delete removes selection
 - `Arrows + Home + End` — Move in the folder tree; Left/Right open or close
 - `Space` — Select or deselect the focused file
 - `Enter` — Toggle a folder; play or stop a file preview

@@ -428,7 +428,7 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
 
   if (!folderOpen) {
     return (
-      <div className="mixer-browser">
+      <div className="mixer-browser" data-no-box>
         <div className="mixer-browser-empty">
           <div className="mixer-browser-dimline">Open a folder with your music and sound effects.</div>
           <span className="mixer-browser-empty-actions">
@@ -454,7 +454,7 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
   }
 
   return (
-    <div className="mixer-browser">
+    <div className="mixer-browser" data-no-box>
       <div className="mixer-browser-head">
         <span className="mixer-browser-icon">{folderSvg}</span>
         <span className="mixer-browser-root" title={rootName}>{rootName}</span>

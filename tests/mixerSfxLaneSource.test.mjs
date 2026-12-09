@@ -34,11 +34,19 @@ test('lane markup: no Effects title or Add button, hidden multiple input, click-
   assert.ok(panel.includes('mixer-sfx-lane'));
   assert.ok(panel.includes('ref={sfxLaneRef}'));
   assert.ok(panel.includes('mixer-lane mixer-sfx-lane mixer-lane-choose'));
-  assert.ok(panel.includes('onClick={() => { if (suppressBoxClickRef.current) return; setSfxSelectedId(null); openSfxPicker(); }}'));
+  // Retargeted 2026-12-09: the old inline lane onClick cleared the single
+  // selectedId; the lane now calls openSfxPicker and the click after a
+  // moved box drag is suppressed by a one-shot document listener, not a
+  // lanes-wrap capture.
+  assert.ok(panel.includes('onClick={openSfxPicker}'), 'empty SFX lane click opens the picker');
+  assert.ok(!panel.includes('onClickCapture={onBoxClickCapture}'), 'the lanes wrap no longer captures the box click');
+  assert.ok(panel.includes("document.addEventListener('click', onClick, true)"), 'the box suppresses the next click on document');
 });
 
 test('applyEffectFiles runs the guard, loader and checks, with one history push after the loop', () => {
-  const apply = body('const applyEffectFiles =', 'const removeSfxById =');
+  // Retargeted 2026-12-09: removeSfxById was removed and replaced by
+  // removeSfxByIds, so applyEffectFiles now ends at removeSfxByIds.
+  const apply = body('const applyEffectFiles =', 'const removeSfxByIds =');
   assert.ok(apply.includes('sfxFileRejection(file)'));
   assert.ok(apply.includes('await loadSfxFile('));
   assert.ok(apply.includes('checkEffectAdd({ records: current'));
@@ -82,7 +90,9 @@ test('clicking the empty lane opens the picker, with the exact voice reasons and
 test('the Remove X removes all effects in one history push, like music Remove', () => {
   const removeAll = body('const removeAllSfx =', '// Per-clip editing');
   assert.ok(removeAll.includes('setSfxClips([])'));
-  assert.ok(removeAll.includes('setSfxSelectedId(null)'));
+  // Retargeted 2026-12-09: the old removeAllSfx cleared the single selectedId;
+  // the new list state clears with setSfxSelectedIds([]).
+  assert.ok(removeAll.includes('setSfxSelectedIds([])'));
   assert.ok(removeAll.includes('push(historyRef.current, mixerPresent(undefined, []))'));
   assert.ok(panel.includes("title={sfxClips.length > 0 ? 'Remove effects' : 'No effects loaded.'}"));
   assert.ok(panel.includes('disabled={sfxClips.length === 0}'));

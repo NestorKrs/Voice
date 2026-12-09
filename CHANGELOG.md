@@ -1,7 +1,7 @@
 # Changelog
 
-## 0.2.233-beta - 2026-12-09
-- Mixer box-select: hold mouse button on empty area of the SFX or music lane and drag to draw a selection rectangle spanning both lanes; clips intersecting the box are selected. Delete/Backspace/X deletes all box-selected clips in one undo step (SFX clips and/or the music clip). Chunk/voice lane is not affected. Shortcuts updated: Delete/Backspace/X all delete selected or box-selected clips.
+## 0.2.235-beta - 2026-12-09
+- Mixer box select v2: a left drag from anywhere in the app with the Mixer open starts a box (document-level pointerdown, capture phase, no lane pans); Shift/Ctrl adds; Delete removes the selection in one push and the music through Remove music; the box is a fixed portal in client pixels; user-select none in the panel (inputs/textareas excepted) plus body.dragging rules; a moved box suppresses exactly the next click so the picker/seek do not fire; the shortcuts key is Drag (anywhere). Tests updated; pointer behaviour/layout still need a live pass. Chunk/voice lane unaffected.
 
 ## 0.2.232-beta - 2026-12-09
 - Mixer preview range: the lane wash is now a slight faded teal (10% accent) instead of coral; the dashed edge strokes stay faded coral. Undo/redo now covers the range: I/O, Alt+X, the clear button and range-handle/ruler drags (one entry on release) commit into the shared Mixer history, and undo/redo restore the range (clamped to the mix), so Ctrl+Z brings a deleted range back. Tests: tests/mixerRangeUndoSource.test.mjs.
