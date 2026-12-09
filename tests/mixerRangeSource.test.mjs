@@ -96,7 +96,8 @@ test('tint and band use secToX; no clipView helper receives seconds', () => {
   assert.ok(css.includes('.mixer-range-band {'), 'band rule');
   const tintAt = css.indexOf('.mixer-range-tint {');
   const tintRule = css.slice(tintAt, css.indexOf('}', tintAt));
-  assert.ok(tintRule.includes('var(--accent-fill)'), 'tint uses accent fill');
+  assert.ok(tintRule.includes('background: transparent'), 'tint is transparent so lane waveforms stay visible');
+  assert.ok(tintRule.includes('border-left: 2px solid var(--accent)'), 'tint marks the range edges in the lanes');
   assert.ok(tintRule.includes('pointer-events: none'), 'tint click-through');
 });
 

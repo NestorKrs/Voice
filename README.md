@@ -35,6 +35,73 @@ Features:
 - Arrow Left/Right nudge the selected cut 1 ms (Shift 10 ms) in the clip editor.
 - Three built-in provider buttons in Settings: Fish 2.1, Fish 3 and HeyGen.
 
+## Shortcuts
+
+The same list is in the app (keyboard button or `?`); the Mixer group comes first while the Mixer is open.
+
+### General
+
+- `Space` — Play or pause the reading
+- `Ctrl + Shift + Space` — Toggle the text fullscreen view
+- `Alt + Left + Alt + Right` — Move the focused panel left or right
+- `Left` — Seek back 5 s; Shift seeks 10 s
+- `Right` — Seek forward 5 s; Shift seeks 10 s
+- `Esc` — Close the shortcuts list, library, Mixer or dialog
+- `Left + Right` — Resize the Text and Reader panels; Shift steps bigger
+- `Enter + Space` — Play or stop the focused tag row
+- `?` — Open or close this shortcuts list
+
+### Text box
+
+- `/` — Insert a tag or pause at the line start or in Find
+- `Ctrl + Wheel` — Zoom the text with the mouse wheel
+- `Ctrl + + + Ctrl + -` — Zoom the text in or out; Ctrl+0 resets
+- `Enter + Shift + Enter` — Next or previous match; Esc clears the find box
+- `Drop .txt/.md` — Load a dropped .txt or .md file into the Text panel
+- `Up + Down` — Move in the / menu; Enter inserts, Esc closes it
+- `Select text + Speaker icon` — Read just the selected text
+
+### Clip editor
+
+- `Space` — Play or pause the editor audio
+- `M` — Cut at the playhead, about 180 ms earlier while playing
+- `Shift` — Snap a cut or drag to the quietest spot while held
+- `Home` — Go to the start
+- `Delete + Backspace` — Delete the selected cut, or the one nearest the playhead
+- `Left + Right` — Nudge the selected cut 1 ms; Shift nudges 10 ms
+- `[` — Move the playhead to the previous cut, or the start
+- `]` — Move the playhead to the next cut
+- `Ctrl + Z + Ctrl + Shift + Z` — Undo; Ctrl+Y or Ctrl+Shift+Z redoes
+- `Esc` — Deselect the selected clips
+- `Wheel` — Zoom the waveform with the mouse wheel
+- `Drag` — Scroll the waveform by dragging it
+- `Double-click` — Show the whole waveform
+- `Click the ruler` — Move the playhead from the ruler strip or playhead line
+- `B` — Toggle the blade tool; click the waveform to cut there
+- `Drag a cut line` — Move a cut line to a new position
+- `Enter + Space` — Play the focused clip row
+- `Up + Down` — Reorder the focused clip with the grip arrows
+- `Enter` — Finish editing a clip name in its name field
+
+### Mixer
+
+- `I` — Set the preview range in-point at the playhead
+- `O` — Set the preview range out-point at the playhead
+- `Alt + X` — Clear the preview range
+- `Shift + Drag` — Drag on the ruler to set the range
+- `Delete + Backspace` — Delete the selected sound effect
+- `Ctrl + Z + Ctrl + Shift + Z` — Undo; Ctrl+Y or Ctrl+Shift+Z redoes
+- `Home` — Go to the start of the mix
+- `Wheel` — Zoom the timeline at the mouse pointer
+- `Drag` — Pan the timeline by dragging the ruler
+- `Double-click` — Show the whole timeline
+- `Click ruler` — Move the playhead from the ruler
+- `Arrows + Home + End` — Move in the folder tree; Left/Right open or close
+- `Space` — Select or deselect the focused file
+- `Enter` — Toggle a folder; play or stop a file preview
+- `Type letters` — Type letters to jump to a file or folder
+- `Double-click` — Play a file preview; toggle a folder
+
 Run: npm install, then npm run dev, then open http://127.0.0.1:5180/. Tests: npm test.
 Web build: npm run build makes dist/, built for the path /voice/app/ (set in vite.config.js).
 

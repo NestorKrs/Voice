@@ -74,7 +74,7 @@
 .bar { height: 100%; background: var(--accent); transition: width var(--ease); }
 .playerbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--panel); border-top: 1px solid var(--line); max-height: 200px; overflow: hidden; transition: max-height 0.3s var(--ease), opacity 0.3s var(--ease), padding 0.3s var(--ease), border-width 0.3s var(--ease), transform 0.3s var(--ease), visibility 0s 0s; }
 .playerbar button { min-width: 64px; display: inline-flex; align-items: center; justify-content: center; }
-.playerbar button.play-active, .mixer-track-controls .icon-btn.play-active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.playerbar button.play-active, .mixer-track-controls .icon-btn.play-active, .mixer-mix-row .icon-btn.play-active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .playerbar button.play-primary:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .playerbar button:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 .playerbar .seek { flex: 1; accent-color: var(--accent); }
@@ -359,7 +359,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-range-band { position: absolute; top: 0; bottom: 0; background: var(--accent-fill); border-left: 1px solid var(--accent); border-right: 1px solid var(--accent); pointer-events: none; overflow: hidden; }
 .mixer-range-times { white-space: nowrap; font-size: 10px; line-height: 20px; color: var(--accent); font-variant-numeric: tabular-nums; padding-left: 4px; }
 .mixer-range-handle { position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: var(--accent); cursor: ew-resize; touch-action: none; z-index: 6; }
-.mixer-range-tint { position: absolute; top: 0; bottom: 0; background: var(--accent-fill); pointer-events: none; }
+.mixer-range-tint { position: absolute; top: 0; bottom: 0; background: transparent; border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); pointer-events: none; }
 .mixer-range-clear { position: absolute; top: 1px; width: 18px; height: 18px; padding: 0; font-size: 12px; line-height: 1; transform: translateX(-100%); background: var(--panel); color: var(--accent); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; z-index: 6; }
 .mixer-lanes { position: relative; flex: none; display: flex; flex-direction: column; gap: 12px; }
 .mixer-track { display: flex; flex-direction: column; gap: 12px; flex: none; }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.230-beta - 2026-12-09
+- Mixer preview range: the lane tint is now transparent with teal edge lines, so the waveforms stay visible inside the range (it was an opaque fill painted over the lanes); the preview Loop button highlights with the teal play-active fill like mute and play. Shortcuts: new Mixer group in src/shortcuts.js (I/O/Alt+X range, Shift+drag, Delete effect, undo, Home, wheel zoom, pan, folder tree keys) shown first while the Mixer is open, plus missing General/Text/Clip-editor/Library entries audited against the code; README gains a Shortcuts section listing every entry; tests/mixerRangeTintLoopShortcuts.test.mjs.
+
 ## 0.2.229-beta - 2026-12-09
 - Mixer folder panel: icons fixed at 14px in fixed-size wrappers and panel minimum width 300px so nothing squeezes on resize; expanded folders and tree scroll position persist with the remembered folder (mixBrowseStore setFolderState); recent folders list (last 5) in the empty state; double-click a file or press Enter to toggle preview; type-to-jump in the tree (mixBrowseTree typeJump); used-file badges (teal dot current music, grey dot in effects) and lazy file sizes in tooltips; tests/mixerBrowserFiveIdeasSource.test.mjs.
 

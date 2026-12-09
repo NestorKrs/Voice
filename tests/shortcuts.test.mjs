@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 
 import { SHORTCUT_GROUPS, groupsFor, allShortcuts } from '../src/shortcuts.js';
 
-const GROUP_ORDER = ['general', 'text', 'editor'];
-const GROUP_TITLES = { general: 'General', text: 'Text box', editor: 'Clip editor' };
+const GROUP_ORDER = ['general', 'text', 'editor', 'mixer'];
+const GROUP_TITLES = { general: 'General', text: 'Text box', editor: 'Clip editor', mixer: 'Mixer' };
 
 test('group ids, order and titles are fixed', () => {
   assert.deepEqual(SHORTCUT_GROUPS.map((g) => g.id), GROUP_ORDER);
@@ -36,7 +36,7 @@ test('every item has non-empty string keys and a short text', () => {
 });
 
 test('groupsFor puts the matching group first with current true only there', () => {
-  for (const view of ['general', 'text', 'editor']) {
+  for (const view of ['general', 'text', 'editor', 'mixer']) {
     const groups = groupsFor(view);
     assert.equal(groups[0].id, view);
     assert.equal(groups[0].current, true);
@@ -55,6 +55,7 @@ test('groupsFor treats an unknown view as general', () => {
 test('groupsFor does not mutate SHORTCUT_GROUPS', () => {
   const before = JSON.stringify(SHORTCUT_GROUPS);
   groupsFor('editor');
+  groupsFor('mixer');
   groupsFor('text');
   groupsFor('unknown');
   assert.equal(JSON.stringify(SHORTCUT_GROUPS), before);

@@ -2913,7 +2913,7 @@ export default function App() {
           {events.map((e, i) => (<div key={i}>{e}</div>))}
         </div>
       ) : null}
-      {shortcutsOpen ? <ShortcutsPanel view={editorOpen ? 'editor' : (textFullscreen ? 'text' : 'general')} onClose={() => { setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); }} /> : null}
+      {shortcutsOpen ? <ShortcutsPanel view={editorOpen ? 'editor' : (mixerOpen ? 'mixer' : (textFullscreen ? 'text' : 'general'))} onClose={() => { setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); }} /> : null}
     </div>
   );
 }

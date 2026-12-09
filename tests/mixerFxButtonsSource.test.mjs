@@ -58,8 +58,9 @@ test('the Duck button is never disabled by the duck param', () => {
 });
 
 test('the pressed style is the shared play-active highlight and the shared switch rules remain', () => {
-  const rule = css.split('\n').find((l) => l.includes('.mixer-track-controls .icon-btn.play-active {'));
+  const rule = css.split('\n').find((l) => l.includes('.mixer-track-controls .icon-btn.play-active'));
   assert.ok(rule, 'expected the track-controls play-active rule (same highlight as the mute buttons)');
+  assert.ok(rule.includes('.mixer-mix-row .icon-btn.play-active'), 'mix-row Loop button shares the same rule');
   assert.ok(rule.includes('background: var(--accent)'), 'pressed background');
   assert.equal(css.includes('.mixer-mix-row .icon-btn.active'), false, 'the old mix-row active rule must be gone');
   assert.equal(css.includes('.mixer-panel .switch'), false, 'Mixer-only switch CSS removed');

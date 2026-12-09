@@ -178,11 +178,11 @@ test('lane Duck and Loop are wired through master gain, loop-all and the duck en
   assert.ok(panel.includes("(sfxLoopAll ? ' play-active' : '')"));
   assert.ok(panel.includes("(params.duck ? ' play-active' : '')"));
   assert.ok(panel.includes("(params.loop ? ' play-active' : '')"));
-  // Retargeted 2026-12-09 (batch 20261209-2 tasks 4-5): the preview Loop and
-  // folder-panel buttons copy the clip editor's ' active' class by design;
-  // the SFX lane icons above still use play-active.
-  assert.equal((panel.match(/\? ' active' : ''/g) || []).length, 2, 'only the preview Loop and folder buttons use the active class');
-  assert.ok(panel.includes("(loopPlay ? ' active' : '')"), 'active class is the preview Loop button');
+  // Retargeted 2026-12-09: the preview Loop button now uses play-active
+  // (teal fill like mute and play) at the owner's request; the folder-panel
+  // button alone keeps the clip editor's border-only ' active' class.
+  assert.equal((panel.match(/\? ' active' : ''/g) || []).length, 1, 'only the folder panel button uses the active class');
+  assert.ok(panel.includes("(loopPlay ? ' play-active' : '')"), 'play-active class is the preview Loop button');
   assert.ok(panel.includes("(browserOpen ? ' active' : '')"), 'active class is the folder panel button');
 });
 
