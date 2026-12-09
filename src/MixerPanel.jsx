@@ -160,7 +160,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // The history present also carries the effects lane records (plain
   // numbers only; buffers live in sfxBuffersRef by id). Every history
   // write goes through here so loading/removing music keeps the effects.
-  const mixerPresent = (clip = musicClipState(), records = sfxClips) => ({ ...clip, sfx: sfxToPresent(records) });
+  const mixerPresent = (clip = musicClipState(), records = sfxClips, rangeValue = rangeRef.current) => ({ ...clip, sfx: sfxToPresent(records), range: rangeValue ? { inSec: rangeValue.inSec, outSec: rangeValue.outSec } : null });
 
   const restoreSfxClips = (records) => {
     const restored = sfxFromPresent(records, sfxBuffersRef.current).map((clip) => { const record = { ...clip }; delete record.buffer; return record; });
@@ -212,12 +212,43 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (trimChanged) reloadMusicEngine();
   };
 
+  // Range edits join the same history: the new present is the current
+  // history present with only the range replaced, so music/effects state
+  // is never recomputed from possibly stale closures.
+  const presentWithRange = (nextRange) => {
+    const base = historyRef.current.present && typeof historyRef.current.present === 'object'
+      ? historyRef.current.present
+      : mixerPresent(undefined, undefined, nextRange);
+    return { ...base, range: nextRange ? { inSec: nextRange.inSec, outSec: nextRange.outSec } : null };
+  };
+
+  const commitRange = (nextRange) => {
+    const current = rangeRef.current;
+    const same = (!current && !nextRange) || (current && nextRange && current.inSec === nextRange.inSec && current.outSec === nextRange.outSec);
+    if (same) return;
+    historyRef.current = push(historyRef.current, presentWithRange(nextRange));
+    setHistoryVersion((n) => n + 1);
+    setRange(nextRange);
+  };
+
+  const pushRangeHistory = () => {
+    historyRef.current = push(historyRef.current, presentWithRange(rangeRef.current));
+    setHistoryVersion((n) => n + 1);
+  };
+
+  const applyRangeFromPresent = (present) => {
+    if (present && typeof present === 'object' && 'range' in present) {
+      setRange(present.range ? normalizeRange({ inSec: present.range.inSec, outSec: present.range.outSec }, mixSecRef.current) : null);
+    }
+  };
+
   const onMixerUndo = () => {
     const next = undo(historyRef.current);
     if (next === historyRef.current) return;
     historyRef.current = next;
     if (next.present && typeof next.present === 'object') applyMusicClip(next.present);
     restoreSfxClips(next.present && Array.isArray(next.present.sfx) ? next.present.sfx : []);
+    applyRangeFromPresent(next.present);
   };
 
   const onMixerRedo = () => {
@@ -226,6 +257,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     historyRef.current = next;
     if (next.present && typeof next.present === 'object') applyMusicClip(next.present);
     restoreSfxClips(next.present && Array.isArray(next.present.sfx) ? next.present.sfx : []);
+    applyRangeFromPresent(next.present);
   };
 
   const getMixMusic = () => {
@@ -940,20 +972,20 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (event.altKey) {
         if (event.key === 'x' || event.key === 'X') {
           event.preventDefault();
-          setRange(clearRange());
+          commitRange(clearRange());
         }
         return;
       }
       if (event.key === 'i' || event.key === 'I') {
         event.preventDefault();
         const raw = engineRef.current ? engineRef.current.getPosition() : 0;
-        setRange((prev) => setIn(prev, event.ctrlKey ? snapEdgeSec(raw) : raw, mixSecRef.current));
+        commitRange(setIn(rangeRef.current, event.ctrlKey ? snapEdgeSec(raw) : raw, mixSecRef.current));
         return;
       }
       if (event.key === 'o' || event.key === 'O') {
         event.preventDefault();
         const raw = engineRef.current ? engineRef.current.getPosition() : 0;
-        setRange((prev) => setOut(prev, event.ctrlKey ? snapEdgeSec(raw) : raw, mixSecRef.current));
+        commitRange(setOut(rangeRef.current, event.ctrlKey ? snapEdgeSec(raw) : raw, mixSecRef.current));
         return;
       }
       if (event.key !== 'Delete' && event.key !== 'Backspace') return;
@@ -1887,7 +1919,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     rangeDragRef.current = null;
     const box = event.currentTarget;
     if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-    if (drag.moved) suppressSeekRef.current = true;
+    if (drag.moved) { suppressSeekRef.current = true; pushRangeHistory(); }
   };
 
   const onRangeDragCancel = (event) => {
@@ -1976,6 +2008,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const box = event.currentTarget;
     if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
     suppressSeekRef.current = true;
+    pushRangeHistory();
   };
 
   const onRangeHandleCancel = (event) => {
@@ -2320,7 +2353,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             {rangeBand ? <div className="mixer-range-band" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true"><span className="mixer-range-times">{rangeTimeText}</span></div> : null}
             {rangeBand ? <span className="mixer-range-handle mixer-range-handle-in" style={{ left: rangeBand.left + '%' }} title="Drag to move the range start" onPointerDown={onRangeHandleDown('in')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
             {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Drag to move the range end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
-            {rangeBand ? <button type="button" className="mixer-range-clear" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Clear the range" aria-label="Clear the range" onClick={(event) => { event.stopPropagation(); setRange(clearRange()); }} onPointerDown={(event) => event.stopPropagation()}>&times;</button> : null}
+            {rangeBand ? <button type="button" className="mixer-range-clear" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Clear the range" aria-label="Clear the range" onClick={(event) => { event.stopPropagation(); commitRange(clearRange()); }} onPointerDown={(event) => event.stopPropagation()}>&times;</button> : null}
             {rangeBand ? <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button> : null}
             {playheadVisible ? <div className="mixer-playhead-handle" style={{ left: playheadLeft }} aria-hidden="true" /> : null}
           </div>

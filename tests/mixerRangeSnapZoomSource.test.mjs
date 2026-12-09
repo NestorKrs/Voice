@@ -33,7 +33,7 @@ test('range edges are faded coral dashes over a slight wash', () => {
   assert.ok(theme.includes('--danger: #c9605f;'), 'coral defined once in the root palette');
   const tintAt = css.indexOf('.mixer-range-tint {');
   const tint = css.slice(tintAt, css.indexOf('}', tintAt));
-  assert.ok(tint.includes('color-mix(in srgb, var(--danger) 8%, transparent)'), 'slight wash');
+  assert.ok(tint.includes('color-mix(in srgb, var(--accent) 10%, transparent)'), 'slight faded teal wash');
   assert.ok(tint.includes('2px dashed color-mix(in srgb, var(--danger) 65%, transparent)'), 'faded coral dashed edges in lanes');
   const bandAt = css.indexOf('.mixer-range-band {');
   const band = css.slice(bandAt, css.indexOf('}', bandAt));

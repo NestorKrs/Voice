@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.232-beta - 2026-12-09
+- Mixer preview range: the lane wash is now a slight faded teal (10% accent) instead of coral; the dashed edge strokes stay faded coral. Undo/redo now covers the range: I/O, Alt+X, the clear button and range-handle/ruler drags (one entry on release) commit into the shared Mixer history, and undo/redo restore the range (clamped to the mix), so Ctrl+Z brings a deleted range back. Tests: tests/mixerRangeUndoSource.test.mjs.
+
 ## 0.2.231-beta - 2026-12-09
 - Mixer preview range: edges are now faded coral dashed strokes (lane tint and ruler band) over a very slight coral wash, so the range reads at a glance while the waveforms stay visible; Ctrl held while pressing I/O or dragging a range handle snaps that edge to the quietest spot in the voice (clipSnap snapToQuiet, 80 ms radius); a Zoom button on the range band zooms the timeline to exactly the range (clamped view, minimum span). Both are in the shortcuts catalog and README (53 items); tests/mixerRangeSnapZoomSource.test.mjs.
 
