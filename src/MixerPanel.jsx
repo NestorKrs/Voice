@@ -115,9 +115,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const trimDragSnapshotRef = useRef(null);
   const fadeDragSnapshotRef = useRef(null);
 
+  const statusTimerRef = useRef(null);
   const showStatus = (message, isError) => {
     setStatus(message);
     setStatusError(isError);
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    statusTimerRef.current = null;
+    if (message && isError) {
+      statusTimerRef.current = setTimeout(() => { setStatus(''); setStatusError(false); }, 6000);
+    }
   };
 
   // The music clip is the full decoded buffer trimmed to [startSec, endSec] and

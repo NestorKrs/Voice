@@ -21,7 +21,6 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
   const [expanded, setExpanded] = useState([]);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState([]);
-  const [error, setError] = useState('');
   const [focusId, setFocusId] = useState(null);
   const [remembered, setRemembered] = useState(null);
   const [playingId, setPlayingId] = useState(null);
@@ -41,7 +40,7 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
   const folderOpen = rootName !== '' || Object.prototype.hasOwnProperty.call(loaded, '');
 
   const fail = (message) => {
-    setError(message);
+    logEvent(message);
     if (onError) onError(message);
   };
 
@@ -70,7 +69,6 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
     setExpanded([]);
     setSelected([]);
     setFocusId(null);
-    setError('');
     handlesRef.current.clear();
     const entries = await readDirectory(handle, '');
     setRootName(name);
@@ -105,7 +103,7 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
         setRemembered(null);
         await loadRoot(record.handle, record.name);
       } else {
-        setError('Permission was not granted for ' + remembered.name + '.');
+        fail('Permission was not granted for ' + remembered.name + '.');
       }
     } catch (e) {
       const message = e && e.message ? e.message : String(e);
@@ -361,7 +359,6 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
             {remembered ? <button type="button" onClick={reconnectFolder}>Reconnect {remembered.name}</button> : null}
           </span>
         </div>
-        {error ? <div className="mixer-browser-error" role="alert">{error}</div> : null}
       </div>
     );
   }
@@ -388,7 +385,6 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
         onChange={(e) => setQuery(e.target.value)}
       />
       {query.trim() ? <div className="mixer-browser-dimline">Filter searches opened folders only.</div> : null}
-      {error ? <div className="mixer-browser-error" role="alert">{error}</div> : null}
       <div className="mixer-browser-list" role="tree" aria-label="Folder tree" onKeyDown={onTreeKeyDown}>
         {rows.map(renderRow)}
       </div>

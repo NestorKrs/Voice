@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.228-beta - 2026-12-09
+- Mixer folder panel fixes: row and header icons can no longer squeeze when the window resizes (flex none on svgs/buttons, panel basis 300px); browser errors no longer stick on the panel (fail goes to logEvent bottom status bar plus Mixer status line, which auto-clears errors after 6 seconds); tests/mixerBrowserErrorIconsSource.test.mjs.
+
 ## 0.2.227-beta - 2026-12-09
 - Mixer folder tree model: pure src/mixBrowseTree.js (nodeId, parentOf, toggleExpanded, flattenRows, keyAction reusing src/mixBrowse.js helpers; rows carry depth, query searches loaded folders only); tests/mixBrowseTree.test.mjs.
 - Mixer folder panel as a tree: src/MixerBrowser.jsx rewritten (300px full-height panel via .mixer-body stretch, chevron rows, keyboard arrows/Home/End/Space, drag ghost and dragend reset); tests/mixerBrowserTreeSource.test.mjs; tests/mixerBrowserSource.test.mjs and tests/mixerLayoutLikeEditorSource.test.mjs retargeted.
