@@ -22,6 +22,8 @@ import { edgeCropMove } from './mixEdgeCrop.js';
 import { encodeWav } from './chunkDownload.js';
 import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
 import { uniqueNames } from './clipSlices.js';
+import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix } from './mixRange.js';
+import MixerBrowser from './MixerBrowser.jsx';
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_COMMIT_MS = 100;
@@ -50,6 +52,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [redraw, setRedraw] = useState(0);
   const [params, setParams] = useState(() => normalizeParams(DEFAULT_PARAMS));
   const [playing, setPlaying] = useState(false);
+  const [range, setRange] = useState(null);
+  const [loopPlay, setLoopPlay] = useState(false);
+  const [browserOpen, setBrowserOpen] = useState(false);
   const [position, setPosition] = useState(0);
   const [dropActive, setDropActive] = useState(false);
   const [sfxClips, setSfxClips] = useState([]);
@@ -91,6 +96,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const engineRef = useRef(null);
   const playingRef = useRef(playing);
   playingRef.current = playing;
+  const rangeRef = useRef(null);
+  rangeRef.current = range;
+  const loopPlayRef = useRef(false);
+  loopPlayRef.current = loopPlay;
+  const mixSecRef = useRef(0);
+  const rangeDragRef = useRef(null);
+  const rangeHandleDragRef = useRef(null);
+  const browserDragRef = useRef(null);
   const onTransportRef = useRef(onTransport);
   onTransportRef.current = onTransport;
   const lastSentRef = useRef(0);
@@ -252,8 +265,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const format = mixFormat;
     const mime = format === 'wav' ? 'audio/wav' : 'audio/mpeg';
     const musicBase = String(musicRef.current.name || '').replace(/\.[^.]*$/, '');
-    const fileName = uniqueNames([musicBase])[0] + '-mix.' + format;
+    const activeRange = range ? normalizeRange(range, mixSec) : null;
+    const fileName = uniqueNames([musicBase])[0] + '-mix' + rangeSuffix(activeRange) + '.' + format;
     const seconds = voice.samples.length / voiceInfo.rate;
+    let exportSeconds = seconds;
+    let exportSliced = false;
     const saved = saveFile(fileName, mime, async () => {
       try {
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -268,6 +284,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         const rendered = sfx.length > 0
           ? renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, totalSec: mixSec })
           : renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, totalSec: mixSec });
+        if (activeRange) {
+          const sliced = sliceRange(rendered.left, rendered.right, rendered.rate, activeRange);
+          exportSeconds = sliced.left.length / rendered.rate;
+          exportSliced = true;
+          if (format === 'wav') return encodeWav([sliced.left, sliced.right], rendered.rate);
+          return encodeMp3([floatToInt16(sliced.left), floatToInt16(sliced.right)], rendered.rate, 128);
+        }
         if (format === 'wav') return encodeWav([rendered.left, rendered.right], rendered.rate);
         return encodeMp3([floatToInt16(rendered.left), floatToInt16(rendered.right)], rendered.rate, 128);
       } catch (e) {
@@ -279,7 +302,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     setExporting(true);
     saved.then((ok) => {
       setExporting(false);
-      if (ok === true) logEvent('Mixer export saved: ' + format + ', ' + seconds.toFixed(1) + ' s');
+      if (ok === true) logEvent('Mixer export saved: ' + format + ', ' + exportSeconds.toFixed(1) + ' s' + (exportSliced ? ' (range)' : ''));
       // ok === null: the save helper already logged 'Save cancelled'; show nothing.
       // ok === false: the helper already logged and showed the exact reason.
     }).catch((e) => {
@@ -482,7 +505,31 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     fileRef.current?.click();
   };
 
-  const isFileDrag = (event) => Array.from(event.dataTransfer.types || []).includes('Files');
+  const isBrowserDrag = (event) => Array.from(event.dataTransfer.types || []).includes('application/x-voice-browser');
+  const isFileDrag = (event) => Array.from(event.dataTransfer.types || []).includes('Files') || isBrowserDrag(event);
+
+  const browserFile = async (handle) => {
+    try {
+      return await handle.getFile();
+    } catch (e) {
+      const message = e && e.message ? e.message : String(e);
+      showStatus(message, true);
+      logEvent('Mixer browser file failed: ' + (handle && handle.name ? handle.name : '') + ' ' + message);
+      return null;
+    }
+  };
+
+  const browserFiles = async (handles) => {
+    const files = [];
+    for (const handle of handles || []) {
+      const file = await browserFile(handle);
+      if (file) files.push(file);
+    }
+    return files;
+  };
+
+  const onUseAsMusic = (file) => { applyMusicFile(file); };
+  const onAddEffect = (files) => { applyEffectFiles(files); };
 
   const resetPanelDrop = () => {
     dragDepthRef.current = 0;
@@ -508,11 +555,25 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (dragDepthRef.current === 0) setDropActive(false);
   };
 
-  const onDrop = (event) => {
+  const onDrop = async (event) => {
     if (!isFileDrag(event)) return;
     event.preventDefault();
     event.stopPropagation();
     resetPanelDrop();
+    if (isBrowserDrag(event)) {
+      const handles = browserDragRef.current ? browserDragRef.current.handles : [];
+      if (!handles || handles.length === 0) return;
+      if (handles.length > 1) {
+        const warning = 'Drop one music file at a time.';
+        setMusicWarning(warning);
+        showStatus(warning, true);
+        logEvent('Mixer music rejected: ' + warning);
+        return;
+      }
+      const file = await browserFile(handles[0]);
+      if (file) applyMusicFile(file);
+      return;
+    }
     const files = event.dataTransfer.files;
     if (files.length > 1) {
       const warning = 'Drop one music file at a time.';
@@ -832,13 +893,19 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (sfxDragDepthRef.current === 0) setSfxDropActive(false);
   };
 
-  const onSfxDrop = (event) => {
+  const onSfxDrop = async (event) => {
     if (!isFileDrag(event)) return;
     event.preventDefault();
     event.stopPropagation();
     sfxDragDepthRef.current = 0;
     setSfxDropActive(false);
     resetPanelDrop();
+    if (isBrowserDrag(event)) {
+      const handles = browserDragRef.current ? browserDragRef.current.handles : [];
+      const files = await browserFiles(handles);
+      if (files.length > 0) applyEffectFiles(files);
+      return;
+    }
     applyEffectFiles(event.dataTransfer.files);
   };
 
@@ -846,15 +913,34 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // App-level Mixer keys; this panel is mounted only while the Mixer is open.
   useEffect(() => {
     const onMixerKeyDown = (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.ctrlKey || event.metaKey) return;
       if (event.repeat || event.isComposing) return;
-      if (event.key !== 'Delete' && event.key !== 'Backspace') return;
       const target = event.target;
       if (target instanceof HTMLElement) {
         const tag = target.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
         if (target.closest('.slash-menu')) return;
       }
+      if (event.altKey) {
+        if (event.key === 'x' || event.key === 'X') {
+          event.preventDefault();
+          setRange(clearRange());
+        }
+        return;
+      }
+      if (event.key === 'i' || event.key === 'I') {
+        event.preventDefault();
+        const at = engineRef.current ? engineRef.current.getPosition() : 0;
+        setRange((prev) => setIn(prev, at, mixSecRef.current));
+        return;
+      }
+      if (event.key === 'o' || event.key === 'O') {
+        event.preventDefault();
+        const at = engineRef.current ? engineRef.current.getPosition() : 0;
+        setRange((prev) => setOut(prev, at, mixSecRef.current));
+        return;
+      }
+      if (event.key !== 'Delete' && event.key !== 'Backspace') return;
       if (!sfxSelectedId) return;
       event.preventDefault();
       removeSfxById(sfxSelectedId);
@@ -926,6 +1012,19 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       engineRef.current = engine;
       const created = engine;
       engine.setOnEnd(() => {
+        if (loopPlayRef.current && !rangeRef.current) {
+          try {
+            created.seek(0);
+            if (created.play()) {
+              setPlaying(true);
+              setPosition(0);
+              return;
+            }
+          } catch (e) {
+            showStatus(e.message, true);
+            logEvent('Mixer loop failed: ' + e.message);
+          }
+        }
         setPlaying(false);
         setPosition(created.getPosition());
       });
@@ -1029,6 +1128,19 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         last = at;
         setPosition(at);
       }
+      if (loopPlayRef.current) {
+        const target = loopTarget({ positionSec: at, range: rangeRef.current, mixSec: mixSecRef.current, enabled: true });
+        if (target !== null) {
+          try {
+            engine.seek(target);
+            last = target;
+            setPosition(target);
+          } catch (e) {
+            showStatus(e.message, true);
+            logEvent('Mixer loop failed: ' + e.message);
+          }
+        }
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -1103,6 +1215,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // clipView views are in samples, not seconds: every view total below uses
   // the mix length converted at the voice rate.
   const mixSamples = voiceInfo ? Math.round(mixSec * voiceInfo.rate) : 0;
+  mixSecRef.current = mixSec;
+
+  // The range is session only (never in the history) and is re-normalized
+  // against the current mix length whenever that shrinks or grows.
+  useEffect(() => {
+    setRange((prev) => (prev ? normalizeRange(prev, mixSec) : prev));
+  }, [mixSec]);
 
   // Zoomed view over the mix length in samples (clipView.js units). One
   // writer: setMixView assigns the ref, then the state.
@@ -1307,7 +1426,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         }
       }
     }
-  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);
+  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView, browserOpen]);
 
   // Draw each effects block's own canvas from its committed trim peaks.
   useEffect(() => {
@@ -1349,7 +1468,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       }
       ctx.stroke();
     }
-  }, [sfxClips, voiceInfo, mixView, mixSamples, redraw]);
+  }, [sfxClips, voiceInfo, mixView, mixSamples, redraw, browserOpen]);
 
   const applyOffset = (seconds) => {
     commitMusicClip({ musicStartSec: clampMusicOffset(seconds) });
@@ -1714,6 +1833,134 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
   };
 
+  // Shift+drag on the ruler draws a preview range (own ref, 4 px threshold);
+  // a plain left drag on the ruler keeps the pan/scrub behaviour above.
+  const onRangeDragDown = (event) => {
+    if (event.button !== 0 || !voiceInfo || dragRef.current || panRef.current || rangeDragRef.current) return;
+    const wrap = lanesWrapRef.current;
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const box = event.currentTarget;
+    if (box.setPointerCapture) box.setPointerCapture(event.pointerId);
+    const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left));
+    rangeDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      width: rect.width,
+      left: rect.left,
+      anchorSec: xToSec(x, rect.width),
+      moved: false,
+    };
+  };
+
+  const onRangeDragMove = (event) => {
+    const drag = rangeDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !voiceInfo) return;
+    const dx = event.clientX - drag.startX;
+    if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+    drag.moved = true;
+    const x = Math.min(drag.width, Math.max(0, event.clientX - drag.left));
+    const at = xToSec(x, drag.width);
+    setRange(normalizeRange({ inSec: drag.anchorSec, outSec: at }, mixSecRef.current));
+  };
+
+  const onRangeDragUp = (event) => {
+    const drag = rangeDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    rangeDragRef.current = null;
+    const box = event.currentTarget;
+    if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+    if (drag.moved) suppressSeekRef.current = true;
+  };
+
+  const onRangeDragCancel = (event) => {
+    const drag = rangeDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    rangeDragRef.current = null;
+    const box = event.currentTarget;
+    if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+  };
+
+  const onRulerDown = (event) => {
+    if (event.shiftKey) {
+      onRangeDragDown(event);
+      return;
+    }
+    onPanDown(event);
+  };
+
+  const onRulerMove = (event) => {
+    if (rangeDragRef.current) {
+      onRangeDragMove(event);
+      return;
+    }
+    onPanMove(event);
+  };
+
+  const onRulerUp = (event) => {
+    if (rangeDragRef.current) {
+      onRangeDragUp(event);
+      return;
+    }
+    onPanUp(event);
+  };
+
+  const onRulerCancel = (event) => {
+    if (rangeDragRef.current) {
+      onRangeDragCancel(event);
+      return;
+    }
+    onPanCancel(event);
+  };
+
+  // Range end handles in the ruler: pixels per second measured from the
+  // lanes wrap at pointerdown, each end commits through setIn/setOut.
+  const onRangeHandleDown = (side) => (event) => {
+    if (event.button !== 0 || !voiceInfo || rangeHandleDragRef.current) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const wrap = lanesWrapRef.current;
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const box = event.currentTarget;
+    if (box.setPointerCapture) box.setPointerCapture(event.pointerId);
+    rangeHandleDragRef.current = {
+      pointerId: event.pointerId,
+      side,
+      width: rect.width,
+      left: rect.left,
+      pxPerSec0: pxPerSec(rect.width),
+    };
+  };
+
+  const onRangeHandleMove = (event) => {
+    const drag = rangeHandleDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !voiceInfo) return;
+    const x = Math.min(drag.width, Math.max(0, event.clientX - drag.left));
+    const at = xToSec(x, drag.width);
+    if (drag.side === 'in') setRange((prev) => setIn(prev, at, mixSecRef.current));
+    else setRange((prev) => setOut(prev, at, mixSecRef.current));
+  };
+
+  const onRangeHandleUp = (event) => {
+    const drag = rangeHandleDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    rangeHandleDragRef.current = null;
+    const box = event.currentTarget;
+    if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+    suppressSeekRef.current = true;
+  };
+
+  const onRangeHandleCancel = (event) => {
+    const drag = rangeHandleDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    rangeHandleDragRef.current = null;
+    const box = event.currentTarget;
+    if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+  };
+
   // Middle-mouse pan: separate ref, capture handler on lanes wrap
   const onMidPanDown = (event) => {
     if (event.button !== 1) return;
@@ -1947,8 +2194,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         engine.pause();
         setPlaying(false);
         setPosition(engine.getPosition());
-      } else if (engine.play()) {
-        setPlaying(true);
+      } else {
+        if (loopPlay) {
+          const at = engine.getPosition();
+          const startAt = startPosition({ positionSec: at, range, enabled: true });
+          if (startAt !== at) engine.seek(startAt);
+        }
+        if (engine.play()) {
+          setPlaying(true);
+        }
       }
     } catch (e) {
       showStatus(e.message, true);
@@ -1979,6 +2233,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const viewNow = viewSec();
   const playheadVisible = Boolean(voiceInfo) && position >= viewNow.startSec && position <= viewNow.startSec + viewNow.spanSec;
   const playheadLeft = secToX(position, 100) + '%';
+  const rangePct = range ? { left: secToX(range.inSec, 100), right: secToX(range.outSec, 100) } : null;
+  const rangeBand = rangePct && rangePct.right > 0 && rangePct.left < 100
+    ? { left: Math.max(0, rangePct.left), width: Math.min(100, rangePct.right) - Math.max(0, rangePct.left) }
+    : null;
+  const rangeTimeText = range && voiceInfo
+    ? formatTime(Math.round(range.inSec * voiceInfo.rate), voiceInfo.rate) + ' - ' + formatTime(Math.round(range.outSec * voiceInfo.rate), voiceInfo.rate)
+    : '';
   const currentMixView = mixView || fullView(mixSamples);
   const onZoomInClick = () => {
     if (voiceInfo) setMixView(zoomAt(currentMixView, mixSamples, 1.5, currentMixView.start + currentMixView.span / 2));
@@ -2015,7 +2276,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={scopeOptions.length <= 1} title={scopeOptions.length <= 1 ? 'Only one voice source is available.' : ''} onChange={(e) => onScopeChange(e.target.value)}>
               {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
             </select>
-            <button type="button" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || (mixFormat === 'wav' ? 'Download the mix as WAV' : 'Download the mix as MP3')} onClick={onDownloadMix}>Download mix</button>
+            <button type="button" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || (range ? (mixFormat === 'wav' ? 'Download the selected range as WAV' : 'Download the selected range as MP3') : (mixFormat === 'wav' ? 'Download the mix as WAV' : 'Download the mix as MP3'))} onClick={onDownloadMix}>Download mix</button>
           </span>
         </>
       , headSlot) : null}
@@ -2024,11 +2285,17 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       <div className="clip-time-row">
         <span className="clip-time">{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
       </div>
+      <div className="mixer-body">
+        {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} /> : null}
       <div className="mixer-timeline" ref={timelineRef}>
         <div className="mixer-lanes-wrap" ref={lanesWrapRef} onPointerDownCapture={onMidPanDown} onPointerMove={onMidPanMove} onPointerUp={onMidPanUp} onPointerCancel={onMidPanCancel} onMouseDown={onMidMouseDown} onAuxClick={onMidAuxClick}>
           {playheadVisible ? <div className="mixer-playhead" style={{ left: playheadLeft }} aria-hidden="true" /> : null}
-          <div className="mixer-ruler" onClick={seekAt} onPointerDown={onPanDown} onPointerMove={onPanMove} onPointerUp={onPanUp} onPointerCancel={onPanCancel} onDoubleClick={showFullView}>
+          <div className="mixer-ruler" onClick={seekAt} onPointerDown={onRulerDown} onPointerMove={onRulerMove} onPointerUp={onRulerUp} onPointerCancel={onRulerCancel} onDoubleClick={showFullView}>
             <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
+            {rangeBand ? <div className="mixer-range-band" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true"><span className="mixer-range-times">{rangeTimeText}</span></div> : null}
+            {rangeBand ? <span className="mixer-range-handle mixer-range-handle-in" style={{ left: rangeBand.left + '%' }} title="Drag to move the range start" onPointerDown={onRangeHandleDown('in')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
+            {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Drag to move the range end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
+            {rangeBand ? <button type="button" className="mixer-range-clear" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Clear the range" aria-label="Clear the range" onClick={(event) => { event.stopPropagation(); setRange(clearRange()); }} onPointerDown={(event) => event.stopPropagation()}>&times;</button> : null}
             {playheadVisible ? <div className="mixer-playhead-handle" style={{ left: playheadLeft }} aria-hidden="true" /> : null}
           </div>
           <div className="mixer-lanes">
@@ -2104,6 +2371,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   })}
                   {sfxClips.length === 0 ? <div className="mixer-lane-empty">{sfxHint}</div> : null}
                   <div className="mixer-sfx-divider" style={{ top: SFX_ROW_HEIGHT + 'px' }} />
+                  <div className="mixer-sfx-hint" aria-hidden="true">CLICK OR DROP FILES HERE TO ADD SOUND EFFECTS</div>
                 </div>
               </div>
               <div className="mixer-track-controls">
@@ -2277,9 +2545,27 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
             </div>
           </div>
+          {rangeBand ? <div className="mixer-range-tint" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true" /> : null}
         </div>
       </div>
+      </div>
       <div className="mixer-mix-row">
+        <button
+          type="button"
+          className={'icon-btn' + (browserOpen ? ' active' : '')}
+          aria-label="Folder panel"
+          aria-pressed={browserOpen}
+          title={browserOpen ? 'Hide the folder panel' : 'Show the folder panel'}
+          onClick={() => setBrowserOpen(!browserOpen)}
+        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
+        <button
+          type="button"
+          className={'icon-btn' + (loopPlay ? ' active' : '')}
+          aria-label="Loop playback"
+          aria-pressed={loopPlay}
+          title={range ? 'Loop the range' : 'Loop the whole mix'}
+          onClick={() => setLoopPlay(!loopPlay)}
+        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
         <button
           type="button"
           className="icon-btn"

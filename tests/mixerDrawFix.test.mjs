@@ -45,8 +45,9 @@ test('voice peaks draw only inside the voice fraction of the view', () => {
 });
 
 test('draw effect deps include mixSamples and are declared after it', () => {
-  assert.ok(panel.includes('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);'), 'lane draw deps');
-  assert.ok(panel.includes('}, [sfxClips, voiceInfo, mixView, mixSamples, redraw]);'), 'effect draw deps');
+  // Retargeted 2026-12-09 (batch 20261209-2 task 5): browserOpen joins both deps so the lanes repaint when the folder panel toggles.
+  assert.ok(panel.includes('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView, browserOpen]);'), 'lane draw deps');
+  assert.ok(panel.includes('}, [sfxClips, voiceInfo, mixView, mixSamples, redraw, browserOpen]);'), 'effect draw deps');
   assert.ok(panel.indexOf('const mixSamples =') < panel.indexOf('Draw both lanes'), 'mixSamples is declared above the draw effects');
 });
 

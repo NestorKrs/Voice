@@ -25,7 +25,9 @@ test('the drag types check for Files exists', () => {
 });
 
 test('the drop calls applyMusicFile and warns on two files', () => {
-  const drop = panel.slice(panel.indexOf('const onDrop = (event) => {'), panel.indexOf('// Open: select the first scope'));
+  // Retargeted 2026-12-09 (batch 20261209-2 task 5): onDrop is async (in-app
+  // browser drags await getFile), and the browser branch also warns on two.
+  const drop = panel.slice(panel.indexOf('const onDrop = async (event) => {'), panel.indexOf('// Open: select the first scope'));
   assert.match(drop, /applyMusicFile\(files\[0\]\)/);
   assert.ok(panel.includes('Drop one music file at a time.'), 'missing the two-file warning');
   assert.equal(/handleDropFile/.test(panel), false, 'the App text drop handler must not be called');

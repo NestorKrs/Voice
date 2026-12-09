@@ -13,10 +13,17 @@ test('the Mixer renders the clip editor timer class above the ruler', () => {
   assert.ok(timer < ruler, 'the timer must sit above the ruler');
 });
 
-test('the Mixer timeline no longer spreads to fill the panel', () => {
+test('the Mixer timeline takes the remaining width beside the folder panel', () => {
+  // Retargeted 2026-12-09 (batch 20261209-2 task 5): the timeline now sits in
+  // the .mixer-body row and grows horizontally (flex 1 1 auto, min-width 0)
+  // beside the 260px folder panel; it must not grow vertically.
   const rule = css.split('\n').find((l) => l.includes('.mixer-timeline {'));
   assert.ok(rule, 'expected the .mixer-timeline rule');
-  assert.equal(/flex:\s*1|flex-grow|min-height/.test(rule), false, 'the timeline must not grow: ' + rule.trim());
+  assert.ok(rule.includes('flex: 1 1 auto'), 'timeline takes the remaining row width: ' + rule.trim());
+  assert.ok(rule.includes('min-width: 0'), 'timeline can shrink beside the panel');
+  assert.ok(!/flex-grow|min-height/.test(rule), 'the timeline must not grow vertically: ' + rule.trim());
+  assert.ok(css.includes('.mixer-body {'), 'body row exists');
+  assert.ok(css.includes('width: 260px'), 'folder column is 260px');
 });
 
 test('the Duck row sits 12px below the music controls', () => {

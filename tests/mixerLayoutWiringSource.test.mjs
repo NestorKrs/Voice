@@ -27,7 +27,8 @@ test('the music draw uses peakWindow and no longer passes the full music length 
 });
 
 test('the draw effect depends on the trim preview and the drag offset', () => {
-  assert.ok(panel.includes('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);'), 'the draw deps must include trimPreview and dragOffset');
+  // Retargeted 2026-12-09 (batch 20261209-2 task 5): browserOpen joins the deps.
+  assert.ok(panel.includes('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView, browserOpen]);'), 'the draw deps must include trimPreview and dragOffset');
 });
 
 test('the plan musicLength comes from getMixMusic', () => {

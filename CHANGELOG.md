@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.226-beta - 2026-12-09
+- Mixer range and browser helpers: pure src/mixRange.js (normalizeRange, setIn, setOut, loopTarget, startPosition, sliceRange, rangeSuffix; seconds) and src/mixBrowse.js (isAudioName, sortEntries, filterEntries, capEntries, toggleSelection reusing MUSIC_EXTENSIONS); tests/mixRange.test.mjs, tests/mixBrowse.test.mjs.
+- Mixer SFX lane hint: always-visible teal capital line CLICK OR DROP FILES HERE TO ADD SOUND EFFECTS inside the static lane content box, pointer-events none so clicks still open the picker; tests/mixerSfxHintSource.test.mjs.
+- Mixer preview range and loop: I/O set the range, Alt+X clears, Shift+drag and two handles on the ruler draw it, band and lane tint follow the view, Loop button (clip editor svg) repeats the range or whole mix in the existing position loop, and Download mix slices the rendered mix with the range suffix in the file name; tests/mixerRangeSource.test.mjs.
+- Mixer folder panel: read-only src/MixerBrowser.jsx behind a toolbar toggle, 260px column beside the timeline, lazy folders, filter, 500-entry cap, drag by custom type onto music/effects lanes and Use as music / Add as sound effect buttons reusing the existing drop paths; tests/mixerBrowserSource.test.mjs.
+
 ## 0.2.225-beta - 2026-12-09
 - Mixer: the view is built from the mix length in samples (mixSamples), not seconds or the voice length; a full view stays full when mixSec changes and a zoomed view keeps its start and span clamped; draw effects depend on mixSamples.
 - Mixer: voice peaks draw only in the voice fraction of the view (voiceSec/mixSec of a full view) instead of stretching the first samples over the whole lane.
