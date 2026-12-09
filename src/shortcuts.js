@@ -328,7 +328,7 @@ export const SHORTCUT_GROUPS = [
         id: 'mixer-delete-effect',
         keys: ['Delete'],
         or: ['Backspace'],
-        text: 'Delete the selected sound effect',
+        text: 'Delete the selected sound effect; X does the same',
         file: 'src/MixerPanel.jsx',
         token: 'removeSfxById(sfxSelectedId)',
       },

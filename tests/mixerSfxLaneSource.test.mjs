@@ -34,7 +34,7 @@ test('lane markup: no Effects title or Add button, hidden multiple input, click-
   assert.ok(panel.includes('mixer-sfx-lane'));
   assert.ok(panel.includes('ref={sfxLaneRef}'));
   assert.ok(panel.includes('mixer-lane mixer-sfx-lane mixer-lane-choose'));
-  assert.ok(panel.includes('onClick={() => { setSfxSelectedId(null); openSfxPicker(); }}'));
+  assert.ok(panel.includes('onClick={() => { if (suppressBoxClickRef.current) return; setSfxSelectedId(null); openSfxPicker(); }}'));
 });
 
 test('applyEffectFiles runs the guard, loader and checks, with one history push after the loop', () => {

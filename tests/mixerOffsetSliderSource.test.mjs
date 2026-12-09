@@ -11,7 +11,7 @@ test('the Offset slider markup is gone', () => {
 });
 
 test('the offset is driven by the music strip drag instead', () => {
-  assert.ok(panel.includes('onPointerDown={onMusicPointerDown}'), 'the strip must take pointer events');
+  assert.ok(panel.includes('onPointerDown={(event) => { onMusicPointerDown(event); onBoxDown(event); }}'), 'the strip must take pointer events');
   assert.ok(panel.includes('setPointerCapture(event.pointerId)'), 'the drag must capture the pointer');
   assert.ok(panel.includes('onDoubleClick={onMusicDoubleClick}'), 'a double-click must reset the offset');
   assert.ok(panel.includes('applyOffset(0)'), 'the reset must apply offset 0');

@@ -91,13 +91,14 @@ The same list is in the app (keyboard button or `?`); the Mixer group comes firs
 - `Zoom button` — Zoom the timeline to exactly the preview range
 - `Alt + X` — Clear the preview range
 - `Shift + Drag` — Drag on the ruler to set the range
-- `Delete + Backspace` — Delete the selected sound effect
+- `Delete + Backspace + X` — Delete the selected sound effect; X does the same
 - `Ctrl + Z + Ctrl + Shift + Z` — Undo; Ctrl+Y or Ctrl+Shift+Z redoes
 - `Home` — Go to the start of the mix
 - `Wheel` — Zoom the timeline at the mouse pointer
 - `Drag` — Pan the timeline by dragging the ruler
 - `Double-click` — Show the whole timeline
 - `Click ruler` — Move the playhead from the ruler
+- `Drag on empty SFX/music lane` — Box-select multiple clips across both lanes
 - `Arrows + Home + End` — Move in the folder tree; Left/Right open or close
 - `Space` — Select or deselect the focused file
 - `Enter` — Toggle a folder; play or stop a file preview
