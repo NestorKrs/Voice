@@ -20,11 +20,12 @@ Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS
 ## What was done (2026-12-10)
 - 0.2.238-beta: the "Effects limit reached" message no longer sets the SFX lane warning (status bar only); a pointerdown on the music lane inside the music block is ignored by the box tool, so dragging the music clip drags it instead of box-selecting. Drags outside the music block still box-select. npm test: 1882 pass, 0 fail.
 - 0.2.239-beta: the music box ignore now uses the drawn block's real getBoundingClientRect (the lane-percentage check was off by the wave-box border), so the clip drag no longer starts the selection box; F toggles the folder panel and focuses its filter, Ctrl+F focuses the text search field. Shortcut entries added to src/shortcuts.js and README.
+- 0.2.240-beta: box-select starts only inside .mixer-sfx-lane; presses in the music lane, voice lane or ruler return 'not-sfx' and never start a box; the box and its hits are clamped to the lane rect, so a drag that leaves it cannot paint or select outside; the old musicLane/blockEl/blockRect block is gone; tests/mixerBoxOnlySfxSource.test.mjs. Not tested live.
 
 ## Verified
-- npm test: 1882 pass, 0 fail (run at 0.2.240-beta; baseline before today's batches: 1799 pass, 0 fail).
+- npm test: 1887 pass, 0 fail (run at 0.2.240-beta; baseline before today's batches: 1799 pass, 0 fail).
 - node --check passes on every changed .js/.mjs this session. .jsx/.css cannot be compiled here (owner's vship build is the real check); 6 context lines printed before/after every .jsx/.css edit; duplicate-const checks clean.
-- 0.2.240-beta undo of the 0.2.238 music box-select skip and the SFX limit warning: code edits in src/MixerPanel.jsx but NOT tested live; drag, box-select and the limit message are unproven here.
+- 0.2.240-beta undo of the 0.2.238 music box-select skip and the SFX limit warning was reverted by the owner with vundo; this task starts from 0.2.239-beta and adds only the SFX lane box change. Not tested live here.
 - NOT verified: build, lint, browser rendering, tree keyboard/drag ghost/layout, folder access, IndexedDB round trips, permission prompts, preview playback, range snap/zoom/undo behaviour, real audio, saved files, live network.
 
 ## Owner must test live

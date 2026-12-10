@@ -20,6 +20,7 @@
 - Preview play (0.2.227-beta): each file row has Play preview / Stop preview on its own Audio element (no crossOrigin); object URL revoked on ended, error, stop, failed play and unmount cleanup; never touches the engine, transport, playhead, range, params or the Requests counter.
 - Mixer box select (0.2.234-beta): drag an empty SFX/music lane to draw a box; intersecting effect clips and the music clip are selected (Shift/Ctrl adds); Delete/Backspace/X removes all selected effects in one push and the music through Remove music; picker suppressed after a box drag; pointer capture on the lanes wrap; client-pixel box hit against live DOM rects; chunk/voice lane unaffected.
 - Mixer box select v2 (0.2.235-beta): box starts from any left-down with the Mixer open (document pointerdown capture; lane pans removed; block/handle/pan/range/ignored targets excluded); Shift/Ctrl adds; fixed client-pixel portal box; user-select none in the panel with inputs/textareas excepted; one-shot click suppression after a moved box; shortcuts key Drag (anywhere); docs/mixer-boxselect-diagnosis.md updated.
+- Mixer box select 0.2.240-beta: a press starts a box only inside .mixer-sfx-lane; every other press returns 'not-sfx' and never starts one; the box and its hits are clamped to the lane rect so a drag that leaves it cannot paint or select the music lane, voice lane or ruler; the old musicLane/blockEl/blockRect block is gone; tests/mixerBoxOnlySfxSource.test.mjs. Not tested live.
 
 ## Decisions
 - Timeline uses mixSec (longest lane capped at 660s) not voice length.
