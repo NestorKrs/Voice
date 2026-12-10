@@ -16,7 +16,7 @@ test('a press near the playhead scrubs before it pans or draws a range', () => {
   assert.ok(down.includes('onPlayheadPointerDown(event)'), 'starts the scrub');
   assert.ok(down.indexOf('onPlayheadPointerDown(event)') < down.indexOf('onRangeDragDown(event)'), 'before shift range');
   assert.ok(down.indexOf('onPlayheadPointerDown(event)') < down.indexOf('onPanDown(event)'), 'before pan');
-  assert.ok(down.includes('.mixer-range-handle, .mixer-range-clear, .mixer-range-zoom'), 'range controls stay clickable');
+  assert.ok(down.includes('.mixer-range-handle'), 'range handles stay clickable');
 });
 
 test('move, up and cancel route the pointer to the scrub handler', () => {

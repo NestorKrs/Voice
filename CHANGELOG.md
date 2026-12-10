@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.264-beta - 2026-12-10
+- Mixer playhead: the playhead line now stops at the music lane bottom too, using the same measured lanes range as the range tint and zoom, so it no longer runs under the MUSIC volume slider; the ruler keeps its own playhead handle. tests/mixerRangeSource.test.mjs gained a playhead assertion; full npm test 2009 pass, 0 fail.
+
+## 0.2.263-beta - 2026-12-10
+- Mixer range controls: a Toggle the range button with a two-brackets icon sits next to Zoom in/out, starts the full mix when no range exists and clears it when one does, and highlights when on; the ruler's X clear button is gone. The range tint and the range Zoom button stop at the music lane bottom instead of running under the volume slider, with the zoom moved to the range's bottom-right. Loop playback now restarts at the range in, not 0, when the mix ends with a range set. tests/mixerRangeSource.test.mjs and tests/mixerPlayheadDragSource.test.mjs updated; full npm test 2008 pass, 0 fail.
+
 ## 0.2.262-beta - 2026-12-10
 - Mixer: Shift + left drag in any lane scrubs the timeline (the playhead and readout follow the pointer, audio pauses on the first move and resumes on release, the click after the drag is skipped); the ruler keeps Shift + drag for the preview range, and lane controls, trim/fade handles and range handles keep their own behaviour. Shortcuts panel and README gained the entry; full npm test 2007 pass, 0 fail.
 

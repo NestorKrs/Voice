@@ -40,7 +40,14 @@ test('ruler Shift+drag uses its own ref; handles commit through setIn/setOut', (
   assert.ok(panel.includes('pxPerSec0'), 'handle measures pxPerSec at pointerdown');
   assert.ok(panel.includes("setIn(prev, at, mixSecRef.current)"), 'in handle commits via setIn');
   assert.ok(panel.includes("setOut(prev, at, mixSecRef.current)"), 'out handle commits via setOut');
-  assert.ok(panel.includes('title="Clear the range"'), 'clear button title');
+  assert.ok(panel.includes('title="Drag to move the range end"'), 'out handle title');
+  assert.ok(panel.includes('aria-label="Toggle the range"'), 'range toggle button in the mix row');
+  assert.ok(panel.includes("Turn the range off"), 'toggle off title');
+  assert.ok(panel.includes("Turn the range on"), 'toggle on title');
+  assert.ok(panel.includes('M8 4H4v16h4M16 4h4v16h-4'), 'two square brackets icon');
+  assert.ok(panel.includes('commitRange(clearRange())'), 'toggle off clears through clearRange');
+  assert.ok(panel.includes('commitRange(normalizeRange({ inSec: 0, outSec: mixSecRef.current }'), 'toggle on starts the full mix');
+  assert.ok(!panel.includes('mixer-range-clear'), 'the ruler clear button is gone');
 });
 
 test('loop button copies the clip editor loop svg and both exact titles', () => {
@@ -63,7 +70,33 @@ test('loopTarget runs in the position loop; startPosition on play', () => {
   assert.ok(tick.includes('loopTarget('), 'loopTarget consulted in tick');
   assert.ok(tick.includes('engine.seek(target)'), 'tick seeks to loop target');
   assert.ok(panel.includes('startPosition({ positionSec: at, range, enabled: true })'), 'play uses startPosition');
-  assert.ok(panel.includes('created.seek(0)'), 'engine end with loop seeks to 0');
+  assert.ok(panel.includes('created.seek(startAt)'), 'engine end with loop seeks to the loop start');
+  assert.ok(panel.includes('rangeRef.current ? rangeRef.current.inSec : 0'), 'engine end loops the range, not always 0');
+});
+
+test('the range tint and its zoom stop at the music lane bottom, outside the ruler', () => {
+  assert.ok(panel.includes('const lanesRef = useRef(null)'), 'lanes ref');
+  assert.ok(panel.includes('const [rangeArea, setRangeArea] = useState(null)'), 'measured range area state');
+  assert.ok(panel.includes('musicLaneRef.current'), 'measures the music lane bottom');
+  const lanesAt = panel.indexOf('className="mixer-lanes" ref={lanesRef}');
+  assert.ok(lanesAt > -1, 'lanes element carries the lanes ref');
+  const zoomAt = panel.indexOf('aria-label="Zoom to the range"');
+  assert.ok(zoomAt > lanesAt, 'zoom button is after the lanes, outside the ruler');
+  const buttonStart = panel.lastIndexOf('<button', zoomAt);
+  const zoomStyle = panel.slice(buttonStart, panel.indexOf('</button>', zoomAt));
+  assert.ok(zoomStyle.includes('bottom: rangeArea ? rangeArea.bottom'), 'zoom bottom is the measured music lane bottom');
+  const tintAt = panel.indexOf('className="mixer-range-tint"');
+  const tintStyle = panel.slice(tintAt, panel.indexOf('/>', tintAt));
+  assert.ok(tintStyle.includes('top: rangeArea ? rangeArea.top'), 'tint top is the lanes top');
+  assert.ok(tintStyle.includes('bottom: rangeArea ? rangeArea.bottom'), 'tint bottom is the music lane bottom');
+});
+
+test('the playhead stops at the music lane bottom too', () => {
+  const at = panel.indexOf('className="mixer-playhead"');
+  assert.ok(at > -1, 'playhead rendered');
+  const style = panel.slice(at, panel.indexOf('/>', at));
+  assert.ok(style.includes('top: rangeArea ? rangeArea.top'), 'playhead top is the lanes top');
+  assert.ok(style.includes('bottom: rangeArea ? rangeArea.bottom'), 'playhead bottom is the music lane bottom');
 });
 
 test('download slices only when a range is set, suffix in name, save before first await, old titles kept', () => {

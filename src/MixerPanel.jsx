@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS, MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS } from './mixLoad.js';
 import { formatTime } from './clipCuts.js';
@@ -107,6 +107,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const plainClickRef = useRef(false);
   const hasSelectionRef = useRef(false);
   useEffect(() => { hasSelectionRef.current = sfxSelectedIds.length > 0 || musicSelected; }, [sfxSelectedIds, musicSelected]);
+  const [rangeArea, setRangeArea] = useState(null);
   const [boxRect, setBoxRect] = useState(null);
   const [sfxWarning, setSfxWarning] = useState('');
   const [sfxDropActive, setSfxDropActive] = useState(false);
@@ -152,6 +153,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const rulerCanvasRef = useRef(null);
   const timelineRef = useRef(null);
   const musicLaneRef = useRef(null);
+  const lanesRef = useRef(null);
   const autoScopeRef = useRef(null);
   const voiceRequestRef = useRef(0);
   const musicRequestRef = useRef(0);
@@ -192,6 +194,22 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const playheadHandleRef = useRef(null);
   const readoutRef = useRef(null);
   const lanesWrapRef = useRef(null);
+  // The range tint and its zoom button stop at the bottom edge of the music
+  // lane, not under its controls row. Measured against the lanes wrap so a
+  // taller warning row or a resized panel cannot push the range lower.
+  useLayoutEffect(() => {
+    const wrap = lanesWrapRef.current;
+    const lanes = lanesRef.current;
+    const lane = musicLaneRef.current;
+    if (!wrap || !lanes || !lane) return undefined;
+    const wrapRect = wrap.getBoundingClientRect();
+    const lanesRect = lanes.getBoundingClientRect();
+    const laneRect = lane.getBoundingClientRect();
+    const top = lanesRect.top - wrapRect.top;
+    const bottom = wrapRect.bottom - laneRect.bottom;
+    setRangeArea((prev) => (prev && prev.top === top && prev.bottom === bottom ? prev : { top, bottom }));
+    return undefined;
+  }, [redraw, musicWarning, sfxWarning]);
   const suppressSeekRef = useRef(false);
   const trimDragSnapshotRef = useRef(null);
   const fadeDragSnapshotRef = useRef(null);
@@ -1601,12 +1619,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       engineRef.current = engine;
       const created = engine;
       engine.setOnEnd(() => {
-        if (loopPlayRef.current && !rangeRef.current) {
+        if (loopPlayRef.current) {
+          const startAt = rangeRef.current ? rangeRef.current.inSec : 0;
           try {
-            created.seek(0);
+            created.seek(startAt);
             if (created.play()) {
               setPlaying(true);
-              setPosition(0);
+              setPosition(startAt);
               return;
             }
           } catch (e) {
@@ -2709,7 +2728,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const onRulerDown = (event) => {
     if (playheadDragRef.current && playheadDragRef.current.settled) playheadDragRef.current = null;
     if (event.button !== 0) return;
-    if (event.target.closest?.('.mixer-range-handle, .mixer-range-clear, .mixer-range-zoom')) return;
+    if (event.target.closest?.('.mixer-range-handle')) return;
     const timeline = timelineRef.current;
     if (timeline && voiceInfo && mixSec > 0) {
       const rect = timeline.getBoundingClientRect();
@@ -2889,7 +2908,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const isScrubTarget = (target) => {
     if (!(target instanceof Element)) return false;
     if (target.closest('.mixer-ruler')) return false;
-    if (target.closest('.mixer-track-controls, .mixer-range-handle, .mixer-range-clear, .mixer-range-zoom, .mixer-trim-handle, .mixer-fade-handle, .mixer-fade-strip, button, input, select, textarea, [role="slider"]')) return false;
+    if (target.closest('.mixer-track-controls, .mixer-range-handle, .mixer-trim-handle, .mixer-fade-handle, .mixer-fade-strip, button, input, select, textarea, [role="slider"]')) return false;
     return true;
   };
 
@@ -3529,17 +3548,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           />
         ) : null}
         <div className="mixer-lanes-wrap" ref={lanesWrapRef} onPointerDownCapture={onMidPanDown} onPointerMove={onMidPanMove} onPointerUp={onMidPanUp} onPointerCancel={onMidPanCancel} onMouseDown={onMidMouseDown} onAuxClick={onMidAuxClick}>
-          {playheadVisible ? <div className="mixer-playhead" ref={playheadRef} style={{ left: playheadLeft }} aria-hidden="true" /> : null}
+          {playheadVisible ? <div className="mixer-playhead" ref={playheadRef} style={{ left: playheadLeft, top: rangeArea ? rangeArea.top + 'px' : undefined, bottom: rangeArea ? rangeArea.bottom + 'px' : undefined }} aria-hidden="true" /> : null}
           <div className="mixer-ruler" data-no-box onClick={seekAt} onPointerDown={onRulerDown} onPointerMove={onRulerMove} onPointerUp={onRulerUp} onPointerCancel={onRulerCancel} onDoubleClick={showFullView}>
             <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
             {rangeBand ? <div className="mixer-range-band" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true"><span className="mixer-range-times">{rangeTimeText}</span></div> : null}
             {rangeBand ? <span className="mixer-range-handle mixer-range-handle-in" style={{ left: rangeBand.left + '%' }} title="Drag to move the range start" onPointerDown={onRangeHandleDown('in')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
             {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Drag to move the range end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
-            {rangeBand ? <button type="button" className="mixer-range-clear" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Clear the range" aria-label="Clear the range" onClick={(event) => { event.stopPropagation(); commitRange(clearRange()); }} onPointerDown={(event) => event.stopPropagation()}>&times;</button> : null}
-            {rangeBand ? <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button> : null}
             {playheadVisible ? <div className="mixer-playhead-handle" ref={playheadHandleRef} style={{ left: playheadLeft }} aria-hidden="true" /> : null}
           </div>
-          <div className="mixer-lanes">
+          <div className="mixer-lanes" ref={lanesRef}>
             <div className={'mixer-track' + (params.voiceGain === 0 ? ' mixer-track-muted' : '')}>
               <div className="mixer-lane" onClick={seekAt} onDoubleClick={showFullView}>
                 <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
@@ -3824,7 +3841,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
             </div>
           </div>
-          {rangeBand ? <div className="mixer-range-tint" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true" /> : null}
+          {rangeBand ? <div className="mixer-range-tint" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%', top: rangeArea ? rangeArea.top + 'px' : undefined, bottom: rangeArea ? rangeArea.bottom + 'px' : undefined }} aria-hidden="true" /> : null}
+          {rangeBand ? <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', bottom: rangeArea ? rangeArea.bottom + 'px' : undefined, transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button> : null}
           {(() => {
             const style = boxStyle(boxRect);
             return style ? createPortal(<div className="mixer-box-select" style={style} aria-hidden="true" />, document.body) : null;
@@ -3867,6 +3885,18 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
         <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(currentMixView, mixSamples) ? 'Already showing everything.' : 'Zoom out'} disabled={isFullView(currentMixView, mixSamples)} onClick={onZoomOutClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14" /></svg></button>
         <button type="button" className="icon-btn" aria-label="Zoom in" title={currentMixView.span <= MIN_SPAN ? 'Maximum zoom.' : 'Zoom in'} disabled={currentMixView.span <= MIN_SPAN} onClick={onZoomInClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14" /></svg></button>
+        <button
+          type="button"
+          className={'icon-btn' + (range ? ' play-active' : '')}
+          aria-label="Toggle the range"
+          aria-pressed={Boolean(range)}
+          title={!voiceInfo ? 'Load a voice first.' : (range ? 'Turn the range off' : 'Turn the range on')}
+          disabled={!voiceInfo}
+          onClick={() => {
+            if (range) commitRange(clearRange());
+            else commitRange(normalizeRange({ inSec: 0, outSec: mixSecRef.current }, mixSecRef.current));
+          }}
+        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4H4v16h4M16 4h4v16h-4"/></svg></button>
       </div>
       <div className="mixer-message" role="status">
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>

@@ -366,8 +366,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: crosshair; }
 .mixer-range-times { white-space: nowrap; font-size: 10px; line-height: 20px; color: var(--accent); font-variant-numeric: tabular-nums; padding-left: 4px; }
 .mixer-range-handle { position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: var(--accent); cursor: ew-resize; touch-action: none; z-index: 6; }
-.mixer-range-zoom { position: absolute; top: 1px; height: 18px; padding: 0 6px; font-size: 11px; line-height: 1; background: var(--panel); color: var(--danger); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; z-index: 6; }
-.mixer-range-clear { position: absolute; top: 1px; width: 18px; height: 18px; padding: 0; font-size: 12px; line-height: 1; transform: translateX(-100%); background: var(--panel); color: var(--accent); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; z-index: 6; }
+.mixer-range-zoom { position: absolute; top: auto; bottom: 0; height: 18px; padding: 0 6px; font-size: 11px; line-height: 1; background: var(--panel); color: var(--danger); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; z-index: 6; }
 .mixer-lanes { position: relative; flex: none; display: flex; flex-direction: column; gap: 12px; }
 .mixer-track { display: flex; flex-direction: column; gap: 12px; flex: none; }
 .mixer-track-controls { flex: none; display: flex; align-items: center; gap: 8px; }
