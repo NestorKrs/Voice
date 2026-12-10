@@ -3,8 +3,8 @@
 Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/projects-handoff.md, docs/mixer-plan.md, docs/mixer-handoff.md, docs/mixer-clip-parity.md, docs/mixer-sfx-plan.md, docs/mixer-browser-tree-diagnosis.md, docs/mixer-range-browser-diagnosis.md, docs/mixer-timeline-diagnosis.md, docs/mixer-halt-notes.md, docs/mixer-sfx-engine-diagnosis.md, docs/mixer-sfx-lane-diagnosis.md, docs/mixer-edit-plan.md (superseded), docs/mixer-check.md, docs/mixer-bugs.md, docs/provider-groundwork.md, docs/ui-pitfalls.md, docs/tests-audit.md, docs/chunk-rows-plan.md, docs/mixer-fade-live-diagnosis.md, docs/mixer-trim-fade-diagnosis.md, docs/mixer-head-strip-diagnosis.md, docs/test-baseline.md.
 
 ## Version and git
-- package.json: 0.2.242-beta. CHANGELOG 0.2.242-beta entry added; entries 0.2.221 through 0.2.242 all present, no gaps in that range.
-- Backup counter: 4 (owner backup done at 0.2.231-beta, counter reset to 0, then +1 for 0.2.240, +1 for 0.2.241 and +1 for 0.2.242). BACKUP DUE at 4.
+- package.json: 0.2.245-beta. CHANGELOG 0.2.245-beta entry added; entries 0.2.221 through 0.2.245 all present, no gaps in that range.
+- Backup counter: 7 (owner backup done at 0.2.231-beta, counter reset to 0, then +1 for 0.2.240, +1 for 0.2.241, +1 for 0.2.242, +1 for 0.2.243, +1 for 0.2.244 and +1 for 0.2.245). BACKUP DUE at 7.
 - Sandbox has no .git; on the P75 `git -C ~/Work/Voice log --oneline -5` and `git status --short`.
 
 ## What was done (2026-12-09)
@@ -23,10 +23,13 @@ Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS
 - 0.2.240-beta: box-select starts only inside .mixer-sfx-lane; presses in the music lane, voice lane or ruler return 'not-sfx' and never start a box; the box and its hits are clamped to the lane rect, so a drag that leaves it cannot paint or select outside; the old musicLane/blockEl/blockRect block is gone; tests/mixerBoxOnlySfxSource.test.mjs. Not tested live.
 - 0.2.241-beta: shortcuts audit — every catalog entry was checked against its keydown handler; the Mixer group was missing Space (play or pause the mix, src/App.jsx mixer toggle), so src/shortcuts.js and README gained the row; 59 entries, 24 in Mixer. npm test: 1887 pass, 0 fail.
 - 0.2.242-beta: removed the SFX lane Loop button and its sfxLoopAll wiring (play/export lists, effect deps, block highlight); SFX clips no longer loop from a lane toggle. The per-clip loop flag stays in the data model with no UI. tests/mixerSfxEditSource.test.mjs and tests/mixerSfxLaneSource.test.mjs retargeted; npm test: 1887 pass, 0 fail.
+- 0.2.243-beta: the SFX row-limit refusal no longer sets the lane warning; it shows only in the bottom status bar, whose existing 6 s error timer clears it. The SFX click-or-drop hint is bottom-aligned with 12 px padding so it does not sit on the centered empty-state message. tests/mixerSfxEditSource.test.mjs and tests/mixerSfxHintSource.test.mjs extended; npm test: 1889 pass, 0 fail.
+- 0.2.244-beta: the SFX click-or-drop hint is vertically centered in the bottom SFX lane (top 70px, bottom 0, the second row) instead of being pinned at the very bottom; the centered empty-state message stays centered in the lane. tests/mixerSfxHintSource.test.mjs retargeted; npm test: 1889 pass, 0 fail.
+- 0.2.245-beta: the SFX click-or-drop hint also spans the lane width (left/right 0) so the text is horizontally centered as well as vertically centered in the bottom lane. tests/mixerSfxHintSource.test.mjs retargeted; npm test: 1889 pass, 0 fail.
 
 ## Verified
-- npm test: 1887 pass, 0 fail (run at 0.2.242-beta; baseline before today's batches: 1799 pass, 0 fail).
-- node --check passes on the two changed test .mjs files. MixerPanel.jsx cannot be compiled here (owner's vship build is the real check); each edit was verified with grep/read around the changed lines; duplicate-const checks clean.
+- npm test: 1889 pass, 0 fail (run at 0.2.245-beta; baseline before today's batches: 1799 pass, 0 fail).
+- node --check passes on the changed test .mjs files. MixerPanel.jsx cannot be compiled here (owner's vship build is the real check); each edit was verified with grep/read around the changed lines; duplicate-const checks clean.
 - 0.2.240-beta undo of the 0.2.238 music box-select skip and the SFX limit warning was reverted by the owner with vundo; this task starts from 0.2.239-beta and adds only the SFX lane box change. Not tested live here.
 - NOT verified: build, lint, browser rendering, tree keyboard/drag ghost/layout, folder access, IndexedDB round trips, permission prompts, preview playback, range snap/zoom/undo behaviour, real audio, saved files, live network.
 
@@ -41,6 +44,8 @@ Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS
 8. Push SFX past the limit with Alt+drag: the status bar shows the limit and no warning appears under the SFX lane.
 9. Press Ctrl+F with the Mixer open: the folder panel opens and its filter (or Open folder button) gets focus; with the panel already open it focuses the filter.
 10. SFX lane: the controls row is SFX, mute, volume, Remove X, Duck with no Loop button; drop several clips and play — they should play once, not all loop together; Duck still works.
+11. SFX row-limit: drag a duplicate or a multi-selection into a third row; the message should appear only in the bottom status bar and disappear after 6 s, with no lane warning left behind.
+12. SFX empty lane: the all-caps CLICK OR DROP hint is vertically and horizontally centered in the bottom lane (second row, top 70px, bottom 0, left/right 0) with no padding; the centered "Click or drop sound effects here (...)" message stays centered in the lane and does not overlap it.
 
 ## Known bugs and gaps
 - CHANGELOG gap 0.2.194-0.2.197.
@@ -50,6 +55,7 @@ Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS
 - Shortcuts panel desktop only. Chunk rows not memoized.
 - Mixer: trim, fades and offset are not saved; Duck may pump (owner tunes by ear); range is not saved with the project; no range fades; effect badges match by name so >40-char effect names may miss their dot; second effects row timing not yet checked; Undo/Redo buttons keep their musicInfo gate (keyboard undo works without music).
 - SFX lane has no loop control by design (0.2.242-beta); the per-clip loop flag exists in the data but is not exposed.
+- SFX lane warnings for file rejection and no-voice still sit under the lane and do not auto-hide; only the row-limit refusal is status-only (0.2.243-beta).
 - .jsx/.css compile, tree rendering/keyboard/drag/layout, IndexedDB/permissions, preview playback, range snap/zoom/undo and saved-file behaviour all unproven here; owner's vship build and live check are the real test.
 
 ## Open decisions
@@ -61,4 +67,4 @@ Drop an effect at the pointer position instead of the playhead; dragging a whole
 3. Decide open items, then live lag measurement before chunk-row memoization.
 
 ## Files not yet committed (check on the P75)
-Today's session: src/MixerBrowser.jsx, src/MixerPanel.jsx, src/App.jsx, src/App.css, src/theme.css, src/shortcuts.js, src/mixBrowseTree.js, src/mixBrowseStore.js, README.md, package.json, CHANGELOG.md, tests/mixBrowseTree.test.mjs, tests/mixBrowseStore.test.mjs, tests/mixerBrowserTreeSource.test.mjs, tests/mixerBrowserRememberSource.test.mjs, tests/mixerBrowserPreviewSource.test.mjs, tests/mixerBrowserErrorIconsSource.test.mjs, tests/mixerBrowserFiveIdeasSource.test.mjs, tests/mixerBrowserSource.test.mjs, tests/mixerLayoutLikeEditorSource.test.mjs, tests/mixerRangeTintLoopShortcuts.test.mjs, tests/mixerRangeSnapZoomSource.test.mjs, tests/mixerRangeUndoSource.test.mjs, tests/mixerRangeSource.test.mjs, tests/mixerSfxLaneSource.test.mjs, tests/mixerSfxEditSource.test.mjs, tests/mixerFxButtonsSource.test.mjs, tests/shortcuts.test.mjs, docs/backup-log.md, docs/batch.md, docs/handoff.md, docs/mixer-handoff.md, docs/mixer-plan.md, docs/mixer-sfx-plan.md, docs/mixer-browser-tree-diagnosis.md (vship stages src and tests; docs via vdocs per report).
+Today's session: src/MixerBrowser.jsx, src/MixerPanel.jsx, src/App.css, src/App.jsx, src/theme.css, src/shortcuts.js, src/mixBrowseTree.js, src/mixBrowseStore.js, README.md, package.json, CHANGELOG.md, tests/mixBrowseTree.test.mjs, tests/mixBrowseStore.test.mjs, tests/mixerBrowserTreeSource.test.mjs, tests/mixerBrowserRememberSource.test.mjs, tests/mixerBrowserPreviewSource.test.mjs, tests/mixerBrowserErrorIconsSource.test.mjs, tests/mixerBrowserFiveIdeasSource.test.mjs, tests/mixerBrowserSource.test.mjs, tests/mixerLayoutLikeEditorSource.test.mjs, tests/mixerRangeTintLoopShortcuts.test.mjs, tests/mixerRangeSnapZoomSource.test.mjs, tests/mixerRangeUndoSource.test.mjs, tests/mixerRangeSource.test.mjs, tests/mixerSfxLaneSource.test.mjs, tests/mixerSfxEditSource.test.mjs, tests/mixerSfxHintSource.test.mjs, tests/mixerFxButtonsSource.test.mjs, tests/shortcuts.test.mjs, docs/backup-log.md, docs/batch.md, docs/handoff.md, docs/mixer-handoff.md, docs/mixer-plan.md, docs/mixer-sfx-plan.md, docs/mixer-browser-tree-diagnosis.md (vship stages src and tests; docs via vdocs per report).
