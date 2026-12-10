@@ -218,6 +218,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (boxGestureRef.current || dragRef.current || sfxDragRef.current || panRef.current || midPanRef.current || rangeDragRef.current || rangeHandleDragRef.current) return 'active-drag';
     if (!(target instanceof Element)) return 'other';
     if (target.closest('.mixer-sfx-block, .mixer-music-block')) return 'block';
+    const musicLane = target.closest('.mixer-lane-music');
+    if (musicLane && musicInfo) {
+      const laneRect = musicLane.getBoundingClientRect();
+      const blockNow = musicBlock();
+      if (laneRect.width > 0 && blockNow) {
+        const fx = ((event.clientX - laneRect.left) / laneRect.width) * 100;
+        if (fx >= blockNow.left && fx <= blockNow.left + blockNow.width) return 'block';
+      }
+    }
     if (target.closest('.mixer-trim-handle, .mixer-fade-handle')) return 'handle';
     if (target.closest('.mixer-ruler')) return 'ruler';
     if (target.closest('.mixer-fade-strip, .mixer-volume, .statusbar, .drawer, .playerbar')) return 'panel';
@@ -1058,7 +1067,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       const candidate = [...sfxClips, ...copies];
       const limitReason = 'Effects limit reached (' + MAX_SFX_CLIPS + ').';
       if (candidate.length > MAX_SFX_CLIPS) {
-        setSfxWarning(limitReason);
         showStatus(limitReason, true);
         return;
       }

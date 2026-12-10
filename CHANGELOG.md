@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.238-beta - 2026-12-10
+- Mixer: the "Effects limit reached" message no longer appears under the SFX lane (it stays in the status bar); dragging the music clip no longer starts the box selection tool, it drags the clip.
+
 ## 0.2.237-beta - 2026-12-10
 - Mixer box select v3: the box is a 14% accent wash with an accent border (nothing opaque under it); selected SFX and music blocks get a 2px coral ring drawn as a pseudo-element above the block canvas (the inset shadow was hidden behind `.mixer-sfx-canvas`); box-selected multiple effects move together with a live preview while dragging and commit in one history push (2-row refusal); Alt+drag duplicates the selection or the pressed clip and selects the copies; clicking empty mixer space with a selection clears it (the effects-lane picker is suppressed on that click); shortcuts and README updated; tests/mixSfxLane.test.mjs and tests/mixerBoxSelectSource.test.mjs.
 
