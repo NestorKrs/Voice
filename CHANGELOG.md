@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.239-beta - 2026-12-10
+- Mixer: the music-clip box ignore now uses the drawn block's real rect (the old lane-percentage check was off by the wave-box border), so dragging the clip no longer starts the selection box; F toggles the folder panel and focuses its filter, Ctrl+F focuses the text search field, documented in the catalog and README.
+
 ## 0.2.238-beta - 2026-12-10
 - Mixer: the "Effects limit reached" message no longer appears under the SFX lane (it stays in the status bar); dragging the music clip no longer starts the box selection tool, it drags the clip.
 

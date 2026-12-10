@@ -426,6 +426,20 @@ export const SHORTCUT_GROUPS = [
         token: 'typeJump(rows, index, buf.text)',
       },
       {
+        id: 'mixer-browser-find',
+        keys: ['F'],
+        text: 'Toggle the folder panel and focus its filter',
+        file: 'src/MixerPanel.jsx',
+        token: '.mixer-browser',
+      },
+      {
+        id: 'search-focus',
+        keys: ['Ctrl', 'F'],
+        text: 'Focus the text search field',
+        file: 'src/MixerPanel.jsx',
+        token: 'library-search',
+      },
+      {
         id: 'mixer-browser-dblclick',
         keys: ['Double-click'],
         text: 'Play a file preview; toggle a folder',

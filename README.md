@@ -106,6 +106,8 @@ The same list is in the app (keyboard button or `?`); the Mixer group comes firs
 - `Enter` — Toggle a folder; play or stop a file preview
 - `Type letters` — Type letters to jump to a file or folder
 - `Double-click` — Play a file preview; toggle a folder
+- `F` — Toggle the folder panel and focus its filter
+- `Ctrl + F` — Focus the text search field
 
 Run: npm install, then npm run dev, then open http://127.0.0.1:5180/. Tests: npm test.
 Web build: npm run build makes dist/, built for the path /voice/app/ (set in vite.config.js).

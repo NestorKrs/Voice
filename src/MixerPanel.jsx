@@ -220,12 +220,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (target.closest('.mixer-sfx-block, .mixer-music-block')) return 'block';
     const musicLane = target.closest('.mixer-lane-music');
     if (musicLane && musicInfo) {
-      const laneRect = musicLane.getBoundingClientRect();
-      const blockNow = musicBlock();
-      if (laneRect.width > 0 && blockNow) {
-        const fx = ((event.clientX - laneRect.left) / laneRect.width) * 100;
-        if (fx >= blockNow.left && fx <= blockNow.left + blockNow.width) return 'block';
-      }
+      const blockEl = musicLane.querySelector('.mixer-music-block');
+      const blockRect = blockEl?.getBoundingClientRect();
+      if (blockRect && blockRect.width > 0 && event.clientX >= blockRect.left && event.clientX <= blockRect.right) return 'block';
     }
     if (target.closest('.mixer-trim-handle, .mixer-fade-handle')) return 'handle';
     if (target.closest('.mixer-ruler')) return 'ruler';
@@ -1297,8 +1294,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   useEffect(() => {
     const onMixerKeyDown = (event) => {
       if (event.metaKey) return;
-      if (event.ctrlKey && event.key !== 'i' && event.key !== 'I' && event.key !== 'o' && event.key !== 'O') return;
+      if (event.ctrlKey && event.key !== 'i' && event.key !== 'I' && event.key !== 'o' && event.key !== 'O' && event.key !== 'f' && event.key !== 'F') return;
       if (event.repeat || event.isComposing) return;
+      if (event.ctrlKey && (event.key === 'f' || event.key === 'F')) {
+        event.preventDefault();
+        requestAnimationFrame(() => {
+          const target = document.querySelector('input.library-search') || document.querySelector('.library-btn');
+          target?.focus();
+        });
+        return;
+      }
       const target = event.target;
       if (target instanceof HTMLElement) {
         const tag = target.tagName;
@@ -1310,6 +1315,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           event.preventDefault();
           commitRange(clearRange());
         }
+        return;
+      }
+      if (!event.ctrlKey && (event.key === 'f' || event.key === 'F')) {
+        event.preventDefault();
+        setBrowserOpen((open) => !open);
+        requestAnimationFrame(() => {
+          const root = document.querySelector('.mixer-browser');
+          const target = root?.querySelector('input') || root?.querySelector('button');
+          target?.focus();
+        });
         return;
       }
       if (event.key === 'i' || event.key === 'I') {
