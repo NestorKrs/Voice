@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.247-beta - 2026-12-10
+- Mixer: dragging near the playhead scrubs instead of panning (pauses on the first move, seeks live, resumes on release), and the click after a drag no longer seeks twice.
+
 ## 0.2.246-beta - 2026-12-10
 - Mixer: the Voice source dropdown labels its joined entry "Joined chunks" instead of "Ready chunks 1 to N (joined)".
 

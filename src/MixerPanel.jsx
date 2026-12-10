@@ -126,6 +126,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const dragRef = useRef(null);
   const panRef = useRef(null);
   const midPanRef = useRef(null);
+  const playheadDragRef = useRef(null);
+  const playheadRef = useRef(null);
+  const playheadHandleRef = useRef(null);
+  const readoutRef = useRef(null);
   const lanesWrapRef = useRef(null);
   const suppressSeekRef = useRef(false);
   const trimDragSnapshotRef = useRef(null);
@@ -2307,7 +2311,127 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
   };
 
+  // Dragging near the playhead scrubs instead of panning. The ruler is 20px
+  // tall and the triangle is small, so the grab zone is a few pixels either
+  // side; a click still seeks exactly as before.
+  const PLAYHEAD_GRAB_PX = 10;
+  const PLAYHEAD_MOVE_PX = 3;
+
+  const playheadTimeAt = (clientX) => {
+    const timeline = timelineRef.current;
+    if (!timeline) return null;
+    const rect = timeline.getBoundingClientRect();
+    if (rect.width <= 0) return null;
+    const x = Math.min(rect.width, Math.max(0, clientX - rect.left));
+    return xToSec(x, rect.width);
+  };
+
+  const seekEngineAt = (at, commit) => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    try {
+      engine.seek(at);
+      if (commit) setPosition(at);
+    } catch (e) {
+      showStatus(e.message, true);
+      logEvent('Mixer scrub failed: ' + e.message);
+    }
+  };
+
+  // Paint the playhead and the time readout straight to the DOM during a drag.
+  // A setPosition per pointermove re-renders the whole Mixer and the playhead
+  // trails the pointer; the DOM write cannot lag.
+  const paintPlayhead = (at, widthPx) => {
+    const left = secToX(at, widthPx) + '%';
+    if (playheadRef.current) playheadRef.current.style.left = left;
+    if (playheadHandleRef.current) playheadHandleRef.current.style.left = left;
+    if (readoutRef.current && voiceInfo) {
+      readoutRef.current.textContent = formatTime(Math.round(at * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)
+        + ' / ' + (voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000');
+    }
+  };
+
+  const onPlayheadPointerDown = (event) => {
+    if (event.button !== 0 || !voiceInfo || mixSec <= 0 || !engineRef.current) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const box = event.currentTarget;
+    if (box.setPointerCapture) box.setPointerCapture(event.pointerId);
+    playheadDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      wasPlaying: playing,
+      moved: false,
+      settled: false,
+    };
+  };
+
+  const onPlayheadPointerMove = (event) => {
+    const drag = playheadDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || !voiceInfo) return;
+    const at = playheadTimeAt(event.clientX);
+    if (at === null) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width > 0) paintPlayhead(at, rect.width);
+    if (!drag.moved && Math.abs(event.clientX - drag.startX) < PLAYHEAD_MOVE_PX) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      if (drag.wasPlaying) {
+        try { engineRef.current?.pause(); setPlaying(false); } catch (e) { showStatus(e.message, true); }
+      }
+    }
+    seekEngineAt(at, false);
+  };
+
+  const onPlayheadPointerUp = (event) => {
+    const drag = playheadDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const box = event.currentTarget;
+    if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+    const at = playheadTimeAt(event.clientX);
+    if (at !== null) {
+      const rect = box.getBoundingClientRect();
+      if (rect.width > 0) paintPlayhead(at, rect.width);
+      seekEngineAt(at, true);
+    }
+    if (drag.moved && drag.wasPlaying) {
+      try { if (engineRef.current?.play()) setPlaying(true); } catch (e) { showStatus(e.message, true); logEvent('Mixer resume failed: ' + e.message); }
+    }
+    drag.settled = true;
+  };
+
+  const onPlayheadPointerCancel = (event) => {
+    const drag = playheadDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const box = event.currentTarget;
+    if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+    const at = playheadTimeAt(event.clientX);
+    if (at !== null) {
+      const rect = box.getBoundingClientRect();
+      if (rect.width > 0) paintPlayhead(at, rect.width);
+      seekEngineAt(at, true);
+    }
+    if (drag.moved && drag.wasPlaying) {
+      try { if (engineRef.current?.play()) setPlaying(true); } catch (e) { showStatus(e.message, true); }
+    }
+    drag.settled = true;
+  };
+
   const onRulerDown = (event) => {
+    if (playheadDragRef.current && playheadDragRef.current.settled) playheadDragRef.current = null;
+    if (event.button !== 0) return;
+    if (event.target.closest?.('.mixer-range-handle, .mixer-range-clear, .mixer-range-zoom')) return;
+    const timeline = timelineRef.current;
+    if (timeline && voiceInfo && mixSec > 0) {
+      const rect = timeline.getBoundingClientRect();
+      if (rect.width > 0) {
+        const x = event.clientX - rect.left;
+        if (Math.abs(x - secToX(position, rect.width)) <= PLAYHEAD_GRAB_PX) {
+          onPlayheadPointerDown(event);
+          return;
+        }
+      }
+    }
     if (event.shiftKey) {
       onRangeDragDown(event);
       return;
@@ -2316,6 +2440,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
 
   const onRulerMove = (event) => {
+    const drag = playheadDragRef.current;
+    if (drag && drag.pointerId === event.pointerId) {
+      onPlayheadPointerMove(event);
+      return;
+    }
     if (rangeDragRef.current) {
       onRangeDragMove(event);
       return;
@@ -2324,6 +2453,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
 
   const onRulerUp = (event) => {
+    const drag = playheadDragRef.current;
+    if (drag && drag.pointerId === event.pointerId) {
+      onPlayheadPointerUp(event);
+      return;
+    }
     if (rangeDragRef.current) {
       onRangeDragUp(event);
       return;
@@ -2332,6 +2466,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
 
   const onRulerCancel = (event) => {
+    const drag = playheadDragRef.current;
+    if (drag && drag.pointerId === event.pointerId) {
+      onPlayheadPointerCancel(event);
+      return;
+    }
     if (rangeDragRef.current) {
       onRangeDragCancel(event);
       return;
@@ -2597,6 +2736,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
 
   const seekAt = (event) => {
+    if (playheadDragRef.current && playheadDragRef.current.settled) {
+      playheadDragRef.current = null;
+      return;
+    }
     if (suppressSeekRef.current) {
       suppressSeekRef.current = false;
       return;
@@ -2702,13 +2845,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
       <input ref={sfxFileRef} type="file" multiple accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => { applyEffectFiles(e.target.files); e.target.value = ''; }} />
       <div className="clip-time-row">
-        <span className="clip-time">{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
+        <span className="clip-time" ref={readoutRef}>{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
       </div>
       <div className="mixer-body">
         {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} musicName={musicInfo ? musicInfo.name : ''} effectNames={sfxClips.map((c) => c.name)} /> : null}
       <div className="mixer-timeline" ref={timelineRef}>
         <div className="mixer-lanes-wrap" ref={lanesWrapRef} onPointerDownCapture={onMidPanDown} onPointerMove={onMidPanMove} onPointerUp={onMidPanUp} onPointerCancel={onMidPanCancel} onMouseDown={onMidMouseDown} onAuxClick={onMidAuxClick}>
-          {playheadVisible ? <div className="mixer-playhead" style={{ left: playheadLeft }} aria-hidden="true" /> : null}
+          {playheadVisible ? <div className="mixer-playhead" ref={playheadRef} style={{ left: playheadLeft }} aria-hidden="true" /> : null}
           <div className="mixer-ruler" data-no-box onClick={seekAt} onPointerDown={onRulerDown} onPointerMove={onRulerMove} onPointerUp={onRulerUp} onPointerCancel={onRulerCancel} onDoubleClick={showFullView}>
             <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
             {rangeBand ? <div className="mixer-range-band" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true"><span className="mixer-range-times">{rangeTimeText}</span></div> : null}
@@ -2716,7 +2859,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Drag to move the range end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
             {rangeBand ? <button type="button" className="mixer-range-clear" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Clear the range" aria-label="Clear the range" onClick={(event) => { event.stopPropagation(); commitRange(clearRange()); }} onPointerDown={(event) => event.stopPropagation()}>&times;</button> : null}
             {rangeBand ? <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button> : null}
-            {playheadVisible ? <div className="mixer-playhead-handle" style={{ left: playheadLeft }} aria-hidden="true" /> : null}
+            {playheadVisible ? <div className="mixer-playhead-handle" ref={playheadHandleRef} style={{ left: playheadLeft }} aria-hidden="true" /> : null}
           </div>
           <div className="mixer-lanes">
             <div className={'mixer-track' + (params.voiceGain === 0 ? ' mixer-track-muted' : '')}>
