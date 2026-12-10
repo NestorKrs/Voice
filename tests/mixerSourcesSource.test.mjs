@@ -25,7 +25,9 @@ test('the too-long reason text exists', () => {
   assert.ok(app.includes(' s, maximum 600 s). Choose a single chunk.'));
 });
 
-test('App.jsx defines loadMixerVoice and passes it to MixerPanel', () => {
+test('App.jsx defines the Mixer voice loader and passes the pushed entries to MixerPanel', () => {
   assert.match(app, /const loadMixerVoice = async \(scopeId\) =>/);
-  assert.match(app, /<MixerPanel scopeOptions=\{editorScopes\} loadVoice=\{loadMixerVoice\}/);
+  assert.ok(app.includes('const loadMixerVoiceEntry = async (scopeId) =>'), 'loadMixerVoiceEntry must exist');
+  assert.ok(app.includes('return loadMixerVoice(scopeId);'), 'loadMixerVoiceEntry must delegate to loadMixerVoice for reading scopes');
+  assert.match(app, /<MixerPanel scopeOptions=\{mixerVoiceOptions\} loadVoice=\{loadMixerVoiceEntry\} selectedVoice=\{pushedVoiceId\}/);
 });

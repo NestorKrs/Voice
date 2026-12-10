@@ -38,6 +38,7 @@ import MixerPanel from './MixerPanel.jsx';
 import { audioKeyFrom } from './clipMarkerStore.js';
 import { loadEditorAudio } from './clipEditorLoad.js';
 import { MAX_MIX_VOICE_SECONDS } from './mixPlan.js';
+import { mixerClipLabel } from './mixerClipLabel.js';
 import { toMono } from './waveformPeaks.js';
 import { createProjectStore } from './projectStore.js';
 import { makeRecord, upsertRecord, touchRecord, removeRecord, formatDate } from './projectHistory.js';
@@ -472,6 +473,8 @@ export default function App() {
   const [editorScope, setEditorScope] = useState('all');
   const [editorAudioKey, setEditorAudioKey] = useState(null);
   const [editorPlaying, setEditorPlaying] = useState(false);
+  const [pushedVoices, setPushedVoices] = useState([]);
+  const [pushedVoiceId, setPushedVoiceId] = useState(null);
   const editorActionsRef = useRef(null);
   const editorLoadId = useRef(0);
   const statusIsError = jobError !== '' || schedState.state === 'error' || Object.keys(chunkNotes).length > 0;
@@ -2083,6 +2086,28 @@ export default function App() {
     return { samples: r.audio.samples, rate: r.audio.sampleRate, scopeId };
   };
 
+  const pushClipToMixer = (clip) => {
+    if (!clip || !clip.samples || clip.samples.length === 0 || !clip.rate) {
+      const reason = 'This clip has no audio.';
+      logEvent('Push to Mixer failed: ' + reason);
+      return reason;
+    }
+    const existing = pushedVoices.find((voice) => voice.clipId === clip.clipId);
+    if (existing) {
+      const entry = { ...existing, samples: clip.samples, rate: clip.rate };
+      setPushedVoices((prev) => prev.map((voice) => (voice.clipId === clip.clipId ? entry : voice)));
+      setPushedVoiceId(entry.value);
+      logEvent('Pushed ' + existing.label + ' to the Mixer voice lane');
+      return null;
+    }
+    const label = mixerClipLabel(clip.name, clip.rowNumber, pushedVoices.map((voice) => voice.label));
+    const entry = { value: 'clip:' + clip.clipId, label, clipId: clip.clipId, samples: clip.samples, rate: clip.rate };
+    setPushedVoices((prev) => [entry, ...prev.filter((voice) => voice.clipId !== clip.clipId)]);
+    setPushedVoiceId(entry.value);
+    logEvent('Pushed ' + label + ' to the Mixer voice lane');
+    return null;
+  };
+
   const openMixer = () => {
     if (libraryOpen || editorOpen) return;
     mixerOpenerRef.current = document.activeElement;
@@ -2334,6 +2359,12 @@ export default function App() {
   const scopeOptions = editorOpen && !editorScopes.some((o) => o.value === editorScope) && (editorScope === 'ready' || editorScope.startsWith('chunk-'))
     ? [...editorScopes, { value: editorScope, label: editorScope === 'ready' ? 'Joined chunks' : editorChunkLabel(Number(editorScope.slice(6))) }]
     : editorScopes;
+  const mixerVoiceOptions = [...editorScopes, ...pushedVoices];
+  const loadMixerVoiceEntry = async (scopeId) => {
+    const pushed = pushedVoices.find((voice) => voice.value === scopeId);
+    if (pushed) return { samples: pushed.samples, rate: pushed.rate, scopeId };
+    return loadMixerVoice(scopeId);
+  };
   const canPause = jobLive && (schedState.state === 'generating' || schedState.state === 'idle');
   const canResume = ['paused', 'cancelled', 'waiting_reset', 'error'].includes(schedState.state);
   const canCancel = jobLive && ['generating', 'idle', 'paused'].includes(schedState.state);
@@ -2569,7 +2600,7 @@ export default function App() {
                     )}
                   </div>
                   {mixerOpen ? (
-                    <MixerPanel scopeOptions={editorScopes} loadVoice={loadMixerVoice} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} />
+                    <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} />
                   ) : ! (libraryOpen && !editorOpen) ? (
                     <>
                       <div className="chunk-list">
@@ -2607,7 +2638,7 @@ export default function App() {
                           );
                         })}
                       </div>
-                      {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} volumeControl={volumeControl} playerControls={playerControls} transportRef={editorActionsRef} onTransportState={setEditorPlaying} />) : null}
+                      {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} volumeControl={volumeControl} playerControls={playerControls} transportRef={editorActionsRef} onTransportState={setEditorPlaying} onPushClip={pushClipToMixer} />) : null}
                     </>
                   ) : (
                     <LibraryPanel base={import.meta.env.BASE_URL} rootOverride={libraryRootOverride} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} />

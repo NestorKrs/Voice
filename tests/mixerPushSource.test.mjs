@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const clipSource = readFileSync(new URL('../src/ClipEditor.jsx', import.meta.url), 'utf8');
+const appSource = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const panelSource = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+
+test('clip row has a Push to Mixer button after the remove button that calls the push handler', () => {
+  const rowStart = clipSource.indexOf("className={'clip-row' +");
+  assert.ok(rowStart > -1, 'clip-row must exist');
+  const removeAnchor = clipSource.indexOf("aria-label={'Remove clip '", rowStart);
+  assert.ok(removeAnchor > rowStart, 'remove button must be in the clip row');
+  const pushAnchor = clipSource.indexOf('aria-label="Push to Mixer voice lane"', rowStart);
+  assert.ok(pushAnchor > removeAnchor, 'push button must come after the remove button');
+  const pushEnd = clipSource.indexOf('</button>', pushAnchor);
+  const pushButton = clipSource.slice(pushAnchor, pushEnd);
+  assert.ok(pushButton.includes('disabled={!hasClipAudio}'), 'push button must be disabled when the clip has no audio');
+  assert.ok(pushButton.includes('onClick={(event) => { event.stopPropagation(); pushClip(segment); }}'), 'push button must call pushClip');
+  assert.ok(clipSource.includes('const pushClip = (segment) =>'), 'pushClip handler must exist');
+  assert.ok(clipSource.includes('sliceClip(audio.samples, segment.start, segment.end, fade)'), 'pushClip must slice the clip audio');
+  assert.ok(clipSource.includes('onPushClip({'), 'pushClip must call the App handler');
+});
+
+test('App push handler upserts the clip entry and selects it', () => {
+  const handlerStart = appSource.indexOf('const pushClipToMixer = (clip) =>');
+  assert.ok(handlerStart > -1, 'pushClipToMixer must exist');
+  const handlerEnd = appSource.indexOf('const openMixer = () =>', handlerStart);
+  assert.ok(handlerEnd > handlerStart, 'pushClipToMixer must be followed by openMixer');
+  const handler = appSource.slice(handlerStart, handlerEnd);
+  assert.ok(handler.includes('setPushedVoices'), 'handler must update the pushed voice list');
+  assert.ok(handler.includes('setPushedVoiceId'), 'handler must select the pushed voice');
+  assert.ok(handler.includes('voice.clipId !== clip.clipId'), 'handler must not add a second entry for the same clip id');
+  assert.ok(handler.includes("logEvent('Pushed ' + label + ' to the Mixer voice lane')"), 'handler must write the status line');
+  assert.ok(appSource.includes('const [pushedVoices, setPushedVoices] = useState([])'), 'pushedVoices state must exist');
+  assert.ok(appSource.includes('const [pushedVoiceId, setPushedVoiceId] = useState(null)'), 'pushedVoiceId state must exist');
+});
+
+test('MixerPanel starts on the pushed voice and App passes the merged options and loader', () => {
+  assert.ok(panelSource.includes('selectedVoice || scopeOptions[0]?.value'), 'MixerPanel must select the pushed voice');
+  assert.ok(panelSource.includes('const first = scope || scopeOptions[0]?.value'), 'MixerPanel open must load the selected voice');
+  assert.ok(appSource.includes('const mixerVoiceOptions = [...editorScopes, ...pushedVoices];'), 'App must merge the pushed entries into the dropdown');
+  assert.ok(appSource.includes('return loadMixerVoice(scopeId);'), 'App must delegate reading scopes to loadMixerVoice');
+  assert.ok(appSource.includes('<MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId}'), 'App must pass the merged options, loader and selection');
+});
+
+test('App passes pushClipToMixer to ClipEditor', () => {
+  assert.ok(appSource.includes('onPushClip={pushClipToMixer}'), 'App must pass the push handler to ClipEditor');
+});

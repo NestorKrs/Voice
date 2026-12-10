@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
 import { createCuts, addMarker, moveMarker, nudgeMarker, deleteMarker, undo, redo, segments, formatTime, nearestMarkerIndex, msToSamples, neighborMarker } from './clipCuts.js';
 import { realignNames, firstSentence } from './clipNames.js';
-import { defaultClipName } from './clipSlices.js';
+import { defaultClipName, sliceClip } from './clipSlices.js';
 import { buildClipFiles, buildZipEntries, clipFileNames } from './clipExport.js';
 import { compensateKeyPress, snapToQuiet } from './clipSnap.js';
 import { createMarkerStore } from './clipMarkerStore.js';
@@ -19,7 +19,7 @@ import { createPortal } from 'react-dom';
 
 const SHORT_CLIP_MS = 100;
 
-export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, volumeControl = null, playerControls = null, transportRef = null, onTransportState = null }) {
+export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, volumeControl = null, playerControls = null, transportRef = null, onTransportState = null, onPushClip = null }) {
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const reorderRef = useRef(null);
@@ -1154,6 +1154,24 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     }).then(exportFailed);
   };
 
+  const pushClip = (segment) => {
+    if (!audio || !audio.samples || audio.samples.length === 0) return;
+    const fade = fades[segment.index] || { inN: 0, outN: 0 };
+    const samples = sliceClip(audio.samples, segment.start, segment.end, fade);
+    if (!samples || samples.length === 0) {
+      setExportMsg('This clip has no audio.');
+      return;
+    }
+    const error = onPushClip && onPushClip({
+      name: names[segment.index] || '',
+      rowNumber: segment.index + 1,
+      clipId: segment.index,
+      samples,
+      rate: audio.sampleRate,
+    });
+    if (error) setExportMsg(error);
+  };
+
   const exportZip = (only) => {
     setExportMsg('');
     clipExportDeps.save('voice-clips.zip', 'application/zip', async () => {
@@ -1342,6 +1360,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               const rowTitle = clipText && clipText.text
                 ? clipText.text + (clipText.estimated ? ' (estimated: no clear pause found at the cut)' : '')
                 : '';
+              const hasClipAudio = Boolean(audio && audio.samples && audio.samples.length > 0 && segment.start >= 0 && segment.end > segment.start && segment.end <= audio.samples.length);
+              const pushReason = hasClipAudio ? 'Push to Mixer voice lane' : 'This clip has no audio.';
               const handleRowClick = (event) => {
                 if (event.target.closest('.clip-grip, [aria-label="Clip name"], .clip-select, .clip-delete, .clip-delete-confirm, .icon-btn')) return;
                 playClip(segment);
@@ -1463,6 +1483,15 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                       onClick={() => startConfirm(segment.index)}
                     ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
                   )}
+                  <button
+                    type="button"
+                    className="icon-btn clip-push-btn"
+                    aria-label="Push to Mixer voice lane"
+                    title={pushReason}
+                    disabled={!hasClipAudio}
+                    onClick={(event) => { event.stopPropagation(); pushClip(segment); }}
+                  ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h10M14 9l3 3-3 3"/><path d="M17 5v14"/></svg></button>
+                  {!hasClipAudio ? <span className="clip-push-reason" style={{ fontSize: 11, color: 'var(--muted)' }}>{pushReason}</span> : null}
                 </div>
               );
             })

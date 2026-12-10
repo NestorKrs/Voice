@@ -41,8 +41,8 @@ const SFX_ROW_HEIGHT = 70;
 const SFX_MAX_ROWS = 2;
 const getSfxRowTop = (rowIndex) => Math.min(rowIndex, 1) * SFX_ROW_HEIGHT;
 
-export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3' }) {
-  const [scope, setScope] = useState(scopeOptions[0]?.value || '');
+export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3', selectedVoice = null }) {
+  const [scope, setScope] = useState(selectedVoice || scopeOptions[0]?.value || '');
   const [voiceText, setVoiceText] = useState('');
   const [dragOffset, setDragOffset] = useState(null);
   const [snapping, setSnapping] = useState(false);
@@ -1379,7 +1379,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // the first render (no chunk ready yet), so re-check on every change until it fills.
   useEffect(() => {
     if (autoScopeRef.current !== null) return undefined;
-    const first = scopeOptions[0]?.value || '';
+    const first = scope || scopeOptions[0]?.value || '';
     if (!first) return undefined;
     autoScopeRef.current = first;
     setScope(first);

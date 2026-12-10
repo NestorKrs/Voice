@@ -15,7 +15,7 @@ const REASONS = [
 
 test('App.jsx imports and renders MixerPanel', () => {
   assert.match(app, /import MixerPanel from '\.\/MixerPanel\.jsx'/);
-  assert.match(app, /<MixerPanel scopeOptions=\{editorScopes\} loadVoice=\{loadMixerVoice\}/);
+  assert.match(app, /<MixerPanel scopeOptions=\{mixerVoiceOptions\} loadVoice=\{loadMixerVoiceEntry\} selectedVoice=\{pushedVoiceId\}/);
 });
 
 test('mixerOpen is declared exactly once', () => {

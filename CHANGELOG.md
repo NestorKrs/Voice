@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.252-beta - 2026-12-10
+- Clip editor: every clip row has a Push to Mixer voice lane icon; it adds the cut (with its fades) as a Mixer voice entry named from the first two words of the clip name, selects it in the Mixer's Voice source dropdown, and updates an existing entry for the same clip instead of adding a second one. The press does not open the Mixer; the entry is applied when the Mixer next opens.
+
 ## 0.2.251-beta - 2026-12-10
 - Mixer: the scrub paint converts the playhead position to a timeline percentage (it was feeding the timeline pixel width into a '%' value, so the playhead was off-screen during a drag and only appeared on release).
 
