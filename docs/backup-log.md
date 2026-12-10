@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 8 (merged behavior changes since the last backup)
+Counter: 0 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-11 | 0.2.264-beta | v0.2.264-beta | backup made; Mixer range controls and playhead lane bottom (0.2.263-0.2.264) |
 | 2026-12-10 | 0.2.246-beta | v0.2.246-beta | backup made |
 | 2026-12-10 | 0.2.239-beta | v0.2.239-beta | backup made |
 | 2026-12-09 | 0.2.235-beta | v0.2.235-beta | backup made |

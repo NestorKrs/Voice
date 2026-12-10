@@ -1,10 +1,10 @@
 # Voice handoff
 
-Date: 2026-12-10. Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/mixer-handoff.md, docs/ui-pitfalls.md, docs/code-pitfalls.md, docs/mixer-range-browser-diagnosis.md, docs/mixer-timeline-diagnosis.md, docs/test-baseline.md.
+Date: 2026-12-11. Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/mixer-handoff.md, docs/ui-pitfalls.md, docs/code-pitfalls.md, docs/mixer-range-browser-diagnosis.md, docs/mixer-timeline-diagnosis.md, docs/test-baseline.md.
 
 ## Version and git
 - package.json: 0.2.264-beta. CHANGELOG has the 0.2.264-beta and 0.2.263-beta entries; the older gaps 0.2.233-beta and 0.2.234-beta are pre-existing and not fixed here. (handoff.md was stale at 0.2.258 when first written; the truth is package.json/CHANGELOG.)
-- Backup counter: 8 (matches docs/backup-log.md; I never reset it).
+- Backup counter: 0 (matches docs/backup-log.md; reset by the 2026-12-11 backup).
 - Sandbox has no .git; on the P75 `git -C ~/Work/Voice log --oneline -5` and `git status --short`.
 
 ## What was done (2026-12-10)
@@ -47,4 +47,5 @@ Drop an effect at the pointer position instead of the playhead; dragging a whole
 
 ## Files not yet committed (check on the P75)
 Today's session: src/MixerPanel.jsx, src/App.css, tests/mixerRangeSource.test.mjs, tests/mixerPlayheadDragSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md. No other test changed. vship stages src and tests and package.json/CHANGELOG/backup-log; docs/handoff.md goes with vdocs.
-Task log: 0.2.256-0.2.262 as listed earlier; 0.2.263-beta = range toggle, range bottom, loop restart; 0.2.264-beta = playhead lane bottom (this task). Nothing else pending.
+Backup v0.2.264-beta made 2026-12-11 (counter 0); check on the P75 whether the commit is in.
+Task log: 0.2.256-0.2.262 as listed earlier; 0.2.263-beta = range toggle, range bottom, loop restart; 0.2.264-beta = playhead lane bottom (this task); backup v0.2.264-beta 2026-12-11, counter 0. Nothing else pending.
