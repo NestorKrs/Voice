@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.262-beta - 2026-12-10
+- Mixer: Shift + left drag in any lane scrubs the timeline (the playhead and readout follow the pointer, audio pauses on the first move and resumes on release, the click after the drag is skipped); the ruler keeps Shift + drag for the preview range, and lane controls, trim/fade handles and range handles keep their own behaviour. Shortcuts panel and README gained the entry; full npm test 2007 pass, 0 fail.
+
 ## 0.2.261-beta - 2026-12-10
 - Mixer video: fixed blob URL revoked too early in development (StrictMode double-mount). The object URL is now only revoked on unmount in MixerVideo.jsx (empty deps); MixerPanel already revokes the old URL when replacing the video. The video element no longer receives a revoked URL, fixing ERR_FILE_NOT_FOUND and the "cannot show this video" error. tests/mixerVideoSource.test.mjs updated; full npm test 2007 pass, 0 fail.
 

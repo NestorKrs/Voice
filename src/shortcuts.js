@@ -405,6 +405,13 @@ export const SHORTCUT_GROUPS = [
         token: 'onClick={seekAt}',
       },
       {
+        id: 'mixer-scrub-shift',
+        keys: ['Shift', 'Drag'],
+        text: 'Drag in any lane to scrub the timeline',
+        file: 'src/MixerPanel.jsx',
+        token: 'onLanesPointerDownCapture',
+      },
+      {
         id: 'mixer-browser-keys',
         keys: ['Arrows', 'Home', 'End'],
         text: 'Move in the folder tree; Left/Right open or close',

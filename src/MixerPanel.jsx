@@ -99,6 +99,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [loopPlay, setLoopPlay] = useState(restoredSnapshot ? restoredSnapshot.loopPlay : false);
   const [browserOpen, setBrowserOpen] = useState(restoredSnapshot ? restoredSnapshot.browserOpen : false);
   const [position, setPosition] = useState(restoredSnapshot ? restoredSnapshot.position : 0);
+  const [scrubShowsPlayhead, setScrubShowingPlayhead] = useState(false);
   const [dropActive, setDropActive] = useState(false);
   const [sfxClips, setSfxClips] = useState(restoredSnapshot ? restoredSnapshot.sfxClips : []);
   const [sfxSelectedIds, setSfxSelectedIds] = useState([]);
@@ -279,6 +280,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (event.button !== 0) return 'button';
     if (!event.isPrimary) return 'primary';
     if (boxGestureRef.current || dragRef.current || sfxDragRef.current || panRef.current || midPanRef.current || rangeDragRef.current || rangeHandleDragRef.current) return 'active-drag';
+    if (event.shiftKey && target instanceof Element && target.closest('.mixer-lane') && !target.closest('.mixer-ruler')) return 'shift-scrub';
     if (!(target instanceof Element)) return 'other';
     if (target.closest('.mixer-sfx-block, .mixer-music-block')) return 'block';
     if (!target.closest('.mixer-sfx-lane')) return 'not-sfx';
@@ -2617,7 +2619,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
   };
 
-  const onPlayheadPointerDown = (event) => {
+  const onPlayheadPointerDown = (event, fromLane = false) => {
     if (event.button !== 0 || !voiceInfo || mixSec <= 0 || !engineRef.current) return;
     event.stopPropagation();
     event.preventDefault();
@@ -2631,6 +2633,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       wasPlaying: playing,
       moved: false,
       settled: false,
+      fromLane,
     };
   };
 
@@ -2678,6 +2681,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       }
     }
     drag.settled = true;
+    if (drag.fromLane) suppressNextClick();
   };
 
   const onPlayheadPointerCancel = (event) => {
@@ -2876,6 +2880,99 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       wrap.classList.remove('mixer-panning');
     }
   };
+
+  // Shift + left drag anywhere in a lane scrubs the timeline. The lanes show
+  // the current zoom window, so the pointer maps straight to seconds; the
+  // playhead drag path paints and seeks once per frame and resumes on release.
+  // Plain left drags keep the middle-mouse pan, the ruler range, block and
+  // trim/fade behaviour; controls and handles never scrub.
+  const isScrubTarget = (target) => {
+    if (!(target instanceof Element)) return false;
+    if (target.closest('.mixer-ruler')) return false;
+    if (target.closest('.mixer-track-controls, .mixer-range-handle, .mixer-range-clear, .mixer-range-zoom, .mixer-trim-handle, .mixer-fade-handle, .mixer-fade-strip, button, input, select, textarea, [role="slider"]')) return false;
+    return true;
+  };
+
+  const hasActiveMixerDrag = () => Boolean(panRef.current || dragRef.current || sfxDragRef.current || rangeDragRef.current || rangeHandleDragRef.current || midPanRef.current || playheadDragRef.current);
+
+  const onLanesPointerDownCapture = (event) => {
+    if (event.button !== 0 || !event.shiftKey) return false;
+    if (playheadDragRef.current && playheadDragRef.current.settled) playheadDragRef.current = null;
+    if (hasActiveMixerDrag() || !isScrubTarget(event.target)) return false;
+    if (!voiceInfo || mixSec <= 0 || !engineRef.current) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    setScrubShowingPlayhead(true);
+    onPlayheadPointerDown(event, true);
+    return true;
+  };
+
+  const onLanesPointerMove = (event) => {
+    if (playheadDragRef.current) {
+      onPlayheadPointerMove(event);
+      return true;
+    }
+    if (midPanRef.current && midPanRef.current.pointerId === event.pointerId) {
+      onMidPanMove(event);
+      return true;
+    }
+    return false;
+  };
+
+  const onLanesPointerUp = (event) => {
+    const drag = playheadDragRef.current;
+    if (drag && drag.pointerId === event.pointerId) {
+      onPlayheadPointerUp(event);
+      playheadDragRef.current = null;
+      setScrubShowingPlayhead(false);
+      return true;
+    }
+    if (midPanRef.current && midPanRef.current.pointerId === event.pointerId) {
+      onMidPanUp(event);
+      return true;
+    }
+    return false;
+  };
+
+  const onLanesPointerCancel = (event) => {
+    const drag = playheadDragRef.current;
+    if (drag && drag.pointerId === event.pointerId) {
+      onPlayheadPointerCancel(event);
+      playheadDragRef.current = null;
+      setScrubShowingPlayhead(false);
+      return true;
+    }
+    if (midPanRef.current && midPanRef.current.pointerId === event.pointerId) {
+      onMidPanCancel(event);
+      return true;
+    }
+    return false;
+  };
+
+  // The lanes wrap keeps its React handlers for the middle-mouse pan; these
+  // native listeners add the Shift scrub and stop the event when a drag is
+  // handled so the React bubble handlers cannot run the same gesture twice.
+  const lanesHandlersRef = useRef(null);
+  lanesHandlersRef.current = { down: onLanesPointerDownCapture, move: onLanesPointerMove, up: onLanesPointerUp, cancel: onLanesPointerCancel };
+
+  useEffect(() => {
+    const el = lanesWrapRef.current;
+    if (!el) return undefined;
+    const down = (event) => { if (lanesHandlersRef.current.down(event)) event.stopPropagation(); };
+    const move = (event) => { if (lanesHandlersRef.current.move(event)) event.stopPropagation(); };
+    const up = (event) => { if (lanesHandlersRef.current.up(event)) event.stopPropagation(); };
+    const cancel = (event) => { if (lanesHandlersRef.current.cancel(event)) event.stopPropagation(); };
+    el.addEventListener('pointerdown', down, true);
+    el.addEventListener('pointermove', move, true);
+    el.addEventListener('pointerup', up, true);
+    el.addEventListener('pointercancel', cancel, true);
+    return () => {
+      el.removeEventListener('pointerdown', down, true);
+      el.removeEventListener('pointermove', move, true);
+      el.removeEventListener('pointerup', up, true);
+      el.removeEventListener('pointercancel', cancel, true);
+    };
+  }, []);
 
   // Prevent browser autoscroll on middle-click
   const onMidMouseDown = (event) => {
@@ -3090,7 +3187,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const sfxHint = 'Click or drop sound effects here (' + MUSIC_EXTENSIONS.join(' ')
     + ', up to ' + MAX_SFX_CLIP_SECONDS + ' s each, ' + MAX_SFX_CLIPS + ' clips)';
   const viewNow = viewSec();
-  const playheadVisible = Boolean(voiceInfo) && position >= viewNow.startSec && position <= viewNow.startSec + viewNow.spanSec;
+  const playheadVisible = Boolean(voiceInfo) && (scrubShowsPlayhead || (position >= viewNow.startSec && position <= viewNow.startSec + viewNow.spanSec));
   const playheadLeft = secToX(position, 100) + '%';
   const rangePct = range ? { left: secToX(range.inSec, 100), right: secToX(range.outSec, 100) } : null;
   const rangeBand = rangePct && rangePct.right > 0 && rangePct.left < 100

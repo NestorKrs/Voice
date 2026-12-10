@@ -99,6 +99,7 @@ The same list is in the app (keyboard button or `?`); the Mixer group comes firs
 - `Drag` — Pan the timeline by dragging the ruler
 - `Double-click` — Show the whole timeline
 - `Click ruler` — Move the playhead from the ruler
+- `Shift + Drag (in a lane)` — Drag in any lane to scrub the timeline (the playhead follows the pointer)
 - `Drag (anywhere)` — Box select SFX/music; Shift/Ctrl adds. Delete removes selection
 - `Alt + Drag (effect)` — Duplicate the selected effects (or the pressed one)
 - `Drag (selected effect)` — Move all selected effects together
