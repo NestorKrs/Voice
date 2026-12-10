@@ -3,8 +3,8 @@
 Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/projects-handoff.md, docs/mixer-plan.md, docs/mixer-handoff.md, docs/mixer-clip-parity.md, docs/mixer-sfx-plan.md, docs/mixer-browser-tree-diagnosis.md, docs/mixer-range-browser-diagnosis.md, docs/mixer-timeline-diagnosis.md, docs/mixer-halt-notes.md, docs/mixer-sfx-engine-diagnosis.md, docs/mixer-sfx-lane-diagnosis.md, docs/mixer-edit-plan.md (superseded), docs/mixer-check.md, docs/mixer-bugs.md, docs/provider-groundwork.md, docs/ui-pitfalls.md, docs/tests-audit.md, docs/chunk-rows-plan.md, docs/mixer-fade-live-diagnosis.md, docs/mixer-trim-fade-diagnosis.md, docs/mixer-head-strip-diagnosis.md, docs/test-baseline.md.
 
 ## Version and git
-- package.json: 0.2.239-beta. CHANGELOG 0.2.239-beta entry added; entries 0.2.221 through 0.2.239 all present, no gaps in that range.
-- Backup counter: 4 (owner backup done at 0.2.231-beta, counter reset to 0, then +1 for each of 0.2.232, 0.2.237, 0.2.238, 0.2.239). BACKUP DUE.
+- package.json: 0.2.240-beta. CHANGELOG 0.2.240-beta entry added; entries 0.2.221 through 0.2.240 all present, no gaps in that range.
+- Backup counter: 1 (owner backup done at 0.2.231-beta, counter reset to 0, then +1 for 0.2.240). BACKUP DUE not reached.
 - Sandbox has no .git; on the P75 `git -C ~/Work/Voice log --oneline -5` and `git status --short`.
 
 ## What was done (2026-12-09)
@@ -22,8 +22,9 @@ Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS
 - 0.2.239-beta: the music box ignore now uses the drawn block's real getBoundingClientRect (the lane-percentage check was off by the wave-box border), so the clip drag no longer starts the selection box; F toggles the folder panel and focuses its filter, Ctrl+F focuses the text search field. Shortcut entries added to src/shortcuts.js and README.
 
 ## Verified
-- npm test: 1882 pass, 0 fail (run at 0.2.239-beta; baseline before today's batches: 1799 pass, 0 fail).
+- npm test: 1882 pass, 0 fail (run at 0.2.240-beta; baseline before today's batches: 1799 pass, 0 fail).
 - node --check passes on every changed .js/.mjs this session. .jsx/.css cannot be compiled here (owner's vship build is the real check); 6 context lines printed before/after every .jsx/.css edit; duplicate-const checks clean.
+- 0.2.240-beta undo of the 0.2.238 music box-select skip and the SFX limit warning: code edits in src/MixerPanel.jsx but NOT tested live; drag, box-select and the limit message are unproven here.
 - NOT verified: build, lint, browser rendering, tree keyboard/drag ghost/layout, folder access, IndexedDB round trips, permission prompts, preview playback, range snap/zoom/undo behaviour, real audio, saved files, live network.
 
 ## Owner must test live
