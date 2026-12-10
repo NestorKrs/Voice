@@ -218,12 +218,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (boxGestureRef.current || dragRef.current || sfxDragRef.current || panRef.current || midPanRef.current || rangeDragRef.current || rangeHandleDragRef.current) return 'active-drag';
     if (!(target instanceof Element)) return 'other';
     if (target.closest('.mixer-sfx-block, .mixer-music-block')) return 'block';
-    const musicLane = target.closest('.mixer-lane-music');
-    if (musicLane && musicInfo) {
-      const blockEl = musicLane.querySelector('.mixer-music-block');
-      const blockRect = blockEl?.getBoundingClientRect();
-      if (blockRect && blockRect.width > 0 && event.clientX >= blockRect.left && event.clientX <= blockRect.right) return 'block';
-    }
+    if (!target.closest('.mixer-sfx-lane')) return 'not-sfx';
     if (target.closest('.mixer-trim-handle, .mixer-fade-handle')) return 'handle';
     if (target.closest('.mixer-ruler')) return 'ruler';
     if (target.closest('.mixer-fade-strip, .mixer-volume, .statusbar, .drawer, .playerbar')) return 'panel';
@@ -261,6 +256,21 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       window.addEventListener('pointercancel', onWindowPointerCancel, true);
     };
 
+    // Clamp the box to the SFX lane: the press was checked there, but the
+    // pointer can leave the lane while the box grows, and a box must never
+    // paint or hit the music lane, the voice lane or the ruler.
+    const clampBoxToSfxLane = (box) => {
+      const lane = sfxLaneRef.current;
+      if (!lane || !box) return box;
+      const rect = lane.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return box;
+      const left = Math.max(rect.left, box.left);
+      const top = Math.max(rect.top, box.top);
+      const right = Math.min(rect.right, box.right);
+      const bottom = Math.min(rect.bottom, box.bottom);
+      return right > left && bottom > top ? normalizeBox({ x0: left, y0: top, x1: right, y1: bottom }) : null;
+    };
+
     const onWindowPointerMove = (event) => {
       const gesture = boxGestureRef.current;
       if (!gesture || gesture.pointerId !== event.pointerId) return;
@@ -273,7 +283,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         window.getSelection()?.removeAllRanges();
         boxLog('box: start');
       }
-      const box = normalizeBox({ x0: gesture.startX, y0: gesture.startY, x1: event.clientX, y1: event.clientY });
+      const box = clampBoxToSfxLane(normalizeBox({ x0: gesture.startX, y0: gesture.startY, x1: event.clientX, y1: event.clientY }));
       if (!box) return;
       setBoxRect(box);
       applyBoxHits(hitItems(box, boxItems()), gesture.additive);
@@ -289,7 +299,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       document.body.classList.remove('mixer-box-dragging');
       if (gesture.moved) {
         if (commit) {
-          const box = normalizeBox({ x0: gesture.startX, y0: gesture.startY, x1: event.clientX, y1: event.clientY });
+          const box = clampBoxToSfxLane(normalizeBox({ x0: gesture.startX, y0: gesture.startY, x1: event.clientX, y1: event.clientY }));
           const hits = box ? hitItems(box, boxItems()) : [];
           if (box) applyBoxHits(hits, gesture.additive);
           if (logEnd) {
