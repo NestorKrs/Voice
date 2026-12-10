@@ -1547,6 +1547,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     let raf = 0;
     let last = -1;
     const tick = () => {
+      if (playheadDragRef.current && !playheadDragRef.current.settled) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       const engine = engineRef.current;
       if (!engine) return;
       const at = engine.getPosition();
@@ -1724,6 +1728,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (!playing) return undefined;
     let raf = 0;
     const tick = () => {
+      if (playheadDragRef.current && !playheadDragRef.current.settled) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       if (playingRef.current && voiceInfo && !dragRef.current && !panRef.current) {
         const engine = engineRef.current;
         if (engine) {
@@ -2342,11 +2350,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const PLAYHEAD_GRAB_PX = 10;
   const PLAYHEAD_MOVE_PX = 3;
 
-  const playheadTimeAt = (clientX) => {
-    const timeline = timelineRef.current;
-    if (!timeline) return null;
-    const rect = timeline.getBoundingClientRect();
-    if (rect.width <= 0) return null;
+  const playheadTimeAt = (clientX, rect = timelineRef.current?.getBoundingClientRect()) => {
+    if (!rect || rect.width <= 0) return null;
     const x = Math.min(rect.width, Math.max(0, clientX - rect.left));
     return xToSec(x, rect.width);
   };
@@ -2366,8 +2371,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // Paint the playhead and the time readout straight to the DOM during a drag.
   // A setPosition per pointermove re-renders the whole Mixer and the playhead
   // trails the pointer; the DOM write cannot lag.
-  const paintPlayhead = (at, widthPx) => {
-    const left = secToX(at, widthPx) + '%';
+  const paintPlayhead = (at) => {
+    const left = secToX(at, 100) + '%';
     if (playheadRef.current) playheadRef.current.style.left = left;
     if (playheadHandleRef.current) playheadHandleRef.current.style.left = left;
     if (readoutRef.current && voiceInfo) {
@@ -2385,6 +2390,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     playheadDragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
+      pendingX: event.clientX,
+      raf: 0,
       wasPlaying: playing,
       moved: false,
       settled: false,
@@ -2394,33 +2401,45 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const onPlayheadPointerMove = (event) => {
     const drag = playheadDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId || !voiceInfo) return;
-    const at = playheadTimeAt(event.clientX);
-    if (at === null) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width > 0) paintPlayhead(at, rect.width);
-    if (!drag.moved && Math.abs(event.clientX - drag.startX) < PLAYHEAD_MOVE_PX) return;
-    if (!drag.moved) {
-      drag.moved = true;
-      if (drag.wasPlaying) {
-        try { engineRef.current?.pause(); setPlaying(false); } catch (e) { showStatus(e.message, true); }
+    drag.pendingX = event.clientX;
+    if (drag.raf) return;
+    drag.raf = requestAnimationFrame(() => {
+      drag.raf = 0;
+      if (drag.settled) return;
+      const rect = timelineRef.current?.getBoundingClientRect();
+      if (!rect || rect.width <= 0) return;
+      const at = playheadTimeAt(drag.pendingX, rect);
+      if (at === null) return;
+      paintPlayhead(at);
+      if (!drag.moved && Math.abs(drag.pendingX - drag.startX) < PLAYHEAD_MOVE_PX) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        if (drag.wasPlaying) {
+          try { engineRef.current?.pause(); setPlaying(false); } catch (e) { showStatus(e.message, true); }
+        }
       }
-    }
-    seekEngineAt(at, false);
+      seekEngineAt(at, false);
+    });
   };
 
   const onPlayheadPointerUp = (event) => {
     const drag = playheadDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+    if (drag.raf) { cancelAnimationFrame(drag.raf); drag.raf = 0; }
     const box = event.currentTarget;
     if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-    const at = playheadTimeAt(event.clientX);
+    const rect = timelineRef.current?.getBoundingClientRect();
+    const at = playheadTimeAt(event.clientX, rect);
+    const moved = drag.moved || (at !== null && Math.abs(event.clientX - drag.startX) >= PLAYHEAD_MOVE_PX);
     if (at !== null) {
-      const rect = box.getBoundingClientRect();
-      if (rect.width > 0) paintPlayhead(at, rect.width);
-      seekEngineAt(at, true);
-    }
-    if (drag.moved && drag.wasPlaying) {
-      try { if (engineRef.current?.play()) setPlaying(true); } catch (e) { showStatus(e.message, true); logEvent('Mixer resume failed: ' + e.message); }
+      paintPlayhead(at);
+      if (moved && drag.wasPlaying) {
+        try { engineRef.current?.pause(); } catch (e) { showStatus(e.message, true); }
+        seekEngineAt(at, true);
+        try { if (engineRef.current?.play()) setPlaying(true); } catch (e) { showStatus(e.message, true); logEvent('Mixer resume failed: ' + e.message); }
+      } else {
+        seekEngineAt(at, true);
+      }
     }
     drag.settled = true;
   };
@@ -2428,16 +2447,21 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const onPlayheadPointerCancel = (event) => {
     const drag = playheadDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
+    if (drag.raf) { cancelAnimationFrame(drag.raf); drag.raf = 0; }
     const box = event.currentTarget;
     if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-    const at = playheadTimeAt(event.clientX);
+    const rect = timelineRef.current?.getBoundingClientRect();
+    const at = playheadTimeAt(event.clientX, rect);
+    const moved = drag.moved || (at !== null && Math.abs(event.clientX - drag.startX) >= PLAYHEAD_MOVE_PX);
     if (at !== null) {
-      const rect = box.getBoundingClientRect();
-      if (rect.width > 0) paintPlayhead(at, rect.width);
-      seekEngineAt(at, true);
-    }
-    if (drag.moved && drag.wasPlaying) {
-      try { if (engineRef.current?.play()) setPlaying(true); } catch (e) { showStatus(e.message, true); }
+      paintPlayhead(at);
+      if (moved && drag.wasPlaying) {
+        try { engineRef.current?.pause(); } catch (e) { showStatus(e.message, true); }
+        seekEngineAt(at, true);
+        try { if (engineRef.current?.play()) setPlaying(true); } catch (e) { showStatus(e.message, true); }
+      } else {
+        seekEngineAt(at, true);
+      }
     }
     drag.settled = true;
   };

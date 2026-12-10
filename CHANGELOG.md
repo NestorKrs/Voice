@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.251-beta - 2026-12-10
+- Mixer: the scrub paint converts the playhead position to a timeline percentage (it was feeding the timeline pixel width into a '%' value, so the playhead was off-screen during a drag and only appeared on release).
+
+## 0.2.250-beta - 2026-12-10
+- Mixer: playhead scrub now paints and seeks once per animation frame and the two follow loops wait while a drag is active, so the playhead tracks the pointer without per-event lag or snapping back.
+
 ## 0.2.249-beta - 2026-12-10
 - Mixer: the restored playhead is clamped to the loaded mix length, not the voice length, so a saved position in the music/SFX tail survives a reload.
 

@@ -32,7 +32,7 @@ test('a drag paints the playhead directly, pauses on the first move and seeks wi
   const move = body('const onPlayheadPointerMove', 'const onPlayheadPointerUp');
   assert.ok(move.includes('drag.moved = true'), 'first move starts the scrub');
   assert.ok(move.includes('engineRef.current?.pause()'), 'pauses while scrubbing');
-  assert.ok(move.includes('paintPlayhead(at, rect.width)'), 'paints the playhead and readout directly');
+  assert.ok(move.includes('paintPlayhead(at)'), 'paints the playhead and readout directly');
   assert.ok(move.includes('seekEngineAt(at, false)'), 'seeks the engine without committing state');
   assert.ok(!move.includes('setPosition'), 'move does not re-render the playhead');
   const up = body('const onPlayheadPointerUp', 'const onPlayheadPointerCancel');
@@ -45,4 +45,28 @@ test('a drag paints the playhead directly, pauses on the first move and seeks wi
 test('the click after a scrub is skipped instead of seeking twice', () => {
   const seek = body('const seekAt', 'const onPlayPause');
   assert.ok(seek.includes('settled'), 'seekAt skips the click after a drag');
+});
+
+test('a scrub paints and seeks once per frame and the follow loops wait for it', () => {
+  const move = body('const onPlayheadPointerMove', 'const onPlayheadPointerUp');
+  assert.ok(move.includes('drag.pendingX = event.clientX'), 'coalesces pointer moves into one pending position');
+  assert.ok(move.includes('drag.raf = requestAnimationFrame'), 'one paint and seek per frame');
+  assert.ok(move.includes('playheadTimeAt(drag.pendingX, rect)'), 'maps from the rect read for that frame');
+  assert.ok(!move.includes('event.currentTarget.getBoundingClientRect()'), 'does not read the rect per event');
+  const up = body('const onPlayheadPointerUp', 'const onPlayheadPointerCancel');
+  assert.ok(up.includes('cancelAnimationFrame(drag.raf)'), 'cancels the pending frame on release');
+  assert.ok(up.includes('engineRef.current?.pause()'), 'pauses before the final seek so the seek does not restart audio');
+  const guards = panel.match(/playheadDragRef\.current && !playheadDragRef\.current\.settled/g) || [];
+  assert.equal(guards.length, 2, 'both follow loops wait for an active scrub');
+});
+
+test('the scrub paint positions the playhead as a percentage, not a pixel count', () => {
+  const paint = body('const paintPlayhead', 'const onPlayheadPointerDown');
+  assert.ok(paint.includes('secToX(at, 100)'), 'paint converts seconds to a timeline percentage');
+  assert.ok(paint.includes("+ '%'"), 'paint appends a percent sign');
+  assert.ok(!paint.includes('secToX(at, widthPx)'), 'does not use the pixel width as the percentage');
+  const move = body('const onPlayheadPointerMove', 'const onPlayheadPointerUp');
+  assert.ok(!move.includes('paintPlayhead(at, rect.width)'), 'does not pass the pixel width into the paint');
+  const up = body('const onPlayheadPointerUp', 'const onPlayheadPointerCancel');
+  assert.ok(!up.includes('paintPlayhead(at, rect.width)'), 'does not pass the pixel width on release');
 });
