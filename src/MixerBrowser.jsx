@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { toggleSelection } from './mixBrowse.js';
+import { isVideoName } from './mixVideo.js';
 import { nodeId, toggleExpanded, flattenRows, keyAction, typeJump } from './mixBrowseTree.js';
 import { createBrowseStore } from './mixBrowseStore.js';
 
@@ -15,7 +16,7 @@ const playSvg = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentCo
 const stopSvg = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="6" width="12" height="12" /></svg>);
 const TREE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
 
-export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEffect, onError, musicName = '', effectNames = [] }) {
+export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onUseAsVideo, onAddEffect, onError, musicName = '', effectNames = [] }) {
   const [rootName, setRootName] = useState('');
   const [loaded, setLoaded] = useState({});
   const [expanded, setExpanded] = useState([]);
@@ -228,6 +229,14 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
     if (file) onUseAsMusic(file);
   };
 
+  const useAsVideo = (row) => async (event) => {
+    event.stopPropagation();
+    const handle = handlesRef.current.get(row.id);
+    if (!handle) return;
+    const file = await getFileSafe(handle, row.name);
+    if (file && onUseAsVideo) onUseAsVideo(file);
+  };
+
   const addAsEffect = (row) => async (event) => {
     event.stopPropagation();
     const handles = selected.includes(row.id) && selectedHandles().length > 0 ? selectedHandles() : [handlesRef.current.get(row.id)].filter(Boolean);
@@ -405,7 +414,7 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
           {isEffect ? <span className="mixer-browser-badge mixer-browser-badge-sfx" title="In sound effects" aria-label="In sound effects" /> : null}
           <span className="mixer-browser-actions">
             <button type="button" className="icon-btn mixer-browser-action" title={isPlaying ? 'Stop preview' : 'Play preview'} aria-label={isPlaying ? 'Stop preview' : 'Play preview'} onClick={togglePreview(row)}>{isPlaying ? stopSvg : playSvg}</button>
-            <button type="button" className="icon-btn mixer-browser-action" title="Use as music" aria-label="Use as music" onClick={useAsMusic(row)}>{musicSvg}</button>
+            <button type="button" className="icon-btn mixer-browser-action" title={isVideoName(row.name) ? 'Use as video' : 'Use as music'} aria-label={isVideoName(row.name) ? 'Use as video' : 'Use as music'} onClick={isVideoName(row.name) ? useAsVideo(row) : useAsMusic(row)}>{musicSvg}</button>
             <button type="button" className="icon-btn mixer-browser-action" title="Add as sound effect" aria-label="Add as sound effect" onClick={addAsEffect(row)}>{effectSvg}</button>
           </span>
         </div>

@@ -25,7 +25,7 @@ test('clip row has a Push voice to Mixer lane button after the download button t
 test('App push handler upserts the clip entry and selects it', () => {
   const handlerStart = appSource.indexOf('const pushClipToMixer = (clip) =>');
   assert.ok(handlerStart > -1, 'pushClipToMixer must exist');
-  const handlerEnd = appSource.indexOf('const openMixer = () =>', handlerStart);
+  const handlerEnd = appSource.indexOf('const openMixer = (force) =>', handlerStart);
   assert.ok(handlerEnd > handlerStart, 'pushClipToMixer must be followed by openMixer');
   const handler = appSource.slice(handlerStart, handlerEnd);
   assert.ok(handler.includes('setPushedVoices'), 'handler must update the pushed voice list');

@@ -1,9 +1,14 @@
 // Pure browsing helpers for the Mixer folder panel. Entries are
 // { name, kind: 'file' | 'directory' }. No DOM, inputs are never mutated.
 import { MUSIC_EXTENSIONS } from './mixLoad.js';
+import { isVideoName } from './mixVideo.js';
 
 export const AUDIO_EXTENSIONS = MUSIC_EXTENSIONS;
 export const MAX_BROWSE_ENTRIES = 500;
+
+export function isMediaName(name) {
+  return isAudioName(name) || isVideoName(name);
+}
 
 export function isAudioName(name) {
   if (typeof name !== 'string') return false;
@@ -29,7 +34,7 @@ export function filterEntries(entries, query) {
   return list.filter((entry) => {
     if (!entry) return false;
     if (entry.kind === 'directory') return true;
-    if (!isAudioName(entry.name)) return false;
+    if (!isMediaName(entry.name)) return false;
     return q === '' || String(entry.name).toLowerCase().includes(q);
   });
 }

@@ -60,7 +60,7 @@ test('both drop paths check the custom type before dataTransfer.files', () => {
 });
 
 test('row buttons have exact titles; browse helpers are used', () => {
-  assert.ok(browser.includes('title="Use as music"'), 'music button title');
+  assert.ok(browser.includes("title={isVideoName(row.name) ? 'Use as video' : 'Use as music'}"), 'music button title (video rows use Use as video)');
   assert.ok(browser.includes('title="Add as sound effect"'), 'effect button title');
   assert.ok(browser.includes('toggleSelection('), 'toggleSelection used');
   assert.ok(browser.includes('flattenRows('), 'flattenRows used');

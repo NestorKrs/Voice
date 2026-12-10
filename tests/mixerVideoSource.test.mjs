@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'utf8');
+const browser = readFileSync(new URL('../src/MixerBrowser.jsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+const session = readFileSync(new URL('../src/mixSession.js', import.meta.url), 'utf8');
+const mixVideo = readFileSync(new URL('../src/mixVideo.js', import.meta.url), 'utf8');
+
+const dropStart = panel.indexOf('const onDrop = async (event)');
+const dropEnd = panel.indexOf('const applyEffectFiles', dropStart);
+const drop = panel.slice(dropStart, dropEnd);
+
+test('a dropped video goes to the video path before the music path', () => {
+  const fileBranch = drop.indexOf('isVideoName(files[0].name)');
+  const musicBranch = drop.indexOf('applyMusicFile(files[0])');
+  assert.ok(fileBranch > 0, 'the drop must test for a video');
+  assert.ok(fileBranch < musicBranch, 'the video branch must come before the music branch');
+  const browserBranch = drop.indexOf('isVideoName(file.name)');
+  assert.ok(browserBranch > 0 && browserBranch < drop.indexOf('applyMusicFile(file)'), 'the browser-drop path must route video first');
+});
+
+test('the object URL is revoked on replace, remove and unmount', () => {
+  assert.ok(video.includes('useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);'), 'MixerVideo must revoke on unmount/replace');
+  assert.ok(panel.includes('if (videoUrl) URL.revokeObjectURL(videoUrl)'), 'replacing a video must revoke the old URL');
+  const removeAt = panel.indexOf('const removeVideo = () =>');
+  const removeEnd = panel.indexOf('const removeVideoAudio', removeAt);
+  assert.ok(panel.slice(removeAt, removeEnd).includes('URL.revokeObjectURL(videoUrl)'), 'removing the video must revoke its URL');
+});
+
+test('the export uses the mix length, never a separate video-only or video-less length', () => {
+  assert.ok(panel.includes('totalSec: mixSec'), 'renderMix must get the mix length');
+  assert.equal(/\bexportSec\b/.test(panel), false, 'there must be no separate export length');
+  assert.ok(panel.includes('videoEndSec'), 'the video end must join the timeline length');
+  assert.ok(panel.includes('laneEndsSec'), 'the video end must be added to the lane ends');
+  const renderAt = panel.indexOf('renderMix({');
+  assert.ok(renderAt > 0);
+  assert.equal(panel.slice(renderAt, renderAt + 400).includes('videoEndSec'), false, 'renderMix must not get the video length directly');
+});
+
+test('removing the video audio keeps the picture element', () => {
+  const at = panel.indexOf('const removeVideoAudio = () =>');
+  const end = panel.indexOf('const toggleVideoMute', at);
+  const body = panel.slice(at, end);
+  assert.match(body, /setVideoAudioRemoved\(true\)/);
+  assert.equal(body.includes('setVideoUrl(null)'), false, 'removing the audio must not remove the video element');
+  const removeAt = panel.indexOf('const removeVideo = () =>');
+  assert.ok(panel.slice(removeAt, removeAt + 200).includes('setVideoUrl(null)'), 'remove video must clear the element');
+});
+
+test('the video path makes no request, speech call or request counter', () => {
+  assert.equal(/fetch\s*\(/.test(video), false, 'MixerVideo must not fetch');
+  assert.equal(video.includes('requestSpeech'), false);
+  assert.equal(video.includes('usedToday'), false);
+  assert.equal(/fetch\s*\(/.test(mixVideo), false, 'mixVideo.js is pure and must not fetch');
+  assert.equal(mixVideo.includes('requestSpeech'), false);
+});
+
+test('the picture is capped at 240px with no native controls and no new timer', () => {
+  assert.ok(css.includes('.mixer-video { display: block; width: 100%; max-height: 240px;'));
+  assert.ok(video.includes('controls={false}'));
+  assert.equal(video.includes('setInterval'), false, 'the video must not start a timer');
+  assert.equal(video.includes('requestAnimationFrame'), false, 'the video must not start its own loop');
+  assert.ok(video.includes('needsResync') && video.includes('videoTargetSec'), 'sync must use the existing position and the resync rule');
+});
+
+test('the session keeps the video file, offset, mute, volume and audio-removed', () => {
+  for (const field of ['videoFile', 'videoOffset', 'videoMuted', 'videoVolume', 'videoAudioRemoved']) {
+    assert.ok(session.includes("'" + field + "'"), 'SESSION_FIELDS is missing ' + field);
+  }
+});
+
+test('the folder panel offers Use as video for a video row', () => {
+  assert.ok(browser.includes('isVideoName(row.name) ? \'Use as video\' : \'Use as music\''));
+  assert.ok(browser.includes('const useAsVideo = (row)'));
+  assert.ok(browser.includes('onUseAsVideo(file)'));
+});

@@ -262,6 +262,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     else setCuts(null);
   }, [audio, audioKey]);
 
+  const mountedRef = useRef(true);
+  useEffect(() => () => { mountedRef.current = false; }, []);
+
   useEffect(() => {
     if (!cuts || !audioKey || !audio) return undefined;
     if (restoringRef.current) {
@@ -282,6 +285,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     return () => {
       clearTimeout(timer);
       if (saveTimerRef.current === timer) saveTimerRef.current = null;
+      // Unmount: the debounce never fires, so flush the pending cut, name and fade save now.
+      if (!mountedRef.current && storeRef.current && cuts && audioKey && audio) {
+        store.save(audioKey, total, rate, cuts.markers, namesRef.current, fadesRef.current);
+      }
     };
   }, [cuts, audioKey, audio, names, fades]);
 

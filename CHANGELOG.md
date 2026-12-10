@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.255-beta - 2026-12-10
+- Mixer session survives a switch to the Clip editor and back (in-memory snapshot from a live ref, restored through initialisers, cleared on new text or a file drop); one-click "Mixer" and "Clip editor" buttons in the reader head, desktop only; pure video rules in src/mixVideo.js and video files in the folder panel; a video reference lane and picture in the Mixer with offset drag/double-click reset, mute, volume, remove audio and remove video, a caption at the playhead, a timeline that includes the video end and a Download mix that uses the same mix length without video audio.
+
 ## 0.2.254-beta - 2026-12-10
 - Clip editor: the clip row's Push voice to Mixer lane icon moved into its own 28px grid column right beside the Download clip icon (renamed from Push to Mixer voice lane), with the no-audio reason on a full-width second row; the row grid gained a 28px push column and both source tests were retargeted to the new placement and grid.
 

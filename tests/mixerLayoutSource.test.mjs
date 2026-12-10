@@ -38,9 +38,9 @@ test('the library opener guards against mixerOpen', () => {
   assert.ok(libBtn.includes('if (editorOpen || mixerOpen) return;'), 'library opener must return when mixerOpen');
 });
 
-test('openMixer guards against libraryOpen and editorOpen', () => {
-  const openMixer = app.slice(app.indexOf('const openMixer = () => {'), app.indexOf('const closeMixer = () => {'));
-  assert.ok(openMixer.includes('if (libraryOpen || editorOpen) return;'), 'openMixer must return when libraryOpen or editorOpen');
+test('openMixer guards against libraryOpen and editorOpen unless forced', () => {
+  const openMixer = app.slice(app.indexOf('const openMixer = (force) => {'), app.indexOf('const closeMixer = () => {'));
+  assert.ok(openMixer.includes('if (!force && (libraryOpen || editorOpen)) return;'), 'openMixer must return when libraryOpen or editorOpen unless forced');
   assert.ok(!openMixer.includes('setLibraryOpen(false)'), 'openMixer must not silently close the library');
 });
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');

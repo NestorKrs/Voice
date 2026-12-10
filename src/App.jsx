@@ -464,6 +464,7 @@ export default function App() {
   const editorOpenerRef = useRef(null);
   const mixerOpenerRef = useRef(null);
   const mixerCtlRef = useRef(null);
+  const mixerSessionRef = useRef(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [headSlot, setHeadSlot] = useState(null);
   const [clipView, setClipView] = useState(null);
@@ -1190,6 +1191,7 @@ export default function App() {
     const reader = new FileReader();
     reader.onload = () => {
       setText(String(reader.result || ''));
+      mixerSessionRef.current = null;
       cancelScheduler();
       setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
       setJobError('');
@@ -2083,7 +2085,7 @@ export default function App() {
         + ' s, maximum 600 s). Choose a single chunk.');
     }
     logEvent('Mixer voice loaded: ' + seconds.toFixed(1) + ' s');
-    return { samples: r.audio.samples, rate: r.audio.sampleRate, scopeId };
+    return { samples: r.audio.samples, rate: r.audio.sampleRate, scopeId, offsets: r.audio.offsets, indexes: r.audio.indexes };
   };
 
   const pushClipToMixer = (clip) => {
@@ -2108,8 +2110,8 @@ export default function App() {
     return null;
   };
 
-  const openMixer = () => {
-    if (libraryOpen || editorOpen) return;
+  const openMixer = (force) => {
+    if (!force && (libraryOpen || editorOpen)) return;
     mixerOpenerRef.current = document.activeElement;
     if (playerEngineRef.current) try { playerEngineRef.current.pause(); } catch {}
     setMixerOpen(true);
@@ -2193,6 +2195,7 @@ export default function App() {
     : (editorOpen ? 'Close the clip editor to recall a project.' : '');
 
   const resetForNewText = () => {
+    mixerSessionRef.current = null;
     if (schedulerRef.current) {
       try { schedulerRef.current.cancel(); } catch {}
       schedulerRef.current = null;
@@ -2589,18 +2592,20 @@ export default function App() {
                     {mixerOpen ? (
                       <>
                         <span className="reader-head-slot" ref={setHeadSlot}></span>
+                        <button type="button" className="close-editor-btn switch-view-btn" disabled={zipRunning || joinedRunning || editorScopes.length === 0} title={zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'} onClick={() => { closeMixer(); openClipEditor(); }}>Clip editor</button>
                         <button type="button" className="close-editor-btn" onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>
                       </>
                     ) : (
                       <>
                         {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
+                        {editorOpen ? (<button type="button" className="close-editor-btn switch-view-btn" disabled={playerState.status === 'playing' || editorScopes.length === 0} title={playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice'} onClick={() => { closeClipEditor(); openMixer(true); }}>Mixer</button>) : null}
                         {editorOpen ? (<button type="button" className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label="Close editor" title="Close editor">Close</button>) : null}
                         {libraryOpen && !editorOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
                       </>
                     )}
                   </div>
                   {mixerOpen ? (
-                    <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} />
+                    <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} />
                   ) : ! (libraryOpen && !editorOpen) ? (
                     <>
                       <div className="chunk-list">

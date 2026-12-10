@@ -1,0 +1,152 @@
+// The Mixer video reference: the picture above the timeline and the video
+// audio lane (waveform only). The <video> element is the only playback path;
+// it follows the transport position the existing loop publishes, and this
+// component never starts its own timer.
+import { useEffect, useRef, useState } from 'react';
+import { needsResync, videoTargetSec } from './mixVideo.js';
+
+export const VIDEO_ERROR_TEXT = 'This browser cannot show this video. Export it as H.264 MP4.';
+
+export function MixerVideo({
+  url, name, durationSec, offsetSec, positionSec, playing, visible,
+  caption, audioRemoved, stripActive, error, onLoadedMetadata, onPlayError,
+  onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripPointerCancel, onStripDoubleClick,
+}) {
+  const videoRef = useRef(null);
+  const lastPlayRef = useRef(false);
+  const [elementError, setElementError] = useState('');
+
+  useEffect(() => { setElementError(''); }, [url]);
+
+  // The object URL belongs to this element: revoke the old one on replace and
+  // the current one on unmount.
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const target = videoTargetSec(positionSec, offsetSec, durationSec);
+    if (!playing || !visible) {
+      if (!video.paused) video.pause();
+      lastPlayRef.current = false;
+      if (!playing && visible && needsResync(video.currentTime, target.sec)) {
+        try { video.currentTime = target.sec; } catch (e) { /* not seekable yet */ }
+      }
+      return;
+    }
+    if (!visible) {
+      if (!video.paused) video.pause();
+      lastPlayRef.current = false;
+      return;
+    }
+    if (needsResync(video.currentTime, target.sec)) {
+      try { video.currentTime = target.sec; } catch (e) { /* not seekable yet */ }
+    }
+    if (video.paused && !lastPlayRef.current) {
+      lastPlayRef.current = true;
+      const pending = video.play();
+      if (pending && typeof pending.catch === 'function') {
+        pending.catch((e) => {
+          lastPlayRef.current = false;
+          if (onPlayError) onPlayError(e && e.message ? e.message : 'play');
+        });
+      }
+    }
+  }, [playing, positionSec, offsetSec, durationSec, visible, url, onPlayError]);
+
+  return (
+    <div className="mixer-video-block">
+      <div className={'mixer-video-frame' + (stripActive ? ' mixer-video-frame-dragging' : '')}>
+        {url ? (
+          <video
+            ref={videoRef}
+            className="mixer-video"
+            src={url}
+            controls={false}
+            playsInline
+            preload="metadata"
+            aria-label={name || 'Video reference'}
+            onError={() => setElementError(VIDEO_ERROR_TEXT)}
+            onLoadedMetadata={(event) => { if (onLoadedMetadata) onLoadedMetadata(event.currentTarget.duration); }}
+          />
+        ) : (
+          <div className="mixer-video-empty">No video loaded.</div>
+        )}
+        {url && audioRemoved ? (
+          <div
+            className={'mixer-video-strip' + (stripActive ? ' mixer-video-strip-dragging' : '')}
+            title="Drag to move the video start. Double-click to reset."
+            onPointerDown={onStripPointerDown}
+            onPointerMove={onStripPointerMove}
+            onPointerUp={onStripPointerUp}
+            onPointerCancel={onStripPointerCancel}
+            onDoubleClick={onStripDoubleClick}
+          >
+            <span className="mixer-video-strip-name">{name}</span>
+          </div>
+        ) : null}
+      </div>
+      {elementError || error ? <div className="mixer-video-error" role="alert">{elementError || error}</div> : null}
+      {caption ? <div className="mixer-video-caption">{caption}</div> : null}
+    </div>
+  );
+}
+
+export function VideoAudioLane({
+  name, peaks, durationSec, offsetSec, muted, viewStartSec, viewSpanSec, dragActive,
+  onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick,
+}) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const css = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(css.width * dpr));
+    canvas.height = Math.max(1, Math.round(css.height * dpr));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!peaks || !durationSec || viewSpanSec <= 0) return;
+    const styles = getComputedStyle(canvas.closest('.mixer-panel') || document.documentElement);
+    const accent = styles.getPropertyValue('--accent').trim() || '#4fa9a2';
+    const line = styles.getPropertyValue('--line').trim() || '#888888';
+    const x0 = ((offsetSec - viewStartSec) / viewSpanSec) * canvas.width;
+    const x1 = ((offsetSec + durationSec - viewStartSec) / viewSpanSec) * canvas.width;
+    if (x1 <= 0 || x0 >= canvas.width) return;
+    const left = Math.max(0, x0);
+    const right = Math.min(canvas.width, x1);
+    const centre = canvas.height / 2;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = Math.round(left); x < right; x += 2) {
+      const frac = (x - left) / Math.max(1, right - left);
+      const peak = peaks[Math.min(peaks.length - 1, Math.floor(frac * peaks.length))] || 0;
+      ctx.moveTo(x + 0.5, centre - peak * centre);
+      ctx.lineTo(x + 0.5, centre + peak * centre);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = line;
+    ctx.beginPath();
+    ctx.moveTo(0, centre + 0.5);
+    ctx.lineTo(canvas.width, centre + 0.5);
+    ctx.stroke();
+  }, [peaks, durationSec, offsetSec, viewStartSec, viewSpanSec]);
+
+  return (
+    <div
+      className={'mixer-lane mixer-lane-video' + (dragActive ? ' mixer-lane-dragging' : '') + (muted ? ' mixer-lane-muted' : '')}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onDoubleClick={onDoubleClick}
+    >
+      <canvas className="mixer-lane-canvas mixer-video-canvas" ref={canvasRef} />
+      <span className="mixer-video-lane-name">{name}</span>
+      <span className="mixer-video-lane-offset">{offsetSec > 0 ? '+' : ''}{offsetSec.toFixed(2)} s</span>
+    </div>
+  );
+}
