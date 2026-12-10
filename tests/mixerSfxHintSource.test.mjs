@@ -39,12 +39,30 @@ test('hint CSS rule exists once with accent, click-through and no colour literal
   assert.ok(rule.includes('font-size: 11px'), 'font size');
   assert.ok(rule.includes('font-weight: 600'), 'font weight');
   assert.ok(rule.includes('position: absolute'), 'absolute in the lane box');
-  assert.ok(rule.includes('inset: 0'), 'fills the lane box');
+  assert.ok(rule.includes('top: 70px') && rule.includes('bottom: 0'), 'pins the hint to the bottom SFX row');
+  assert.ok(rule.includes('left: 0') && rule.includes('right: 0'), 'spans the lane width so it can center');
   assert.ok(!rule.includes('#'), 'no colour literal in the hint rule');
   const zAt = rule.indexOf('z-index:');
   assert.ok(zAt > -1, 'z-index present');
   const z = Number(rule.slice(zAt + 'z-index:'.length).trim().split(';')[0].split('}')[0]);
   assert.ok(z > 0 && z < 6, 'hint z-index is below fade handles (6), got ' + z);
+});
+
+test('hint is pinned to the bottom lane and centered both ways', () => {
+  const at = css.indexOf('.mixer-sfx-hint {');
+  assert.ok(at > -1, 'hint rule exists');
+  const rule = css.slice(at, css.indexOf('}', at));
+  assert.ok(rule.includes('top: 70px'), 'hint starts at the second SFX row');
+  assert.ok(rule.includes('bottom: 0'), 'hint ends at the lane bottom');
+  assert.ok(rule.includes('left: 0') && rule.includes('right: 0'), 'hint spans the lane width');
+  assert.ok(rule.includes('align-items: center'), 'hint is vertically centered');
+  assert.ok(rule.includes('justify-content: center'), 'hint is horizontally centered');
+  assert.ok(rule.includes('text-align: center'), 'hint text is centered');
+  assert.ok(!rule.includes('padding-bottom'), 'hint does not use padding to sit low');
+  const emptyAt = css.indexOf('.mixer-lane-empty {');
+  assert.ok(emptyAt > -1, 'empty state rule exists');
+  const emptyRule = css.slice(emptyAt, css.indexOf('}', emptyAt));
+  assert.ok(emptyRule.includes('align-items: center'), 'empty message stays centered');
 });
 
 test('hint work adds no speech request', () => {

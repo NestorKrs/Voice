@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.245-beta - 2026-12-10
+- Mixer: the SFX click-or-drop hint also spans the lane width (left/right 0) so the text is horizontally centered as well as vertically centered in the bottom lane.
+
+## 0.2.244-beta - 2026-12-10
+- Mixer: the SFX click-or-drop hint is vertically centered in the bottom SFX lane (second row, top 70px, bottom 0) instead of sitting at the very bottom; the centered empty-state message stays centered in the lane.
+
+## 0.2.243-beta - 2026-12-10
+- Mixer: the SFX row-limit refusal now shows only in the bottom status bar, which auto-hides it after 6 s; the SFX click-or-drop hint sits at the bottom so it does not overlap the centered empty-state message.
+
 ## 0.2.242-beta - 2026-12-10
 - Mixer: removed the SFX lane Loop button; SFX clips no longer loop from a lane toggle.
 

@@ -1078,7 +1078,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       }
       const { rowCount } = packRows(candidate);
       if (rowCount > SFX_MAX_ROWS) {
-        setSfxWarning('Only 2 effect rows fit. Move it to a free place.');
         showStatus('Only 2 effect rows fit. Move it to a free place.', true);
         return;
       }
@@ -1108,7 +1107,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         : record);
       const { rowCount } = packRows(candidate);
       if (rowCount > SFX_MAX_ROWS) {
-        setSfxWarning('Only 2 effect rows fit. Move it to a free place.');
         showStatus('Only 2 effect rows fit. Move it to a free place.', true);
         return;
       }

@@ -96,6 +96,12 @@ test('there is no SFX loop control; neither a per-clip nor a lane Loop button ex
   assert.ok(panel.includes('loop: record.loop'), 'each SFX clip keeps only its own loop flag');
 });
 
+test('row-limit refusal uses the status bar only, not the SFX lane warning', () => {
+  const message = 'Only 2 effect rows fit. Move it to a free place.';
+  assert.equal(panel.includes("setSfxWarning('" + message + "')"), false, 'the lane warning must be gone');
+  assert.ok(panel.includes("showStatus('" + message + "', true)"), 'the status bar gets the exact message');
+});
+
 test('the offset write is guarded against NaN', () => {
   assert.ok(body('onSfxBlockMove').includes('Number.isFinite(raw)'));
   assert.ok(body('onSfxBlockUp').includes('Number.isFinite(raw)'));
