@@ -1,6 +1,7 @@
 # Mixer handoff
 
 ## Status (2026-12-09)
+- 0.2.237-beta (2026-12-10): box select v3 — the portal box is a 14% accent wash with a visible accent border, selected SFX/music blocks get a 2px coral inset ring at z-index 2 (no outline), Alt+drag duplicates the selection with dashed coral ghosts and one history push, a selected block drag moves all selected effects together in one push with the two-row refusal; pure duplicateRecords/groupMoveDelta in src/mixSfxLane.js; tests/mixSfxLane.test.mjs and tests/mixerBoxSelectSource.test.mjs extended. Pointer/layout/Alt-on-window-manager unproven here.
 - Timeline = longest non-looping lane capped at 660 s, computed from committed values only (voice, music end, sfx ends); plan.durationSec drives engine end; export pads voice with zeros after the 600 s voice limit (limit applies to real voice only); sfx bus uses padded length.
 - Rule: the view is always built from the mix length in samples (mixSamples = Math.round(mixSec * voiceInfo.rate)); clipView totals are samples, never seconds or the voice length alone.
 - Drag-out crop rule: music and effect blocks never go left of lane start from a drag; left overshoot becomes trimStart; left trim handle restores crop (offsetMin 0 in trimDragLeft); music and effect blocks use edgeCropMove (offset+trimStart written together in ONE commit).

@@ -34,3 +34,10 @@ Unproven: whether a real browser clips the inline box at the panel edge (no brow
 - Halt and paste the raw error on any failure/unclear step; no guessing/workarounds.
 - No forbidden file edits; no dependency; no network; no build/lint here; .jsx/.css cannot compile; pointer/draw/layout unproven.
 - If a forbidden file would need an edit, halt and list why.
+
+## Probe
+
+A) deps `[]` at src/MixerPanel.jsx:327; the effect body has no early return before the document addEventListener calls at :307-309; every early return is inside `onDocumentPointerDown` at :231-247, so the listeners attach on mount unconditionally, not gated on voiceInfo/refs/state.
+B) No: deps `[]` at :327; the effect is not re-created while dragging; the window listeners at :248-250 stay until pointerup/cancel or unmount.
+C) The portal at :2835 renders only when boxRect is truthy; setBoxRect(box) at :265 runs only after the boxExceeded early return at :255 and the first moved move; setBoxRect(null) at :290/:325 clears it.
+Logging: listener on/off at :309/:317; down/ignored per pointerdown via boxIgnoreReason at :234/:237; start at the threshold at :261; end in onWindowPointerUp via endBoxGesture at :283/:288; cap 40 per gesture in boxLog at :206; no pointermove lines.
