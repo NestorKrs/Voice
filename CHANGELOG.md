@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.249-beta - 2026-12-10
+- Mixer: the restored playhead is clamped to the loaded mix length, not the voice length, so a saved position in the music/SFX tail survives a reload.
+
+## 0.2.248-beta - 2026-12-10
+- Mixer: persist zoom, pan and playhead in one storage entry; restore the view and clamp it to the loaded voice.
+
 ## 0.2.247-beta - 2026-12-10
 - Mixer: dragging near the playhead scrubs instead of panning (pauses on the first move, seeks live, resumes on release), and the click after a drag no longer seeks twice.
 

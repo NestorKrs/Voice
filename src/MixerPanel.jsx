@@ -26,6 +26,7 @@ import { uniqueNames } from './clipSlices.js';
 import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix } from './mixRange.js';
 import MixerBrowser from './MixerBrowser.jsx';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
+import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_COMMIT_MS = 100;
@@ -109,6 +110,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const musicRequestRef = useRef(0);
   const lastGoodScopeRef = useRef('');
   const pendingSeekRef = useRef(0);
+  const pendingMixerViewRef = useRef(null);
+  const restoreMixerViewRef = useRef(false);
+  const skipMixerSaveRef = useRef(false);
   const engineRef = useRef(null);
   const playingRef = useRef(playing);
   playingRef.current = playing;
@@ -689,7 +693,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           setSfxWarning(failures.join('\n'));
         }
       }
-      pendingSeekRef.current = 0;
+      const savedMixerPosition = readMixerPosition(() => window.localStorage);
+      pendingSeekRef.current = savedMixerPosition?.positionSec || 0;
+      pendingMixerViewRef.current = savedMixerPosition;
+      restoreMixerViewRef.current = true;
+      skipMixerSaveRef.current = true;
+      setPosition(pendingSeekRef.current);
       setVoiceText(formatTime(v.samples.length, v.rate));
       setVoiceInfo({ peaks: buildPeaks(v.samples), samples: v.samples, total: v.samples.length, rate: v.rate });
       showStatus('', false);
@@ -1452,7 +1461,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         music: getMixMusic(),
         rate: voiceInfo.rate,
       });
-      const resumeAt = pendingSeekRef.current;
+      const resumeAt = Math.min(mixSecRef.current || 0, pendingSeekRef.current);
       pendingSeekRef.current = 0;
       if (resumeAt > 0) engine.seek(resumeAt);
       setPosition(resumeAt);
@@ -1653,10 +1662,26 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (mixSamples <= 0) { lastMixSamplesRef.current = 0; return; }
     const prev = mixViewRef.current;
     const wasFull = !prev || (lastMixSamplesRef.current > 0 && prev.span >= lastMixSamplesRef.current);
-    if (wasFull) setMixView(fullView(mixSamples));
+    if (restoreMixerViewRef.current && voiceInfo) {
+      const restored = restoreMixerPosition(
+        pendingMixerViewRef.current,
+        mixSamples,
+        mixSec,
+        voiceInfo.rate,
+      );
+      pendingMixerViewRef.current = null;
+      restoreMixerViewRef.current = false;
+      setMixView(restored ? restored.view : fullView(mixSamples));
+      if (restored) setPosition(restored.positionSec);
+    } else if (wasFull) setMixView(fullView(mixSamples));
     else setMixView(clampView(prev, mixSamples));
     lastMixSamplesRef.current = mixSamples;
-  }, [mixSamples]);
+  }, [mixSamples, voiceInfo, mixSec]);
+  useEffect(() => {
+    if (!voiceInfo || !mixView) return;
+    if (skipMixerSaveRef.current) { skipMixerSaveRef.current = false; return; }
+    writeMixerPosition(() => window.localStorage, { view: mixView, positionSec: position, rate: voiceInfo.rate });
+  }, [mixView, position, voiceInfo]);
   const viewSec = () => {
     const rate = voiceInfo ? voiceInfo.rate : 0;
     const view = mixViewRef.current || fullView(mixSamples);
