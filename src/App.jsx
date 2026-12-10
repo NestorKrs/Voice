@@ -2332,7 +2332,7 @@ export default function App() {
   const chunkReady = readyFlags(schedState.chunks);
   const editorScopes = editorScopeOptions(chunkReady, editorChunkLabel);
   const scopeOptions = editorOpen && !editorScopes.some((o) => o.value === editorScope) && (editorScope === 'ready' || editorScope.startsWith('chunk-'))
-    ? [...editorScopes, { value: editorScope, label: editorScope === 'ready' ? 'Ready chunks 1 to ' + readyRun(chunkReady) + ' (joined)' : editorChunkLabel(Number(editorScope.slice(6))) }]
+    ? [...editorScopes, { value: editorScope, label: editorScope === 'ready' ? 'Joined chunks' : editorChunkLabel(Number(editorScope.slice(6))) }]
     : editorScopes;
   const canPause = jobLive && (schedState.state === 'generating' || schedState.state === 'idle');
   const canResume = ['paused', 'cancelled', 'waiting_reset', 'error'].includes(schedState.state);

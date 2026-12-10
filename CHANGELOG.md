@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.246-beta - 2026-12-10
+- Mixer: the Voice source dropdown labels its joined entry "Joined chunks" instead of "Ready chunks 1 to N (joined)".
+
 ## 0.2.245-beta - 2026-12-10
 - Mixer: the SFX click-or-drop hint also spans the lane width (left/right 0) so the text is horizontally centered as well as vertically centered in the bottom lane.
 

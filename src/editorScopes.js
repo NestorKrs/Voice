@@ -13,7 +13,7 @@ export function editorScopeOptions(readyFlags, labelOf) {
   if (flags.length > 0 && run === flags.length) {
     options.push({ value: 'all', label: 'Whole text (joined)' });
   } else if (run >= 2) {
-    options.push({ value: 'ready', label: 'Ready chunks 1 to ' + run + ' (joined)' });
+    options.push({ value: 'ready', label: 'Joined chunks' });
   }
   flags.forEach((ready, i) => {
     if (ready) options.push({ value: 'chunk-' + i, label: labelOf(i) });

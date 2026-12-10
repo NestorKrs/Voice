@@ -23,7 +23,7 @@ test('all ready puts Whole text (joined) first', () => {
 test('three ready in a row of six give a ready option and three chunk options', () => {
   assert.equal(readyRun([true, true, true, false, false, false]), 3);
   assert.deepEqual(editorScopeOptions([true, true, true, false, false, false], labelOf), [
-    { value: 'ready', label: 'Ready chunks 1 to 3 (joined)' },
+    { value: 'ready', label: 'Joined chunks' },
     { value: 'chunk-0', label: 'Chunk 1' },
     { value: 'chunk-1', label: 'Chunk 2' },
     { value: 'chunk-2', label: 'Chunk 3' },
@@ -53,7 +53,7 @@ test('changing the flag length changes the options', () => {
     { value: 'chunk-1', label: 'Chunk 2' },
   ]);
   assert.deepEqual(editorScopeOptions([true, true, false, true], labelOf), [
-    { value: 'ready', label: 'Ready chunks 1 to 2 (joined)' },
+    { value: 'ready', label: 'Joined chunks' },
     { value: 'chunk-0', label: 'Chunk 1' },
     { value: 'chunk-1', label: 'Chunk 2' },
     { value: 'chunk-3', label: 'Chunk 4' },
