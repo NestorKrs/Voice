@@ -18,9 +18,9 @@ export function MixerVideo({
 
   useEffect(() => { setElementError(''); }, [url]);
 
-  // The object URL belongs to this element: revoke the old one on replace and
-  // the current one on unmount.
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  // The object URL belongs to this element: revoke on unmount only.
+  // MixerPanel revokes the old URL when replacing the video (line 872).
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, []);
 
   useEffect(() => {
     const video = videoRef.current;

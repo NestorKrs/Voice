@@ -22,9 +22,9 @@ test('a dropped video goes to the video path before the music path', () => {
   assert.ok(browserBranch > 0 && browserBranch < drop.indexOf('applyMusicFile(file)'), 'the browser-drop path must route video first');
 });
 
-test('the object URL is revoked on replace, remove and unmount', () => {
-  assert.ok(video.includes('useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);'), 'MixerVideo must revoke on unmount/replace');
-  assert.ok(panel.includes('if (videoUrl) URL.revokeObjectURL(videoUrl)'), 'replacing a video must revoke the old URL');
+test('the object URL is revoked on remove and unmount, not on replace', () => {
+  assert.ok(video.includes('useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, []);'), 'MixerVideo must revoke on unmount only (empty deps)');
+  assert.ok(panel.includes('if (videoUrl) URL.revokeObjectURL(videoUrl)'), 'replacing a video must revoke the old URL (in MixerPanel)');
   const removeAt = panel.indexOf('const removeVideo = () =>');
   const removeEnd = panel.indexOf('const removeVideoAudio', removeAt);
   assert.ok(panel.slice(removeAt, removeEnd).includes('URL.revokeObjectURL(videoUrl)'), 'removing the video must revoke its URL');

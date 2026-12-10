@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.261-beta - 2026-12-10
+- Mixer video: fixed blob URL revoked too early in development (StrictMode double-mount). The object URL is now only revoked on unmount in MixerVideo.jsx (empty deps); MixerPanel already revokes the old URL when replacing the video. The video element no longer receives a revoked URL, fixing ERR_FILE_NOT_FOUND and the "cannot show this video" error. tests/mixerVideoSource.test.mjs updated; full npm test 2007 pass, 0 fail.
+
 ## 0.2.260-beta - 2026-12-10
 - Mixer: clicking away from a lane volume slider blurs it through the existing box-select pointerdown listener, so the lane deselects and the spacebar returns to play/pause with no focus ring; regression test added to tests/spaceRangeSource.test.mjs; full npm test 2007 pass, 0 fail.
 ## 0.2.259-beta - 2026-12-10
