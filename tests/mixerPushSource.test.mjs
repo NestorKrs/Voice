@@ -6,13 +6,13 @@ const clipSource = readFileSync(new URL('../src/ClipEditor.jsx', import.meta.url
 const appSource = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const panelSource = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 
-test('clip row has a Push to Mixer button after the remove button that calls the push handler', () => {
+test('clip row has a Push voice to Mixer lane button after the download button that calls the push handler', () => {
   const rowStart = clipSource.indexOf("className={'clip-row' +");
   assert.ok(rowStart > -1, 'clip-row must exist');
-  const removeAnchor = clipSource.indexOf("aria-label={'Remove clip '", rowStart);
-  assert.ok(removeAnchor > rowStart, 'remove button must be in the clip row');
-  const pushAnchor = clipSource.indexOf('aria-label="Push to Mixer voice lane"', rowStart);
-  assert.ok(pushAnchor > removeAnchor, 'push button must come after the remove button');
+  const downloadAnchor = clipSource.indexOf("aria-label={'Download clip '", rowStart);
+  assert.ok(downloadAnchor > rowStart, 'download button must be in the clip row');
+  const pushAnchor = clipSource.indexOf('aria-label="Push voice to Mixer lane"', rowStart);
+  assert.ok(pushAnchor > downloadAnchor, 'push button must come after the download button');
   const pushEnd = clipSource.indexOf('</button>', pushAnchor);
   const pushButton = clipSource.slice(pushAnchor, pushEnd);
   assert.ok(pushButton.includes('disabled={!hasClipAudio}'), 'push button must be disabled when the clip has no audio');

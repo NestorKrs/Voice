@@ -1361,7 +1361,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 ? clipText.text + (clipText.estimated ? ' (estimated: no clear pause found at the cut)' : '')
                 : '';
               const hasClipAudio = Boolean(audio && audio.samples && audio.samples.length > 0 && segment.start >= 0 && segment.end > segment.start && segment.end <= audio.samples.length);
-              const pushReason = hasClipAudio ? 'Push to Mixer voice lane' : 'This clip has no audio.';
+              const pushReason = hasClipAudio ? 'Push voice to Mixer lane' : 'This clip has no audio.';
               const handleRowClick = (event) => {
                 if (event.target.closest('.clip-grip, [aria-label="Clip name"], .clip-select, .clip-delete, .clip-delete-confirm, .icon-btn')) return;
                 playClip(segment);
@@ -1446,6 +1446,14 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                     disabled={Boolean(exportDisabledReason)}
                     onClick={(e) => { e.stopPropagation(); downloadClip(segment.index); }}
                   ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg></button>
+                  <button
+                    type="button"
+                    className="icon-btn clip-push-btn"
+                    aria-label="Push voice to Mixer lane"
+                    title={pushReason}
+                    disabled={!hasClipAudio}
+                    onClick={(event) => { event.stopPropagation(); pushClip(segment); }}
+                  ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h10M14 9l3 3-3 3"/><path d="M17 5v14"/></svg></button>
                   <span>{formatTime(segment.start, rate)} - {formatTime(segment.end, rate)}</span>
                   <span>{((segment.end - segment.start) / rate).toFixed(3)} s{segment.end - segment.start < msToSamples(SHORT_CLIP_MS, rate) ? <span className="clip-short" title="Shorter than 100 ms: probably a double key press.">short</span> : null}</span>
                   <button
@@ -1483,14 +1491,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                       onClick={() => startConfirm(segment.index)}
                     ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
                   )}
-                  <button
-                    type="button"
-                    className="icon-btn clip-push-btn"
-                    aria-label="Push to Mixer voice lane"
-                    title={pushReason}
-                    disabled={!hasClipAudio}
-                    onClick={(event) => { event.stopPropagation(); pushClip(segment); }}
-                  ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h10M14 9l3 3-3 3"/><path d="M17 5v14"/></svg></button>
                   {!hasClipAudio ? <span className="clip-push-reason" style={{ fontSize: 11, color: 'var(--muted)' }}>{pushReason}</span> : null}
                 </div>
               );

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.254-beta - 2026-12-10
+- Clip editor: the clip row's Push voice to Mixer lane icon moved into its own 28px grid column right beside the Download clip icon (renamed from Push to Mixer voice lane), with the no-audio reason on a full-width second row; the row grid gained a 28px push column and both source tests were retargeted to the new placement and grid.
+
 ## 0.2.253-beta - 2026-12-10
 - Lint cleanup: optional catch binding in MixerBrowser.jsx, three unused MixerPanel imports removed (snapClipOffset, newSfxRecord, placeOffset), the unused croppedTrimStart line and the dead body test helper deleted, and the mixSnap import assertion retargeted to the two-name import.
 

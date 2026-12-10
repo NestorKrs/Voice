@@ -446,7 +446,7 @@ test('the clip list reserves the scrollbar and the select-all row leaves a margi
 
 test('Selected n/N sits before the Select all switch', () => {
   assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 12px;'), 'the counter, label and switch share one row');
-  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 22ch 9ch var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column sits before the delete column');
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 28px 22ch 9ch var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column still sits before the delete column, with the push icon in its own 28px column beside Download');
   assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col);'));
   assert.ok(css.includes('.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px;'));
   const all = source.indexOf('className="clip-select-all"');
