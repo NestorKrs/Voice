@@ -13,8 +13,8 @@ const sliceBetween = (start, end) => {
   return panel.slice(a, b);
 };
 
-test('mixSnap is imported with SNAP_PX, snapSeconds and snapClipOffset', () => {
-  assert.match(panel, /import \{ SNAP_PX, snapSeconds, snapClipOffset \} from '\.\/mixSnap\.js'/);
+test('mixSnap is imported with SNAP_PX and snapSeconds', () => {
+  assert.match(panel, /import \{ SNAP_PX, snapSeconds \} from '\.\/mixSnap\.js'/);
 });
 
 test('block move reads ctrlKey, calls snapSeconds via edgeCropMove and uses SNAP_PX over the lane width', () => {

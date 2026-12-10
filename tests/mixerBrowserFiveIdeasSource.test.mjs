@@ -10,7 +10,6 @@ import { readFileSync } from 'node:fs';
 const browser = readFileSync(new URL('../src/MixerBrowser.jsx', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
-const body = (src, from, to) => { const at = src.indexOf(from); assert.ok(at > -1, 'missing ' + from); return src.slice(at, src.indexOf(to, at)); };
 
 test('icons are fixed-size and the panel never narrows below 300px', () => {
   assert.ok(css.includes('min-width: 300px'), 'panel minimum width');

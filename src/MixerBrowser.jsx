@@ -285,7 +285,7 @@ export default function MixerBrowser({ logEvent, dragRef, onUseAsMusic, onAddEff
       const file = await handle.getFile();
       const label = formatSize(file.size);
       if (label) setSizes((prev) => ({ ...prev, [row.id]: label }));
-    } catch (e) {
+    } catch {
       // Size is only tooltip metadata; a failed read leaves the plain name.
     }
   };

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.253-beta - 2026-12-10
+- Lint cleanup: optional catch binding in MixerBrowser.jsx, three unused MixerPanel imports removed (snapClipOffset, newSfxRecord, placeOffset), the unused croppedTrimStart line and the dead body test helper deleted, and the mixSnap import assertion retargeted to the two-name import.
+
 ## 0.2.252-beta - 2026-12-10
 - Clip editor: every clip row has a Push to Mixer voice lane icon; it adds the cut (with its fades) as a Mixer voice entry named from the first two words of the clip name, selects it in the Mixer's Voice source dropdown, and updates an existing entry for the same clip instead of adding a second one. The press does not open the Mixer; the entry is applied when the Mixer next opens.
 

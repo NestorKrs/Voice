@@ -12,13 +12,13 @@ import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTri
 import { canRedo, canUndo, createHistory, push, redo, undo } from './mixHistory.js';
 import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
 import { clipLayout, peakWindow } from './mixLayout.js';
-import { SNAP_PX, snapSeconds, snapClipOffset } from './mixSnap.js';
+import { SNAP_PX, snapSeconds } from './mixSnap.js';
 import { rulerTicks } from './mixView.js';
 import { renderMix } from './mixExport.js';
 import { mixSeconds, clipEndSec } from './mixTimeline.js';
 import { MAX_SFX_CLIP_SECONDS, MAX_SFX_CLIPS, packRows } from './mixSfx.js';
 import { sfxFromPresent, sfxToPresent } from './mixSfxState.js';
-import { MAX_SFX_RETAINED_SECONDS, checkEffectAdd, duplicateRecords, fitMove, groupMoveDelta, loadSfxFile, newSfxRecord, placeOffset, placeEffects, pruneRetained, round3, sfxFileRejection } from './mixSfxLane.js';
+import { MAX_SFX_RETAINED_SECONDS, checkEffectAdd, duplicateRecords, fitMove, groupMoveDelta, loadSfxFile, placeEffects, pruneRetained, round3, sfxFileRejection } from './mixSfxLane.js';
 import { edgeCropMove } from './mixEdgeCrop.js';
 import { encodeWav } from './chunkDownload.js';
 import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
@@ -2696,7 +2696,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       minTrim: MIN_TRIM_SECONDS,
     });
     const croppedOffset = crop.offsetSec;
-    const croppedTrimStart = crop.trimStartSec;
     let snapActive = false;
     if (event.ctrlKey && drag.width > 0) {
       const thresholdSec = drag.pxPerSec0 > 0 ? SNAP_PX / drag.pxPerSec0 : 0;
