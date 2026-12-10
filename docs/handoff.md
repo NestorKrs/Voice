@@ -4,11 +4,11 @@ Date: 2026-12-11. Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: 
 
 ## Version and git
 - package.json: 0.2.264-beta. CHANGELOG has the 0.2.264-beta and 0.2.263-beta entries; the older gaps 0.2.233-beta and 0.2.234-beta are pre-existing and not fixed here. (handoff.md was stale at 0.2.258 when first written; the truth is package.json/CHANGELOG.)
-- Backup counter: 0 (matches docs/backup-log.md; reset by the 2026-12-11 backup).
+- Backup counter: 0 (reset by the 2026-12-11 backup v0.2.264-beta).
 - Sandbox has no .git; on the P75 `git -C ~/Work/Voice log --oneline -5` and `git status --short`.
 
-## What was done (2026-12-10)
-- 0.2.263-beta: Mixer range controls. New Toggle the range button (two square brackets) sits next to Zoom in/out in the mix row: with no range it starts the full mix and highlights; with a range it clears it; aria-pressed follows the range. The ruler's X clear button is gone. The range tint and the range Zoom button stop at the music lane bottom (measured against the lanes wrap in a layout effect) instead of running under the music volume slider; the zoom moved to the range's bottom-right, outside the ruler. Loop playback restarts at the range in, not 0, when the mix ends with a range set (the tick already looped the range; the engine end did not). tests/mixerRangeSource.test.mjs (new test, retargeted clear/loop assertions) and tests/mixerPlayheadDragSource.test.mjs (retargeted the ruler guard) updated; no test weakened.
+## What was done (work 2026-12-10, backup 2026-12-11)
+- 0.2.263-beta: Mixer range controls. New Toggle the range button (two square brackets) sits next to Zoom in/out: with no range it starts the full mix and highlights; with a range it clears it; aria-pressed follows the range. The ruler's X clear button is gone. The range tint and the range Zoom button stop at the music lane bottom (measured against the lanes wrap in a layout effect) instead of running under the music volume slider; the zoom moved to the range's bottom-right, outside the ruler. Loop playback restarts at the range in, not 0, when the mix ends with a range set. tests/mixerRangeSource.test.mjs and tests/mixerPlayheadDragSource.test.mjs updated; no test weakened.
 - 0.2.264-beta: the playhead line now stops at the music lane bottom too, using the same measured lanes range as the range tint and zoom, so it no longer runs under the MUSIC volume slider; the ruler keeps its own playhead handle. tests/mixerRangeSource.test.mjs gained a playhead assertion; full npm test 2009 pass, 0 fail.
 - 0.2.262-beta: Shift + left drag in any Mixer lane scrubs the timeline (playhead/readout painted to the DOM, audio pauses on the first move and resumes on release, the click after the drag is skipped); the ruler keeps Shift + drag for the preview range and lane controls, trim/fade handles and range handles keep their own behaviour; the box-select no longer starts on Shift in a lane. src/MixerPanel.jsx, src/shortcuts.js, README.md; full npm test 2007 pass, 0 fail.
 - Earlier today: 0.2.259-0.2.261 (space with a lane slider focused, click-away blur, video blob URL revocation fix) as listed in the previous handoff; 0.2.238-0.2.258 are the Mixer save/session/video/clip work listed there.
@@ -41,11 +41,11 @@ Date: 2026-12-11. Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: 
 Drop an effect at the pointer position instead of the playhead; dragging a whole folder onto the Effects lane; a resizable panel width; Firefox support; range keyboard fine-tune arrows (idea 1, not implemented); saving the range with the project; range fades. Earlier: Push to Mixer and Open mix in clip editor; markers inside the music; when to remove Duck; saving mixer settings; chunk-row memoization after a live lag measurement.
 
 ## Next steps in order
-1. Owner runs the live list above (including items 1-5), then commits (vship plus docs).
+1. Owner runs the live list above (including items 1-5), then commits (vship plus docs; check the P75).
 2. Fix whatever the live list turns up (first candidates: the measured range and playhead bottoms at an unusual panel height, the toggle on/off feel, or a loop restart gap at the range end).
 3. Decide open items, then live lag measurement before chunk-row memoization.
 
 ## Files not yet committed (check on the P75)
 Today's session: src/MixerPanel.jsx, src/App.css, tests/mixerRangeSource.test.mjs, tests/mixerPlayheadDragSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md. No other test changed. vship stages src and tests and package.json/CHANGELOG/backup-log; docs/handoff.md goes with vdocs.
 Backup v0.2.264-beta made 2026-12-11 (counter 0); check on the P75 whether the commit is in.
-Task log: 0.2.256-0.2.262 as listed earlier; 0.2.263-beta = range toggle, range bottom, loop restart; 0.2.264-beta = playhead lane bottom (this task); backup v0.2.264-beta 2026-12-11, counter 0. Nothing else pending.
+Task log: 0.2.256-0.2.262 as listed earlier; 0.2.263-beta = range toggle, range bottom, loop restart; 0.2.264-beta = playhead lane bottom; backup v0.2.264-beta 2026-12-11, counter 0. Nothing else pending.

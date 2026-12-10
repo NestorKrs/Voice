@@ -34,6 +34,7 @@ Features:
 - Fish voice dropdown with a Random option and a Custom ID box; the reader header shows the chosen voice name.
 - Arrow Left/Right nudge the selected cut 1 ms (Shift 10 ms) in the clip editor.
 - Three built-in provider buttons in Settings: Fish 2.1, Fish 3 and HeyGen.
+- Mixer preview range: I/O set the points, Shift+drag sets the range, the Toggle the range button starts the full mix or clears the range, and the range/playhead stop at the music lane bottom.
 
 ## Shortcuts
 
