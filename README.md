@@ -99,6 +99,8 @@ The same list is in the app (keyboard button or `?`); the Mixer group comes firs
 - `Double-click` — Show the whole timeline
 - `Click ruler` — Move the playhead from the ruler
 - `Drag (anywhere)` — Box select SFX/music; Shift/Ctrl adds. Delete removes selection
+- `Alt + Drag (effect)` — Duplicate the selected effects (or the pressed one)
+- `Drag (selected effect)` — Move all selected effects together
 - `Arrows + Home + End` — Move in the folder tree; Left/Right open or close
 - `Space` — Select or deselect the focused file
 - `Enter` — Toggle a folder; play or stop a file preview

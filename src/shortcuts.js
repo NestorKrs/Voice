@@ -331,6 +331,21 @@ export const SHORTCUT_GROUPS = [
         file: 'src/MixerPanel.jsx',
         token: 'onDocumentPointerDown',
       },
+      // Alt + Drag (effect) duplicates the selected effects (or the pressed one).
+      {
+        id: 'mixer-duplicate-alt',
+        keys: ['Alt', 'Drag (effect)'],
+        text: 'Duplicate the selected effects (or the pressed one)',
+        file: 'src/MixerPanel.jsx',
+        token: 'event.altKey',
+      },
+      {
+        id: 'mixer-move-selected',
+        keys: ['Drag', 'selected effect'],
+        text: 'Move all selected effects together',
+        file: 'src/MixerPanel.jsx',
+        token: 'drag.ids',
+      },
       {
         id: 'mixer-delete-effect',
         keys: ['Delete'],

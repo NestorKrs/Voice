@@ -7,7 +7,9 @@ import {
   MAX_SFX_TOTAL_SECONDS,
   SFX_MAX_ROWS,
   checkEffectAdd,
+  duplicateRecords,
   fitMove,
+  groupMoveDelta,
   loadSfxFile,
   newSfxRecord,
   placeEffects,
@@ -272,4 +274,47 @@ test('21 fitMove: non-existent id returns ok false offset 0', () => {
   const result = fitMove({ records, id: 'nonexistent', offsetSec: 5, durationSec: 10 });
   assert.equal(result.ok, false);
   assert.equal(result.offsetSec, 0);
+});
+
+test('22 duplicateRecords: copies keep every field, take new ids in order, and clamp to 0', () => {
+  const records = [
+    { id: 'sfx-1', name: 'boom', offsetSec: 1, trimStartSec: 0.25, trimEndSec: 4.5, gain: 0.8, fadeInSec: 0.1, fadeOutSec: 0.2, loop: true, duck: false },
+    { id: 'sfx-2', name: 'thud', offsetSec: 3, trimStartSec: 0, trimEndSec: 2, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: true },
+  ];
+  const copies = duplicateRecords({ records, ids: ['sfx-2', 'sfx-1'], deltaSec: 2, newIds: ['sfx-90', 'sfx-91'] });
+  assert.equal(copies.length, 2);
+  assert.deepEqual(copies[0], { ...records[1], id: 'sfx-90', offsetSec: 5 });
+  assert.deepEqual(copies[1], { ...records[0], id: 'sfx-91', offsetSec: 3 });
+  assert.equal(copies[0].name, 'thud');
+  assert.equal(copies[1].name, 'boom');
+});
+
+test('23 duplicateRecords: unknown ids ignored, newIds shorter drops extras, clamped at 0, frozen input untouched', () => {
+  const records = Object.freeze([
+    Object.freeze({ id: 'a', name: 'x', offsetSec: 1, trimStartSec: 0, trimEndSec: 2, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false }),
+    Object.freeze({ id: 'b', name: 'y', offsetSec: 0, trimStartSec: 0, trimEndSec: 2, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false }),
+  ]);
+  const ids = ['b', 'missing', 'a'];
+  const newIds = ['n1'];
+  const copies = duplicateRecords({ records, ids, deltaSec: -5, newIds });
+  assert.equal(copies.length, 1);
+  assert.equal(copies[0].id, 'n1');
+  assert.equal(copies[0].name, 'y');
+  assert.equal(copies[0].offsetSec, 0);
+  assert.deepEqual(ids, ['b', 'missing', 'a']);
+  assert.deepEqual(newIds, ['n1']);
+  assert.equal(records[0].offsetSec, 1);
+  assert.equal(records[1].offsetSec, 0);
+  assert.equal(duplicateRecords({ records, ids: ['a'], deltaSec: 2, newIds: ['n2', 'n3'] })[0].offsetSec, 3);
+});
+
+test('24 groupMoveDelta: clamps at the smallest selected offset and guards empty/non-finite', () => {
+  const records = [
+    { id: 'a', offsetSec: 1 },
+    { id: 'b', offsetSec: 4 },
+  ];
+  assert.equal(groupMoveDelta({ records, ids: ['a', 'b'], deltaSec: -3 }), -1);
+  assert.equal(groupMoveDelta({ records, ids: ['a', 'b'], deltaSec: 2 }), 2);
+  assert.equal(groupMoveDelta({ records, ids: [], deltaSec: 3 }), 0);
+  assert.equal(groupMoveDelta({ records, ids: ['a'], deltaSec: NaN }), 0);
 });

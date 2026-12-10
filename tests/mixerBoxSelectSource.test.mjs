@@ -131,3 +131,24 @@ test('the box portal sizes from boxStyle and has no raw boxRect width/height', (
   assert.ok(!panel.includes('boxRect.width'), 'the portal must not use boxRect.width');
   assert.ok(!panel.includes('boxRect.height'), 'the portal must not use boxRect.height');
 });
+
+test('box select v3: visible wash, coral rings, batch/Alt helpers and shortcuts', () => {
+  const panel = read('../src/MixerPanel.jsx');
+  const css = read('../src/App.css');
+  const shortcuts = read('../src/shortcuts.js');
+  assert.match(css, /\.mixer-box-select \{[^}]*color-mix\(in srgb, var\(--accent\) 14%, transparent\)/);
+  const boxRule = css.slice(css.indexOf('.mixer-box-select {'), css.indexOf('}', css.indexOf('.mixer-box-select {')));
+  assert.ok(!boxRule.includes('var(--accent-fill)'), 'the box must not use the opaque accent fill');
+  assert.match(css, /\.mixer-sfx-block-selected, \.mixer-music-block-selected \{[^}]*box-shadow: inset 0 0 0 2px var\(--mixer-coral\)/);
+  assert.match(css, /\.mixer-sfx-block-selected::after, \.mixer-music-block-selected::after \{[^}]*border: 2px solid var\(--mixer-coral\)/, 'the ring must be drawn above the block canvas');
+  assert.ok(!css.slice(css.indexOf('.mixer-sfx-block-selected'), css.indexOf('.mixer-sfx-block-loop')).includes('#'), 'no hex colours in the selected rules');
+  assert.match(panel, /import \{[^}]*duplicateRecords[^}]*\} from '\.\/mixSfxLane\.js'/);
+  assert.match(panel, /import \{[^}]*groupMoveDelta[^}]*\} from '\.\/mixSfxLane\.js'/);
+  assert.ok(panel.includes('duplicateRecords({'), 'duplicateRecords is used');
+  assert.ok(panel.includes('groupMoveDelta({'), 'groupMoveDelta is used');
+  assert.ok(panel.includes('if (event.altKey)'), 'altKey is read in onSfxBlockDown');
+  assert.ok(panel.includes('commitSfx(candidate);'), 'the duplicate path commits through commitSfx');
+  assert.ok(panel.includes('setSfxSelectedIds(copies.map((copy) => copy.id));'), 'the selection becomes the new ids');
+  assert.ok(panel.includes('suppressBlockClickRef.current = true;'), 'a moved block click is suppressed');
+  assert.match(shortcuts, /Alt \+ Drag \(effect\)/);
+});

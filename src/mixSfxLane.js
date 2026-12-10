@@ -249,3 +249,38 @@ export function fitMove({ records, id, offsetSec, durationSec } = {}) {
   }
   return { ok: false, offsetSec: currentOffset };
 }
+
+export const round3 = (value) => Math.round(value * 1000) / 1000;
+
+// duplicateRecords builds new copies of selected records for an Alt+drag.
+// ids are matched in records order and newIds are assigned in the same order;
+// unknown ids are ignored and extra matches past newIds are dropped. The
+// inputs are never mutated and every returned record is a new object.
+export function duplicateRecords({ records, ids, deltaSec, newIds } = {}) {
+  const list = Array.isArray(records) ? records : [];
+  const selected = Array.isArray(ids) ? ids : [];
+  const next = Array.isArray(newIds) ? newIds : [];
+  const matched = selected
+    .map((id) => list.find((record) => record.id === id))
+    .filter((record) => record)
+    .slice(0, next.length);
+  return matched.map((record, index) => ({
+    ...record,
+    id: next[index],
+    offsetSec: Math.max(0, round3(record.offsetSec + deltaSec)),
+  }));
+}
+
+// groupMoveDelta returns the largest safe move delta for the selected ids so
+// no selected record's offsetSec goes below 0. Empty ids and non-finite
+// moves are 0; the result is rounded to 3 decimals.
+export function groupMoveDelta({ records, ids, deltaSec } = {}) {
+  if (!Array.isArray(ids) || ids.length === 0) return 0;
+  if (!Number.isFinite(deltaSec)) return 0;
+  const list = Array.isArray(records) ? records : [];
+  const offsets = ids.map((id) => list.find((record) => record.id === id)?.offsetSec)
+    .filter((value) => Number.isFinite(value));
+  if (offsets.length === 0) return round3(deltaSec);
+  const min = Math.min(...offsets);
+  return round3(Math.max(deltaSec, -min));
+}

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.237-beta - 2026-12-10
+- Mixer box select v3: the box is a 14% accent wash with an accent border (nothing opaque under it); selected SFX and music blocks get a 2px coral ring drawn as a pseudo-element above the block canvas (the inset shadow was hidden behind `.mixer-sfx-canvas`); box-selected multiple effects move together with a live preview while dragging and commit in one history push (2-row refusal); Alt+drag duplicates the selection or the pressed clip and selects the copies; clicking empty mixer space with a selection clears it (the effects-lane picker is suppressed on that click); shortcuts and README updated; tests/mixSfxLane.test.mjs and tests/mixerBoxSelectSource.test.mjs.
+
 ## 0.2.236-beta - 2026-12-09
 - Mixer box select: the portal now sizes the box from boxStyle(boxRect) (width/height from the right/bottom edges) instead of reading undefined width/height, so the box is its real size.
 
