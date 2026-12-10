@@ -72,7 +72,7 @@ test('engine setSfx effect sits below the engine effect and reuses sliced channe
   assert.ok(setAt > -1, 'setSfx call exists');
   assert.ok(setAt > panel.indexOf('}, [voiceInfo, musicInfo, redraw]);'), 'setSfx effect must follow the engine effect');
   const effectStart = panel.lastIndexOf('useEffect(() => {', setAt);
-  const effect = panel.slice(effectStart, panel.indexOf('}, [sfxClips, voiceInfo, musicInfo, redraw, sfxMasterGain, sfxLoopAll, sfxDuck]);', setAt));
+  const effect = panel.slice(effectStart, panel.indexOf('}, [sfxClips, voiceInfo, musicInfo, redraw, sfxMasterGain, sfxDuck]);', setAt));
   assert.ok(effect.includes('sfxSlicedRef'));
   assert.ok(effect.includes('sliceTrim('));
   assert.ok(effect.includes('entry.rate !== voiceInfo.rate'));
@@ -177,15 +177,16 @@ test('Undo, Redo and Zoom sit in the row under all lanes, exactly once each', ()
   }
 });
 
-test('lane Duck and Loop are wired through master gain, loop-all and the duck envelope', () => {
+test('lane Duck is wired through master gain and the duck envelope; the SFX loop button is gone', () => {
   assert.ok(panel.includes('title="Duck the effects under the voice"'));
-  assert.ok(panel.includes('title="Loop the effects until the end of the voice"'));
+  assert.equal(panel.includes('title="Loop the effects until the end of the voice"'), false, 'the SFX loop button must be gone');
   assert.ok(panel.includes('gain: record.gain * sfxMasterGain'));
-  assert.ok(panel.includes('loop: record.loop || sfxLoopAll'));
+  assert.ok(panel.includes('loop: record.loop'));
+  assert.equal(panel.includes('loop: record.loop || sfxLoopAll'), false, 'the lane loop OR must be gone');
   assert.ok(panel.includes('duckEnv: fxDuckEnv'));
   assert.ok(panel.includes('sfxDuckEnv: fxDuckEnv'));
   assert.ok(panel.includes("(sfxDuck ? ' play-active' : '')"));
-  assert.ok(panel.includes("(sfxLoopAll ? ' play-active' : '')"));
+  assert.equal(panel.includes("(sfxLoopAll ? ' play-active' : '')"), false, 'the lane loop play-active class must be gone');
   assert.ok(panel.includes("(params.duck ? ' play-active' : '')"));
   assert.ok(panel.includes("(params.loop ? ' play-active' : '')"));
   // Retargeted 2026-12-09: the preview Loop button now uses play-active

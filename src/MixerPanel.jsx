@@ -76,7 +76,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [sfxPreview, setSfxPreview] = useState(null);
   const [sfxMasterGain, setSfxMasterGain] = useState(1);
   const [sfxDuck, setSfxDuck] = useState(false);
-  const [sfxLoopAll, setSfxLoopAll] = useState(false);
   const sfxLastGainRef = useRef(1);
   const sfxDragRef = useRef(null);
   const boxGestureRef = useRef(null);
@@ -569,7 +568,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         for (const record of sfxClips) {
           const entry = sfxBuffersRef.current.get(record.id);
           if (!entry || entry.rate !== voiceInfo.rate) continue;
-          sfx.push({ buffer: entry.channels, offsetSec: record.offsetSec, trimStartSec: record.trimStartSec, trimEndSec: record.trimEndSec, gain: record.gain * sfxMasterGain, fadeInSec: record.fadeInSec, fadeOutSec: record.fadeOutSec, loop: record.loop || sfxLoopAll });
+          sfx.push({ buffer: entry.channels, offsetSec: record.offsetSec, trimStartSec: record.trimStartSec, trimEndSec: record.trimEndSec, gain: record.gain * sfxMasterGain, fadeInSec: record.fadeInSec, fadeOutSec: record.fadeOutSec, loop: record.loop });
         }
         const fxDuckEnv = sfxDuck ? duckEnvelope(voice.samples, voiceInfo.rate) : null;
         const rendered = sfx.length > 0
@@ -1488,7 +1487,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       const key = record.id + ':' + record.trimStartSec + ':' + record.trimEndSec;
       let cached = sfxSlicedRef.current.get(key);
       if (!cached) { cached = { channels: entry.channels.map((channel) => sliceTrim(channel, entry.rate, record.trimStartSec, record.trimEndSec)) }; sfxSlicedRef.current.set(key, cached); }
-      list.push({ id: record.id, channels: cached.channels, rate: entry.rate, offsetSec: record.offsetSec, gain: record.gain * sfxMasterGain, fadeInSec: record.fadeInSec, fadeOutSec: record.fadeOutSec, loop: record.loop || sfxLoopAll, duckEnv: fxDuckEnv });
+      list.push({ id: record.id, channels: cached.channels, rate: entry.rate, offsetSec: record.offsetSec, gain: record.gain * sfxMasterGain, fadeInSec: record.fadeInSec, fadeOutSec: record.fadeOutSec, loop: record.loop, duckEnv: fxDuckEnv });
     }
     try {
       engine.setSfx(list);
@@ -1496,7 +1495,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       showStatus(e.message, true);
       logEvent('Mixer effects failed: ' + e.message);
     }
-  }, [sfxClips, voiceInfo, musicInfo, redraw, sfxMasterGain, sfxLoopAll, sfxDuck]);
+  }, [sfxClips, voiceInfo, musicInfo, redraw, sfxMasterGain, sfxDuck]);
 
   // One params state drives the plan on every change.
   useEffect(() => {
@@ -2748,8 +2747,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               <div ref={sfxLaneRef} className={'mixer-lane mixer-sfx-lane mixer-lane-choose' + (sfxDropActive ? ' mixer-drop-active' : '')} onDragEnter={onSfxDragEnter} onDragOver={onSfxDragOver} onDragLeave={onSfxDragLeave} onDrop={onSfxDrop} onClick={openSfxPicker}>
                 <div className="mixer-sfx-content" style={{ height: SFX_MAX_ROWS * SFX_ROW_HEIGHT + 'px' }}>
                   {sfxClips.map((record, index) => {
-                    const effBase = sfxRecordNow(record);
-                    const eff = sfxLoopAll ? { ...effBase, loop: true } : effBase;
+                    const eff = sfxRecordNow(record);
                     const block = getSfxBlock(eff);
                     if (!block) return null;
                     const selected = sfxSelectedIds.includes(record.id);
@@ -2830,14 +2828,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   title="Duck the effects under the voice"
                   onClick={() => setSfxDuck(!sfxDuck)}
                 ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11" /><path d="M7.5 10.5L12 15l4.5-4.5" /><path d="M5 19h14" /></svg></button>
-                <button
-                  type="button"
-                  className={'icon-btn' + (sfxLoopAll ? ' play-active' : '')}
-                  aria-label="Loop the effects until the end of the voice"
-                  aria-pressed={Boolean(sfxLoopAll)}
-                  title="Loop the effects until the end of the voice"
-                  onClick={() => setSfxLoopAll(!sfxLoopAll)}
-                ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 014-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 01-4 4H3" /></svg></button>
               </div>
               {sfxWarning ? <div className="mixer-warning mixer-sfx-warning" role="alert">{sfxWarning}</div> : null}
             </div>

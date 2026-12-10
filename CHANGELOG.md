@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.242-beta - 2026-12-10
+- Mixer: removed the SFX lane Loop button; SFX clips no longer loop from a lane toggle.
+
 ## 0.2.241-beta - 2026-12-10
 - Shortcuts audit: the Mixer group gained the Space row (play or pause the mix) and README lists it; every other catalog entry was checked against its keydown handler and left as is.
 

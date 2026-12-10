@@ -85,12 +85,15 @@ test('there is no per-clip volume slider; the lane master slider is the only SFX
   assert.ok(panel.includes('className="pill-slider mixer-volume"'));
 });
 
-test('there is no per-clip Loop icon; the lane Loop-all is the only SFX loop control', () => {
+test('there is no SFX loop control; neither a per-clip nor a lane Loop button exists', () => {
   assert.equal(panel.includes('title="Loop the effect"'), false, 'the duplicate per-clip Loop icon must be gone');
   assert.equal(panel.includes('sfxSelected.loop'), false);
   assert.equal(panel.includes('const sfxSelected ='), false, 'the now-unused selected record lookup must be gone');
-  assert.ok(panel.includes('title="Loop the effects until the end of the voice"'));
-  assert.ok(panel.includes('aria-pressed={Boolean(sfxLoopAll)}'));
+  assert.equal(panel.includes('title="Loop the effects until the end of the voice"'), false, 'the lane Loop button must be gone');
+  assert.equal(panel.includes('sfxLoopAll'), false, 'the lane loop state must be gone');
+  assert.equal(panel.includes('aria-pressed={Boolean(sfxLoopAll)}'), false, 'the lane loop aria-pressed must be gone');
+  assert.equal(panel.includes('loop: record.loop || sfxLoopAll'), false, 'the lane loop OR must be gone');
+  assert.ok(panel.includes('loop: record.loop'), 'each SFX clip keeps only its own loop flag');
 });
 
 test('the offset write is guarded against NaN', () => {
@@ -99,7 +102,7 @@ test('the offset write is guarded against NaN', () => {
 });
 
 test('block geometry follows the preview record during a drag', () => {
-  assert.ok(panel.includes('const effBase = sfxRecordNow(record);'));
+  assert.ok(panel.includes('const eff = sfxRecordNow(record);'));
   assert.ok(panel.includes('getSfxBlock(eff)'));
   assert.ok(panel.includes('{ id: drag.id, offsetSec:'));
 });
