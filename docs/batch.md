@@ -1,64 +1,60 @@
-Batch ID: 20261210-1
-Status: READY
+Batch ID: 20261210-2
+Status: DONE 0.2.258-beta 2026-12-10
 
-Keep the Mixer session, one-click switch between Clip editor and Mixer, video timing reference in the Mixer, local-model plan. Six tasks in order. Dependencies: 2 needs 1; 3 needs 2; 4 needs 1; 5 needs 2 and 4. Every design decision is made below. Do not ask. Halt on the first failure (Batch mode halt rule).
+Clips as movable blocks in the Mixer, SRT export, Cut at sentences, Mixer saved with the project. Six tasks in order. Dependencies: 2 needs 1; 3 needs 2; 4 needs 2; 5 needs 1 and 4. Every design decision is made below. Do not ask. Halt on the first failure (Batch mode halt rule).
 Read package.json first; one PATCH bump at the end if any code task finished. Line numbers are stale: use grep.
-.jsx and .css cannot be compiled here: print 6 context lines before and after each edit. Layout, drag and drop, video playback, sync, decode and sound cannot be proven here: say so wherever it applies.
-No new dependency. ZERO speech requests from the Mixer or video code. Do not edit speechClient.js, scheduler.js, providers.js, mixEngine.js, mixCore.js, mixExport.js, AGENTS.md. With no video loaded and no switch pressed, behaviour and exported files are identical to now. Video is never uploaded and never part of Download mix.
+.jsx and .css cannot be compiled here: print 6 context lines before and after each edit. Layout, drag, sound, file saves and IndexedDB cannot be proven here: say so wherever it applies.
+No new dependency. ZERO speech requests. Do not edit speechClient.js, scheduler.js, providers.js, mixEngine.js, mixCore.js, mixExport.js, mixPlan.js, AGENTS.md. With no clips sent and no saved mix, behaviour and exported files are identical to now.
+Step 0 for the batch: grep -rn "mixSession" src must find src/mixSession.js and its use in MixerPanel.jsx; grep -n "Clip editor" src/App.jsx must find the switch button from batch 20261210-1. If either is missing, halt (batch 1 is not done).
 
-## Task 1: diagnosis and local-model plan (read-only)
-Creates only: docs/switch-video-local-diagnosis.md (max 100 lines), docs/local-models-plan.md (max 60 lines). npm test once; record failing names or "none" and the total under "## Baseline".
-Step 0: ls src/MixerPanel.jsx src/MixerBrowser.jsx src/mixTimeline.js src/mixBrowse.js (all must exist, else halt); grep -rn "mixSession\|mixVideo\|MixerVideo" src tests (nothing allowed).
-Answer each with file:line and raw evidence; write UNPROVEN where not proven.
-A1) Every useState and useRef in MixerPanel.jsx: name, what it holds, and whether it is lost on close. Mark which are user work (voice scope, params, music file and buffer, trim, history, effects and buffers, range, loop, view, folder panel open).
-A2) Every effect in MixerPanel.jsx that runs on mount and would overwrite a restored value.
-A3) openClipEditor, closeClipEditor, openMixer, closeMixer: bodies, disabled reasons, and whether either open handler reads the other's open state (stale value if called right after a close).
-A4) Clip editor marker, name and fade save: is it debounced, and does unmount flush or drop a pending save?
-A5) Reader head: markup of the editor head actions, the Mixer head group and both Close buttons.
-A6) What loadMixerVoice returns (offsets, indexes, chunk texts?), the createClipTextMapper signature, and findSilences. Can a caption "text at the playhead" be built without editing clipText.js?
-A7) Where mixSec is computed and every consumer; which of them affect export length; whether engine position accounts for output latency.
-A8) Panel drop, folder panel buttons and filterEntries: where a video file would currently end up.
-docs/local-models-plan.md, record these decisions and map each to a code line:
- - First engine: Kokoro-FastAPI, CPU image, on the GL75, bound to 127.0.0.1:8880, reached from the P75 with ssh -N -L 8880:127.0.0.1:8880. OpenAI-style POST /v1/audio/speech and GET /v1/audio/voices.
- - Code seams: the single ENDPOINT, the Authorization header (the OpenRouter key must NEVER be sent to a local server), the :free check, cache key (must include the base URL), request counter and daily cap (local requests must not count), OpenRouter-only error handling, delivery tags (mark unsupported; <break> pauses stay app-made).
- - Owner decision needed before any code: AGENTS.md allows only :free models; a local provider needs an explicit exception.
- - Not proven: CORS headers of the server, browser permission from the hosted site, voice quality, speed on the GL75.
- - Proposed later tasks, max 4, each with named files.
+## Task 1: diagnosis (read-only)
+Creates only: docs/studio-diagnosis.md (max 100 lines). npm test once; failing names or "none" plus total under "## Baseline".
+Answer each with file:line and raw evidence; UNPROVEN where not proven.
+B1) How the clip editor holds clips: markers, names, fades, text list (clipTextList), scope id. Which of these can App.jsx read without editing ClipEditor.jsx beyond adding one prop callback?
+B2) What loadMixerVoice returns and how the Mixer feeds ONE mono voice buffer to the engine (voiceRef, voiceInfo, duckEnvRef, the plan effect). Confirm that replacing voiceRef.current.samples with a different mono Float32Array of the same rate makes engine, duck, strip and export follow without any engine edit.
+B3) clipSlices (sliceClip, fadeSamples) and clipFades (toExportFades): can a clip be sliced with its fades into a Float32Array without encoding?
+B4) For SRT: where clip start/end samples, names and text live; what buildCutListFile does; which save helper and file-name helpers the clip export uses.
+B5) For Cut at sentences: the signatures of alignTimeMap, sentenceRanges, findSilences, indexToTime; what createClipTextMapper needs; how ClipEditor applies a set of markers in one undo step (clipCuts API).
+B6) For saving: projectStore.js and projectHistory.js record shape, caps and the IndexedDB open/put code; can a second store "voice-mix" be added in the same database or must it be a separate database; what recallProject and newProject reset today.
+B7) Every MixerPanel value in SESSION_FIELDS (batch 1) and which of them are plain JSON (numbers, strings, booleans) versus a File/Blob/buffer.
 
-## Task 2: keep the Mixer session (Depends on: 1)
-Files: src/mixSession.js (new), tests/mixSession.test.mjs (new), src/MixerPanel.jsx, src/App.jsx, tests/mixerSessionSource.test.mjs (new).
-Design: in memory only, never localStorage or IndexedDB.
-a) mixSession.js (pure): SESSION_FIELDS = the user-work names from A1. takeSnapshot(values) returns a new object with only those fields. readSnapshot(snapshot) returns null for a non-object, else a copy; missing fields are absent, never invented.
-b) App.jsx: const mixerSessionRef = useRef(null), passed to MixerPanel as sessionRef. Set it to null in resetForNewText and in handleDropFile (a new text must not inherit old music).
-c) MixerPanel: restore through useState/useRef INITIAL values, not through an effect. Keep a liveRef assigned in the render body with current values; the unmount cleanup writes takeSnapshot(liveRef.current) to sessionRef. Never read state from the cleanup closure. Guard each mount effect from A2 so it does not overwrite restored values. If the voice rate differs on restore, use the existing re-decode path. Playback is stopped and the playhead restored.
-Tests: pure (fields kept, extras dropped, inputs unchanged, null cases); source scan (each A1 user-work field appears in the restore and in liveRef; both null assignments exist; no localStorage/indexedDB in mixSession.js). Halt if more than 90 added lines in MixerPanel.jsx are needed.
+## Task 2: pure modules (Depends on: 1)
+Files: src/srt.js, src/mixArrange.js, src/sentenceCuts.js, src/mixSaveModel.js (all new) and tests/srt.test.mjs, tests/mixArrange.test.mjs, tests/sentenceCuts.test.mjs, tests/mixSaveModel.test.mjs (all new). Pure, no DOM, no storage.
+a) srt.js: formatSrtTime(sec) returns "HH:MM:SS,mmm" (rounded to ms, negative or non-finite gives 00:00:00,000). buildSrt(items) where items are { startSec, endSec, text }: skips items with empty text after trim or endSec <= startSec, numbers the rest from 1, text trimmed with inner newlines kept, blocks joined by a blank line, ends with one newline. Never mutates input.
+b) mixArrange.js: arrangeClips({ samples, rate, clips, totalSec }) where clips are { startSample, endSample, offsetSec, fadeInN, fadeOutN }. Returns a NEW mono Float32Array of length Math.round(totalSec * rate). Each clip is sliced from samples (indexes clamped to the buffer), linear fades in and out of fadeInN and fadeOutN samples (fadeIn clamped to length, fadeOut to length - fadeIn), placed at Math.round(offsetSec * rate) (negative offsets cut the front; anything past the end is cut). Overlaps are summed, then every sample clamped to [-1, 1]. Also defaultLayout(clips, rate, gapSec): offsets back to back in clip order with gapSec between, first at 0. arrangedSeconds(clips, rate) returns the end of the latest block. MAX_ARRANGED_SECONDS = 600.
+c) sentenceCuts.js: cutsAtSentences({ text, pairs, total, rate, minGapMs }) turns sentence end character offsets into sample positions using the alignment helpers' outputs passed in as plain data (no import of App code): input sentenceEnds (array of character indexes) and indexToTime (function), output a sorted unique array of sample positions, each >= minGapMs (default 200) from the previous and from 0 and from total, inside (0, total). Returns { cuts, skipped } where skipped counts dropped ones.
+d) mixSaveModel.js: SAVE_VERSION = 1; toSavedMix(values) keeps only plain numbers, strings, booleans and arrays/objects of those from the SESSION_FIELDS list that are JSON-safe; fromSavedMix(raw) returns null unless version matches, clamps nothing, invents nothing; both never throw and never mutate.
+Tests: every expected value hand-derived, floats with tolerance 1e-6. srt: 0, 1.5, 3661.0075, negatives, skipping, numbering. arrange: rate 10, samples 1..20, two clips, an overlap summed and clamped, fades hand-computed, negative offset, past-end cut, totalSec 0 gives empty. sentenceCuts: minGap, edges, duplicates. mixSaveModel: round trip, wrong version null, Blob/function/buffer fields dropped. Each assertion must be able to fail.
 
-## Task 3: switch button (Depends on: 2)
-Files: src/App.jsx, src/App.css, tests/editorMixerSwitchSource.test.mjs (new); src/ClipEditor.jsx only if A4 says a pending save is dropped (then flush it on unmount, nothing else).
-Design: one text button in the Reader head, directly left of Close, same class family and hover as Close. In the clip editor its label is "Mixer"; in the Mixer it is "Clip editor". One click closes the current view and opens the other, calling the existing close and open handlers (no copied logic). If an open handler refuses because it reads the stale open state (A3), give it an explicit argument that skips only that one check. The button copies the target's disabled condition and exact reason as its title. Desktop only. Not shown in the normal Reader.
-Tests: both labels, order before Close, existing handlers called, disabled reasons reused.
+## Task 3: SRT and Cut at sentences in the clip editor (Depends on: 2)
+Files: src/ClipEditor.jsx, src/App.jsx (only to pass props or reuse the save helper), src/App.css, tests/clipSrtSentencesSource.test.mjs (new). Halt if ClipEditor.jsx needs more than 150 added lines.
+a) "SRT" button in the head actions group, next to Download clips. Same class family as Download clips, same save flow (picker opened first, before any await). Exports ONE file <base>.srt from the clips: start and end seconds from cuts, text from clipTextList (tags stripped). Selected clips only when some are selected, else all. A clip with no text is skipped; if all are skipped the exact message "No clip has text to write." Disabled with exact reasons when there is no audio or no cuts ("Cut the audio first."). The same .srt is added to the ZIP entries next to the cut list.
+b) "Cut at sentences" button in the tools row. It computes sentence ends from the chunk's spoken text and the existing alignment (alignTimeMap indexToTime), calls cutsAtSentences, and adds ALL cuts as ONE undo step through the existing clipCuts functions. If alignment is not ok, show the exact reason from the alignment result and change nothing. Estimated times (no alignment) are NOT used. Existing cuts are kept; new ones within 200 ms of an existing cut are dropped. Message "Added n cuts, skipped m." in the existing message strip. Whole-text scope: apply per chunk only when that chunk has an ok alignment; report the number of chunks skipped.
+Tests (source scan): both buttons and their exact reasons; save call before the first await in the SRT handler; the ZIP gets the srt; one undo step (a single applyCuts/push call for the batch); no fetch/requestSpeech/counter; no estimated-time use in the sentence handler.
 
-## Task 4: pure video rules (Depends on: 1)
-Files: src/mixVideo.js (new), tests/mixVideo.test.mjs (new), src/mixBrowse.js, tests/mixBrowse.test.mjs.
-a) VIDEO_EXTENSIONS ['.mp4','.m4v','.mov','.webm']; MAX_VIDEO_BYTES 314572800; MAX_VIDEO_SECONDS 600; isVideoName(name), case-insensitive.
-b) videoRejection(name, size) returns '' or exactly "Video must be MP4, M4V, MOV or WebM.", "Video is larger than 300 MB." or "Video file is empty."
-c) videoTargetSec(positionSec, offsetSec, durationSec) returns { sec, visible }: t = position - offset; visible when 0 <= t < duration; sec = t clamped to [0, duration].
-d) needsResync(currentSec, targetSec) true when the difference is above 0.1.
-e) mixBrowse filterEntries keeps video files as well as audio files.
-Tests hand-derived, including boundaries. Retarget only the mixBrowse assertion that said non-audio video files are removed, if any.
+## Task 4: clips as blocks in the Mixer (Depends on: 2)
+Files: src/MixerPanel.jsx, src/MixerBlocks.jsx (new), src/ClipEditor.jsx (one "Send to Mixer" button only), src/App.jsx (state and props only), src/App.css, tests/mixerBlocksSource.test.mjs (new). Halt if MixerPanel.jsx needs more than 200 added lines.
+Design (no engine change): the Mixer arranges the blocks with arrangeClips into ONE mono buffer and loads that as its voice; engine, duck, strip, export and Download mix then follow unchanged.
+a) Clip editor: "Send to Mixer" button next to the switch/Close group: sends the selected clips, else all, as { scopeValue, rate, clips:[{ index, name, startSample, endSample, fadeInN, fadeOutN, text }] } into App state pushedClips. It does not close the editor. Disabled with exact reasons (no cuts; desktop only).
+b) Mixer: when pushedClips exists, the source select gets one extra option "Clips (n)". Choosing it builds the layout with defaultLayout (gap 0.3 s) and loads the arranged buffer through the existing voice load path with a request counter so the latest choice wins. Offsets live in Mixer state blockOffsets (numbers, added to SESSION_FIELDS).
+c) MixerBlocks.jsx: a lane of blocks over the voice strip, positions from the same secToX/pxPerSec as the music block, label = clip name, ellipsis. Drag a block to move it (4 px threshold, offset clamped to 0..600 s, Ctrl snaps to neighbouring edges and 0), double-click resets that block to its default position. Dragging shows a live offset readout. Release commits ONE history entry (reuse mixHistory with blockOffsets in the present object) and rebuilds the arranged buffer once, not per pointermove. Blocks that overlap get the accent outline and the message "Blocks overlap: they are summed."
+d) Total voice length is arrangedSeconds, cap 600 s with the exact existing voice-too-long reason. Video (batch 1) is a timing reference and still follows the Mixer position; nothing else changes.
+e) Switching away and back keeps the blocks (pushedClips lives in App; blockOffsets in the session). resetForNewText and handleDropFile clear pushedClips.
+Tests (source scan, each able to fail): option text, arrangeClips imported and used, no engine file edited, one commit per drag (no arrange call inside the pointermove handler), blockOffsets in SESSION_FIELDS and in liveRef, clears in both reset paths, no fetch/requestSpeech/counter.
 
-## Task 5: video reference in the Mixer (Depends on: 2, 4)
-Files: src/MixerVideo.jsx (new), src/MixerPanel.jsx, src/MixerBrowser.jsx, src/App.css, src/App.jsx (only to forward voice offsets, indexes and chunk texts if A6 requires), tests/mixerVideoSource.test.mjs (new). Halt if MixerPanel.jsx needs more than 220 added lines.
-a) Loading: video files go to the video path BEFORE the music path in panel drop and folder-panel drop; the folder panel rows for video show "Use as video"; a "Load video" button sits in the Mixer toolbar. One video at a time.
-b) Picture: a video element above the timeline, max-height 240px, no native controls, object URL revoked on replace, remove and unmount. If it cannot play, show "This browser cannot show this video. Export it as H.264 MP4." and keep the rest working.
-c) Split audio: decode the file's sound with decodeAudioData for a VIDEO AUDIO lane (waveform only). Playback comes from the video element's own sound. Row controls: speaker mute, volume, X "Remove video audio" (drops the waveform, element stays muted, picture stays). A separate "Remove video" button removes everything. If decode fails, show the exact reason; the picture still loads.
-d) Sync: use the existing transport and position loop; no second timer. Playing: element plays, currentTime corrected only when needsResync. Paused or seeked: element paused at the target. Hidden when videoTargetSec says not visible. Log a play() rejection with its reason.
-e) Offset: drag the video audio lane (or the picture's strip when audio is removed) to move video start; double-click resets to 0. Same 4 px threshold as music.
-f) Length: the timeline includes the video end (cap 660 s as now). Export length must NOT: compute a separate exportSec without the video and use it for Download mix and its range slice. A test must fail if totalSec uses the video length.
-g) Caption: one line under the picture with the text at the playhead. Segments = voice split at findSilences pauses, text per segment from createClipTextMapper, computed once per voice load, "~" prefix when estimated. If A6 says this needs a clipText.js edit, skip the caption and report it.
-h) Session: add video file, offset, mute, volume and audio-removed to SESSION_FIELDS.
-Tests (source scan, each able to fail): drop order, URL revoke, exportSec rule, remove-audio keeps the element, no fetch/requestSpeech/counter, session fields.
+## Task 5: save the mix with the project (Depends on: 1, 4)
+Files: src/mixStore.js (new), tests/mixStore.test.mjs (new), src/MixerPanel.jsx, src/App.jsx, tests/mixerSaveSource.test.mjs (new). Halt if App.jsx needs more than 60 added lines.
+Design: its own IndexedDB database "voice-mix", store "mixes", key = the current project id (projectId of the current clean text). One record per project. Stored: toSavedMix(values) and the music File as a Blob (one blob, 30 MB limit as now). NOT stored: video, effects buffers, decoded audio. After a reload the Mixer shows "Video and sound effects were not saved. Choose them again." when the record had any.
+a) mixStore.js: createMixStore(factory) with get(id), put(id, record), remove(id); commit-safe writes (resolve on transaction complete, reject on error or abort, like projectStore); exact error messages; a fake-IndexedDB-shaped test with hand-written fakes.
+b) Saving: debounced 800 ms after any change of a SESSION_FIELDS value, and flushed on unmount; the status bar logs "Mixer saved" (numbers only). A failure shows its exact reason in the Mixer message strip and the status log. Nothing is saved while the Mixer has no voice.
+c) Loading: on Mixer open with an empty session, read the record for the current project id; restore through the same initial-value path as the session; re-decode the music Blob at the voice rate with the existing path; a decode failure shows the exact reason and the voice plays alone. The session wins over the saved record.
+d) Forget on project forget and "Forget all" removes the matching mixes; Load/Clear text does NOT delete a saved mix (the project id changes with the text). Recall a project then opening the Mixer restores its mix.
+e) Pushed clips are saved as the clip list numbers (start, end, fades, names, text) with scopeValue; on restore, if the scope no longer exists the Mixer shows "The audio for these clips is not available. Generate it again." and loads nothing.
+Tests: store round trip with fakes, commit-safe (error and abort reject), debounced save (source scan), session beats record (source scan), forget wiring, no localStorage in mixStore.js, no fetch/requestSpeech/counter.
 
 ## Task 6: handoff [ALWAYS] (docs only)
-Files: docs/handoff.md (max 80 lines), docs/mixer-handoff.md (max 40 lines). Re-read first, prove with wc -l.
-Live-test list: load music, trim, fade, add an effect, switch to Clip editor and back: all still there, undo still works; make a cut and switch at once: the cut is still there; Load or Clear text then open Mixer: old music is gone; load an H.264 MP4: picture follows play, seek and drag; remove video audio; check lip timing on speakers AND on the Bluetooth headset; load a video longer than the voice and Download mix: file length is unchanged; load a ProRes or HEVC MOV: exact message or it plays; test once in Firefox.
+Files: docs/handoff.md (max 80 lines), docs/mixer-handoff.md (max 40 lines), docs/clip-editor-handoff.md (rule 15: task-log lines, Known gaps, Verified, version; keep under 100 lines). Re-read first, prove limits with wc -l.
+Record: tasks 1 to 5 DONE, SKIPPED, HALTED or NOT RUN; pointers to docs/studio-diagnosis.md; decision "blocks are arranged into one voice buffer, the engine is untouched"; known gaps: video and effects are not saved, no single-block audio edits in the Mixer, no stems export.
+Live-test list: cut a script, press Cut at sentences, check that the cuts sit at sentence ends on a real 5-page script, undo removes them all at once; SRT opens in a video editor with correct times; send clips to the Mixer, drag a block, play, and hear the move; overlap two blocks and hear the sum; Download mix has the arranged timing and the same length as the timeline; reload the page, open the Mixer: music, trim, fades, offsets and blocks are back; Forget the project: the mix is gone; switch Clip editor and Mixer in both directions with blocks present.
+READY TO COMMIT must give a separate git add line for docs/batch-20261210-2.md, docs/handoff.md, docs/mixer-handoff.md, docs/clip-editor-handoff.md and docs/studio-diagnosis.md, because vship does not stage them.
+The report ends with the vship line "Studio: clips as Mixer blocks, SRT export, cut at sentences, saved mixes".

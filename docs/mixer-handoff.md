@@ -1,6 +1,6 @@
 # Mixer handoff
 
-Status: 2026-12-10, version 0.2.255-beta (batch 20261210-1, Tasks 2-5). Rules: AGENTS.md. Detail: docs/handoff.md.
+Status: 2026-12-10, version 0.2.258-beta (batch 20261210-1 Tasks 2-5 and the 20261210-2 Task 5 follow-up). Rules: AGENTS.md. Detail: docs/handoff.md.
 
 ## What is in this build
 - Session survives a switch: MixerPanel snapshots its live refs at unmount (src/mixSession.js) and restores them through useState/useRef initialisers; cleared on new text and file drop; position/view still come from src/mixPositionStore.js.
@@ -27,3 +27,10 @@ Layout, drag and drop, video playback, sync, decode and sound cannot be proven i
 8. Load a ProRes or HEVC MOV: exact message or it plays.
 9. Load a video that cannot be decoded: the exact decode reason appears and the picture still loads.
 10. Test once in Firefox.
+Task log: 20261210-2 T4/T5 - clips as Mixer blocks (Clips (n) source, MixerBlocks drag/reset/one commit per release, overlap message, 600 s cap, blockOffsets session field) and the voice-mix mix store (mixStore.js, commit-safe, fake-IDB tests) - DONE 0.2.256-beta; 20261210-2 T5 follow-up - MixerPanel/App save wiring (800 ms debounce, unmount flush, project-id read/restore, music Blob re-decode, clips/video/effects notices, forget removals) and tests/mixerSaveSource.test.mjs (7 tests) - DONE 0.2.257-beta.
+
+Task log: 20261210-2 T5 review fix - the saved pushed-clips metadata (scopeValue) is carried and checked against the current scope; a stale or missing scope shows the exact unavailable-audio message and loads nothing; tests/mixerSaveScopeSource.test.mjs asserts the metadata path - DONE 0.2.258-beta.
+
+Task log: 20261210-11 T1 - mixer space with focused lane slider - DONE 0.2.259-beta.
+
+Task log: 20261210-11 T2 - click-away deselect + blur on lane slider - DONE 0.2.260-beta.
