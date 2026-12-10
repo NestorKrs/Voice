@@ -1,10 +1,10 @@
 # Voice handoff
 
-Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/projects-handoff.md, docs/mixer-plan.md, docs/mixer-handoff.md, docs/mixer-clip-parity.md, docs/mixer-sfx-plan.md, docs/mixer-browser-tree-diagnosis.md, docs/mixer-range-browser-diagnosis.md, docs/mixer-timeline-diagnosis.md, docs/mixer-halt-notes.md, docs/mixer-sfx-engine-diagnosis.md, docs/mixer-sfx-lane-diagnosis.md, docs/mixer-edit-plan.md (superseded), docs/mixer-check.md, docs/mixer-bugs.md, docs/provider-groundwork.md, docs/ui-pitfalls.md, docs/tests-audit.md, docs/chunk-rows-plan.md, docs/mixer-fade-live-diagnosis.md, docs/mixer-trim-fade-diagnosis.md, docs/mixer-head-strip-diagnosis.md, docs/test-baseline.md.
+Date: 2026-12-10. Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/projects-handoff.md, docs/mixer-plan.md, docs/mixer-handoff.md, docs/mixer-clip-parity.md, docs/mixer-sfx-plan.md, docs/mixer-browser-tree-diagnosis.md, docs/mixer-range-browser-diagnosis.md, docs/mixer-timeline-diagnosis.md, docs/mixer-halt-notes.md, docs/mixer-sfx-engine-diagnosis.md, docs/mixer-sfx-lane-diagnosis.md, docs/mixer-edit-plan.md (superseded), docs/mixer-check.md, docs/mixer-bugs.md, docs/provider-groundwork.md, docs/ui-pitfalls.md, docs/tests-audit.md, docs/chunk-rows-plan.md, docs/mixer-fade-live-diagnosis.md, docs/mixer-trim-fade-diagnosis.md, docs/mixer-head-strip-diagnosis.md, docs/test-baseline.md.
 
 ## Version and git
-- package.json: 0.2.247-beta. CHANGELOG 0.2.247-beta entry added; entries 0.2.221 through 0.2.247 all present, no gaps in that range.
-- Backup counter: 1 (the backup-log counter was reset by the 0.2.246 backup; this task adds 1). No BACKUP DUE.
+- package.json: 0.2.251-beta. CHANGELOG 0.2.251-beta entry added; entries 0.2.221 through 0.2.251 all present, no gaps in that range.
+- Backup counter: 5 (reached this turn; BACKUP DUE until the owner's backup message resets it; I never reset it).
 - Sandbox has no .git; on the P75 `git -C ~/Work/Voice log --oneline -5` and `git status --short`.
 
 ## What was done (2026-12-09)
@@ -27,13 +27,16 @@ Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS
 - 0.2.244-beta: the SFX click-or-drop hint is vertically centered in the bottom SFX lane (top 70px, bottom 0, the second row) instead of being pinned at the very bottom; the centered empty-state message stays centered in the lane. tests/mixerSfxHintSource.test.mjs retargeted; npm test: 1889 pass, 0 fail.
 - 0.2.246-beta: the Mixer's Voice source dropdown labels its joined entry "Joined chunks" (was "Ready chunks 1 to N (joined)"); the clip editor's scope list and its stale-selection fallback use the same label.
 - 0.2.247-beta: the Mixer playhead is draggable — press within 10px of it and drag to scrub; the playhead and time readout are painted straight to the DOM per move (no per-move re-render, so they track the pointer), audio pauses on the first move and resumes on release, and the click after a drag is skipped so it does not seek twice; range handles, clear and zoom buttons stay clickable. tests/mixerPlayheadDragSource.test.mjs (4 source tests); npm test: 1893 pass, 0 fail.
-- 0.2.245-beta: the SFX click-or-drop hint also spans the lane width (left/right 0) so the text is horizontally centered as well as vertically centered in the bottom lane. tests/mixerSfxHintSource.test.mjs retargeted; npm test: 1889 pass, 0 fail.
+- 0.2.248-beta: the Mixer persisted zoom, pan and playhead in one storage entry (src/mixPositionStore.js, key voice-mixer-position) and restored them on load, clamped to the loaded voice. tests/mixPositionStore.test.mjs (3 tests); npm test: 1898 pass, 0 fail.
+- 0.2.249-beta: the restored playhead was clamped to the voice length instead of the mix length, so a saved position in the music/SFX tail was pulled back; restoreMixerPosition now takes mixSec and the engine seek clamps to the mix length. tests/mixerPositionWiringSource.test.mjs retargeted and a clamp test added; npm test: 1898 pass, 0 fail.
+- 0.2.250-beta: playhead scrub paints and seeks once per animation frame instead of per pointermove (pendingX plus one rAF that reads the timeline rect once), the two follow loops stand down while a drag is unsettled, and release/cancel cancels the frame and resumes audio after pause-seek-play for a real drag. tests/mixerPlayheadDragSource.test.mjs now 5 source tests; npm test: 1899 pass, 0 fail.
+- 0.2.251-beta: the scrub paint passed the timeline pixel width into a function that appends '%', so the playhead was off-screen during a drag and only appeared on release; paintPlayhead now converts the position to a timeline percentage (secToX(at, 100) + '%') and all three callers pass only the seconds. tests/mixerPlayheadDragSource.test.mjs now 6 source tests (one asserts the percentage paint and no pixel-width callers); npm test: 1900 pass, 0 fail.
 
 ## Verified
-- npm test: 1893 pass, 0 fail (run at 0.2.247-beta, before and after bookkeeping; baseline before today's batches: 1799 pass, 0 fail).
-- node --check passes on the changed test .mjs files. MixerPanel.jsx cannot be compiled here (owner's vship build is the real check); each edit was verified with grep/read around the changed lines; duplicate-const checks clean.
+- npm test: 1900 pass, 0 fail (run at 0.2.251-beta, after bookkeeping; baseline before today's batches: 1799 pass, 0 fail).
+- node --check passes on the changed test .mjs. MixerPanel.jsx cannot be compiled here (owner's vship build is the real check); each edit was verified with grep/read around the changed lines; duplicate-const checks clean.
 - 0.2.240-beta undo of the 0.2.238 music box-select skip and the SFX limit warning was reverted by the owner with vundo; this task starts from 0.2.239-beta and adds only the SFX lane box change. Not tested live here.
-- NOT verified: build, lint, browser rendering, tree keyboard/drag ghost/layout, folder access, IndexedDB round trips, permission prompts, preview playback, range snap/zoom/undo behaviour, real audio, saved files, live network.
+- NOT verified: build, lint, browser rendering, tree keyboard/drag ghost/layout, folder access, IndexedDB round trips, permission prompts, preview playback, range snap/zoom/undo behaviour, real audio, saved files, live network, and the live playhead scrub smoothness plus pause/resume on release. The 0.2.251 paint-unit fix is source-verified (the playhead is now a percentage, not a pixel count), but the live visual and pause/resume are still the owner's browser check.
 
 ## Owner must test live
 1. Folder panel: empty state, open folder, chevrons/expand, keyboard arrows/Home/End/Space/Enter, type-to-jump, filter over opened folders only, double-click preview, drag ghost to both lanes.
@@ -48,6 +51,7 @@ Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS
 10. SFX lane: the controls row is SFX, mute, volume, Remove X, Duck with no Loop button; drop several clips and play — they should play once, not all loop together; Duck still works.
 11. SFX row-limit: drag a duplicate or a multi-selection into a third row; the message should appear only in the bottom status bar and disappear after 6 s, with no lane warning left behind.
 12. SFX empty lane: the all-caps CLICK OR DROP hint is vertically and horizontally centered in the bottom lane (second row, top 70px, bottom 0, left/right 0) with no padding; the centered "Click or drop sound effects here (...)" message stays centered in the lane and does not overlap it.
+13. Mixer playhead scrub: press near the playhead and drag — the playhead and readout must be visible and track the pointer at frame rate with no lag or snapping back (0.2.251 fixed an off-screen paint unit bug; if the line still does not appear, report the exact x/percentage). Audio pauses on the first move and resumes on release at the released position; the view/zoom loops do not fight the drag; releasing without moving does not seek. Reload with a saved position in the music/SFX tail: the playhead and view come back at that position, clamped to the mix length.
 
 ## Known bugs and gaps
 - CHANGELOG gap 0.2.194-0.2.197.
@@ -58,15 +62,16 @@ Date: 2026-12-09 (good night). Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS
 - Mixer: trim, fades and offset are not saved; Duck may pump (owner tunes by ear); range is not saved with the project; no range fades; effect badges match by name so >40-char effect names may miss their dot; second effects row timing not yet checked; Undo/Redo buttons keep their musicInfo gate (keyboard undo works without music).
 - SFX lane has no loop control by design (0.2.242-beta); the per-clip loop flag exists in the data but is not exposed.
 - SFX lane warnings for file rejection and no-voice still sit under the lane and do not auto-hide; only the row-limit refusal is status-only (0.2.243-beta).
-- .jsx/.css compile, tree rendering/keyboard/drag/layout, IndexedDB/permissions, preview playback, range snap/zoom/undo and saved-file behaviour all unproven here; owner's vship build and live check are the real test.
+- .jsx/.css compile, tree rendering/keyboard/drag/layout, IndexedDB/permissions, preview playback, range snap/zoom/undo and saved-file behaviour all unproven here; owner's vship build and live check are the real test; playhead scrub smoothness and pause/resume on release are unproven live (no real browser/audio here); the 0.2.251 off-screen scrub paint is fixed in source but the live visual is still the owner's check.
 
 ## Open decisions
 Drop an effect at the pointer position instead of the playhead; dragging a whole folder onto the Effects lane; a resizable panel width; Firefox support; range keyboard fine-tune arrows (idea 1, not implemented); saving the range with the project; range fades. Earlier: Push to Mixer and Open mix in clip editor; markers inside the music; when to remove Duck; saving mixer settings; chunk-row memoization after a live lag measurement.
 
 ## Next steps in order
-1. Owner runs the live list above, then commits (vship plus docs).
-2. Fix whatever the live list turns up (first candidates: any remaining icon squeeze, Zoom button crowding the range times on narrow ranges, wash strength).
+1. Owner runs the live list above (including item 13 and the 0.2.251 scrub visual), then commits (vship plus docs).
+2. Fix whatever the live list turns up (first candidates: any remaining icon squeeze, Zoom button crowding the range times on narrow ranges, wash strength, or a scrub paint that is still off-screen at a specific zoom).
 3. Decide open items, then live lag measurement before chunk-row memoization.
 
 ## Files not yet committed (check on the P75)
 Today's session: src/editorScopes.js, src/MixerBrowser.jsx, src/MixerPanel.jsx, src/App.css, src/App.jsx, src/theme.css, src/shortcuts.js, src/mixBrowseTree.js, src/mixBrowseStore.js, README.md, package.json, CHANGELOG.md, tests/editorScopes.test.mjs, tests/mixBrowseTree.test.mjs, tests/mixBrowseStore.test.mjs, tests/mixerBrowserTreeSource.test.mjs, tests/mixerBrowserRememberSource.test.mjs, tests/mixerBrowserPreviewSource.test.mjs, tests/mixerBrowserErrorIconsSource.test.mjs, tests/mixerBrowserFiveIdeasSource.test.mjs, tests/mixerBrowserSource.test.mjs, tests/mixerLayoutLikeEditorSource.test.mjs, tests/mixerRangeTintLoopShortcuts.test.mjs, tests/mixerRangeSnapZoomSource.test.mjs, tests/mixerRangeUndoSource.test.mjs, tests/mixerRangeSource.test.mjs, tests/mixerSfxLaneSource.test.mjs, tests/mixerSfxEditSource.test.mjs, tests/mixerSfxHintSource.test.mjs, tests/mixerFxButtonsSource.test.mjs, tests/shortcuts.test.mjs, tests/mixerPlayheadDragSource.test.mjs, docs/backup-log.md, docs/batch.md, docs/handoff.md, docs/mixer-handoff.md, docs/mixer-plan.md, docs/mixer-sfx-plan.md, docs/mixer-browser-tree-diagnosis.md (vship stages src and tests; docs via vdocs per report).
+This turn: edits to src/MixerPanel.jsx (percentage scrub paint), tests/mixerPlayheadDragSource.test.mjs (6th test), package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md.
