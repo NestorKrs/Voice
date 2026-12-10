@@ -118,7 +118,8 @@ Trigger: "voice task: batch <ID>", for example "voice task: batch 20261206-2". T
 
 ## Review handoff (kanban cards only)
 
-Applies only when ALL are true: the task arrived as a kanban card, it changed code or tests, and the card title does not start with "FIX:". Docs-only, tools-only, read-only, backup, lesson and good-night tasks skip this whole section. A FIX card never creates a review card.
+
+Applies when the task changed code or tests (src, tests, package files), whether it arrived as a kanban card or as a chat message. Skip this whole section for docs-only, tools-only, read-only, backup, lesson and good-night tasks, and for a FIX task (card title or message starting with "FIX:" or "voice task: FIX"). A FIX task never creates a review card.
 
 This section is the one exception to "write ONLY inside /workspace/voice" and to "What you can run here". For it you may also run `mkdir`, `cp -p`, `tee` and `hermes kanban create`, and you may write ONLY under /root/outbox/review/<id>/. <id> is the kanban card id from your task context; if you have none, use the output of `date +%Y%m%d-%H%M%S`.
 
