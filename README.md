@@ -94,6 +94,7 @@ The same list is in the app (keyboard button or `?`); the Mixer group comes firs
 - `Delete + Backspace + X` — Delete the selected sound effect; X does the same
 - `Ctrl + Z + Ctrl + Shift + Z` — Undo; Ctrl+Y or Ctrl+Shift+Z redoes
 - `Home` — Go to the start of the mix
+- `Space` — Play or pause the mix
 - `Wheel` — Zoom the timeline at the mouse pointer
 - `Drag` — Pan the timeline by dragging the ruler
 - `Double-click` — Show the whole timeline

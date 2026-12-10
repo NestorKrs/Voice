@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.241-beta - 2026-12-10
+- Shortcuts audit: the Mixer group gained the Space row (play or pause the mix) and README lists it; every other catalog entry was checked against its keydown handler and left as is.
+
 ## 0.2.240-beta - 2026-12-10
 - Mixer: box-select starts only in the effects lane, never in the music lane, voice lane or ruler.
 

@@ -370,6 +370,13 @@ export const SHORTCUT_GROUPS = [
         token: 'mixerCtlRef.current?.home()',
       },
       {
+        id: 'mixer-play-pause',
+        keys: ['Space'],
+        text: 'Play or pause the mix',
+        file: 'src/App.jsx',
+        token: 'mixerCtlRef.current?.toggle()',
+      },
+      {
         id: 'mixer-wheel-zoom',
         keys: ['Wheel'],
         text: 'Zoom the timeline at the mouse pointer',
