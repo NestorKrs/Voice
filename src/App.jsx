@@ -41,7 +41,8 @@ import { MAX_MIX_VOICE_SECONDS } from './mixPlan.js';
 import { mixerClipLabel } from './mixerClipLabel.js';
 import { toMono } from './waveformPeaks.js';
 import { createProjectStore } from './projectStore.js';
-import { makeRecord, upsertRecord, touchRecord, removeRecord, formatDate } from './projectHistory.js';
+import { createMixStore } from './mixStore.js';
+import { makeRecord, projectId, upsertRecord, touchRecord, removeRecord, formatDate } from './projectHistory.js';
 import { normalizeLibraryPrefs, libraryRoot, withLibraryRoot } from './libraryModel.js';
 
 const storage = typeof localStorage !== 'undefined' ? localStorage : null;
@@ -457,6 +458,7 @@ export default function App() {
   const lastRunChunksRef = useRef(null);
   const mapRef = useRef(new Map());
   const projectStoreRef = useRef(null);
+  const mixStoreRef = useRef(null);
   const timer = useRef(null);
   const textSaveFailedRef = useRef(false);
   const drawerOpenerRef = useRef(null);
@@ -475,6 +477,7 @@ export default function App() {
   const [editorAudioKey, setEditorAudioKey] = useState(null);
   const [editorPlaying, setEditorPlaying] = useState(false);
   const [pushedVoices, setPushedVoices] = useState([]);
+  const [pushedClips, setPushedClips] = useState(null);
   const [pushedVoiceId, setPushedVoiceId] = useState(null);
   const editorActionsRef = useRef(null);
   const editorLoadId = useRef(0);
@@ -680,6 +683,11 @@ export default function App() {
     } catch (e) {
       logEvent(e && e.message ? e.message : 'error');
     }
+  };
+
+  const getMixStore = () => {
+    if (!mixStoreRef.current) mixStoreRef.current = createMixStore();
+    return mixStoreRef.current;
   };
 
   const saveCurrentProject = async () => {
@@ -898,7 +906,8 @@ export default function App() {
       const mixerTarget = event.target;
       if (mixerTarget instanceof HTMLElement) {
         const mixerTag = mixerTarget.tagName;
-        if (mixerTag === 'INPUT' || mixerTag === 'TEXTAREA' || mixerTag === 'SELECT' || mixerTarget.isContentEditable) return;
+        const mixerIsRange = mixerTag === 'INPUT' && (mixerTarget.getAttribute('type') || 'text').toLowerCase() === 'range';
+        if ((mixerTag === 'INPUT' && !mixerIsRange) || mixerTag === 'TEXTAREA' || mixerTag === 'SELECT' || mixerTarget.isContentEditable) return;
         if (mixerTarget.closest('.slash-menu')) return;
       }
       event.preventDefault();
@@ -1192,6 +1201,7 @@ export default function App() {
     reader.onload = () => {
       setText(String(reader.result || ''));
       mixerSessionRef.current = null;
+      setPushedClips(null);
       cancelScheduler();
       setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
       setJobError('');
@@ -2196,6 +2206,7 @@ export default function App() {
 
   const resetForNewText = () => {
     mixerSessionRef.current = null;
+    setPushedClips(null);
     if (schedulerRef.current) {
       try { schedulerRef.current.cancel(); } catch {}
       schedulerRef.current = null;
@@ -2275,6 +2286,7 @@ export default function App() {
       const remaining = removeRecord(projectList, record.id);
       const store = projectStoreRef.current;
       if (store) await store.remove(record.id);
+      try { await getMixStore().remove(record.id); } catch (e) { logEvent('Mixer mix remove failed: ' + (e && e.message ? e.message : 'error')); }
       setProjectList(remaining);
       refreshProjectList();
       logEvent('Project forgotten: ' + record.chars + ' characters');
@@ -2291,6 +2303,10 @@ export default function App() {
       cancelProjectConfirm();
       const store = projectStoreRef.current;
       if (store) await store.clear();
+      for (const record of projectList) {
+        try { await getMixStore().remove(record.id); } catch (e) { logEvent('Mixer mix remove failed: ' + (e && e.message ? e.message : 'error')); }
+      }
+      try { await getMixStore().remove(projectId(cleanText(text))); } catch (e) { logEvent('Mixer mix remove failed: ' + (e && e.message ? e.message : 'error')); }
       setProjectList([]);
       refreshProjectList();
       logEvent('All projects forgotten');
@@ -2605,7 +2621,7 @@ export default function App() {
                     )}
                   </div>
                   {mixerOpen ? (
-                    <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} />
+                    <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} />
                   ) : ! (libraryOpen && !editorOpen) ? (
                     <>
                       <div className="chunk-list">
@@ -2643,7 +2659,7 @@ export default function App() {
                           );
                         })}
                       </div>
-                      {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} volumeControl={volumeControl} playerControls={playerControls} transportRef={editorActionsRef} onTransportState={setEditorPlaying} onPushClip={pushClipToMixer} />) : null}
+                      {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} volumeControl={volumeControl} playerControls={playerControls} transportRef={editorActionsRef} onTransportState={setEditorPlaying} onPushClip={pushClipToMixer} onSendToMixer={setPushedClips} />) : null}
                     </>
                   ) : (
                     <LibraryPanel base={import.meta.env.BASE_URL} rootOverride={libraryRootOverride} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} />

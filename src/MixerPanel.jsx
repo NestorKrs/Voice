@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS, MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS } from './mixLoad.js';
 import { formatTime } from './clipCuts.js';
@@ -26,14 +26,18 @@ import { uniqueNames } from './clipSlices.js';
 import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix } from './mixRange.js';
 import MixerBrowser from './MixerBrowser.jsx';
 import { MixerVideo, VideoAudioLane } from './MixerVideo.jsx';
-import { videoTargetSec, VIDEO_EXTENSIONS, isVideoName } from './mixVideo.js';
+import { videoTargetSec, VIDEO_EXTENSIONS, isVideoName, videoRejection } from './mixVideo.js';
 import { createClipTextMapper } from './clipText.js';
 import { findSilences } from './silenceMap.js';
 import { charWeights, sentenceRanges } from './highlight.js';
 import { alignTimeMap } from './alignMap.js';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
+import { arrangeClips, arrangedSeconds, defaultLayout, MAX_ARRANGED_SECONDS } from './mixArrange.js';
+import MixerBlocks from './MixerBlocks.jsx';
 import { readSnapshot, takeSnapshot } from './mixSession.js';
+import { createMixStore } from './mixStore.js';
+import { fromSavedMix, toSavedMix } from './mixSaveModel.js';
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_COMMIT_MS = 100;
@@ -48,7 +52,7 @@ const SFX_ROW_HEIGHT = 70;
 const SFX_MAX_ROWS = 2;
 const getSfxRowTop = (rowIndex) => Math.min(rowIndex, 1) * SFX_ROW_HEIGHT;
 
-export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3', selectedVoice = null, sessionRef = null, chunkTexts = null }) {
+export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3', selectedVoice = null, sessionRef = null, chunkTexts = null, pushedClips = [], pushedClipsRate = null, projectId = null, pushedClipsScope = null }) {
   // A snapshot written by the previous mount's unmount cleanup is the initial
   // state, never an effect. It is read once and the ref cleared so a later
   // mount cannot inherit it twice.
@@ -72,6 +76,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [scope, setScope] = useState(restoredSnapshot ? restoredSnapshot.scope : (selectedVoice || scopeOptions[0]?.value || ''));
   const [voiceText, setVoiceText] = useState(restoredSnapshot && restoredSnapshot.voiceInfo ? formatTime(restoredSnapshot.voiceInfo.total, restoredSnapshot.voiceInfo.rate) : '');
   const [dragOffset, setDragOffset] = useState(null);
+  const [blockOffsets, setBlockOffsets] = useState([]);
+  const blockOffsetsRef = useRef([]);
+  const clipsSourceRef = useRef(null);
+  const clipsDefaultRef = useRef([]);
   const [snapping, setSnapping] = useState(false);
   const [musicWarning, setMusicWarning] = useState('');
   const [status, setStatus] = useState('');
@@ -83,7 +91,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [musicTrim, setMusicTrim] = useState(restoredSnapshot ? restoredSnapshot.musicTrim : null);
   const [trimPreview, setTrimPreview] = useState(null);
   const [fadePreview, setFadePreview] = useState(null);
-  const [, setHistoryVersion] = useState(0);
+  const [historyVersion, setHistoryVersion] = useState(0);
   const [redraw, setRedraw] = useState(0);
   const [params, setParams] = useState(() => normalizeParams(restoredSnapshot ? restoredSnapshot.params : DEFAULT_PARAMS));
   const [playing, setPlaying] = useState(false);
@@ -151,6 +159,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const pendingMixerViewRef = useRef(restoredSnapshot && restoredSnapshot.mixView ? { view: restoredSnapshot.mixView, positionSec: restoredSnapshot.position, rate: restoredSnapshot.voice ? restoredSnapshot.voice.rate : 0 } : null);
   const restoreMixerViewRef = useRef(Boolean(restoredSnapshot && restoredSnapshot.mixView));
   const skipMixerSaveRef = useRef(Boolean(restoredSnapshot));
+  const mixStoreRef = useRef(null);
+  const mixSaveTimerRef = useRef(null);
+  const restoreProjectRef = useRef(null);
+  const initialProjectRef = useRef(projectId);
+  const pendingSavedRef = useRef(null);
+  const lastSavedContentRef = useRef('');
+  const projectIdRef = useRef(projectId);
+  projectIdRef.current = projectId;
+  const voiceInfoRef = useRef(voiceInfo);
+  voiceInfoRef.current = voiceInfo;
   const engineRef = useRef(null);
   const playingRef = useRef(playing);
   playingRef.current = playing;
@@ -278,6 +296,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   useEffect(() => {
     const onDocumentPointerDown = (event) => {
+      if (event.target instanceof HTMLElement && !event.target.closest('input[type="range"]')) {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && active.tagName === 'INPUT' && (active.getAttribute('type') || 'text').toLowerCase() === 'range') active.blur();
+      }
       boxLogCountRef.current = 0;
       plainClickRef.current = false;
       const target = event.target;
@@ -754,6 +776,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   const onScopeChange = (value) => {
     setScope(value);
+    if (value === 'clips') { loadClipsVoice(); return; }
     loadVoiceInto(value);
   };
 
@@ -1893,6 +1916,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     sfxMasterGain, sfxDuck,
     videoFile: videoFileRef.current, videoName, videoDuration, videoOffset, videoMuted, videoVolume, videoAudioRemoved,
     position,
+    blockOffsets,
   };
   useEffect(() => () => {
     if (sessionRef) sessionRef.current = takeSnapshot(liveRef.current);
@@ -3090,6 +3114,278 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const fadeOutLabelMs = fadePreview ? Math.round(fadePreview.fadeOutSec * 10000) / 10 : 0;
   const sfxRows = packRows(sfxClips);
 
+  blockOffsetsRef.current = blockOffsets;
+
+  // Clips as blocks: build the layout, arrange it into one mono buffer and
+  // load it through the same voice fields the normal scope load uses.
+  const loadClipsVoice = () => {
+    if (!pushedClips || pushedClips.length === 0) return;
+    const rate = pushedClipsRate || (voiceRef.current ? voiceRef.current.rate : 0);
+    if (!rate) { const message = 'Load a voice first.'; setMixWarning(message); showStatus(message, true); logEvent('Mixer blocks: ' + message); return; }
+    const layout = defaultLayout(pushedClips, rate, 0.3);
+    const seconds = arrangedSeconds(layout, rate);
+    if (seconds > MAX_ARRANGED_SECONDS) {
+      const message = 'Voice is too long for the Mixer (' + Math.floor(seconds) + ' s, maximum 600 s). Choose a single chunk.';
+      setMixWarning(message);
+      showStatus(message, true);
+      logEvent('Mixer blocks too long: ' + message);
+      return;
+    }
+    const source = voiceRef.current.samples;
+    clipsSourceRef.current = source;
+    clipsDefaultRef.current = layout.map((clip) => clip.offsetSec);
+    const samples = arrangeClips({ samples: source, rate, clips: layout, totalSec: seconds });
+    blockOffsetsRef.current = layout.map((clip) => clip.offsetSec);
+    setBlockOffsets(blockOffsetsRef.current);
+    voiceRef.current = { samples, rate, offsets: null, indexes: null };
+    setVoiceInfo({ peaks: buildPeaks(samples), samples, total: samples.length, rate });
+    setVoiceText(formatTime(samples.length, rate));
+    reloadMusicEngine();
+  };
+
+  // Saved mixes: one record per project in the voice-mix/mixes store. The
+  // JSON-safe values and the music File are written; the voice, video and
+  // effect buffers are not, so they are chosen again after a reload.
+  const getMixStore = () => {
+    if (!mixStoreRef.current) mixStoreRef.current = createMixStore();
+    return mixStoreRef.current;
+  };
+
+  const buildSavedRecord = () => ({
+    ...toSavedMix(takeSnapshot(liveRef.current)),
+    musicFile: musicFileRef.current || null,
+    hadVideo: Boolean(videoFileRef.current),
+    hadEffects: sfxClips.length > 0,
+    pushedClips: pushedClips && pushedClips.length > 0
+      ? { scopeValue: pushedClipsScope, rate: pushedClipsRate, clips: pushedClips }
+      : null,
+  });
+
+  // The mix content without the playback position and the view: those live in
+  // the mix position store, so dragging the playhead never rewrites the blob.
+  const mixContentKey = () => {
+    const values = toSavedMix(takeSnapshot(liveRef.current));
+    delete values.position;
+    delete values.mixView;
+    try { return JSON.stringify(values); } catch { return ''; }
+  };
+
+  const saveMixNow = async () => {
+    if (!voiceRef.current) return false;
+    const id = projectIdRef.current;
+    if (!id) return false;
+    const content = mixContentKey();
+    if (content === lastSavedContentRef.current) return false;
+    try {
+      await getMixStore().put(id, buildSavedRecord());
+      lastSavedContentRef.current = content;
+      logEvent('Mixer saved');
+      showStatus('Mixer saved', false);
+      return true;
+    } catch (e) {
+      const msg = e && e.message ? e.message : 'error';
+      showStatus(msg, true);
+      logEvent('Mixer save failed: ' + msg);
+      return false;
+    }
+  };
+
+  // Debounced 800 ms after any session change; the unmount flush writes the
+  // latest values even when the timer is still pending.
+  useEffect(() => {
+    if (!projectIdRef.current || !voiceRef.current) return undefined;
+    if (mixSaveTimerRef.current !== null) clearTimeout(mixSaveTimerRef.current);
+    mixSaveTimerRef.current = setTimeout(() => {
+      mixSaveTimerRef.current = null;
+      saveMixNow();
+    }, 800);
+    return undefined;
+  }, [scope, voiceInfo, musicInfo, musicTrim, params, sfxClips, range, loopPlay, browserOpen,
+    mixView, sfxMasterGain, sfxDuck, videoName, videoDuration, videoOffset, videoMuted,
+    videoVolume, videoAudioRemoved, position, blockOffsets, historyVersion, projectId]);
+
+  useEffect(() => () => {
+    if (mixSaveTimerRef.current !== null) {
+      clearTimeout(mixSaveTimerRef.current);
+      mixSaveTimerRef.current = null;
+    }
+    if (voiceRef.current) saveMixNow();
+  }, []);
+
+  // A saved clips mix must match the scope currently available; a stale scope
+  // must not load, it must tell the user to generate the audio again. The
+  // clip list is not a SESSION_FIELD, so fromSavedMix drops it: the metadata
+  // travels with the record in `saved`, not inside `values`.
+  const savedClipsScopeMismatch = (saved) => {
+    if (!saved || saved.values.scope !== 'clips') return false;
+    const metadata = saved.pushedClips;
+    if (!metadata || !metadata.scopeValue) return true;
+    return metadata.scopeValue !== pushedClipsScope;
+  };
+
+  // Restore a saved mix when the Mixer opens with an empty session. A session
+  // snapshot wins: with one, this never reads the record.
+  useEffect(() => {
+    if (restoredSnapshot || !projectIdRef.current) return undefined;
+    if (restoreProjectRef.current === projectIdRef.current) return undefined;
+    if (voiceInfoRef.current && projectIdRef.current !== initialProjectRef.current) return undefined;
+    restoreProjectRef.current = projectIdRef.current;
+    let cancelled = false;
+    getMixStore().get(projectIdRef.current).then((raw) => {
+      if (cancelled || !raw) return;
+      const values = fromSavedMix(raw);
+      if (!values) return;
+      const saved = {
+        values,
+        musicFile: raw.musicFile || null,
+        hadVideo: Boolean(raw.hadVideo),
+        hadEffects: Boolean(raw.hadEffects),
+        pushedClips: raw.pushedClips || null,
+      };
+      if (savedClipsScopeMismatch(saved)) {
+        const reason = 'The audio for these clips is not available. Generate it again.';
+        showStatus(reason, true);
+        logEvent('Mixer restore: ' + reason);
+        return;
+      }
+      pendingSavedRef.current = saved;
+      if (voiceInfoRef.current) {
+        const current = pendingSavedRef.current;
+        pendingSavedRef.current = null;
+        if (!applySavedMix(current)) pendingSavedRef.current = current;
+      }
+    }).catch((e) => {
+      if (cancelled) return;
+      const msg = e && e.message ? e.message : 'error';
+      showStatus(msg, true);
+      logEvent('Mixer load failed: ' + msg);
+    });
+    return () => { cancelled = true; };
+  }, [projectId, restoredSnapshot]);
+
+  const applySavedMix = async (saved) => {
+    const values = saved.values;
+    if (savedClipsScopeMismatch(saved)) {
+      const reason = 'The audio for these clips is not available. Generate it again.';
+      showStatus(reason, true);
+      logEvent('Mixer restore: ' + reason);
+      return true;
+    }
+    const rate = voiceRef.current ? voiceRef.current.rate : 0;
+    if (!rate) return false;
+    if (values.scope === 'clips') {
+      if (!pushedClips || pushedClips.length === 0) {
+        const reason = 'The audio for these clips is not available. Generate it again.';
+        showStatus(reason, true);
+        logEvent('Mixer restore: ' + reason);
+        return true;
+      }
+      if (scope !== 'clips') {
+        setScope('clips');
+        loadClipsVoice();
+        return false;
+      }
+    } else if (values.scope && scopeOptions.some((option) => option.value === values.scope) && values.scope !== scope) {
+      setScope(values.scope);
+      loadVoiceInto(values.scope);
+      return false;
+    }
+    setParams(normalizeParams(values.params || DEFAULT_PARAMS));
+    if (values.range) setRange(values.range);
+    if (values.mixView) {
+      const restored = restoreMixerPosition(values.mixView, mixSamples, mixSec, rate);
+      if (restored) { setMixView(restored.view); setPosition(restored.positionSec); }
+    }
+    if (Array.isArray(values.blockOffsets)) {
+      const count = pushedClips ? pushedClips.length : 0;
+      setBlockOffsets(values.blockOffsets.filter((n) => typeof n === 'number' && Number.isFinite(n)).slice(0, count));
+    }
+    setLoopPlay(Boolean(values.loopPlay));
+    setSfxMasterGain(Number.isFinite(values.sfxMasterGain) ? values.sfxMasterGain : 1);
+    setSfxDuck(Boolean(values.sfxDuck));
+    if (saved.musicFile && saved.musicFile.size > 0) {
+      try {
+        const music = await loadMusicFile({
+          name: saved.musicFile.name || 'saved music',
+          size: saved.musicFile.size,
+          readBytes: async () => saved.musicFile.arrayBuffer(),
+          decode: decodeAudio,
+          rate,
+        });
+        musicRef.current = music;
+        musicFileRef.current = saved.musicFile;
+        resetMusicTrim(music);
+        if (values.musicTrim && Number.isFinite(values.musicTrim.startSec) && Number.isFinite(values.musicTrim.endSec)) {
+          const trim = {
+            startSec: Math.min(Math.max(0, values.musicTrim.startSec), music.seconds),
+            endSec: Math.min(Math.max(0, values.musicTrim.endSec), music.seconds),
+          };
+          if (trim.endSec > trim.startSec) {
+            musicTrimRef.current = trim;
+            setMusicTrim(trim);
+          }
+        }
+        setMusicInfo({ name: music.name, peaks: buildPeaks(music.channels[0]), samples: music.channels[0], total: music.channels[0].length, rate: music.sampleRate });
+        setMusicWarning('');
+        logEvent('Mixer restored music: ' + music.name);
+      } catch (e) {
+        const msg = e && e.message ? e.message : 'error';
+        setMusicWarning(msg);
+        showStatus(msg, true);
+        logEvent('Mixer restore music failed: ' + msg);
+      }
+    }
+    if ((saved.hadVideo || saved.hadEffects) && !videoFileRef.current && sfxClips.length === 0) {
+      showStatus('Video and sound effects were not saved. Choose them again.', false);
+      logEvent('Mixer: video and sound effects were not saved');
+    }
+    return true;
+  };
+
+  useEffect(() => {
+    if (!pendingSavedRef.current || !voiceInfo) return;
+    const saved = pendingSavedRef.current;
+    pendingSavedRef.current = null;
+    if (!applySavedMix(saved)) pendingSavedRef.current = saved;
+  }, [voiceInfo]);
+
+  // One history entry and one buffer rebuild per released drag.
+  const commitBlockMove = (index, offsetSec) => {
+    const next = blockOffsetsRef.current.slice();
+    if (index < 0 || index >= next.length) return;
+    next[index] = offsetSec;
+    blockOffsetsRef.current = next;
+    setBlockOffsets(next);
+    const layout = defaultLayout(pushedClips, pushedClipsRate || (voiceRef.current ? voiceRef.current.rate : 1), 0.3);
+    layout.forEach((clip, i) => { clip.offsetSec = next[i] || 0; });
+    const seconds = arrangedSeconds(layout, pushedClipsRate || (voiceRef.current ? voiceRef.current.rate : 1));
+    if (seconds > MAX_ARRANGED_SECONDS) return;
+    const samples = arrangeClips({ samples: clipsSourceRef.current, rate: pushedClipsRate || (voiceRef.current ? voiceRef.current.rate : 1), clips: layout, totalSec: seconds });
+    voiceRef.current = { samples, rate: pushedClipsRate || (voiceRef.current ? voiceRef.current.rate : 1), offsets: null, indexes: null };
+    setVoiceInfo({ peaks: buildPeaks(samples), samples, total: samples.length, rate: pushedClipsRate || (voiceRef.current ? voiceRef.current.rate : 1) });
+    historyRef.current = push(historyRef.current, { ...mixerPresent(musicClipState(), sfxClips, rangeRef.current), blockOffsets: next });
+    setHistoryVersion((n) => n + 1);
+  };
+
+  const blockBlocks = useMemo(() => {
+    if (!pushedClips || pushedClips.length === 0 || mixSec <= 0) return [];
+    const lengthOf = (clip) => Math.max(0, (clip.endSample - clip.startSample) / clip.rate);
+    return pushedClips.map((clip, index) => {
+      const offsetSec = blockOffsets[index] || 0;
+      const lengthSec = lengthOf(clip);
+      return {
+        id: String(index),
+        name: clip.name || ('Clip ' + (index + 1)),
+        offsetSec,
+        lengthSec,
+        left: (offsetSec / mixSec) * 100,
+        width: Math.min(100, (lengthSec / mixSec) * 100),
+        overlap: pushedClips.some((other, o) => o !== index && offsetSec < (blockOffsets[o] || 0) + lengthOf(other) && (blockOffsets[o] || 0) < offsetSec + lengthSec),
+        defaultOffsetSec: clipsDefaultRef.current[index] || 0,
+      };
+    });
+  }, [pushedClips, blockOffsets, mixSec]);
+
   return (
     <div className="mixer-panel" ref={rootRef} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {headSlot ? createPortal(
@@ -3097,6 +3393,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           <span className="mixer-head-group">
             <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={scopeOptions.length <= 1} title={scopeOptions.length <= 1 ? 'Only one voice source is available.' : ''} onChange={(e) => onScopeChange(e.target.value)}>
               {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
+              {pushedClips.length > 0 ? <option value="clips">Clips ({pushedClips.length})</option> : null}
             </select>
             <button type="button" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || (range ? (mixFormat === 'wav' ? 'Download the selected range as WAV' : 'Download the selected range as MP3') : (mixFormat === 'wav' ? 'Download the mix as WAV' : 'Download the mix as MP3'))} onClick={onDownloadMix}>Download mix</button>
             <button type="button" disabled={!voiceInfo} title={!voiceInfo ? 'Load a voice first.' : 'Load a video to use as the picture reference'} onClick={() => videoInputRef.current && videoInputRef.current.click()}>Load video</button>
@@ -3149,6 +3446,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             <div className={'mixer-track' + (params.voiceGain === 0 ? ' mixer-track-muted' : '')}>
               <div className="mixer-lane" onClick={seekAt} onDoubleClick={showFullView}>
                 <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
+                {pushedClips.length > 0 ? <MixerBlocks blocks={blockBlocks} mixSec={mixSec} onMove={(id, offset) => commitBlockMove(Number(id), offset)} onReset={(id) => commitBlockMove(Number(id), clipsDefaultRef[Number(id)] || 0)} /> : null}
+                {blockBlocks.some((block) => block.overlap) ? <div className="mixer-blocks-message">Blocks overlap: they are summed.</div> : null}
                 {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
               </div>
               <div className="mixer-track-controls">

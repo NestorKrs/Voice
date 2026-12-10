@@ -16,10 +16,12 @@ import { alignTimeMap } from './alignMap.js';
 import { sentenceRanges, charWeights } from './highlight.js';
 import { createFades, setFade, realignFades, toExportFades, hasAnyFade } from './clipFades.js';
 import { createPortal } from 'react-dom';
+import { buildSrt } from './srt.js';
+import { cutsAtSentences } from './sentenceCuts.js';
 
 const SHORT_CLIP_MS = 100;
 
-export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, volumeControl = null, playerControls = null, transportRef = null, onTransportState = null, onPushClip = null }) {
+export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, volumeControl = null, playerControls = null, transportRef = null, onTransportState = null, onPushClip = null, onSendToMixer = null }) {
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const reorderRef = useRef(null);
@@ -1150,6 +1152,115 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     if (ok === false) setExportMsg('Clip export failed. See the notice and status bar for the reason.');
   };
 
+  // SRT text for the chosen clips (all when none are chosen). Clips without
+  // text are skipped; the text is already directive-stripped by clipTextList.
+  const srtTextFor = (only) => {
+    if (!cuts) return '';
+    const list = segments(cuts);
+    const chosen = only && only.length ? only : null;
+    const items = [];
+    for (const segment of list) {
+      if (chosen && !chosen.includes(segment.index)) continue;
+      const text = (clipTextList[segment.index] || '').trim();
+      if (text === '') continue;
+      items.push({ startSec: segment.start / rate, endSec: segment.end / rate, text });
+    }
+    return buildSrt(items);
+  };
+
+  const srtBase = (only) => {
+    const list = cuts ? segments(cuts) : [];
+    const chosen = only && only.length ? only : null;
+    const first = list.find((segment) => !chosen || chosen.includes(segment.index));
+    if (!first) return 'voice-clips';
+    const names = clipFileNames(namesRef.current, list.length, clipExportDeps.format, clipTextList);
+    return (names[first.index] || 'voice-clips').replace(/\.[^.]+$/, '');
+  };
+
+  const srtDisabledReason = !audio ? 'No audio loaded.' : (!cuts || cuts.markers.length === 0) ? 'Cut the audio first.' : '';
+
+  const exportSrt = (only) => {
+    setExportMsg('');
+    if (!audio) { setExportMsg('No audio loaded.'); return; }
+    if (!cuts || cuts.markers.length === 0) { setExportMsg('Cut the audio first.'); return; }
+    const text = srtTextFor(only);
+    if (text === '') { setExportMsg('No clip has text to write.'); return; }
+    clipExportDeps.save(srtBase(only) + '.srt', 'text/srt', async () => new TextEncoder().encode(text)).then(exportFailed);
+  };
+
+  // Sentence cuts: align each chunk's spoken text to its audio, turn the
+  // sentence ends into samples and add every new cut in one undo step.
+  // Estimated (non-aligned) positions are never used.
+  const applySentenceCuts = () => {
+    setExportMsg('');
+    if (!audio || !audio.samples || audio.samples.length === 0) { setExportMsg('No audio loaded.'); return; }
+    const current = cuts || createCuts(total, rate);
+    const offsets = audio.offsets || [];
+    const indexes = audio.indexes || [];
+    const gapSamples = Math.round(0.2 * rate);
+    const added = [];
+    let dropped = 0;
+    const skippedChunks = [];
+    let firstReason = '';
+    for (let position = 0; position < offsets.length; position += 1) {
+      const start = offsets[position];
+      const end = position + 1 < offsets.length ? offsets[position + 1] : total;
+      const text = spokenTexts[indexes[position]];
+      if (!text) { skippedChunks.push(position); continue; }
+      let alignment;
+      try {
+        alignment = alignTimeMap(text, findSilences(audio.samples.subarray(start, end), rate), { weightAt: (i) => charWeights(text)[i] });
+      } catch (error) {
+        alignment = { ok: false, reason: (error && error.message) || 'Alignment failed' };
+      }
+      if (!alignment || !alignment.ok || typeof alignment.indexToTime !== 'function') {
+        skippedChunks.push(position);
+        if (!firstReason) firstReason = (alignment && alignment.reason) || 'Alignment is not available.';
+        continue;
+      }
+      const sentenceEnds = sentenceRanges(text).map((range) => range.end);
+      const result = cutsAtSentences({ sentenceEnds, indexToTime: alignment.indexToTime, total: end - start, rate, minGapMs: 200 });
+      for (const sample of result.cuts) {
+        const global = start + sample;
+        if (global <= 0 || global >= total) { dropped += 1; continue; }
+        if (current.markers.some((marker) => Math.abs(marker - global) < gapSamples)) { dropped += 1; continue; }
+        added.push(global);
+      }
+    }
+    if (added.length === 0) {
+      setExportMsg(firstReason || 'No sentence cuts to add.');
+      return;
+    }
+    const unique = [...new Set([...current.markers, ...added])].sort((a, b) => a - b);
+    const scratch = unique.reduce((state, marker) => addMarker(state, marker), createCuts(total, rate));
+    const past = current.past.concat([current.markers]);
+    applyCuts({ total: scratch.total, rate: scratch.rate, markers: unique, past: past.slice(-100), future: [] });
+    const skipped = dropped + skippedChunks.length;
+    setExportMsg('Added ' + added.length + ' cuts, skipped ' + skipped + '.' + (skippedChunks.length > 0 ? ' ' + skippedChunks.length + ' chunk(s) skipped.' : ''));
+  };
+
+  // Send the chosen clips (all when none are chosen) to the Mixer as one
+  // block list. Does not close the editor.
+  const sendToMixer = () => {
+    if (!cuts || cuts.markers.length === 0) { setExportMsg('Cut the audio first.'); return; }
+    const list = segments(cuts);
+    const chosen = selectedClips.length > 0 ? selectedClips : list.map((segment) => segment.index);
+    const clips = chosen.map((index) => {
+      const segment = list[index];
+      const fade = fades[index] || { inN: 0, outN: 0 };
+      return {
+        index,
+        name: names[index] || '',
+        startSample: segment.start,
+        endSample: segment.end,
+        fadeInN: fade.inN,
+        fadeOutN: fade.outN,
+        text: clipTextList[index] || '',
+      };
+    });
+    if (onSendToMixer) onSendToMixer({ scopeValue, rate, clips });
+  };
+
   const downloadClip = (index) => {
     setExportMsg('');
     const all = exportArgs();
@@ -1183,6 +1294,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     setExportMsg('');
     clipExportDeps.save('voice-clips.zip', 'application/zip', async () => {
       const { entries, skipped } = await buildZipEntries(exportArgs(only));
+      const srt = srtTextFor(only);
+      if (srt) entries.push({ name: srtBase(only) + '.srt', bytes: new TextEncoder().encode(srt) });
       if (skipped.length) setExportMsg('Skipped empty clips: ' + skipped.join(', '));
       return clipExportDeps.zip(entries);
     }).then(exportFailed);
@@ -1244,6 +1357,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             ))}
           </select>
           <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>{selectedClips.length > 0 ? 'Download clips (' + selectedClips.length + ')' : 'Download clip(s)'}</button>
+          <button type="button" disabled={Boolean(srtDisabledReason)} title={srtDisabledReason || 'Export the clips as one SRT file'} onClick={() => exportSrt(selectedClips)}>SRT</button>
+          <button type="button" disabled={!audio || !cuts || cuts.markers.length === 0 || (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches)} title={!audio ? 'No audio loaded.' : (!cuts || cuts.markers.length === 0) ? 'Cut the audio first.' : (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches) ? 'Desktop only.' : 'Send the clips to the Mixer as blocks'} onClick={sendToMixer}>Send to Mixer</button>
         </div>, headSlot) : null}
       {exportMsg ? (
         <div className="clip-msg">{exportMsg}</div>
@@ -1309,6 +1424,14 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 onClick={() => { setSliceMode((on) => !on); setHoverSample(null); }}
                 onContextMenu={turnOffBlade}
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v12M16 6v12M3 12h18"/></svg></button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Cut at sentences"
+                title={!audio ? 'No audio loaded.' : 'Cut at sentence boundaries using the existing alignment'}
+                disabled={!audio}
+                onClick={applySentenceCuts}
+              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
               <button
                 type="button"
                 className="icon-btn"

@@ -29,6 +29,7 @@ const values = {
   videoVolume: 0.9,
   videoAudioRemoved: false,
   position: 3.5,
+  blockOffsets: [],
   // extras that must never survive
   dragOffset: { x: 1 },
   playing: true,

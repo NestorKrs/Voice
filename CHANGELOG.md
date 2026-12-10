@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.260-beta - 2026-12-10
+- Mixer: clicking away from a lane volume slider blurs it through the existing box-select pointerdown listener, so the lane deselects and the spacebar returns to play/pause with no focus ring; regression test added to tests/spaceRangeSource.test.mjs; full npm test 2007 pass, 0 fail.
+## 0.2.259-beta - 2026-12-10
+- Mixer: space now toggles play/pause while a lane volume slider is focused (the mixer space guard allows input[type=range], mirroring the general branch); regression test tests/spaceRangeSource.test.mjs; full npm test 2006 pass, 0 fail.
+## 0.2.258-beta - 2026-12-10
+- Task 5 review fix: a saved clips mix whose scopeValue no longer matches the current pushed-clips scope is refused with the exact unavailable-audio message and loads nothing (guard in the restore effect and applySavedMix); regression test tests/mixerSaveScopeSource.test.mjs; full npm test 2005 pass, 0 fail.
+## 0.2.257-beta - 2026-12-10
+- Mix save wiring: the Mixer saves the JSON-safe session plus the music Blob to the voice-mix/mixes store under the project id, debounced 800 ms and flushed on unmount, restores a saved mix on open when there is no session (re-decoding the music at the voice rate, with the exact clip/video/effect messages), and App forgets the matching mixes on project forget and Forget all. tests/mixerSaveSource.test.mjs (7 tests); full npm test 2004 pass, 0 fail.
+## 0.2.256-beta - 2026-12-10
+- Pure modules: src/srt.js (SRT build/format), src/mixArrange.js (arrangeClips/defaultLayout/arrangedSeconds/600 s cap), src/sentenceCuts.js (cutsAtSentences) and src/mixSaveModel.js (JSON-safe saved mix) with four new test files.
+- Clip editor: an SRT button next to Download clips that writes one <base>.srt through the same picker-first save flow and adds it to the ZIP next to the cut list, plus a Cut at sentences button that aligns each chunk, drops cuts within 200 ms of existing ones and adds the batch in one undo step.
+- Mixer: clips arrive as a Clips (n) source option, are laid out with a 0.3 s gap and arranged into one mono buffer with no engine change; a new MixerBlocks lane drags blocks with a 4 px threshold, 600 s clamp, Ctrl snap and double-click reset, one history entry and one rebuild per release, with the overlap message and the 600 s voice-too-long reason; blockOffsets is a session field and is cleared on new text or a file drop.
+- Mix save: src/mixStore.js adds the voice-mix/mixes store with commit-safe get/put/remove and a fake-IndexedDB test; the save/load/forget wiring in MixerPanel and App is the owner's live check.
 ## 0.2.255-beta - 2026-12-10
 - Mixer session survives a switch to the Clip editor and back (in-memory snapshot from a live ref, restored through initialisers, cleared on new text or a file drop); one-click "Mixer" and "Clip editor" buttons in the reader head, desktop only; pure video rules in src/mixVideo.js and video files in the folder panel; a video reference lane and picture in the Mixer with offset drag/double-click reset, mute, volume, remove audio and remove video, a caption at the playhead, a timeline that includes the video end and a Download mix that uses the same mix length without video audio.
 

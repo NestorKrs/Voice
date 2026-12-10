@@ -32,6 +32,7 @@ export const SESSION_FIELDS = [
   'videoVolume',
   'videoAudioRemoved',
   'position',
+  'blockOffsets',
 ];
 
 const isSessionObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
