@@ -21,19 +21,19 @@ test('the voice length is a bare time span titled "Voice length" inside the voic
   assert.ok(!before.includes('Voice:'), 'no "Voice:" text may precede the span');
 });
 
-test('the source select and Download mix are in mixer-head-group in portal, with no Choose File button', () => {
+test('the source select and Download are in mixer-head-group in portal, with no Choose File button', () => {
   const portalStart = mixer.indexOf('{headSlot ? createPortal(');
   const portalEnd = mixer.indexOf(', headSlot) : null}', portalStart);
   const portal = mixer.slice(portalStart, portalEnd);
   // Portal should have only mixer-head-group (the music title lives under the music lane)
   assert.equal(portal.includes('mixer-head-name'), false, 'portal must have no head name');
   assert.ok(portal.includes('mixer-head-group'), 'portal must have mixer-head-group');
-  // In mixer-head-group: select and Download mix button
+  // In mixer-head-group: select and Download button
   const groupStart = portal.indexOf('mixer-head-group');
   const groupEnd = portal.indexOf('</span>', groupStart);
   const group = portal.slice(groupStart, groupEnd);
   assert.ok(group.includes('editor-scope-select'), 'group must have the select');
-  assert.ok(group.includes('Download mix'), 'group must have the Download mix button');
+  assert.ok(group.includes('>Download</button>'), 'group must have the Download button');
   assert.equal(group.includes('Choose File'), false, 'group must have no Choose File button');
 });
 

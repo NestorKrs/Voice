@@ -112,9 +112,9 @@ test('App.css has the editor width override and centred transport', () => {
 
 test('ClipEditor wires the clip export controls', () => {
   assert.ok(source.includes("from './clipExport.js'"));
-  assert.ok(source.includes('Download clip(s)'));
+  assert.ok(source.includes('>Download</button>'));
   assert.ok(!source.includes('Download all'), 'the Download all button is gone; Select all covers it');
-  assert.ok(!source.includes('Download selected'), 'the button was renamed to Download clip(s)');
+  assert.ok(!source.includes('Download selected'), 'the button was renamed to Download');
   assert.ok(!source.includes('Download CSV'), 'the standalone CSV button is gone; the cut list ships inside both ZIPs');
   assert.ok(!source.includes('Download all clips (ZIP)'));
   assert.ok(!source.includes('Download cut list (CSV)'));
@@ -329,7 +329,7 @@ test('the editor highlight needs a cut and a playing or paused player', () => {
 });
 
 test('the editor head exports and the old fade UI are gone', () => {
-  for (const s of ['createPortal', 'headSlot', 'Download clip(s)', 'clip-select', 'Selected: ']) {
+  for (const s of ['createPortal', 'headSlot', '>Download</button>', 'clip-select', 'Selected: ']) {
     assert.ok(source.includes(s), 'ClipEditor.jsx must contain ' + s);
   }
   for (const s of ['Download all', 'Download selected', 'fadeScope', 'fadeOn', 'Apply fades to', 'Download CSV', 'exportCsv']) {
@@ -603,15 +603,15 @@ test('clip deletion reuses marker deletion and cancels on Escape, timeout or an 
   assert.ok(source.split('if (confirmTimerRef.current !== null) clearTimeout(confirmTimerRef.current);').length - 1 >= 1, 'the pending timer is replaced when a new row confirms');
 });
 
-test('the scope dropdown sits beside Download clip(s) and the wave group starts higher', () => {
-  const head = source.indexOf('<div className="clip-head-actions">');
+test('the scope dropdown sits beside Download and the wave group starts higher', () => {
+  const head = source.indexOf('<div className="studio-head-group">');
   const select = source.indexOf('aria-label="Audio to edit"', head);
-  const button = source.indexOf('Download clip(s)', head);
+  const button = source.indexOf('>Download</button>', head);
   assert.ok(head > -1 && select > head && button > select, 'the dropdown is left of the download button in the head slot');
   assert.ok(source.includes('value={scopeValue}') && source.includes('onScopeChange(event.target.value)') && source.includes('{scopeOptions.map('), 'the moved select keeps the whole-text/chunk options');
   assert.ok(!source.includes('clip-editor-head'), 'the old editor head row is gone');
-  assert.ok(css.includes('.clip-head-actions { display: inline-flex; align-items: center; gap: 12px; }'), 'a gap separates the two controls');
-  assert.ok(css.includes('.clip-head-actions select { color: var(--muted); }'), 'the dropdown text uses the disabled-button gray');
+  assert.ok(css.includes('.studio-head-group { display: inline-flex; align-items: center; gap: 12px; flex: none; white-space: nowrap; }'), 'a gap separates the two controls');
+  assert.ok(css.includes('.studio-head-group select { flex: 0 1 auto; min-width: 0; max-width: 280px; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }'), 'the dropdown text uses the disabled-button gray');
   assert.ok(css.includes('gap: 4px; padding: 0 12px 12px; }'), 'the top padding and row gap above the wave are reduced');
   assert.ok(!css.includes('.clip-count {') && !css.includes('.clip-visible {') && !css.includes('.clip-editor-head {'), 'the removed rows leave no dead CSS');
   assert.ok(css.includes('.clip-time-row { display: grid;'), 'the timer row stays above the wave');

@@ -13,12 +13,12 @@ test('there is no Choose File button and the old labels are gone', () => {
   assert.equal(panel.includes('Choose music file'), false, 'Choose music file must be gone');
 });
 
-test('the source select sits in the same portal as Download mix and before it', () => {
+test('the source select sits in the same portal as Download and before it', () => {
   const selectAt = portal.indexOf('aria-label="Voice source"');
-  const downloadAt = portal.indexOf('>Download mix</button>');
+  const downloadAt = portal.indexOf('>Download</button>');
   assert.ok(selectAt > -1, 'the source select must be in the head portal');
-  assert.ok(downloadAt > -1, 'the Download mix button must be in the head portal');
-  assert.ok(selectAt < downloadAt, 'the select must come before Download mix');
+  assert.ok(downloadAt > -1, 'the Download button must be in the head portal');
+  assert.ok(selectAt < downloadAt, 'the select must come before Download');
 });
 
 test('the old in-body row is gone: the select class appears once', () => {

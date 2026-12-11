@@ -506,8 +506,20 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mixer-head-group { display: inline-flex; align-items: center; gap: 12px; flex: none; white-space: nowrap; }
 .mixer-head-group button { white-space: nowrap; }
 .mixer-head-group select { flex: 0 1 auto; min-width: 0; max-width: 280px; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+
+.studio-head-group { display: inline-flex; align-items: center; gap: 12px; flex: none; white-space: nowrap; }
+.studio-head-group button { white-space: nowrap; }
+.studio-head-group select { flex: 0 1 auto; min-width: 0; max-width: 280px; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+
+.studio-tabs { display: inline-flex; align-items: center; gap: 4px; padding: 2px 2px 6px; border-bottom: 1px solid var(--line); margin-left: 8px; }
+.studio-tab { width: auto; padding: 3px 7px; font-size: 11px; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+.studio-tab:hover:not(:disabled) { background: var(--bg); }
+.studio-tab[aria-selected="true"] { border-color: var(--accent); color: var(--text); }
+.studio-tab:disabled { color: var(--muted); cursor: not-allowed; }
+
 .mixer-voice-length { margin-left: auto; font-size: 12px; color: var(--accent); font-variant-nums: tabular-nums; }
 .mixer-music-length { margin-left: auto; font-size: 12px; color: var(--accent); font-variant-nums: tabular-nums; }
+
 .clip-head-actions { display: inline-flex; align-items: center; gap: 12px; }
 .clip-head-actions select { color: var(--muted); }
 .clip-ruler { position: absolute; left: 0; right: 0; top: 0; height: 20px; z-index: 2; cursor: ew-resize; background: rgba(0, 0, 0, 0.35); }
@@ -623,6 +635,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
   .col-handle, .grip { display: none; }
   .shortcuts-btn, .shortcuts-panel { display: none; }
   .switch-view-btn { display: none; }
+  .studio-tabs { display: none; }
   .library-btn { display: inline-flex; }
 
   .text-panel { flex: 0 0 100%; min-height: 260px; }

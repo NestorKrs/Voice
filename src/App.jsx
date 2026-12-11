@@ -31,6 +31,7 @@ import { DEFAULT_ORDER, movePanel, stepPanel, loadOrder, saveOrder } from './pan
 import { DEFAULT_WIDTHS, clampWidths, usableWidth, resizeFromHandle, columnsTemplate, loadWidths, saveWidths } from './panelWidths.js';
 import { textFileRejection } from './fileTypes.js';
 import { groupsFor } from './shortcuts.js';
+import { studioTab, tabState, studioDownload, otherTab, STUDIO_TABS } from './studioTabs.js';
 import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
 import LibraryPanel from './LibraryPanel.jsx';
@@ -2608,15 +2609,64 @@ export default function App() {
                     {mixerOpen ? (
                       <>
                         <span className="reader-head-slot" ref={setHeadSlot}></span>
-                        <button type="button" className="close-editor-btn switch-view-btn" disabled={zipRunning || joinedRunning || editorScopes.length === 0} title={zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'} onClick={() => { closeMixer(); openClipEditor(); }}>Clip editor</button>
+                        <div className="studio-tabs" role="tablist" aria-label="Studio view">
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={true}
+                            className="studio-tab"
+                            onClick={() => {}}
+                          >
+                            Mix
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={false}
+                            className="studio-tab"
+                            disabled={zipRunning || joinedRunning || editorScopes.length === 0}
+                            title={zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'}
+                            onClick={() => { closeMixer(); openClipEditor(); }}
+                          >
+                            Clips
+                          </button>
+                        </div>
                         <button type="button" className="close-editor-btn" onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>
+                      </>
+                    ) : editorOpen ? (
+                      <>
+                        <span className="reader-head-slot" ref={setHeadSlot}></span>
+                        <div className="studio-tabs" role="tablist" aria-label="Studio view">
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={true}
+                            className="studio-tab"
+                            onClick={() => {}}
+                          >
+                            Clips
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={false}
+                            className="studio-tab"
+                            disabled={playerState.status === 'playing' || editorScopes.length === 0}
+                            title={playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice'}
+                            onClick={() => { closeClipEditor(); openMixer(true); }}
+                          >
+                            Mix
+                          </button>
+                        </div>
+                        <button type="button" className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label="Close editor" title="Close editor">Close</button>
+                        {libraryOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
+                      </>
+                    ) : libraryOpen && !editorOpen ? (
+                      <>
+                        <button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>
                       </>
                     ) : (
                       <>
-                        {editorOpen ? (<span className="reader-head-slot" ref={setHeadSlot}></span>) : null}
-                        {editorOpen ? (<button type="button" className="close-editor-btn switch-view-btn" disabled={playerState.status === 'playing' || editorScopes.length === 0} title={playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice'} onClick={() => { closeClipEditor(); openMixer(true); }}>Mixer</button>) : null}
-                        {editorOpen ? (<button type="button" className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label="Close editor" title="Close editor">Close</button>) : null}
-                        {libraryOpen && !editorOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
                       </>
                     )}
                   </div>

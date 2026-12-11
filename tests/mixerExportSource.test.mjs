@@ -15,8 +15,8 @@ function handlerBody() {
   return mixer.slice(start, end);
 }
 
-test('Download mix button exists in the head group with the exact titles and no Choose File button', () => {
-  assert.ok(mixer.includes('>Download mix</button>'));
+test('Download button exists in the head group with the exact titles and no Choose File button', () => {
+  assert.ok(mixer.includes('>Download</button>'));
   assert.ok(mixer.includes("'No voice audio to mix.'"));
   assert.ok(mixer.includes("'Load a music file first.'"));
   assert.ok(mixer.includes("'Mixing...'"));
@@ -27,11 +27,11 @@ test('Download mix button exists in the head group with the exact titles and no 
   assert.equal(mixer.includes('>Choose File</button>'), false, 'the Choose File button must be gone');
 });
 
-test('Download mix carries the same classNames as the clip editor head download button (none)', () => {
-  const mixAt = mixer.indexOf('>Download mix</button>');
+test('Download carries the same classNames as the clip editor head download button (none)', () => {
+  const mixAt = mixer.indexOf('>Download</button>');
   const mixTag = mixer.slice(mixer.lastIndexOf('<button', mixAt), mixAt);
   assert.ok(!mixTag.includes('className'), mixTag);
-  const clipAt = clipEditor.indexOf('Download clip(s)');
+  const clipAt = clipEditor.indexOf('>Download</button>');
   assert.ok(clipAt >= 0);
   const clipTag = clipEditor.slice(clipEditor.lastIndexOf('<button', clipAt), clipAt);
   assert.ok(!clipTag.includes('className'), clipTag);

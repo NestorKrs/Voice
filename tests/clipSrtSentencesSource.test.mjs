@@ -12,11 +12,11 @@ const handler = (name) => {
   return source.slice(start, end);
 };
 
-test('Clip editor has an SRT button next to Download clips with its exact disabled reasons', () => {
-  const downloadAnchor = source.indexOf('Download clip(s)');
+test('Clip editor has an SRT button next to Download with its exact disabled reasons', () => {
+  const downloadAnchor = source.indexOf('>Download</button>');
   assert.ok(downloadAnchor > -1, 'the download button must exist');
   const srtAnchor = source.indexOf('>SRT</button>', downloadAnchor);
-  assert.ok(srtAnchor > downloadAnchor, 'SRT must sit next to Download clips');
+  assert.ok(srtAnchor > downloadAnchor, 'SRT must sit next to Download');
   const buttonEnd = source.indexOf('</button>', srtAnchor);
   const button = source.slice(srtAnchor - 400, buttonEnd + 8);
   assert.ok(button.includes('disabled={Boolean(srtDisabledReason)}'), 'SRT must be disabled by its reason');

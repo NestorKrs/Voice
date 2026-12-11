@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.265-beta - 2026-12-11
+- Studio view: Clips and Mix tabs replace switch buttons; unified source dropdown and Download button in shared head slot (studio-head-group) for ClipEditor and Mixer; pure studioTabs module with tabState/studioDownload logic; retargeted 8 source-scan test files.
+
 ## 0.2.264-beta - 2026-12-10
 - Mixer playhead: the playhead line now stops at the music lane bottom too, using the same measured lanes range as the range tint and zoom, so it no longer runs under the MUSIC volume slider; the ruler keeps its own playhead handle. tests/mixerRangeSource.test.mjs gained a playhead assertion; full npm test 2009 pass, 0 fail.
 

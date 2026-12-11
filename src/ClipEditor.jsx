@@ -1350,13 +1350,13 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   return (
     <div className="clip-editor" ref={rootRef}>
       {headSlot ? createPortal(
-        <div className="clip-head-actions">
+        <div className="studio-head-group">
           <select aria-label="Audio to edit" value={scopeValue} onChange={(event) => onScopeChange(event.target.value)}>
             {scopeOptions.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
-          <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>{selectedClips.length > 0 ? 'Download clips (' + selectedClips.length + ')' : 'Download clip(s)'}</button>
+          <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download</button>
           <button type="button" disabled={Boolean(srtDisabledReason)} title={srtDisabledReason || 'Export the clips as one SRT file'} onClick={() => exportSrt(selectedClips)}>SRT</button>
           <button type="button" disabled={!audio || !cuts || cuts.markers.length === 0 || (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches)} title={!audio ? 'No audio loaded.' : (!cuts || cuts.markers.length === 0) ? 'Cut the audio first.' : (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches) ? 'Desktop only.' : 'Send the clips to the Mixer as blocks'} onClick={sendToMixer}>Send to Mixer</button>
         </div>, headSlot) : null}

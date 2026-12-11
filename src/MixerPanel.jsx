@@ -3506,12 +3506,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     <div className="mixer-panel" ref={rootRef} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {headSlot ? createPortal(
         <>
-          <span className="mixer-head-group">
+          <span className="studio-head-group mixer-head-group">
             <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={scopeOptions.length <= 1} title={scopeOptions.length <= 1 ? 'Only one voice source is available.' : ''} onChange={(e) => onScopeChange(e.target.value)}>
               {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
               {pushedClips.length > 0 ? <option value="clips">Clips ({pushedClips.length})</option> : null}
             </select>
-            <button type="button" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || (range ? (mixFormat === 'wav' ? 'Download the selected range as WAV' : 'Download the selected range as MP3') : (mixFormat === 'wav' ? 'Download the mix as WAV' : 'Download the mix as MP3'))} onClick={onDownloadMix}>Download mix</button>
+            <button type="button" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || (range ? (mixFormat === 'wav' ? 'Download the selected range as WAV' : 'Download the selected range as MP3') : (mixFormat === 'wav' ? 'Download the mix as WAV' : 'Download the mix as MP3'))} onClick={onDownloadMix}>Download</button>
             <button type="button" disabled={!voiceInfo} title={!voiceInfo ? 'Load a voice first.' : 'Load a video to use as the picture reference'} onClick={() => videoInputRef.current && videoInputRef.current.click()}>Load video</button>
           </span>
         </>
