@@ -21,19 +21,16 @@ test('both tab labels exist in the reader head', () => {
   assert.ok(app.includes('Mix'), 'Mix tab label missing');
 });
 
-test('tabs sit before Close button', () => {
-  // One fixed strip in the centre column, the actions zone (with the mode Close) on its right
+test('tabs sit in the centered top bar', () => {
+  const topbarAt = app.indexOf('className="topbar"');
   const tabsAt = app.indexOf('className="studio-tabs"');
   const actionsAt = app.indexOf('className="studio-head-actions"');
-  assert.ok(tabsAt > 0 && actionsAt > tabsAt, 'the single tab strip sits left of the actions zone');
-
-  const tabsBlock = app.slice(tabsAt, actionsAt);
-  assert.ok(tabsBlock.includes('Mixer') && tabsBlock.includes('Clip editor'), 'both tab labels are in the single strip');
-
-  const actionsBlock = app.slice(actionsAt, actionsAt + 1400);
-  assert.ok(actionsBlock.includes('close-editor-btn'), 'the actions zone holds the Close button');
-  assert.ok(actionsBlock.includes('Close mixer') && actionsBlock.includes('Close editor'), 'the actions zone carries both mode Close labels');
+  assert.ok(topbarAt > 0 && tabsAt > topbarAt && actionsAt > tabsAt, 'the tab strip must be in the top bar and before panel actions');
+  const topbarBlock = app.slice(topbarAt, app.indexOf('</header>', topbarAt));
+  assert.ok(topbarBlock.includes('Mixer') && topbarBlock.includes('Clip editor'), 'both tab labels must be in the top bar');
+  assert.equal(app.slice(actionsAt, actionsAt + 1200).includes('className="studio-tabs"'), false, 'panel actions must not contain the tab strip');
 });
+
 
 test('tabs have role="tablist" and role="tab" with aria-selected bound to the mode', () => {
   assert.ok(app.includes('role="tablist"'), 'tablist role missing');
@@ -98,9 +95,9 @@ test('Download titles come from studioDownload logic (static label, dynamic titl
 });
 
 test('no fetch/requestSpeech/counter in new code', () => {
-  const newCodeSections = [
-    app.slice(app.indexOf('studio-tabs'), app.indexOf('studio-tabs') + 2000),
-  ];
+  const tabsStart = app.indexOf('className="studio-tabs"');
+  const tabsEnd = app.indexOf('</div>', tabsStart);
+  const newCodeSections = [app.slice(tabsStart, tabsEnd)];
   for (const section of newCodeSections) {
     assert.equal(section.includes('fetch('), false, 'fetch found in new tab code');
     assert.equal(section.includes('requestSpeech'), false, 'requestSpeech found in new tab code');

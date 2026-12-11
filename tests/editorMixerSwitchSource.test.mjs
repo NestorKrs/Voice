@@ -5,21 +5,22 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('both tab labels are in the reader head', () => {
-  // Both labels appear in the studio-tabs sections
-  assert.ok(panel.includes('studio-tabs'), 'studio-tabs container missing');
-  assert.ok(panel.includes('>Clip editor</button>') || panel.includes('>\n                            Clip editor\n                          </button>'), 'Clip editor tab label missing');
-  assert.ok(panel.includes('>Mixer</button>') || panel.includes('>\n                            Mixer\n                          </button>'), 'Mixer tab label missing');
+test('both tab labels are in the top bar', () => {
+  const topbarAt = panel.indexOf('className="topbar"');
+  const tabsAt = panel.indexOf('className="studio-tabs"');
+  const topbarBlock = panel.slice(topbarAt, panel.indexOf('</header>', topbarAt));
+  assert.ok(tabsAt > topbarAt && topbarBlock.includes('Clip editor'), 'Clip editor tab label missing from the top bar');
+  assert.ok(topbarBlock.includes('Mixer'), 'Mixer tab label missing from the top bar');
 });
 
-test('each tab sits directly left of its Close button', () => {
-  // One fixed strip: both tabs in the centre column, the mode Close in the actions zone to its right
+test('the tab strip is in the top bar, before panel actions', () => {
+  const topbarAt = panel.indexOf('className="topbar"');
   const tabsAt = panel.indexOf('className="studio-tabs"');
   const actionsAt = panel.indexOf('className="studio-head-actions"');
-  assert.ok(tabsAt > 0 && actionsAt > tabsAt, 'the single tab strip sits left of the actions zone');
+  assert.ok(topbarAt > 0 && tabsAt > topbarAt && actionsAt > tabsAt, 'the tab strip must be in the top bar before panel actions');
 
-  const tabsBlock = panel.slice(tabsAt, actionsAt);
-  assert.ok(tabsBlock.includes('Clip editor') && tabsBlock.includes('Mixer'), 'both tab labels are in the single strip');
+  const topbarBlock = panel.slice(topbarAt, panel.indexOf('</header>', topbarAt));
+  assert.ok(topbarBlock.includes('Clip editor') && topbarBlock.includes('Mixer'), 'both tab labels are in the top bar');
 
   const actionsBlock = panel.slice(actionsAt, actionsAt + 1400);
   assert.ok(actionsBlock.includes('Close mixer'), 'Close mixer is in the actions zone');

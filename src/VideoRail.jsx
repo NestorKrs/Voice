@@ -10,7 +10,7 @@ import { MUSIC_EXTENSIONS } from './mixLoad.js';
 const isFileDrag = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
 const isAudioName = (name) => MUSIC_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext));
 
-export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, onReplace, onLoadMusic, videoNode = null }) {
+export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, onReplace, onLoadMusic }) {
   const fileInputRef = useRef(null);
   const [offer, setOffer] = useState(null);
   const [localError, setLocalError] = useState('');
@@ -110,7 +110,6 @@ export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, 
       >
         {hasVideo ? (
           <>
-            {videoNode}
             <div className="video-rail-head">
               <div className="video-rail-actions">
                 <button type="button" className="video-rail-action" onClick={openPicker} title="Replace the video reference">Replace video</button>

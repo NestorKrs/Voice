@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 
-const bodyStart = app.indexOf('{mixerOpen ? (');
+const bodyStart = app.indexOf('{mixerOpen ? (', app.indexOf('className={panelClass(\'reader\''));
 const bodyEnd = app.indexOf('</section>', bodyStart);
 const body = app.slice(bodyStart, bodyEnd);
 

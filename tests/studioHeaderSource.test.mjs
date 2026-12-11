@@ -15,11 +15,12 @@ test('the reader head is one grid with the 1fr auto 1fr template', () => {
   assert.ok(head.includes('grid-template-columns: 1fr auto 1fr'), head);
 });
 
-test('one tab switch renders once and sits in the centre column', () => {
+test('one tab switch renders once and is centered in the top bar', () => {
   assert.equal((app.match(/className="studio-tabs"/g) || []).length, 1, 'expected one fixed tab switch, not one per mode');
   const tabs = rule('.studio-tabs');
-  assert.ok(tabs.includes('grid-column: 2'), tabs);
-  assert.ok(tabs.includes('justify-self: center'), tabs);
+  assert.ok(tabs.includes('position: absolute'), tabs);
+  assert.ok(tabs.includes('left: 50%'), tabs);
+  assert.ok(tabs.includes('transform: translate(-50%, -50%)'), tabs);
 });
 
 test('the tab switch is a 32px segmented control with the accent active state', () => {

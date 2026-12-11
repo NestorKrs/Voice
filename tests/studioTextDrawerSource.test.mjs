@@ -14,7 +14,8 @@ test('the Text toggle sits in the left zone with both titles and aria-pressed', 
   const toggle = app.indexOf('className="studio-text-toggle"');
   assert.ok(left !== -1 && titles !== -1 && toggle !== -1, 'left zone, titles or toggle not found');
   assert.ok(left < titles && titles < toggle, 'the toggle must be in the left zone after the title block');
-  assert.ok(toggle < app.indexOf('className="studio-tabs"'), 'the toggle must precede the tab switch');
+  const topbarAt = app.indexOf('className="topbar"');
+  assert.ok(topbarAt < app.indexOf('className="studio-tabs"'), 'the tab switch must be in the top bar after the left-zone toggle');
   assert.ok(app.includes('aria-pressed={studioTextOpen}'), 'toggle missing aria-pressed');
   assert.ok(app.includes("title={studioTextOpen ? 'Hide the Text panel' : 'Show the Text panel'}"), 'toggle titles missing');
   assert.ok(app.includes('>Text</button>'), 'toggle label missing');

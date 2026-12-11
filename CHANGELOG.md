@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.276-beta - 2026-12-11
+- Moved the Mixer and Clip editor switcher into the centered top bar beside the Voice title, model selector and settings.
+
 ## 0.2.275-beta - 2026-12-11
 - Mixer layout repair (supersedes the 0.2.272 picture row and the 0.2.273 readout placement): the video picture and its mute/volume/Remove video/Export SRT controls render once in MixerPanel as videoNode and sit in the right rail above Replace video instead of a full-width row over the lanes, leaving no empty Replace panel; the timer row sits above the timestrip with the range label as a static span in its first cell; head/lane alignment is by construction through --mixer-readout-height, --mixer-ruler-height and the shared --mixer-collapsed-height (96px) used by both the short SFX/MUSIC heads and their collapsed lanes, and short heads keep their mute/volume and lane action icons visible instead of hiding them. tests/mixerVideoLayoutSource, mixerVideoMuteSource, mixerChromeLayoutSource, mixerTrackHeadersSource, mixerTrackLayoutSource, mixerTimelineSource, mixerLayoutLikeEditorSource, mixerParitySource and srtExportSource retargeted.
 

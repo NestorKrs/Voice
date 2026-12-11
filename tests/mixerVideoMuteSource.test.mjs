@@ -15,9 +15,11 @@ const slice = (text, start, end) => {
 };
 
 const rowBlock = () => {
-  const nodeAt = panel.indexOf('videoNode={videoUrl ? (');
-  assert.ok(nodeAt > -1, 'the picture must pass to the rail as videoNode');
-  return panel.slice(nodeAt, panel.indexOf('onReplace={applyVideoFile}', nodeAt));
+  const at = panel.indexOf('className="mixer-video-row"');
+  assert.ok(at > -1, 'the full-width picture row must exist');
+  const end = panel.indexOf('className="mixer-track-heads"', at);
+  assert.ok(end > at, 'the row must end before the track heads');
+  return panel.slice(at, end);
 };
 
 test('the panel passes the mute and volume state into the rail picture MixerVideo', () => {
@@ -53,8 +55,8 @@ test('MixerVideo writes muted and volume on the element on mount and on change',
 
 test('the video audio controls keep exactly one Remove video X', () => {
   const block = rowBlock();
-  const actionsAt = block.indexOf('className="mixer-video-rail-audio"');
-  assert.ok(actionsAt > -1, 'the rail audio controls must exist');
+  const actionsAt = block.indexOf('className="mixer-video-row-audio"');
+  assert.ok(actionsAt > -1, 'the row audio controls must exist');
   assert.equal((block.slice(actionsAt).match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'exactly one remove X');
   assert.ok(block.slice(actionsAt).includes('aria-label="Remove video"'), 'the kept X must be Remove video');
   assert.equal(block.includes('aria-label="Remove video audio"'), false, 'the audio-only X must be gone');

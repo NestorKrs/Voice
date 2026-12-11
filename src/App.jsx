@@ -2479,6 +2479,32 @@ export default function App() {
           {providers.map((p) => (<option key={p.id} value={p.id}>{providerLabel(p)}</option>))}
         </select>
         {switchLocked ? <span className="provider-reason">Wait for the request or press Cancel.</span> : null}
+        {mixerOpen || editorOpen ? (
+          <div className="studio-tabs" role="tablist" aria-label="Studio view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mixerOpen}
+              className="studio-tab"
+              disabled={!mixerOpen && (playerState.status === 'playing' || editorScopes.length === 0)}
+              title={!mixerOpen ? (playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice') : undefined}
+              onClick={mixerOpen ? () => {} : () => { setStudioTextOpen(false); closeClipEditor(); openMixer(true); }}
+            >
+              Mixer
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editorOpen}
+              className="studio-tab"
+              disabled={!editorOpen && (zipRunning || joinedRunning || editorScopes.length === 0)}
+              title={!editorOpen ? (zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips') : undefined}
+              onClick={editorOpen ? () => {} : () => { setStudioTextOpen(true); closeMixer(); openClipEditor(); }}
+            >
+              Clip editor
+            </button>
+          </div>
+        ) : null}
         <span className="req-pill" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
           Requests: {usedToday} / {settings.dailyLimit}
         </span>
@@ -2609,37 +2635,11 @@ export default function App() {
                       {editorOpen ? (<button type="button" className="studio-text-toggle" aria-pressed={studioTextOpen} aria-label="Text panel" title={studioTextOpen ? 'Hide the Text panel' : 'Show the Text panel'} onClick={() => setStudioTextOpen((v) => !v)}>Text</button>) : null}
                     </div>
                     {mixerOpen || editorOpen ? (
-                      <>
-                        <div className="studio-tabs" role="tablist" aria-label="Studio view">
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={mixerOpen}
-                            className="studio-tab"
-                            disabled={!mixerOpen && (playerState.status === 'playing' || editorScopes.length === 0)}
-                            title={!mixerOpen ? (playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice') : undefined}
-                            onClick={mixerOpen ? () => {} : () => { setStudioTextOpen(false); closeClipEditor(); openMixer(true); }}
-                          >
-                            Mixer
-                          </button>
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={editorOpen}
-                            className="studio-tab"
-                            disabled={!editorOpen && (zipRunning || joinedRunning || editorScopes.length === 0)}
-                            title={!editorOpen ? (zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips') : undefined}
-                            onClick={editorOpen ? () => {} : () => { setStudioTextOpen(true); closeMixer(); openClipEditor(); }}
-                          >
-                            Clip editor
-                          </button>
-                        </div>
-                        <div className="studio-head-actions">
+                      <div className="studio-head-actions">
                           <span className="reader-head-slot" ref={setHeadSlot}></span>
                           {editorOpen && libraryOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
                           <button type="button" className="close-editor-btn" onClick={mixerOpen ? closeMixer : () => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label={mixerOpen ? 'Close mixer' : 'Close editor'} title={mixerOpen ? 'Close mixer' : 'Close editor'}>Close</button>
                         </div>
-                      </>
                     ) : libraryOpen && !editorOpen ? (
                       <div className="studio-head-actions">
                         <button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>
