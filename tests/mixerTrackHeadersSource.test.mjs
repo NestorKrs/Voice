@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
+const css = readFileSync(join(root, 'src/App.css'), 'utf8');
+
+const count = (needle) => panel.split(needle).length - 1;
+
+test('the 208px track header column is the grid', () => {
+  assert.match(css, /\.mixer-timeline-headers \{[^}]*grid-template-columns: 208px/);
+  assert.match(css, /\.mixer-track-heads \{[^}]*width: 208px/);
+  assert.match(css, /\.mixer-track-head \{[^}]*height: 140px/);
+});
+
+test('every old lane control appears exactly once and its handler is unchanged', () => {
+  const expected = [
+    "aria-label={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}",
+    'aria-label="Voice volume"',
+    'aria-label={sfxMasterGain === 0 ? \'Unmute SFX\' : \'Mute SFX\'}',
+    'aria-label="SFX volume"',
+    'aria-label="Remove effects"',
+    'aria-label="Duck the effects under the voice"',
+    'aria-label="Remove music"',
+    'aria-label="Duck the music under the voice"',
+    'aria-label="Loop the music until the end of the voice"',
+    'aria-label="Remove video audio"',
+    'aria-label="Remove video"',
+    'aria-label={videoMuted ? \'Unmute video audio\' : \'Mute video audio\'}',
+    'aria-label="Video audio volume"',
+  ];
+  for (const needle of expected) assert.equal(count(needle), 1, `expected one occurrence: ${needle}`);
+});
+
+test('the under-lane controls row is gone', () => {
+  assert.equal((panel.match(/className="mixer-track-controls"/g) || []).length, 0);
+});
+
+test('the toolbar row is before the ruler and all seven buttons are unchanged', () => {
+  const mixRow = panel.indexOf('className="mixer-mix-row"');
+  const ruler = panel.indexOf('className="mixer-ruler"');
+  assert.ok(mixRow > -1 && ruler > -1 && mixRow < ruler, 'the toolbar row must precede the ruler');
+  for (const label of ['Folder panel', 'Loop playback', 'Undo', 'Redo', 'Zoom out', 'Zoom in', 'Toggle the range']) {
+    assert.equal(count(`aria-label="${label}"`), 1, `toolbar button: ${label}`);
+  }
+});
+
+test('the playhead is one element and the empty strip is a 44px dashed strip', () => {
+  assert.equal((panel.match(/className="mixer-playhead"/g) || []).length, 1, 'one playhead element');
+  assert.ok(panel.includes('mixer-lane-collapsed'), 'collapsed class applied');
+  assert.match(css, /\.mixer-lane-collapsed \{[^}]*height: 44px/);
+  assert.match(css, /\.mixer-lane-collapsed \{[^}]*border-style: dashed/);
+  assert.match(css, /\.mixer-lane-collapsed \{[^}]*border-radius: 6px/);
+});
+
+test('"Mixer saved" is logged but not rendered in the strip', () => {
+  assert.ok(panel.includes("logEvent('Mixer saved')"), 'the log line stays');
+  assert.equal(panel.includes("showStatus('Mixer saved'"), false, 'the in-panel success text is gone');
+});

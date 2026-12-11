@@ -8,23 +8,41 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
 const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 
-const waveIndex = panel.indexOf('ref={voiceCanvasRef}');
-const controlsIndex = panel.indexOf('className="mixer-track-controls"');
-const musicWaveIndex = panel.indexOf('ref={musicCanvasRef}');
-const musicControlsIndex = panel.indexOf('className="mixer-track-controls"', musicWaveIndex);
-
-test('each track renders its wave area before its controls row', () => {
-  assert.ok(waveIndex > -1, 'expected the voice wave canvas');
-  assert.ok(controlsIndex > -1, 'expected a controls row');
-  assert.ok(musicWaveIndex > -1, 'expected the music wave canvas');
-  assert.ok(musicControlsIndex > -1, 'expected the music controls row after its wave');
-  assert.ok(waveIndex < controlsIndex, 'voice wave must come before its controls');
-  assert.ok(musicWaveIndex < musicControlsIndex, 'music wave must come before its controls');
+test('each track header holds its controls and the old controls row is gone', () => {
+  assert.equal((panel.match(/className="mixer-track-controls"/g) || []).length, 0, 'the under-lane controls row must be gone');
+  assert.ok(panel.includes('className="mixer-track-heads"'), 'expected the header column');
+  assert.ok(panel.includes('className="mixer-track-head"'), 'expected a track header');
+  assert.ok(panel.includes('mixer-track-head-name">VOICE</span>'), 'voice header name');
+  assert.ok(panel.includes('mixer-track-head-name">SFX</span>'), 'SFX header name');
+  assert.ok(panel.includes('mixer-track-head-name">MUSIC</span>'), 'MUSIC header name');
+  assert.ok(panel.includes('aria-label="Voice volume"'), 'voice volume in the header');
+  assert.ok(panel.includes('aria-label="Music volume"'), 'music volume in the header');
+  assert.ok(panel.includes('aria-label="SFX volume"'), 'SFX volume in the header');
 });
 
-test('no left label column class remains', () => {
-  assert.equal(panel.includes('mixer-track-head'), false, 'mixer-track-head must be gone');
-  assert.equal(css.includes('.mixer-track-head'), false, 'the mixer-track-head rule must be gone');
+test('the 208px track header column is the grid', () => {
+  assert.match(css, /\.mixer-timeline-headers \{[^}]*grid-template-columns: 208px/);
+  assert.match(css, /\.mixer-track-heads \{[^}]*width: 208px/);
+});
+
+test('the toolbar row is before the ruler in the markup', () => {
+  const mixRow = panel.indexOf('className="mixer-mix-row"');
+  const ruler = panel.indexOf('className="mixer-ruler"');
+  assert.ok(mixRow > -1, 'expected the mix row');
+  assert.ok(ruler > -1, 'expected the ruler');
+  assert.ok(mixRow < ruler, 'the toolbar row must come before the ruler');
+});
+
+test('the playhead is a single element and the lane collapses to a 44px dashed strip', () => {
+  assert.equal((panel.match(/className="mixer-playhead"/g) || []).length, 1, 'one playhead element');
+  assert.match(css, /\.mixer-lane-collapsed \{[^}]*height: 44px/);
+  assert.match(css, /\.mixer-lane-collapsed \{[^}]*border-style: dashed/);
+  assert.ok(panel.includes('mixer-lane-collapsed'), 'collapsed class applied to SFX and MUSIC lanes');
+});
+
+test('"Mixer saved" is logged but not shown in the strip', () => {
+  assert.ok(panel.includes("logEvent('Mixer saved')"), 'the log line stays');
+  assert.equal(panel.includes("showStatus('Mixer saved'"), false, 'the in-panel success text is gone');
 });
 
 test('all three mute buttons carry an aria-pressed state and a title', () => {

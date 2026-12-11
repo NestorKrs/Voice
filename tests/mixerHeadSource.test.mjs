@@ -19,11 +19,14 @@ test('.mixer-head-group has the nowrap rule', () => {
   assert.ok(rule.includes('white-space: nowrap'), '.mixer-head-group must have white-space: nowrap');
 });
 
-test('no mixer-head-name remains; the music title lives teal under the music lane', () => {
+test('no mixer-head-name remains; the track titles live in the header column in teal', () => {
   assert.equal(css.includes('.mixer-head-name'), false, 'head-name rules must be gone');
   assert.equal(mixerJsx.includes('mixer-head-name'), false, 'no head name span may remain');
-  assert.ok(mixerJsx.includes('mixer-track-name mixer-track-name-accent'), 'SFX and MUSIC titles use the accent class');
-  assert.ok(css.includes('.mixer-track-name-accent { color: var(--accent); }'), 'lane titles must be teal');
+  assert.ok(mixerJsx.includes('mixer-track-head-name">VOICE</span>'), 'the voice title is in the header');
+  assert.ok(mixerJsx.includes('mixer-track-head-name">SFX</span>'), 'the SFX title is in the header');
+  assert.ok(mixerJsx.includes('mixer-track-head-name">MUSIC</span>'), 'the MUSIC title is in the header');
+  const headNameRule = css.split('\n').find((l) => l.includes('.mixer-track-head-name {'));
+  assert.ok(headNameRule && headNameRule.includes('color: var(--accent)'), 'header titles must be teal');
 });
 
 test("clip editor's .clip-head-actions rule still exists", () => {

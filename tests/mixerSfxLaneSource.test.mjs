@@ -152,14 +152,14 @@ test('CSS has mixer-sfx rules and no new colour literal', () => {
 });
 
 test('lane order top to bottom is chunks (voice), SFX, music', () => {
-  const voiceAt = panel.indexOf('<span className="mixer-track-name">VOICE</span>');
-  const sfxAt = panel.indexOf('mixer-sfx-track');
-  const musicAt = panel.indexOf('>MUSIC</span>');
-  assert.ok(voiceAt > -1 && sfxAt > voiceAt && musicAt > sfxAt, 'expected VOICE, then SFX, then MUSIC');
+  const voiceAt = panel.indexOf('ref={voiceCanvasRef}');
+  const sfxAt = panel.indexOf('ref={sfxLaneRef}');
+  const musicAt = panel.indexOf('ref={musicLaneRef}');
+  assert.ok(voiceAt > -1 && sfxAt > voiceAt && musicAt > sfxAt, 'expected VOICE, then SFX, then MUSIC lanes');
 });
 
-test('the SFX controls row reads SFX, mute, volume slider, Remove X like the other lanes', () => {
-  const titleAt = panel.indexOf('<span className="mixer-track-name mixer-track-name-accent">SFX</span>');
+test('the SFX header reads SFX, mute, volume slider, Remove X like the other lanes', () => {
+  const titleAt = panel.indexOf('mixer-track-head-name">SFX</span>');
   const muteAt = panel.indexOf("'Unmute SFX' : 'Mute SFX'", titleAt);
   const volumeAt = panel.indexOf('aria-label="SFX volume"', titleAt);
   const removeAt = panel.indexOf("'Remove effects'", volumeAt);
@@ -197,15 +197,17 @@ test('lane Duck is wired through master gain and the duck envelope; the SFX loop
   assert.ok(panel.includes("(browserOpen ? ' active' : '')"), 'active class is the folder panel button');
 });
 
-test('music Duck and Loop sit next to the music Remove X, not in the under-lanes row', () => {
-  const removeAt = panel.indexOf('aria-label="Remove music"');
+test('music Duck and Loop sit next to the music Remove X in the MUSIC header', () => {
+  const headerAt = panel.indexOf('className="mixer-track-heads"');
+  const removeAt = panel.indexOf('aria-label="Remove music"', headerAt);
   const duckAt = panel.indexOf('aria-label="Duck the music under the voice"', removeAt);
   const loopAt = panel.indexOf('aria-label="Loop the music until the end of the voice"', duckAt);
-  assert.ok(removeAt > -1 && duckAt > removeAt && loopAt > duckAt, 'expected music Remove, then Duck, then Loop');
+  assert.ok(removeAt > -1 && duckAt > removeAt && loopAt > duckAt, 'expected music Remove, then Duck, then Loop in the header');
   const rowAt = panel.indexOf('className="mixer-mix-row"');
-  const row = panel.slice(rowAt, panel.indexOf('className="mixer-message"', rowAt));
-  assert.equal(row.includes('Duck the music'), false);
-  assert.equal(row.includes('Loop the music'), false);
+  const rowEnd = panel.indexOf('className="mixer-body"', rowAt);
+  const row = panel.slice(rowAt, rowEnd);
+  assert.equal(row.includes('aria-label="Duck the music under the voice"'), false);
+  assert.equal(row.includes('aria-label="Loop the music until the end of the voice"'), false);
 });
 
 test('muting SFX dims its lane like the voice and music lanes', () => {

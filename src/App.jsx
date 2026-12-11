@@ -470,6 +470,7 @@ export default function App() {
   const mixerSessionRef = useRef(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [headSlot, setHeadSlot] = useState(null);
+  const [studioTextOpen, setStudioTextOpen] = useState(true);
   const [clipView, setClipView] = useState(null);
   const [editorLoading, setEditorLoading] = useState(false);
   const [editorError, setEditorError] = useState('');
@@ -2472,7 +2473,7 @@ export default function App() {
   );
 
   return (
-    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
+    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerOpen && studioTextOpen ? "text-drawer-open" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
         <span className="title">Voice</span>
         <span className="version">v{APP_VERSION}</span>
@@ -2593,22 +2594,24 @@ export default function App() {
             <button type="button" className={'icon-btn fullscreen-play' + (transportPlaying ? ' play-active' : '')} onClick={handlePlayerToggle} disabled={transportDisabled} title={transportDisabled ? 'No audio loaded' : (transportPlaying ? 'Pause' : 'Play')} aria-label={transportPlaying ? 'Pause' : 'Play'}><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">{transportPlaying ? <path d="M6 5h4v14H6zM14 5h4v14h-4z"/> : <path d="M8 5v14l11-7z"/>}</svg></button>
           ) : null}
         </section>
-        <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '') + (libraryOpen && !editorOpen ? ' library-open' : '') + (mixerOpen ? ' mixer-open' : '')} style={{ gridColumn: order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
-                  <div className="panel-head">
-                    <span className="grip" role="button" tabIndex={0} draggable="true" title="Drag to move this panel. Keyboard: Alt+Left or Alt+Right." aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
-                    <div className="reader-head-titles">
-                      <div className="reader-head-line">
-                        <span className="panel-title">Reader</span>
-                        <span className="now" style={{color:"var(--accent)"}}>{voiceLabel(provider, settings.voice)}</span>
+        <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '') + (libraryOpen && !editorOpen ? ' library-open' : '') + (mixerOpen ? ' mixer-open' : '')} style={{ gridColumn: mixerOpen ? '1 / -1' : order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
+                  <div className="panel-head studio-head">
+                    <div className="studio-head-left">
+                      <span className="grip" role="button" tabIndex={0} draggable="true" title="Drag to move this panel. Keyboard: Alt+Left or Alt+Right." aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
+                      <div className="reader-head-titles">
+                        <div className="reader-head-line">
+                          <span className="panel-title">Reader</span>
+                          <span className="now" style={{color:"var(--accent)"}}>{voiceLabel(provider, settings.voice)}</span>
+                        </div>
+                        {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
+                        {libraryOpen && !editorOpen ? <span className="editor-subtitle">Tag Library</span> : null}
+                        {mixerOpen ? <span className="editor-subtitle">Mixer</span> : null}
+                        {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
                       </div>
-                      {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
-                      {libraryOpen && !editorOpen ? <span className="editor-subtitle">Tag Library</span> : null}
-                      {mixerOpen ? <span className="editor-subtitle">Mixer</span> : null}
-                      {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
+                      <button type="button" className="studio-text-toggle" aria-pressed={studioTextOpen} aria-label="Text panel" title={studioTextOpen ? 'Hide the Text panel' : 'Show the Text panel'} onClick={() => setStudioTextOpen((v) => !v)}>Text</button>
                     </div>
                     {mixerOpen ? (
                       <>
-                        <span className="reader-head-slot" ref={setHeadSlot}></span>
                         <div className="studio-tabs" role="tablist" aria-label="Studio view">
                           <button
                             type="button"
@@ -2626,16 +2629,18 @@ export default function App() {
                             className="studio-tab"
                             disabled={zipRunning || joinedRunning || editorScopes.length === 0}
                             title={zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'}
-                            onClick={() => { closeMixer(); openClipEditor(); }}
+                            onClick={() => { setStudioTextOpen(true); closeMixer(); openClipEditor(); }}
                           >
                             Clips
                           </button>
                         </div>
-                        <button type="button" className="close-editor-btn" onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>
+                        <div className="studio-head-actions">
+                          <span className="reader-head-slot" ref={setHeadSlot}></span>
+                          <button type="button" className="close-editor-btn" onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>
+                        </div>
                       </>
                     ) : editorOpen ? (
                       <>
-                        <span className="reader-head-slot" ref={setHeadSlot}></span>
                         <div className="studio-tabs" role="tablist" aria-label="Studio view">
                           <button
                             type="button"
@@ -2653,21 +2658,23 @@ export default function App() {
                             className="studio-tab"
                             disabled={playerState.status === 'playing' || editorScopes.length === 0}
                             title={playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice'}
-                            onClick={() => { closeClipEditor(); openMixer(true); }}
+                            onClick={() => { setStudioTextOpen(false); closeClipEditor(); openMixer(true); }}
                           >
                             Mix
                           </button>
                         </div>
-                        <button type="button" className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label="Close editor" title="Close editor">Close</button>
-                        {libraryOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
+                        <div className="studio-head-actions">
+                          <span className="reader-head-slot" ref={setHeadSlot}></span>
+                          {libraryOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
+                          <button type="button" className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label="Close editor" title="Close editor">Close</button>
+                        </div>
                       </>
                     ) : libraryOpen && !editorOpen ? (
-                      <>
+                      <div className="studio-head-actions">
                         <button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>
-                      </>
+                      </div>
                     ) : (
-                      <>
-                      </>
+                      <></>
                     )}
                   </div>
                   {mixerOpen ? (

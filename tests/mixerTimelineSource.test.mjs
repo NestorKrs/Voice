@@ -24,7 +24,7 @@ test('the scope is auto-selected and loaded in an effect, once', () => {
 });
 
 test('the new mixer classes exist in MixerPanel.jsx and App.css', () => {
-  for (const name of ['mixer-timeline', 'mixer-ruler', 'mixer-track', 'mixer-track-controls', 'mixer-lane', 'mixer-lane-empty', 'mixer-playhead']) {
+  for (const name of ['mixer-timeline', 'mixer-ruler', 'mixer-track', 'mixer-track-head', 'mixer-lane', 'mixer-lane-empty', 'mixer-playhead']) {
     assert.ok(panel.includes('className="' + name) || panel.includes('className={' + name), name + ' must be used in MixerPanel.jsx');
     assert.ok(css.includes('.' + name + ' {'), name + ' must be defined in App.css');
   }
@@ -41,7 +41,7 @@ test('MixerPanel.jsx still has no fetch, speak or requestSpeech', () => {
   assert.ok(!panel.includes('requestSpeech'), 'no requestSpeech');
 });
 
-test('exactly one mixer-timeline container holds the ruler and both wave boxes', () => {
+test('exactly one mixer-timeline container holds the ruler and both wave boxes, and the toolbar precedes it', () => {
   const hits = panel.match(/className="mixer-timeline"/g) || [];
   assert.equal(hits.length, 1, 'expected one mixer-timeline container');
   const timeline = panel.indexOf('className="mixer-timeline"');
@@ -50,7 +50,7 @@ test('exactly one mixer-timeline container holds the ruler and both wave boxes',
   const music = panel.indexOf('ref={musicCanvasRef}');
   const mixRow = panel.indexOf('className="mixer-mix-row"');
   assert.ok(timeline < ruler && timeline < voice && timeline < music, 'ruler and waves must be inside the timeline');
-  assert.ok(ruler < mixRow && voice < mixRow && music < mixRow, 'the timeline must close before the controls row');
+  assert.ok(mixRow > -1 && mixRow < ruler, 'the toolbar row must move before the ruler');
 });
 
 test('the playhead position comes from secToX over the view', () => {
@@ -65,5 +65,5 @@ test('the playhead position comes from secToX over the view', () => {
 test('no hard-coded gutter pixel constant remains', () => {
   assert.equal(/laneWidth|GUTTER|gutterPx/.test(panel), false, 'no gutter constant');
   assert.ok(css.includes('.mixer-timeline { position: relative;'), 'the timeline is the positioned container');
-  assert.ok(!css.includes('.mixer-track-head'), 'the left label column rule is gone');
+  assert.ok(css.includes('grid-template-columns: 208px'), 'the header column uses the design 208px');
 });

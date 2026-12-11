@@ -15,14 +15,16 @@ test('mixer-head-wrap and mixer-head-left rules are removed', () => {
   assert.ok(!css.includes('.mixer-head-left {'), '.mixer-head-left rule must be removed');
 });
 
-test('no mixer-head-name remains; lane titles live under their lanes in teal', () => {
+test('no mixer-head-name remains; the track titles live in the header column in teal', () => {
   assert.equal(css.includes('.mixer-head-name'), false, 'head-name rules must be removed');
   assert.equal(css.includes('.mixer-music-title'), false, 'head music-title rule must be removed');
   assert.equal(panel.includes('mixer-head-name'), false, 'no head name span may remain');
   assert.equal(panel.includes('mixer-music-title'), false, 'no head music title may remain');
-  const accentRule = css.split('\n').find(l => l.includes('.mixer-track-name-accent {'));
-  assert.ok(accentRule && accentRule.includes('color: var(--accent)'), 'SFX and MUSIC lane titles must be teal');
-  assert.ok(panel.includes('mixer-track-name mixer-track-name-accent'), 'SFX and MUSIC titles use the accent class');
+  assert.ok(panel.includes('mixer-track-head-name">VOICE</span>'), 'the voice title is in the header');
+  assert.ok(panel.includes('mixer-track-head-name">SFX</span>'), 'the SFX title is in the header');
+  assert.ok(panel.includes('mixer-track-head-name">MUSIC</span>'), 'the MUSIC title is in the header');
+  const accentRule = css.split('\n').find((l) => l.includes('.mixer-track-head-name {'));
+  assert.ok(accentRule && accentRule.includes('color: var(--accent)'), 'the header title is teal');
 });
 
 test('mixer-head-group is inline-flex with nowrap', () => {
@@ -69,10 +71,10 @@ test('clip editor head rules unchanged', () => {
   assert.equal(clipHeadActions.includes('grid-template-columns'), false, 'clip editor head must not have grid layout');
 });
 
-test('the music file name sits teal under the music lane; the length sits under the music', () => {
+test('the music file name and length sit in the MUSIC header', () => {
   assert.equal(panel.includes('mixer-head-name'), false, 'no head name may remain');
   assert.equal(panel.includes('mixer-music-title'), false, 'no head music title may remain');
-  assert.match(panel, /mixer-track-name mixer-track-name-accent">MUSIC<\/span>/);
+  assert.match(panel, /mixer-track-head-name">MUSIC<\/span>/);
   assert.match(panel, /className="mixer-music-name" title=\{musicInfo\.name\}/);
   const nameAt = panel.indexOf('mixer-music-name');
   const loopAt = panel.indexOf('aria-label="Loop the music');
@@ -82,8 +84,5 @@ test('the music file name sits teal under the music lane; the length sits under 
   assert.match(panel, /className="mixer-music-length" title="Music length"/);
   assert.match(panel, /formatTime\(musicInfo\.total, musicInfo\.rate\)/);
   const lenAt = panel.indexOf('mixer-music-length');
-  const controlsAt = panel.lastIndexOf('mixer-track-controls', panel.indexOf('aria-label="Loop the music'));
-  assert.ok(lenAt > controlsAt && controlsAt > -1, 'the length sits in/under the music track controls');
-  const lenRule = css.split('\n').find((l) => l.includes('.mixer-music-length {'));
-  assert.ok(lenRule && lenRule.includes('margin-left: auto'), 'length is pushed to the right bottom side');
+  assert.ok(lenAt > loopAt && loopAt > -1, 'the length sits in the MUSIC header after the loop button');
 });

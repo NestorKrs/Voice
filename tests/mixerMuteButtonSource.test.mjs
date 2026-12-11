@@ -5,13 +5,11 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-const controlsRows = panel.slice(panel.indexOf('className="mixer-track-controls"'));
-const musicControlsAt = controlsRows.indexOf('className="mixer-track-controls"', 1);
-const musicControls = controlsRows.slice(musicControlsAt);
+const headerColumn = panel.slice(panel.indexOf('className="mixer-track-heads"'), panel.indexOf('className="mixer-timeline"'));
 
 test('both tracks render a mute button with aria-pressed', () => {
-  assert.ok(controlsRows.includes('aria-pressed={params.voiceGain === 0}'), 'voice button aria-pressed');
-  assert.ok(musicControls.includes('aria-pressed={params.musicGain === 0}'), 'music button aria-pressed');
+  assert.ok(headerColumn.includes('aria-pressed={params.voiceGain === 0}'), 'voice button aria-pressed');
+  assert.ok(headerColumn.includes('aria-pressed={params.musicGain === 0}'), 'music button aria-pressed');
 });
 
 test('the four exact title strings exist', () => {
@@ -20,11 +18,9 @@ test('the four exact title strings exist', () => {
   }
 });
 
-test('the Settings switch markup is gone from the track control rows', () => {
-  const firstControls = panel.slice(panel.indexOf('className="mixer-track-controls"'), musicControlsAt);
-  const musicRow = musicControls.slice(0, musicControls.indexOf('className="mixer-mix-row"'));
-  assert.equal(firstControls.includes('className="switch"'), false, 'the voice switch must be gone');
-  assert.equal(musicRow.includes('className="switch"'), false, 'the music switch must be gone');
+test('the Settings switch markup is gone from the track headers', () => {
+  assert.equal(headerColumn.includes('className="switch"'), false, 'no switch in the header column');
+  assert.equal(panel.includes('className="switch"'), false, 'no switch anywhere in the panel');
 });
 
 test('the muted class sets an opacity in the CSS', () => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.268-beta - 2026-12-11
+- Studio theme: the dark indigo/teal/coral palette is in :root with every old variable name kept, and the hard-coded greys/near-blacks that repeat are aliased to the tokens; pure black is not a :root surface. tests/themeTokens.test.mjs (6).
+- Studio header: one three-zone .studio-head grid (1fr auto 1fr) shared by Clips and Mix, a 32px segmented tab switch in the centre, and the right zone holding the portal slot plus the mode Close. src/App.jsx head and src/App.css; tests/studioHeaderSource.test.mjs (7).
+- Text drawer: a Text toggle in the left head zone with in-memory studioTextOpen, and a scoped :has rule giving Mix mode a 33.33/66.67 split with a swapped-order variant; no new storage key. src/App.jsx/src/App.css; tests/studioTextDrawerSource.test.mjs (6).
+- Mixer track headers: a 208px header column holds VOICE/SFX/MUSIC names, mute, volume and the lane actions, the under-lane controls rows are gone, empty SFX/MUSIC lanes collapse to a 44px dashed strip, the toolbar row moves before the ruler, and "Mixer saved" is logged but no longer shown in the strip. src/MixerPanel.jsx/src/App.css; tests/mixerTrackHeadersSource.test.mjs (5) and mixerTrackLayoutSource/mixerTimelineSource/mixerSfxLaneSource/mixerHeadSource/mixerMuteButtonSource retargeted.
+
 ## 0.2.267-beta - 2026-12-11
 - Mixer: fixed the video blob URL being revoked too early after the rail refactor. MixerVideo no longer revokes the object URL on unmount (the rail remounts that element for the collapsed tab and in StrictMode, which revoked a URL the panel still served and left the next <video> with ERR_FILE_NOT_FOUND); MixerPanel now owns the URL and revokes the old one on replace and remove and the current one on a real unmount, with a mounted ref plus setTimeout(0) so a StrictMode remount survives. tests/mixerVideoSource.test.mjs and tests/mixerVideoRailSource.test.mjs retargeted from "the unmount revoke must stay" to the new ownership; full npm test 2053 pass, 0 fail.
 

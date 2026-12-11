@@ -9,12 +9,12 @@ const rule = (sel) => css.split('\n').find((l) => l.startsWith(sel + ' {')) || '
 test('mixer playhead uses the coral variable at 2px', () => {
   const r = rule('.mixer-playhead');
   assert.ok(r.includes('width: 2px'), r);
-  assert.ok(r.includes('background: var(--mixer-coral)'), r);
+  assert.ok(r.includes('background: var(--coral)'), r);
   assert.ok(r.includes('pointer-events: none'), r);
 });
 
-test('coral token is declared only on the mixer panel root with the clip marker literal', () => {
-  assert.ok(rule('.mixer-panel').includes('--mixer-coral: #ff6f6f'), rule('.mixer-panel'));
+test('coral token is aliased on the mixer panel root and not duplicated as the accent', () => {
+  assert.ok(rule('.mixer-panel').includes('--mixer-coral: var(--coral)'), rule('.mixer-panel'));
   assert.equal((css.match(/--mixer-coral:/g) || []).length, 1);
   assert.ok(!css.includes('--accent: #ff6f6f'));
 });
@@ -38,7 +38,7 @@ test('lane and ruler rules carry the copied clip editor values', () => {
   assert.ok(panel.includes('className="mixer-playhead-handle"'), 'ruler playhead handle rendered');
   const handle = rule('.mixer-playhead-handle');
   assert.ok(handle.includes('border-left: 5px solid transparent'), handle);
-  assert.ok(handle.includes('border-top: 8px solid var(--mixer-coral)'), handle);
+  assert.ok(handle.includes('border-top: 8px solid var(--coral)'), handle);
 });
 
 test('clip editor playhead and wave rules are unchanged', () => {
