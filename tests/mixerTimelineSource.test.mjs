@@ -41,16 +41,18 @@ test('MixerPanel.jsx still has no fetch, speak or requestSpeech', () => {
   assert.ok(!panel.includes('requestSpeech'), 'no requestSpeech');
 });
 
-test('exactly one mixer-timeline container holds the ruler and both wave boxes, and the toolbar precedes it', () => {
+test('exactly one mixer-timeline container holds the ruler and both wave boxes, and the toolbar follows the lanes', () => {
   const hits = panel.match(/className="mixer-timeline"/g) || [];
   assert.equal(hits.length, 1, 'expected one mixer-timeline container');
   const timeline = panel.indexOf('className="mixer-timeline"');
   const ruler = panel.indexOf('className="mixer-ruler"');
+  const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const voice = panel.indexOf('ref={voiceCanvasRef}');
   const music = panel.indexOf('ref={musicCanvasRef}');
   const mixRow = panel.indexOf('className="mixer-mix-row"');
   assert.ok(timeline < ruler && timeline < voice && timeline < music, 'ruler and waves must be inside the timeline');
-  assert.ok(mixRow > -1 && mixRow < ruler, 'the toolbar row must move before the ruler');
+  assert.ok(clipTimeRow < ruler && ruler < voice && clipTimeRow < music, 'clip-time-row must be before ruler and before lanes');
+  assert.ok(mixRow > -1 && voice < mixRow && music < mixRow, 'the toolbar row must come after the lanes');
 });
 
 test('the playhead position comes from secToX over the view', () => {

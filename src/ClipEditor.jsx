@@ -21,7 +21,7 @@ import { cutsAtSentences } from './sentenceCuts.js';
 
 const SHORT_CLIP_MS = 100;
 
-export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, volumeControl = null, playerControls = null, transportRef = null, onTransportState = null, onPushClip = null, onSendToMixer = null }) {
+export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, transportRef = null, onTransportState = null, onPushClip = null, onSendToMixer = null }) {
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const reorderRef = useRef(null);
@@ -47,9 +47,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const saveTimerRef = useRef(null);
   const confirmTimerRef = useRef(null);
   const restoringRef = useRef(false);
+  const transportSentRef = useRef(0);
   const [width, setWidth] = useState(0);
-  const [volNode, setVolNode] = useState(null);
-  const [transportNode, setTransportNode] = useState(null);
   const [view, setView] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [nearPlayhead, setNearPlayhead] = useState(false);
@@ -631,6 +630,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       setPlayStatus('paused');
     } else if (player.play()) {
       setPlayStatus('playing');
+      transportSentRef.current = 0;
     }
   };
 
@@ -653,13 +653,28 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
 
   useEffect(() => {
     if (!transportRef) return undefined;
-    transportRef.current = { toggle: togglePlay, stop: stopPlayback };
+    transportRef.current = {
+      toggle: togglePlay,
+      stop: stopPlayback,
+      seekTo: (seconds) => {
+        if (!rate) return;
+        goToSample(Math.round(seconds * rate));
+        transportSentRef.current = Date.now();
+        if (onTransportState) onTransportState({ position: seconds, total: total / rate, playing: playStatus === 'playing' });
+      },
+    };
     return () => { transportRef.current = null; };
   }, [transportRef, togglePlay, stopPlayback]);
 
+  // The bottom bar reads the editor position from here, throttled to 250 ms
+  // while playing (the Mixer sends the same shape the same way).
   useEffect(() => {
-    if (onTransportState) onTransportState(playStatus === 'playing');
-  }, [onTransportState, playStatus]);
+    if (!onTransportState) return;
+    const now = Date.now();
+    if (playStatus === 'playing' && now - transportSentRef.current < 250) return;
+    transportSentRef.current = now;
+    onTransportState({ position: rate ? playPos / rate : 0, total: rate ? total / rate : 0, playing: playStatus === 'playing' });
+  }, [onTransportState, playPos, total, rate, playStatus]);
 
   useEffect(() => {
     const list = listRef.current;
@@ -1458,12 +1473,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
               <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(current, total) ? 'Already showing the whole audio' : 'Zoom out'} disabled={!audio || isFullView(current, total)} onClick={() => zoomBy(1 / 1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/></svg></button>
               <button type="button" className="icon-btn" aria-label="Zoom in" title={!audio ? 'No audio loaded' : (current.span <= minSpan ? 'Zoomed in to the maximum (' + formatTime(minSpan, rate) + ' visible)' : 'Zoom in')} disabled={!audio || current.span <= minSpan} onClick={() => zoomBy(1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14"/></svg></button>
-            </div>
-            <div className="transport-side transport-center" ref={setTransportNode}>
-              {transportNode && playerControls ? createPortal(playerControls, transportNode) : null}
-            </div>
-            <div className="transport-side transport-right">
-              <span className="clip-volume-slot" ref={setVolNode}>{volNode && volumeControl ? createPortal(volumeControl, volNode) : null}</span>
             </div>
           </div>
         </>

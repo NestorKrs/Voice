@@ -30,11 +30,12 @@ test('the note strip is not rendered while the Mixer is open', () => {
 test('the player bar Mixer titles are the new disabled reasons', () => {
   assert.ok(app.includes('Not used in the Mixer.'), 'expected the previous/next Mixer title');
   assert.ok(app.includes('Speed is not used in the Mixer.') === false, 'the speed title must be gone');
-  assert.ok(app.includes('{mixerOpen ? null : ('), 'the speed slider must not render while the Mixer is open');
+  assert.ok(app.includes('{(mixerOpen || editorOpen) ? null : ('), 'the speed slider must not render while the Mixer or the clip editor is open');
   assert.equal(app.includes('Close the Mixer first.'), true, 'the Start Reading reason must stay');
-  const gated = app.split('\n').filter((l) => l.includes('playerControls') || l.includes('volumeControl'));
-  assert.ok(gated.some((l) => l.includes('{editorOpen ? null : playerControls}')), 'playerControls must be gated on editorOpen only');
-  assert.ok(gated.some((l) => l.includes('{editorOpen ? null : volumeControl}')), 'volumeControl must be gated on editorOpen only');
+  assert.ok(app.includes('{playerControls}'), 'playerControls render in the one bottom bar in every mode');
+  assert.ok(app.includes('{volumeControl}'), 'volumeControl renders in the one bottom bar in every mode');
+  assert.equal(app.includes('{editorOpen ? null : playerControls}'), false, 'playerControls must not be gated on editorOpen');
+  assert.equal(app.includes('{editorOpen ? null : volumeControl}'), false, 'volumeControl must not be gated on editorOpen');
 });
 
 test('the Space handler routes to the Mixer while it is open', () => {

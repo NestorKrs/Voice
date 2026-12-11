@@ -30,7 +30,7 @@ test('App.jsx arrows nudge the Mixer with Shift for 10s', () => {
   const start = app.indexOf('seekNudgeRef.current = (event) => {');
   const body = app.slice(start, app.indexOf('useEffect', start));
   assert.ok(body.includes('const step = event.shiftKey ? 10 : 5;'), 'must use 10s with Shift, 5s without');
-  assert.ok(body.includes('nudgeTarget(mixerTransport.position, mixerTransport.total, delta)'), 'must nudge the Mixer position');
+  assert.ok(body.includes('nudgeTarget(panelTransport.position, panelTransport.total, delta)'), 'must nudge the Mixer position');
   assert.ok(body.includes('mixerCtlRef.current?.seekTo(next)'), 'must seek the Mixer');
 });
 

@@ -26,7 +26,7 @@ test('the panel revokes the object URL on replace and remove, and on a real unmo
   assert.equal(video.includes('useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, []);'), false, 'MixerVideo must not revoke on unmount: the rail remounts the element and the URL would die');
   assert.ok(panel.includes('if (videoUrl) URL.revokeObjectURL(videoUrl)'), 'replacing a video must revoke the old URL (in MixerPanel)');
   const removeAt = panel.indexOf('const removeVideo = () =>');
-  const removeEnd = panel.indexOf('const removeVideoAudio', removeAt);
+  const removeEnd = panel.indexOf('const handleRemoveVideo', removeAt);
   assert.ok(panel.slice(removeAt, removeEnd).includes('URL.revokeObjectURL(videoUrl)'), 'removing the video must revoke its URL');
   assert.ok(panel.includes('panelMountedRef'), 'MixerPanel needs a mounted ref to tell a StrictMode remount from a real unmount');
   assert.ok(panel.includes('URL.revokeObjectURL(videoUrlRef.current)'), 'a real panel unmount must revoke the current URL');
@@ -43,14 +43,16 @@ test('the export uses the mix length, never a separate video-only or video-less 
   assert.equal(panel.slice(renderAt, renderAt + 400).includes('videoEndSec'), false, 'renderMix must not get the video length directly');
 });
 
-test('removing the video audio keeps the picture element', () => {
-  const at = panel.indexOf('const removeVideoAudio = () =>');
-  const end = panel.indexOf('const toggleVideoMute', at);
-  const body = panel.slice(at, end);
-  assert.match(body, /setVideoAudioRemoved\(true\)/);
-  assert.equal(body.includes('setVideoUrl(null)'), false, 'removing the audio must not remove the video element');
+test('removing the video clears the audio-removed flag and there is no audio-only remove', () => {
   const removeAt = panel.indexOf('const removeVideo = () =>');
+  assert.ok(removeAt > -1, 'removeVideo must exist');
+  const handleAt = panel.indexOf('const handleRemoveVideo', removeAt);
+  assert.ok(handleAt > removeAt, 'handleRemoveVideo must follow removeVideo');
+  const body = panel.slice(removeAt, handleAt);
+  assert.ok(body.includes('setVideoAudioRemoved(false)'), 'removing the video must clear the audio-removed flag');
   assert.ok(panel.slice(removeAt, removeAt + 200).includes('setVideoUrl(null)'), 'remove video must clear the element');
+  assert.equal(panel.includes('const removeVideoAudio'), false, 'there must be no audio-only remove handler');
+  assert.equal((panel.match(/aria-label="Remove video audio"/g) || []).length, 0, 'only one remove X remains');
 });
 
 test('the video path makes no request, speech call or request counter', () => {

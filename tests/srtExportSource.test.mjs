@@ -7,11 +7,14 @@ import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(here, '..', 'src', p), 'utf8');
 
-test('VideoRail shows an Export SRT button disabled until a video is loaded', () => {
+test('the SRT export lives in the rail picture controls the panel passes, not in VideoRail itself', () => {
   const v = read('VideoRail.jsx');
+  assert.equal(v.includes('Export SRT'), false, 'VideoRail must not show the Export SRT button');
+  assert.equal(v.includes('onExportSrt'), false, 'VideoRail must not take an export handler');
+  const m = read('MixerPanel.jsx');
   assert.match(
-    v,
-    /<button type="button" className="video-rail-action" disabled=\{!canExportSrt\} title=\{canExportSrt \? 'Export the voice captions as an SRT file' : 'Load a video first\.'\} onClick=\{onExportSrt\}>Export SRT<\/button>/
+    m,
+    /<button type="button" className="video-rail-action" title="Export the voice captions as an SRT file" onClick=\{onExportVideoSrt\}>Export SRT<\/button>/
   );
 });
 

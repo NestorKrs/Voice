@@ -26,9 +26,10 @@ test('the editor-mode rules animate with a transition and disable pointer events
   assert.ok(block.includes('pointer-events: none'), 'editor-mode block must set pointer-events: none');
 });
 
-test('the bottom-bar editor-mode rule sits above the phone media block', () => {
-  const ruleAt = css.indexOf('.app.editor-mode:not(.text-fullscreen-mode) .playerbar');
+test('the bottom bar stays visible in editor mode and only Start Reading is hidden there', () => {
+  assert.ok(!css.includes('.app.editor-mode:not(.text-fullscreen-mode) .playerbar'), 'no editor-mode rule may hide the player bar');
+  assert.ok(css.includes('.app.editor-mode .start-bar-btn { display: none; }'), 'Start Reading is hidden in editor mode, exactly as in Mixer mode');
+  const ruleAt = css.indexOf('.app.editor-mode .start-bar-btn');
   const mediaAt = css.indexOf('@media (max-width: 768px)');
-  assert.ok(ruleAt !== -1, 'bottom-bar editor-mode rule must exist');
-  assert.ok(ruleAt < mediaAt, 'bottom-bar editor-mode rule must be above the phone media block');
+  assert.ok(ruleAt !== -1 && ruleAt < mediaAt, 'the editor-mode start-bar-btn rule must be above the phone media block');
 });

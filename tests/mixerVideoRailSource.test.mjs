@@ -8,20 +8,12 @@ const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const mixVideo = readFileSync(new URL('../src/mixVideo.js', import.meta.url), 'utf8');
 
-test('the mixer head keeps the source select and Download, and no Load video', () => {
-  const headStart = panel.indexOf('studio-head-group mixer-head-group');
-  assert.ok(headStart > 0, 'the mixer head group must exist');
-  const headEnd = panel.indexOf('</span>', headStart);
-  assert.ok(headEnd > headStart, 'the head group must close');
-  const head = panel.slice(headStart, headEnd + 7);
-  assert.ok(head.includes('Download'), 'the head must keep Download');
-  assert.equal(head.includes('Load video'), false, 'the head must not contain Load video');
-});
-
-test('MixerPanel renders VideoRail beside the lanes and no top-level MixerVideo', () => {
-  assert.ok(panel.includes("import { VideoRail } from './VideoRail.jsx';"), 'MixerPanel must import VideoRail');
+test('MixerPanel renders VideoRail beside the lanes and the picture row exactly once', () => {
+  assert.ok(panel.includes("import { VideoRail } from './VideoRail.jsx'"), 'MixerPanel must import VideoRail');
   assert.ok(panel.includes('<VideoRail'), 'MixerPanel must render VideoRail');
-  assert.equal(panel.includes('<MixerVideo'), false, 'MixerPanel must not render MixerVideo directly');
+  assert.ok(panel.includes('<MixerVideo'), 'MixerPanel must render the picture in the full-width row');
+  assert.equal((panel.match(/<MixerVideo/g) || []).length, 1, 'the picture must be rendered exactly once');
+  assert.equal(rail.includes('<MixerVideo'), false, 'the rail must not render the picture');
   assert.equal(panel.includes('videoInputRef'), false, 'the head hidden video input must be gone');
   const railAt = panel.indexOf('<VideoRail');
   const lanesAt = panel.indexOf('className="mixer-lanes-wrap"');
@@ -34,7 +26,6 @@ test('the rail shell has the collapsed tab, drop zone, offer and one-file rule',
     'video-rail-drop',
     'video-rail-offer',
     'video-rail-head',
-    'video-rail-scroll',
     'Drop video here',
     'Load video',
     'This is audio — load as music?',
@@ -46,6 +37,8 @@ test('the rail shell has the collapsed tab, drop zone, offer and one-file rule',
   ]) {
     assert.ok(rail.includes(needle), 'VideoRail must contain ' + needle);
   }
+  assert.equal(rail.includes('Export SRT'), false, 'the rail must not take the SRT export');
+  assert.equal(rail.includes('onExportSrt'), false, 'the rail must not take an export handler');
   assert.ok((rail.match(/stopPropagation\(\)/g) || []).length >= 4, 'all four drag events must stop propagation');
   assert.ok(rail.includes('type="file"'), 'the rail must own the hidden file input');
   assert.ok(rail.includes('accept={accept}'), 'the rail input must set its accept list');

@@ -1,27 +1,16 @@
-// The Mixer video reference rail: the picture and its load/replace action,
-// beside the lanes instead of above the timeline. The <video> playback, seek
-// and strip logic stays in MixerVideo; this component owns the rail shell, the
-// collapsed tab, the drop zone, the audio offer and drag/drop.
+// The Mixer video reference rail: the load/replace action beside the lanes,
+// while the picture itself sits in the full-width row above the timeline.
+// The <video> playback, seek and strip logic stays in MixerVideo; this
+// component owns the rail shell, the collapsed tab, the drop zone, the audio
+// offer and drag/drop.
 import { useRef, useState } from 'react';
-import { MixerVideo } from './MixerVideo.jsx';
 import { videoRailWidth, VIDEO_EXTENSIONS, isVideoName, videoRejection } from './mixVideo.js';
 import { MUSIC_EXTENSIONS } from './mixLoad.js';
-import { formatTime } from './clipCuts.js';
 
 const isFileDrag = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
 const isAudioName = (name) => MUSIC_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext));
-const offsetText = (seconds) => {
-  if (!Number.isFinite(seconds)) return '0.00 s';
-  return (seconds > 0 ? '+' : '') + seconds.toFixed(2) + ' s';
-};
 
-export function VideoRail({
-  url, name, durationSec, offsetSec, positionSec, playing, visible,
-  caption, audioRemoved, stripActive, error, aspect, expanded, onExpandedChange, maxHeight,
-  onMetadata, onPlayError, onReplace, onLoadMusic,
-  onExportSrt, canExportSrt,
-  onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripPointerCancel, onStripDoubleClick,
-}) {
+export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, onReplace, onLoadMusic, videoNode = null }) {
   const fileInputRef = useRef(null);
   const [offer, setOffer] = useState(null);
   const [localError, setLocalError] = useState('');
@@ -121,36 +110,11 @@ export function VideoRail({
       >
         {hasVideo ? (
           <>
+            {videoNode}
             <div className="video-rail-head">
-              <div className="video-rail-name" title={name}>{name}</div>
-              <div className="video-rail-facts">
-                <span>Offset {offsetText(offsetSec)}</span>
-                <span>Duration {formatTime(durationSec, 1)}</span>
+              <div className="video-rail-actions">
+                <button type="button" className="video-rail-action" onClick={openPicker} title="Replace the video reference">Replace video</button>
               </div>
-              <button type="button" className="video-rail-action" onClick={openPicker} title="Replace the video reference">Replace video</button>
-              <button type="button" className="video-rail-action" disabled={!canExportSrt} title={canExportSrt ? 'Export the voice captions as an SRT file' : 'Load a video first.'} onClick={onExportSrt}>Export SRT</button>
-            </div>
-            <div className="video-rail-scroll">
-              <MixerVideo
-                url={url}
-                name={name}
-                durationSec={durationSec}
-                offsetSec={offsetSec}
-                positionSec={positionSec}
-                playing={playing}
-                visible={visible}
-                caption={caption}
-                audioRemoved={audioRemoved}
-                stripActive={stripActive}
-                error={error}
-                onMetadata={onMetadata}
-                onPlayError={onPlayError}
-                onStripPointerDown={onStripPointerDown}
-                onStripPointerMove={onStripPointerMove}
-                onStripPointerUp={onStripPointerUp}
-                onStripPointerCancel={onStripPointerCancel}
-                onStripDoubleClick={onStripDoubleClick}
-              />
             </div>
           </>
         ) : (

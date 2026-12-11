@@ -27,7 +27,6 @@ test('every old lane control appears exactly once and its handler is unchanged',
     'aria-label="Remove music"',
     'aria-label="Duck the music under the voice"',
     'aria-label="Loop the music until the end of the voice"',
-    'aria-label="Remove video audio"',
     'aria-label="Remove video"',
     'aria-label={videoMuted ? \'Unmute video audio\' : \'Mute video audio\'}',
     'aria-label="Video audio volume"',
@@ -39,19 +38,24 @@ test('the under-lane controls row is gone', () => {
   assert.equal((panel.match(/className="mixer-track-controls"/g) || []).length, 0);
 });
 
-test('the toolbar row is before the ruler and all seven buttons are unchanged', () => {
+test('the toolbar row follows the lanes and all seven buttons are unchanged', () => {
   const mixRow = panel.indexOf('className="mixer-mix-row"');
   const ruler = panel.indexOf('className="mixer-ruler"');
-  assert.ok(mixRow > -1 && ruler > -1 && mixRow < ruler, 'the toolbar row must precede the ruler');
+  const clipTimeRow = panel.indexOf('className="clip-time-row"');
+  const lanes = panel.indexOf('className="mixer-lanes"');
+  assert.ok(mixRow > -1 && ruler > -1 && clipTimeRow > -1 && lanes > -1, 'expected all elements');
+  assert.ok(clipTimeRow < ruler && ruler < lanes && lanes < mixRow, 'the order must be clip-time-row < ruler < lanes < mixRow');
   for (const label of ['Folder panel', 'Loop playback', 'Undo', 'Redo', 'Zoom out', 'Zoom in', 'Toggle the range']) {
     assert.equal(count(`aria-label="${label}"`), 1, `toolbar button: ${label}`);
   }
 });
 
-test('the playhead is one element and the empty strip is a 44px dashed strip', () => {
+test('the playhead is one element and the empty strip shares the short head height', () => {
   assert.equal((panel.match(/className="mixer-playhead"/g) || []).length, 1, 'one playhead element');
   assert.ok(panel.includes('mixer-lane-collapsed'), 'collapsed class applied');
-  assert.match(css, /\.mixer-lane-collapsed \{[^}]*height: 44px/);
+  assert.match(css, /\.mixer-lane-collapsed \{[^}]*height: var\(--mixer-collapsed-height\)/);
+  assert.match(css, /\.mixer-track-head\.is-short \{[^}]*height: var\(--mixer-collapsed-height\)/);
+  assert.equal(css.includes('.mixer-track-head.is-short .mixer-head-row'), false, 'the short head must keep its volume row visible');
   assert.match(css, /\.mixer-lane-collapsed \{[^}]*border-style: dashed/);
   assert.match(css, /\.mixer-lane-collapsed \{[^}]*border-radius: 6px/);
 });

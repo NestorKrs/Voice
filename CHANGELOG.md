@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.275-beta - 2026-12-11
+- Mixer layout repair (supersedes the 0.2.272 picture row and the 0.2.273 readout placement): the video picture and its mute/volume/Remove video/Export SRT controls render once in MixerPanel as videoNode and sit in the right rail above Replace video instead of a full-width row over the lanes, leaving no empty Replace panel; the timer row sits above the timestrip with the range label as a static span in its first cell; head/lane alignment is by construction through --mixer-readout-height, --mixer-ruler-height and the shared --mixer-collapsed-height (96px) used by both the short SFX/MUSIC heads and their collapsed lanes, and short heads keep their mute/volume and lane action icons visible instead of hiding them. tests/mixerVideoLayoutSource, mixerVideoMuteSource, mixerChromeLayoutSource, mixerTrackHeadersSource, mixerTrackLayoutSource, mixerTimelineSource, mixerLayoutLikeEditorSource, mixerParitySource and srtExportSource retargeted.
+
+## 0.2.274-beta - 2026-12-11
+- Clip editor: the one bottom player bar stays visible exactly as in the Mixer (Stop, Play/Pause, working seek and volume shared through panelTransport, speed and Start Reading hidden, prev/next disabled with their reasons) and the portalled Stop/Play and volume below the lane are gone; ClipEditor registers toggle/stop/seekTo and reports seconds position/total like the Mixer. tests/clipEditorSource, editorModeSource, mixerFullWidthSource, mixerBarControlSource and mixerKeysSource retargeted.
+
+## 0.2.273-beta - 2026-12-11 - Mixer chrome: readout into lane wrap, toolbar under lanes, range label below ruler
+## 0.2.272-beta - 2026-12-11 - Video layout: VIDEO track head last, full-width picture row with controls, lane order retargeted
+## 0.2.271-beta - 2026-12-11
+- Mixer video: the mute and volume state now reach the <video> through MixerPanel -> VideoRail -> MixerVideo, which writes video.muted and video.volume in an effect keyed on those props (on mount and on change, no URL revoke, so a StrictMode remount keeps the same URL), and the disabled audio-only "Remove video audio" X is gone, leaving one "Remove video" that removes the reference and clears the audio-removed flag; that flag still restores from a saved session but no current UI sets it. New tests/mixerVideoMuteSource.test.mjs; tests/mixerVideoSource and tests/mixerTrackHeadersSource retargeted. Full npm test 2087 pass, 0 fail.
+
 ## 0.2.270-beta - 2026-12-11
 - The studio switcher is now one fixed tab strip (Mixer then Clip editor) in the reader-head centre column with one fixed actions zone beside it (the portal slot plus the mode Close), so switching modes no longer moves or jiggles the switcher; the single strip binds aria-selected to mixerOpen/editorOpen and each tab is a no-op when active and otherwise closes the current mode and opens the other, and the Close binds closeMixer when mixerOpen and closes/clips the editor otherwise. The two old per-mode strips and their branch-only Close are gone. tests/studioTabsSource, editorMixerSwitchSource, studioHeaderSource, mixerHeadSource, mixerHeadGroupSource, mixerLayoutSource and clipEditorSource retargeted to the single fixed strip. Full npm test 2083 pass, 0 fail.
 

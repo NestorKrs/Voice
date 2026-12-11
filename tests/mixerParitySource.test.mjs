@@ -32,7 +32,8 @@ test('lane and ruler rules carry the copied clip editor values', () => {
   assert.ok(lane.includes('border-radius: 6px'), lane);
   assert.ok(lane.includes('overflow: hidden'), lane);
   const ruler = rule('.mixer-ruler');
-  assert.ok(ruler.includes('height: 20px'), ruler);
+  assert.ok(ruler.includes('height: var(--mixer-ruler-height)'), ruler);
+  assert.ok(css.includes('--mixer-ruler-height: 20px'), 'the ruler height token keeps the clip editor 20px value');
   assert.ok(ruler.includes('background: rgba(0, 0, 0, 0.35)'), ruler);
   assert.ok(panel.includes('className="clip-time"'), 'timer chip reuses clip-time');
   assert.ok(panel.includes('className="mixer-playhead-handle"'), 'ruler playhead handle rendered');

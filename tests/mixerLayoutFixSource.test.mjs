@@ -22,11 +22,11 @@ test('App.css .mixer-track has no margin:auto and gap is 16px', () => {
   assert.ok(rule.includes('gap: 16px'), 'must have gap: 16px');
 });
 
-test('App.css .mixer-lanes-wrap has gap: 12px', () => {
+test('App.css .mixer-lanes-wrap has gap: 0', () => {
   const wrapRule = appCss.match(/\.mixer-lanes-wrap\s*\{[^}]*\}/);
   assert.ok(wrapRule, '.mixer-lanes-wrap rule must exist');
   const rule = wrapRule[0];
-  assert.ok(rule.includes('gap: 12px'), 'must have gap: 12px');
+  assert.ok(rule.includes('gap: 0'), 'must have gap: 0');
 });
 
 test('App.css .mixer-lanes has gap: 16px', () => {

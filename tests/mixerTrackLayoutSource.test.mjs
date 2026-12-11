@@ -25,17 +25,21 @@ test('the 208px track header column is the grid', () => {
   assert.match(css, /\.mixer-track-heads \{[^}]*width: 208px/);
 });
 
-test('the toolbar row is before the ruler in the markup', () => {
+test('the readout row is before the ruler in the markup', () => {
   const mixRow = panel.indexOf('className="mixer-mix-row"');
   const ruler = panel.indexOf('className="mixer-ruler"');
+  const clipTimeRow = panel.indexOf('className="clip-time-row"');
+  const lanes = panel.indexOf('className="mixer-lanes"');
   assert.ok(mixRow > -1, 'expected the mix row');
   assert.ok(ruler > -1, 'expected the ruler');
-  assert.ok(mixRow < ruler, 'the toolbar row must come before the ruler');
+  assert.ok(clipTimeRow > -1, 'expected the clip time row');
+  assert.ok(lanes > -1, 'expected the lanes');
+  assert.ok(clipTimeRow < ruler && ruler < lanes && lanes < mixRow, 'the order must be clip-time-row < ruler < lanes < mixRow');
 });
 
-test('the playhead is a single element and the lane collapses to a 44px dashed strip', () => {
+test('the playhead is a single element and the lane collapses to the shared dashed strip height', () => {
   assert.equal((panel.match(/className="mixer-playhead"/g) || []).length, 1, 'one playhead element');
-  assert.match(css, /\.mixer-lane-collapsed \{[^}]*height: 44px/);
+  assert.match(css, /\.mixer-lane-collapsed \{[^}]*height: var\(--mixer-collapsed-height\)/);
   assert.match(css, /\.mixer-lane-collapsed \{[^}]*border-style: dashed/);
   assert.ok(panel.includes('mixer-lane-collapsed'), 'collapsed class applied to SFX and MUSIC lanes');
 });

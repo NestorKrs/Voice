@@ -1,4 +1,4 @@
-// The Mixer video reference: the picture above the timeline and the video
+// The Mixer video reference: the picture in the right rail and the video
 // audio lane (waveform only). The <video> element is the only playback path;
 // it follows the transport position the existing loop publishes, and this
 // component never starts its own timer.
@@ -9,7 +9,8 @@ export const VIDEO_ERROR_TEXT = 'This browser cannot show this video. Export it 
 
 export function MixerVideo({
   url, name, durationSec, offsetSec, positionSec, playing, visible,
-  caption, audioRemoved, stripActive, error, onLoadedMetadata, onMetadata, onPlayError,
+  caption, audioRemoved, stripActive, error, muted, volume,
+  onLoadedMetadata, onMetadata, onPlayError,
   onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripPointerCancel, onStripDoubleClick,
 }) {
   const videoRef = useRef(null);
@@ -21,6 +22,17 @@ export function MixerVideo({
   // unmounts this element without changing the URL, and a revoke here would
   // kill a blob the panel is still serving (ERR_FILE_NOT_FOUND on reload).
   useEffect(() => { setElementError(''); }, [url]);
+
+  // The panel owns the URL and the mute/volume state; this effect is the
+  // only writer of the element's own muted and volume. It runs on mount and
+  // on every change and never revokes the URL, so a StrictMode remount with
+  // the same URL re-applies the values and keeps playing.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = muted;
+    video.volume = volume;
+  }, [muted, volume]);
 
   useEffect(() => {
     const video = videoRef.current;

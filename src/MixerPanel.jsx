@@ -25,7 +25,7 @@ import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
 import { uniqueNames } from './clipSlices.js';
 import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix } from './mixRange.js';
 import MixerBrowser from './MixerBrowser.jsx';
-import { VideoAudioLane } from './MixerVideo.jsx';
+import { MixerVideo, VideoAudioLane } from './MixerVideo.jsx';
 import { VideoRail } from './VideoRail.jsx';
 import { videoTargetSec, isVideoName, videoRejection } from './mixVideo.js';
 import { createClipTextMapper } from './clipText.js';
@@ -962,15 +962,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     setRailExpanded(false);
     setVideoAspect(null);
     removeVideo();
-  };
-
-  // Removing the audio drops the waveform, mutes the element and keeps the picture.
-  const removeVideoAudio = () => {
-    setVideoAudioRemoved(true);
-    setVideoMuted(true);
-    setVideoAudioInfo(null);
-    setVideoAudioError('');
-    logEvent('Mixer video audio removed');
   };
 
   const toggleVideoMute = () => setVideoMuted((value) => !value);
@@ -3578,57 +3569,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       , headSlot) : null}
       <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
       <input ref={sfxFileRef} type="file" multiple accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => { applyEffectFiles(e.target.files); e.target.value = ''; }} />
-      <div className="clip-time-row">
-        <span className="clip-time" ref={readoutRef}>{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
-      </div>
-      <div className="mixer-mix-row">
-        <button
-          type="button"
-          className={'icon-btn' + (browserOpen ? ' active' : '')}
-          aria-label="Folder panel"
-          aria-pressed={browserOpen}
-          title={browserOpen ? 'Hide the folder panel' : 'Show the folder panel'}
-          onClick={() => setBrowserOpen(!browserOpen)}
-        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
-        <button
-          type="button"
-          className={'icon-btn' + (loopPlay ? ' play-active' : '')}
-          aria-label="Loop playback"
-          aria-pressed={loopPlay}
-          title={range ? 'Loop the range' : 'Loop the whole mix'}
-          onClick={() => setLoopPlay(!loopPlay)}
-        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Undo"
-          title={!musicInfo || !canUndo(historyRef.current) ? 'Nothing to undo.' : 'Undo'}
-          disabled={!musicInfo || !canUndo(historyRef.current)}
-          onClick={onMixerUndo}
-        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Redo"
-          title={!musicInfo || !canRedo(historyRef.current) ? 'Nothing to redo.' : 'Redo'}
-          disabled={!musicInfo || !canRedo(historyRef.current)}
-          onClick={onMixerRedo}
-        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
-        <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(currentMixView, mixSamples) ? 'Already showing everything.' : 'Zoom out'} disabled={isFullView(currentMixView, mixSamples)} onClick={onZoomOutClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14" /></svg></button>
-        <button type="button" className="icon-btn" aria-label="Zoom in" title={currentMixView.span <= MIN_SPAN ? 'Maximum zoom.' : 'Zoom in'} disabled={currentMixView.span <= MIN_SPAN} onClick={onZoomInClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14" /></svg></button>
-        <button
-          type="button"
-          className={'icon-btn' + (range ? ' play-active' : '')}
-          aria-label="Toggle the range"
-          aria-pressed={Boolean(range)}
-          title={!voiceInfo ? 'Load a voice first.' : (range ? 'Turn the range off' : 'Turn the range on')}
-          disabled={!voiceInfo}
-          onClick={() => {
-            if (range) commitRange(clearRange());
-            else commitRange(normalizeRange({ inSec: 0, outSec: mixSecRef.current }, mixSecRef.current));
-          }}
-        ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4H4v16h4M16 4h4v16h-4"/></svg></button>
-      </div>
       <div className="mixer-body">
         {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onUseAsVideo={applyVideoFile} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} musicName={musicInfo ? musicInfo.name : ''} effectNames={sfxClips.map((c) => c.name)} /> : null}
       <div className="mixer-timeline-headers">
@@ -3652,29 +3592,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             </div>
             {voiceText ? <span className="mixer-voice-length" title="Voice length">{voiceText}</span> : null}
           </div>
-          {videoUrl ? (
-            <div className="mixer-track-head">
-              <span className="mixer-track-head-name">VIDEO AUDIO</span>
-              <div className="mixer-head-row">
-                <button
-                  type="button"
-                  className={'icon-btn' + (videoMuted ? ' play-active' : '')}
-                  aria-label={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
-                  aria-pressed={videoMuted}
-                  title={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
-                  onClick={toggleVideoMute}
-                >{videoMuted ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-                <div className="pill-slider mixer-volume" style={{ '--val': videoVolume / 1.5 }}>
-                  <input type="range" min="0" max="1.5" step="0.01" value={videoVolume} onChange={(e) => setVideoAudioVolume(Number(e.target.value))} aria-label="Video audio volume" />
-                  <span className="slider-bubble">{pct(videoVolume)}</span>
-                </div>
-              </div>
-              <div className="mixer-head-actions">
-                <button type="button" className="icon-btn mixer-remove" aria-label="Remove video audio" title="Remove video audio (keeps the picture, muted)" disabled={!videoAudioInfo} onClick={removeVideoAudio}>&times;</button>
-                <button type="button" className="icon-btn mixer-remove" aria-label="Remove video" title="Remove video" onClick={handleRemoveVideo}>&times;</button>
-              </div>
-            </div>
-          ) : null}
           <div className={'mixer-track-head' + (sfxClips.length === 0 ? ' is-short' : '')}>
             <span className="mixer-track-head-name">SFX</span>
             <div className="mixer-head-row">
@@ -3741,13 +3658,25 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             {musicInfo ? <span className="mixer-music-name" title={musicInfo.name}>{musicInfo.name}</span> : null}
             {musicInfo ? <span className="mixer-music-length" title="Music length">{formatTime(musicInfo.total, musicInfo.rate)}</span> : null}
           </div>
+          {videoUrl ? (
+            <div className="mixer-track-head">
+              <span className="mixer-track-head-name">VIDEO</span>
+              <span className="mixer-music-name" title={videoName}>{videoName}</span>
+              <span className="mixer-music-length">Offset {signedOffsetText(videoOffset)}</span>
+              <span className="mixer-music-length">Duration {formatTime(videoDuration, 1)}</span>
+            </div>
+          ) : null}
         </div>
         <div className="mixer-timeline" ref={timelineRef}>
           <div className="mixer-lanes-wrap" ref={lanesWrapRef} onPointerDownCapture={onMidPanDown} onPointerMove={onMidPanMove} onPointerUp={onMidPanUp} onPointerCancel={onMidPanCancel} onMouseDown={onMidMouseDown} onAuxClick={onMidAuxClick}>
           {playheadVisible ? <div className="mixer-playhead" ref={playheadRef} style={{ left: playheadLeft, top: rangeArea ? rangeArea.top + 'px' : undefined, bottom: rangeArea ? rangeArea.bottom + 'px' : undefined }} aria-hidden="true" /> : null}
+          <div className="clip-time-row">
+            {rangeBand ? <span className="mixer-range-times">{rangeTimeText}</span> : null}
+            <span className="clip-time" ref={readoutRef}>{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
+          </div>
           <div className="mixer-ruler" data-no-box onClick={seekAt} onPointerDown={onRulerDown} onPointerMove={onRulerMove} onPointerUp={onRulerUp} onPointerCancel={onRulerCancel} onDoubleClick={showFullView}>
             <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
-            {rangeBand ? <div className="mixer-range-band" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true"><span className="mixer-range-times">{rangeTimeText}</span></div> : null}
+            {rangeBand ? <div className="mixer-range-band" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true" /> : null}
             {rangeBand ? <span className="mixer-range-handle mixer-range-handle-in" style={{ left: rangeBand.left + '%' }} title="Drag to move the range start" onPointerDown={onRangeHandleDown('in')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
             {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Drag to move the range end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
             {playheadVisible ? <div className="mixer-playhead-handle" ref={playheadHandleRef} style={{ left: playheadLeft }} aria-hidden="true" /> : null}
@@ -3761,26 +3690,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
               </div>
               </div>
-            {videoUrl ? (
-              <div className="mixer-track mixer-video-track">
-                <VideoAudioLane
-                  name={videoName}
-                  peaks={videoAudioInfo ? videoAudioInfo.peaks : null}
-                  durationSec={videoDuration}
-                  offsetSec={videoOffset}
-                  muted={videoMuted}
-                  viewStartSec={viewSec().startSec}
-                  viewSpanSec={viewSec().spanSec}
-                  dragActive={videoDragRef.current !== null}
-                  onPointerDown={beginVideoDrag}
-                  onPointerMove={moveVideoDrag}
-                  onPointerUp={endVideoDrag}
-                  onPointerCancel={endVideoDrag}
-                  onDoubleClick={resetVideoOffset}
-                />
-
-              </div>
-            ) : null}
             <div className={'mixer-track mixer-sfx-track' + (sfxMasterGain === 0 ? ' mixer-track-muted' : '')}>
               <div ref={sfxLaneRef} className={'mixer-lane mixer-sfx-lane mixer-lane-choose' + (sfxDropActive ? ' mixer-drop-active' : '') + (sfxClips.length === 0 ? ' mixer-lane-collapsed' : '')} onDragEnter={onSfxDragEnter} onDragOver={onSfxDragOver} onDragLeave={onSfxDragLeave} onDrop={onSfxDrop} onClick={openSfxPicker}>
                 <div className="mixer-sfx-content" style={{ height: SFX_MAX_ROWS * SFX_ROW_HEIGHT + 'px' }}>
@@ -3940,6 +3849,73 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               </div>
               {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
             </div>
+            {videoUrl ? (
+              <div className="mixer-track mixer-video-track">
+                <VideoAudioLane
+                  name={videoName}
+                  peaks={videoAudioInfo ? videoAudioInfo.peaks : null}
+                  durationSec={videoDuration}
+                  offsetSec={videoOffset}
+                  muted={videoMuted}
+                  viewStartSec={viewSec().startSec}
+                  viewSpanSec={viewSec().spanSec}
+                  dragActive={videoDragRef.current !== null}
+                  onPointerDown={beginVideoDrag}
+                  onPointerMove={moveVideoDrag}
+                  onPointerUp={endVideoDrag}
+                  onPointerCancel={endVideoDrag}
+                  onDoubleClick={resetVideoOffset}
+                />
+              </div>
+            ) : null}
+          </div>
+          <div className="mixer-mix-row">
+          <button
+            type="button"
+            className={'icon-btn' + (browserOpen ? ' active' : '')}
+            aria-label="Folder panel"
+            aria-pressed={browserOpen}
+            title={browserOpen ? 'Hide the folder panel' : 'Show the folder panel'}
+            onClick={() => setBrowserOpen(!browserOpen)}
+          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
+          <button
+            type="button"
+            className={'icon-btn' + (loopPlay ? ' play-active' : '')}
+            aria-label="Loop playback"
+            aria-pressed={loopPlay}
+            title={range ? 'Loop the range' : 'Loop the whole mix'}
+            onClick={() => setLoopPlay(!loopPlay)}
+          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Undo"
+            title={!musicInfo || !canUndo(historyRef.current) ? 'Nothing to undo.' : 'Undo'}
+            disabled={!musicInfo || !canUndo(historyRef.current)}
+            onClick={onMixerUndo}
+          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Redo"
+            title={!musicInfo || !canRedo(historyRef.current) ? 'Nothing to redo.' : 'Redo'}
+            disabled={!musicInfo || !canRedo(historyRef.current)}
+            onClick={onMixerRedo}
+          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+          <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(currentMixView, mixSamples) ? 'Already showing everything.' : 'Zoom out'} disabled={isFullView(currentMixView, mixSamples)} onClick={onZoomOutClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14" /></svg></button>
+          <button type="button" className="icon-btn" aria-label="Zoom in" title={currentMixView.span <= MIN_SPAN ? 'Maximum zoom.' : 'Zoom in'} disabled={currentMixView.span <= MIN_SPAN} onClick={onZoomInClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14" /></svg></button>
+          <button
+            type="button"
+            className={'icon-btn' + (range ? ' play-active' : '')}
+            aria-label="Toggle the range"
+            aria-pressed={Boolean(range)}
+            title={!voiceInfo ? 'Load a voice first.' : (range ? 'Turn the range off' : 'Turn the range on')}
+            disabled={!voiceInfo}
+            onClick={() => {
+              if (range) commitRange(clearRange());
+              else commitRange(normalizeRange({ inSec: 0, outSec: mixSecRef.current }, mixSecRef.current));
+            }}
+          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4H4v16h4M16 4h4v16h-4"/></svg></button>
           </div>
           {rangeBand ? <div className="mixer-range-tint" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%', top: rangeArea ? rangeArea.top + 'px' : undefined, bottom: rangeArea ? rangeArea.bottom + 'px' : undefined }} aria-hidden="true" /> : null}
           {rangeBand ? <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', bottom: rangeArea ? rangeArea.bottom + 'px' : undefined, transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button> : null}
@@ -3950,34 +3926,59 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         </div>
         <VideoRail
           url={videoUrl}
-          name={videoName}
-          durationSec={videoDuration}
-          offsetSec={videoOffset}
-          positionSec={position}
-          playing={playing}
-          visible={videoTargetSec(position, videoOffset, videoDuration).visible}
-          caption={captionAt(position)}
-          onExportSrt={onExportVideoSrt}
-          canExportSrt={Boolean(videoUrl)}
-          audioRemoved={videoAudioRemoved}
-          stripActive={videoDragRef.current !== null}
-          error={videoAudioError}
           aspect={videoAspect}
           expanded={railExpanded}
           onExpandedChange={setRailExpanded}
           maxHeight={railMaxHeight}
-          onMetadata={(duration, width, height) => {
-            if (Number.isFinite(duration) && duration > 0) setVideoDuration(duration);
-            if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) setVideoAspect(width / height);
-          }}
-          onPlayError={(message) => logEvent('Mixer video play failed: ' + message)}
+          videoNode={videoUrl ? (
+            <>
+              <MixerVideo
+                url={videoUrl}
+                name={videoName}
+                durationSec={videoDuration}
+                offsetSec={videoOffset}
+                positionSec={position}
+                playing={playing}
+                visible={videoTargetSec(position, videoOffset, videoDuration).visible}
+                caption={captionAt(position)}
+                audioRemoved={videoAudioRemoved}
+                muted={videoMuted}
+                volume={videoVolume}
+                stripActive={videoDragRef.current !== null}
+                error={videoAudioError}
+                onMetadata={(duration, width, height) => {
+                  if (Number.isFinite(duration) && duration > 0) setVideoDuration(duration);
+                  if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) setVideoAspect(width / height);
+                }}
+                onPlayError={(message) => logEvent('Mixer video play failed: ' + message)}
+                onStripPointerDown={beginVideoDrag}
+                onStripPointerMove={moveVideoDrag}
+                onStripPointerUp={endVideoDrag}
+                onStripPointerCancel={endVideoDrag}
+                onStripDoubleClick={resetVideoOffset}
+              />
+              <div className="mixer-video-rail-controls">
+                <div className="mixer-video-rail-audio">
+                  <button
+                    type="button"
+                    className={'icon-btn' + (videoMuted ? ' play-active' : '')}
+                    aria-label={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
+                    aria-pressed={videoMuted}
+                    title={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
+                    onClick={toggleVideoMute}
+                  >{videoMuted ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
+                  <div className="pill-slider mixer-volume" style={{ '--val': videoVolume / 1.5 }}>
+                    <input type="range" min="0" max="1.5" step="0.01" value={videoVolume} onChange={(e) => setVideoAudioVolume(Number(e.target.value))} aria-label="Video audio volume" />
+                    <span className="slider-bubble">{pct(videoVolume)}</span>
+                  </div>
+                  <button type="button" className="icon-btn mixer-remove" aria-label="Remove video" title="Remove video" onClick={handleRemoveVideo}>&times;</button>
+                </div>
+                <button type="button" className="video-rail-action" title="Export the voice captions as an SRT file" onClick={onExportVideoSrt}>Export SRT</button>
+              </div>
+            </>
+          ) : null}
           onReplace={applyVideoFile}
           onLoadMusic={applyMusicFile}
-          onStripPointerDown={beginVideoDrag}
-          onStripPointerMove={moveVideoDrag}
-          onStripPointerUp={endVideoDrag}
-          onStripPointerCancel={endVideoDrag}
-          onStripDoubleClick={resetVideoOffset}
         />
       </div>
       </div>

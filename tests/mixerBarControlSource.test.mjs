@@ -48,7 +48,7 @@ test('the arrow/Home handler routes to the Mixer', () => {
 test('the previous/next carry the Mixer title and the speed slider is gone while the Mixer is open', () => {
   assert.ok(app.includes("title={mixerOpen ? 'Not used in the Mixer.'"), 'previous/next must carry the Mixer title');
   assert.equal(app.includes('Speed is not used in the Mixer.'), false, 'the speed title must be gone');
-  assert.ok(app.includes('{mixerOpen ? null : ('), 'the speed slider must not render while the Mixer is open');
+  assert.ok(app.includes('{(mixerOpen || editorOpen) ? null : ('), 'the speed slider must not render while the Mixer or the clip editor is open');
 });
 
 test('the Mixer renders no transport markup of its own', () => {
@@ -66,12 +66,13 @@ test('App.jsx passes controlRef, onTransport and volume to MixerPanel', () => {
   const line = app.split('\n').find((l) => l.includes('<MixerPanel '));
   assert.ok(line, 'expected the MixerPanel element');
   assert.ok(line.includes('controlRef={mixerCtlRef}'), 'controlRef must be passed');
-  assert.ok(line.includes('onTransport={setMixerTransport}'), 'onTransport must be passed');
+  assert.ok(line.includes('onTransport={setPanelTransport}'), 'onTransport must be passed');
   assert.ok(line.includes('volume={playerState.volume}'), 'volume must be passed');
 });
 
-test('mixerTransport is declared once and used by the bar', () => {
-  const declarations = app.match(/const \[mixerTransport, setMixerTransport\] = useState\(\{ position: 0, total: 0, playing: false \}\);/g) || [];
-  assert.equal(declarations.length, 1, 'mixerTransport must be declared exactly once');
-  assert.ok(app.includes('mixerOpen ? mixerTransport.position : playerState.position'), 'the seek slider must read mixerTransport');
+test('panelTransport is declared once, shared by Mixer and clip editor, and used by the bar', () => {
+  const declarations = app.match(/const \[panelTransport, setPanelTransport\] = useState\(\{ position: 0, total: 0, playing: false \}\);/g) || [];
+  assert.equal(declarations.length, 1, 'panelTransport must be declared exactly once');
+  assert.ok(app.includes('(mixerOpen || editorOpen) ? panelTransport.position : playerState.position'), 'the seek slider must read the shared panel transport');
+  assert.ok(app.includes('onTransportState={setPanelTransport}'), 'the clip editor feeds the same transport state as the Mixer');
 });

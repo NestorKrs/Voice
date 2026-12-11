@@ -40,13 +40,13 @@ test('the timer sits above the waveform and every tool sits below it', () => {
   const wave = source.indexOf('className={`clip-wave');
   const transport = source.indexOf('className="clip-transport"');
   const left = source.indexOf('className="transport-side transport-left"');
-  const center = source.indexOf('className="transport-side transport-center"');
-  const right = source.indexOf('className="transport-side transport-right"');
-  const volume = source.indexOf('className="clip-volume-slot"');
-  assert.ok(timeRow > -1 && wave > -1 && transport > -1 && left > -1 && center > -1 && right > -1 && volume > -1);
+  assert.ok(timeRow > -1 && wave > -1 && transport > -1 && left > -1);
   assert.ok(timeRow < wave, 'the timer row is above the waveform');
   assert.ok(wave < transport, 'the transport row is below the waveform');
-  assert.ok(transport < left && left < center && center < right && right < volume, 'the shared transport is centred between the tool groups and volume is rightmost');
+  assert.ok(transport < left, 'the tool buttons sit below the waveform');
+  assert.ok(!source.includes('transport-center'), 'no portalled transport centre below the lane');
+  assert.ok(!source.includes('transport-right'), 'no portalled volume below the lane');
+  assert.ok(!source.includes('clip-volume-slot'), 'the volume slot below the lane is gone');
   assert.ok(!source.includes('clip-count'), 'the separate clip-count text is gone');
   assert.ok(source.includes('formatTime(playPos, displayRate)'));
 });
@@ -105,7 +105,8 @@ test('App.css has the editor width override and centred transport', () => {
   assert.ok(css.includes('.columns:has(.reader-panel.editor-open)'));
   assert.ok(!css.includes('rgba(255, 111, 111, 0.10)'));
   assert.ok(!css.includes('.clip-hint'));
-  assert.ok(css.includes('.clip-transport { --editor-control-width: 64px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 4px 0; }'));
+  assert.ok(css.includes('.clip-transport { display: flex; align-items: center; gap: 12px; padding: 4px 0; }'));
+  assert.ok(!css.includes('--editor-control-width'));
   assert.ok(css.includes('.drawer .close-btn') && !css.includes('.reader-close-editor'));
   assert.ok(css.includes('.clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto;'));
   assert.ok(!css.includes('max-height: 430px'));
@@ -292,10 +293,10 @@ test('ClipEditor strips directives for the spoken text', () => {
   assert.ok(src.includes('spokenTexts'), 'missing spokenTexts');
 });
 
-test('ClipEditor has no speed slider and keeps volume from App', () => {
+test('ClipEditor has no speed slider and applies volume from App', () => {
   assert.ok(!source.includes('Playback speed'), 'the speed slider is gone from the editor');
   assert.ok(!source.includes('speedSlot'), 'no portal slot remains');
-  assert.ok(source.includes('volumeControl'), 'missing volumeControl');
+  assert.ok(!source.includes('volumeControl'), 'the volume control stays in the bottom bar, not portalled below the lane');
   assert.ok(source.includes('setRate('), 'the clip player still follows the shared rate');
   assert.ok(source.includes('setVolume('), 'missing setVolume(');
 });
@@ -311,7 +312,8 @@ test('the bottom bar owns the only speed slider', () => {
   assert.ok(appSource.includes('handleSpeedChange(RATES['), 'it uses the App handler');
   assert.ok(!appSource.includes('speedControl'), 'the shared element is gone');
   assert.ok(appSource.includes('const volumeControl ='), 'the shared volume element is defined in App');
-  assert.ok(appSource.includes('volumeControl={volumeControl}'), 'volume stays shared');
+  assert.ok(!appSource.includes('volumeControl={volumeControl}'), 'volume is not portalled into the editor any more');
+  assert.ok(appSource.includes('{volumeControl}'), 'the bottom bar renders the volume control in every mode');
   assert.ok(appSource.includes('speed={playerState.rate}'), 'the clip player still follows the shared rate');
 });
 
@@ -420,7 +422,7 @@ test('the reader head carries the clip editor subtitle', () => {
 });
 
 test('the timer is a centred teal dark counter and the sample rate sits in the now line', () => {
-  assert.ok(css.includes('.clip-time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }'));
+  assert.ok(css.includes('.clip-time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 0; }'));
   assert.ok(css.includes('font-size: 19px; font-weight: 600; color: var(--accent);'));
   assert.ok(css.includes('background: rgba(0, 0, 0, 0.55)'));
   assert.ok(source.includes("+ ' - ' + rateLabel}</div>"));
@@ -429,15 +431,20 @@ test('the timer is a centred teal dark counter and the sample rate sits in the n
   assert.ok(!css.includes('.clip-info'));
 });
 
-test('the shared transport is portalled and the play button has wide padding', () => {
+test('the editor drives the shared bottom bar and renders no transport of its own below the lane', () => {
   assert.ok(appSource.includes('transportRef={editorActionsRef}'));
-  assert.ok(appSource.includes('playerControls={playerControls}'));
-  assert.ok(appSource.includes('onTransportState={setEditorPlaying}'));
-  assert.ok(source.includes('createPortal(playerControls, transportNode)'));
-  assert.ok(appSource.includes('{editorOpen ? null : playerControls}'));
+  assert.ok(!appSource.includes('playerControls={playerControls}'), 'the Stop and Play buttons are not passed into the editor any more');
+  assert.ok(appSource.includes('onTransportState={setPanelTransport}'));
+  assert.ok(source.includes('seekTo: (seconds)'), 'the editor registers a seekTo on its transport handle');
+  assert.ok(source.includes('onTransportState({ position: rate ? playPos / rate : 0, total: rate ? total / rate : 0, playing: playStatus === \'playing\' })'), 'the editor reports seconds position and total like the Mixer');
+  assert.ok(!source.includes('createPortal(playerControls'), 'no portalled Stop and Play below the lane');
+  assert.ok(!source.includes('createPortal(volumeControl'), 'no portalled volume below the lane');
+  assert.ok(appSource.includes('{playerControls}'), 'the one bottom bar renders Stop and Play in every mode');
+  assert.ok(!appSource.includes('{editorOpen ? null : playerControls}'));
+  assert.ok(!appSource.includes('{editorOpen ? null : volumeControl}'));
   assert.ok(appSource.includes('className="player-control player-stop"'));
-  assert.ok(css.includes('.clip-transport .player-control { width: var(--editor-control-width); min-width: 0; padding: 6px 0; }'), 'Play and Stop share one editor width and keep the 6px vertical padding');
-  assert.ok(css.includes('.clip-transport { --editor-control-width: 64px;'));
+  assert.ok(!css.includes('.clip-transport .player-control'), 'no editor-only transport button styling remains');
+  assert.ok(!css.includes('--editor-control-width'));
   assert.ok(css.includes('.player-control { min-width: 64px;'));
 });
 

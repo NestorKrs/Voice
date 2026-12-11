@@ -348,7 +348,7 @@ export default function App() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(false);
-  const [mixerTransport, setMixerTransport] = useState({ position: 0, total: 0, playing: false });
+  const [panelTransport, setPanelTransport] = useState({ position: 0, total: 0, playing: false });
   const [libraryRootOverride, setLibraryRootOverride] = useState(() => {
     if (!storage) return undefined;
     try {
@@ -477,7 +477,6 @@ export default function App() {
   const [editorAudio, setEditorAudio] = useState(null);
   const [editorScope, setEditorScope] = useState('all');
   const [editorAudioKey, setEditorAudioKey] = useState(null);
-  const [editorPlaying, setEditorPlaying] = useState(false);
   const [pushedVoices, setPushedVoices] = useState([]);
   const [pushedClips, setPushedClips] = useState(null);
   const [pushedVoiceId, setPushedVoiceId] = useState(null);
@@ -931,9 +930,8 @@ export default function App() {
     event.preventDefault();
     if (type !== 'keydown') return;
     const playing = playerState.status === 'playing';
-    const disabled = playing ? editorOpen : (editorOpen || !playerState.total);
-    const reason = editorOpen ? 'The clip editor is open: use the play button under the waveform.' : '';
-    if (disabled) { setNotice(reason); logEvent(reason); return; }
+    const disabled = !playing && !playerState.total;
+    if (disabled) { setNotice(''); logEvent(''); return; }
     handlePlayPause();
     logEvent(playing ? 'Space: pause' : 'Space: play');
   };
@@ -966,12 +964,12 @@ export default function App() {
         mixerCtlRef.current?.home();
         return;
       }
-      if (!mixerTransport.total) return;
+      if (!panelTransport.total) return;
       event.preventDefault();
       const step = event.shiftKey ? 10 : 5;
       const delta = event.key === 'ArrowLeft' ? -step : step;
-      const next = nudgeTarget(mixerTransport.position, mixerTransport.total, delta);
-      if (next === mixerTransport.position) {
+      const next = nudgeTarget(panelTransport.position, panelTransport.total, delta);
+      if (next === panelTransport.position) {
         logEvent('Seek ' + (delta > 0 ? '+' : '') + delta + ' s: clamped to ' + (delta > 0 ? 'the end' : '0'));
         return;
       }
@@ -2429,14 +2427,14 @@ export default function App() {
     }
     if (playerEngineRef.current) playerEngineRef.current.stop();
   };
-  const transportPlaying = mixerOpen ? mixerTransport.playing : (editorOpen ? editorPlaying : playerState.status === 'playing');
-  const transportDisabled = mixerOpen ? mixerTransport.total === 0 : (editorOpen ? !editorAudio : !playerState.total);
-  const seekPosition = mixerOpen ? mixerTransport.position : playerState.position;
-  const seekDuration = mixerOpen ? mixerTransport.total : playerState.duration;
-  const seekDisabled = mixerOpen ? mixerTransport.total === 0 : (editorOpen || !playerState.duration);
-  const seekTitle = mixerOpen ? '' : (editorOpen ? 'The clip editor is open: use the play button under the waveform.' : '');
+  const transportPlaying = (mixerOpen || editorOpen) ? panelTransport.playing : playerState.status === 'playing';
+  const transportDisabled = (mixerOpen || editorOpen) ? panelTransport.total === 0 : !playerState.total;
+  const seekPosition = (mixerOpen || editorOpen) ? panelTransport.position : playerState.position;
+  const seekDuration = (mixerOpen || editorOpen) ? panelTransport.total : playerState.duration;
+  const seekDisabled = (mixerOpen || editorOpen) ? panelTransport.total === 0 : !playerState.duration;
   const handleSeekChange = (value) => {
     if (mixerOpen) { mixerCtlRef.current?.seekTo(value); return; }
+    if (editorOpen) { editorActionsRef.current?.seekTo(value); return; }
     if (playerEngineRef.current) playerEngineRef.current.seek(value);
   };
 
@@ -2651,7 +2649,7 @@ export default function App() {
                     )}
                   </div>
                   {mixerOpen ? (
-                    <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setMixerTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} />
+                    <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} />
                   ) : ! (libraryOpen && !editorOpen) ? (
                     <>
                       <div className="chunk-list">
@@ -2689,7 +2687,7 @@ export default function App() {
                           );
                         })}
                       </div>
-                      {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} volumeControl={volumeControl} playerControls={playerControls} transportRef={editorActionsRef} onTransportState={setEditorPlaying} onPushClip={pushClipToMixer} onSendToMixer={setPushedClips} />) : null}
+                      {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} transportRef={editorActionsRef} onTransportState={setPanelTransport} onPushClip={pushClipToMixer} onSendToMixer={setPushedClips} />) : null}
                     </>
                   ) : (
                     <LibraryPanel base={import.meta.env.BASE_URL} rootOverride={libraryRootOverride} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} />
@@ -2723,17 +2721,17 @@ export default function App() {
       </div>
       <footer className="playerbar">
         <button onClick={handleStart} disabled={!canStart} className="start-btn start-bar-btn" title={startReason || 'Start Reading'}><svg className="start-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><span className="start-label">Start Reading</span></button>
-        <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.prev(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index === 0} title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h2v12H6zM9.5 12l8.5 6V6z'/></svg></button>
-        {editorOpen ? null : playerControls}
-        <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index >= playerState.total - 1} title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
+        <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.prev(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index === 0} title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'Not used in the clip editor.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h2v12H6zM9.5 12l8.5 6V6z'/></svg></button>
+        {playerControls}
+        <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index >= playerState.total - 1} title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'Not used in the clip editor.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
         <div className="slider pill-slider slider-seek" style={{ '--val': seekDuration ? Math.min(1, Math.max(0, seekPosition / seekDuration)) : 0 }}>
-          <input className="seek" type="range" min="0" max={seekDuration || 0} step="any" value={Math.min(seekPosition, seekDuration || 0)} onChange={(e) => handleSeekChange(Number(e.target.value))} disabled={seekDisabled} aria-label="Seek" title={seekTitle} />
+          <input className="seek" type="range" min="0" max={seekDuration || 0} step="any" value={Math.min(seekPosition, seekDuration || 0)} onChange={(e) => handleSeekChange(Number(e.target.value))} disabled={seekDisabled} aria-label="Seek" />
           <span className="slider-bubble">{formatClock(seekPosition)}</span>
         </div>
-        {editorOpen ? null : volumeControl}
-        {mixerOpen ? null : (
+        {volumeControl}
+        {(mixerOpen || editorOpen) ? null : (
           <div className="slider pill-slider slider-speed" style={{ '--val': RATES.length > 1 ? Math.max(0, RATES.indexOf(playerState.rate)) / (RATES.length - 1) : 0 }}>
-            <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(playerState.rate))} onChange={(e) => handleSpeedChange(RATES[Number(e.target.value)])} disabled={editorOpen || !playerState.total} aria-label="Playback speed" title={editorOpen ? 'The clip editor is open: use the play button under the waveform.' : ''} />
+            <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(playerState.rate))} onChange={(e) => handleSpeedChange(RATES[Number(e.target.value)])} disabled={!playerState.total} aria-label="Playback speed" />
             <span className="slider-bubble">{playerState.rate}x</span>
           </div>
         )}

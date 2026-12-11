@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('the Mixer renders the clip editor timer class above the ruler', () => {
+test('the Mixer renders the clip editor timer class before the ruler', () => {
   const timer = panel.indexOf('className="clip-time"');
   const ruler = panel.indexOf('className="mixer-ruler"');
   assert.ok(timer > -1, 'expected the clip-time timer');
@@ -26,9 +26,9 @@ test('the Mixer timeline takes the remaining width beside the folder panel', () 
   assert.ok(css.includes('width: 300px'), 'folder column is 300px');
 });
 
-test('the Duck row sits 12px below the music controls', () => {
+test('the Duck row sits 8px below the last lane', () => {
   const rule = css.split('\n').find((l) => l.includes('.mixer-mix-row {'));
-  assert.ok(rule.includes('margin-top: 12px;'), 'the mix row must carry the 12px spacing: ' + rule.trim());
+  assert.ok(rule.includes('margin-top: 8px;'), 'the mix row must carry the 8px spacing: ' + rule.trim());
 });
 
 test('the music name truncates under its lane and keeps the full name in the title', () => {
