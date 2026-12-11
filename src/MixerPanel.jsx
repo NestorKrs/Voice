@@ -32,6 +32,7 @@ import { createClipTextMapper } from './clipText.js';
 import { findSilences } from './silenceMap.js';
 import { charWeights, sentenceRanges } from './highlight.js';
 import { alignTimeMap } from './alignMap.js';
+import { buildSrt } from './srt.js';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
 import { arrangeClips, arrangedSeconds, defaultLayout, MAX_ARRANGED_SECONDS } from './mixArrange.js';
@@ -1916,6 +1917,32 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (sec >= candidate.start && sec < candidate.end) { item = candidate; break; }
     }
     return (item.estimated ? '~' : '') + item.text;
+  };
+
+  // Export the voice captions (the transcript shown under the video) as one
+  // SRT file, through the same picker-first save flow as the mix download.
+  const onExportVideoSrt = () => {
+    const segments = captionSegmentsRef.current;
+    if (!segments || segments.length === 0) {
+      showStatus('No voice caption to export yet.', true);
+      logEvent('Export SRT failed: no caption segments.');
+      return;
+    }
+    if (!saveFile) {
+      showStatus('Export is not available.', true);
+      logEvent('Export SRT is not available.');
+      return;
+    }
+    const base = String(videoName || 'mix').replace(/\.[^.]*$/, '');
+    const srt = buildSrt(segments.map((s) => ({ startSec: s.start, endSec: s.end, text: s.text })));
+    const saved = saveFile(base + '.srt', 'text/srt', async () => new TextEncoder().encode(srt));
+    saved.then((ok) => {
+      if (ok === true) logEvent('Mixer video SRT saved: ' + segments.length + ' caption(s).');
+    }).catch((e) => {
+      const msg = e && e.message ? e.message : 'error';
+      showStatus(msg, true);
+      logEvent(msg);
+    });
   };
 
   // The range is session only (never in the history) and is re-normalized
@@ -3930,6 +3957,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           playing={playing}
           visible={videoTargetSec(position, videoOffset, videoDuration).visible}
           caption={captionAt(position)}
+          onExportSrt={onExportVideoSrt}
+          canExportSrt={Boolean(videoUrl)}
           audioRemoved={videoAudioRemoved}
           stripActive={videoDragRef.current !== null}
           error={videoAudioError}

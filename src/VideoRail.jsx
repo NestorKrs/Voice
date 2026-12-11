@@ -19,6 +19,7 @@ export function VideoRail({
   url, name, durationSec, offsetSec, positionSec, playing, visible,
   caption, audioRemoved, stripActive, error, aspect, expanded, onExpandedChange, maxHeight,
   onMetadata, onPlayError, onReplace, onLoadMusic,
+  onExportSrt, canExportSrt,
   onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripPointerCancel, onStripDoubleClick,
 }) {
   const fileInputRef = useRef(null);
@@ -127,6 +128,7 @@ export function VideoRail({
                 <span>Duration {formatTime(durationSec, 1)}</span>
               </div>
               <button type="button" className="video-rail-action" onClick={openPicker} title="Replace the video reference">Replace video</button>
+              <button type="button" className="video-rail-action" disabled={!canExportSrt} title={canExportSrt ? 'Export the voice captions as an SRT file' : 'Load a video first.'} onClick={onExportSrt}>Export SRT</button>
             </div>
             <div className="video-rail-scroll">
               <MixerVideo

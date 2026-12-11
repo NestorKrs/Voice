@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.270-beta - 2026-12-11
+- The studio switcher is now one fixed tab strip (Mixer then Clip editor) in the reader-head centre column with one fixed actions zone beside it (the portal slot plus the mode Close), so switching modes no longer moves or jiggles the switcher; the single strip binds aria-selected to mixerOpen/editorOpen and each tab is a no-op when active and otherwise closes the current mode and opens the other, and the Close binds closeMixer when mixerOpen and closes/clips the editor otherwise. The two old per-mode strips and their branch-only Close are gone. tests/studioTabsSource, editorMixerSwitchSource, studioHeaderSource, mixerHeadSource, mixerHeadGroupSource, mixerLayoutSource and clipEditorSource retargeted to the single fixed strip. Full npm test 2083 pass, 0 fail.
+
+## 0.2.269-beta - 2026-12-11
+- Studio tabs renamed to "Mixer" and "Clip editor" in a fixed order (Mixer first, Clip editor second) in both reader-head tab strips so pressing one can no longer swap the other's label; the Text toggle is now rendered only in the Clip editor branch and the app-root drawer class is gated on editorOpen so it no longer applies in Mix, which has no text editor; the Mixer video rail gains an Export SRT button that writes the voice captions (captionSegments) as <name>.srt through buildSrt and the same picker-first saveFile flow as the Clip editor, disabled with "Load a video first." when no video is loaded. Full npm test 2083 pass, 0 fail.
+
 ## 0.2.268-beta - 2026-12-11
 - Studio theme: the dark indigo/teal/coral palette is in :root with every old variable name kept, and the hard-coded greys/near-blacks that repeat are aliased to the tokens; pure black is not a :root surface. tests/themeTokens.test.mjs (6).
 - Studio header: one three-zone .studio-head grid (1fr auto 1fr) shared by Clips and Mix, a 32px segmented tab switch in the centre, and the right zone holding the portal slot plus the mode Close. src/App.jsx head and src/App.css; tests/studioHeaderSource.test.mjs (7).

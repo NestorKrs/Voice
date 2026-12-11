@@ -25,12 +25,13 @@ test('ClipEditor source wires zoom and scroll from clipView', () => {
   assert.ok(source.includes('Math.round(rate * 0.4)'));
 });
 
-test('the reader panel head owns the editor close button', () => {
-  assert.ok(appSource.includes('aria-label="Close editor"'));
-  assert.ok(appSource.includes('title="Close editor"'));
-  assert.ok(appSource.includes('title="Close editor">Close</button>'));
+test('the reader panel head owns the mode close button', () => {
+  assert.ok(appSource.includes("'Close editor'"), 'the Clip editor Close label must be in App.jsx');
+  assert.ok(appSource.includes("'Close mixer'"), 'the Mixer Close label must be in App.jsx');
+  assert.ok(appSource.includes("aria-label={mixerOpen ? 'Close mixer' : 'Close editor'}"), 'the Close aria-label must follow the mode');
+  assert.ok(appSource.includes('className="close-editor-btn"'));
   assert.ok(!appSource.includes('className="close-btn reader-close-editor"'));
-  assert.ok(!/>Close editor<\/button>/.test(appSource));
+  assert.ok(!/>Close editor<\/button>/.test(appSource), 'no hardcoded Close editor label');
   assert.ok(!source.includes('Close editor'));
 });
 
@@ -335,7 +336,8 @@ test('the editor head exports and the old fade UI are gone', () => {
   for (const s of ['Download all', 'Download selected', 'fadeScope', 'fadeOn', 'Apply fades to', 'Download CSV', 'exportCsv']) {
     assert.ok(!source.includes(s), 'ClipEditor.jsx must not contain ' + s);
   }
-  assert.ok(appSource.includes('aria-label="Close editor"'), 'the Close control lives in the App.jsx reader head');
+  assert.ok(appSource.includes("'Close editor'"), 'the Close control lives in the App.jsx reader head (mode-dependent label)');
+  assert.ok(appSource.includes("aria-label={mixerOpen ? 'Close mixer' : 'Close editor'}"), 'the Close aria-label follows the mode');
   assert.ok(appSource.includes('className="reader-head-slot"'));
   assert.ok(appSource.includes('headSlot={headSlot}'));
 });
@@ -391,7 +393,9 @@ test('fade handles split into upper in and lower out sub-lanes', () => {
 test('the reader head right-aligns the export buttons and highlights only Close', () => {
   assert.ok(css.includes('.reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end;'), 'the export slot is right-aligned next to Close');
   assert.ok(css.includes('.close-editor-btn:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }'), 'only Close gets the settings-style hover highlight');
-  assert.ok(appSource.includes('className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }}'), 'the Close button carries that class');
+  assert.ok(appSource.includes('className="close-editor-btn"'), 'the Close button carries that class');
+  assert.ok(appSource.includes('mixerOpen ? closeMixer'), 'the Close button binds closeMixer when mixerOpen');
+  assert.ok(appSource.includes('closeClipEditor(); focusIfConnected(editorOpenerRef.current)'), 'the Close button closes the clip editor and refocuses when editorOpen');
 });
 
 test('the editor highlight uses mapper ranges and follows the live preview', () => {

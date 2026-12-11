@@ -22,27 +22,24 @@ test('both tab labels exist in the reader head', () => {
 });
 
 test('tabs sit before Close button', () => {
-  // Find tabs within their respective branches
-  const mixerOpenStart = app.indexOf('{mixerOpen ? (');
-  const mixerOpenEnd = app.indexOf(') : editorOpen ? (', mixerOpenStart);
-  const mixerOpenBlock = app.slice(mixerOpenStart, mixerOpenEnd);
-  const clipsTab = mixerOpenBlock.indexOf('Clips');
-  const closeMixer = mixerOpenBlock.indexOf('aria-label="Close mixer"');
-  assert.ok(clipsTab > 0 && clipsTab < closeMixer, 'Clips tab must be left of Close mixer');
+  // One fixed strip in the centre column, the actions zone (with the mode Close) on its right
+  const tabsAt = app.indexOf('className="studio-tabs"');
+  const actionsAt = app.indexOf('className="studio-head-actions"');
+  assert.ok(tabsAt > 0 && actionsAt > tabsAt, 'the single tab strip sits left of the actions zone');
 
-  const editorOpenStart = app.indexOf('editorOpen ? (', mixerOpenEnd);
-  const editorOpenEnd = app.indexOf(') : (', editorOpenStart);
-  const editorOpenBlock = app.slice(editorOpenStart, editorOpenEnd);
-  const mixTab = editorOpenBlock.indexOf('Mix');
-  const closeEditor = editorOpenBlock.indexOf('aria-label="Close editor"');
-  assert.ok(mixTab > 0 && mixTab < closeEditor, 'Mix tab must be left of Close editor');
+  const tabsBlock = app.slice(tabsAt, actionsAt);
+  assert.ok(tabsBlock.includes('Mixer') && tabsBlock.includes('Clip editor'), 'both tab labels are in the single strip');
+
+  const actionsBlock = app.slice(actionsAt, actionsAt + 1400);
+  assert.ok(actionsBlock.includes('close-editor-btn'), 'the actions zone holds the Close button');
+  assert.ok(actionsBlock.includes('Close mixer') && actionsBlock.includes('Close editor'), 'the actions zone carries both mode Close labels');
 });
 
-test('tabs have role="tablist" and role="tab" with aria-selected', () => {
+test('tabs have role="tablist" and role="tab" with aria-selected bound to the mode', () => {
   assert.ok(app.includes('role="tablist"'), 'tablist role missing');
   assert.ok(app.includes('role="tab"'), 'tab role missing');
-  assert.ok(app.includes('aria-selected={true}'), 'aria-selected={true} missing');
-  assert.ok(app.includes('aria-selected={false}'), 'aria-selected={false} missing');
+  assert.ok(app.includes('aria-selected={mixerOpen}'), 'Mixer aria-selected={mixerOpen} missing');
+  assert.ok(app.includes('aria-selected={editorOpen}'), 'Clip editor aria-selected={editorOpen} missing');
 });
 
 test('each tab handler calls existing open/close handlers (no new copy)', () => {
@@ -50,25 +47,26 @@ test('each tab handler calls existing open/close handlers (no new copy)', () => 
   const mixerOpenStart = app.indexOf('{mixerOpen ? (');
   const mixerOpenEnd = app.indexOf(') : editorOpen ? (', mixerOpenStart);
   const mixerOpenBlock = app.slice(mixerOpenStart, mixerOpenEnd);
-  const clipsTabIdx = mixerOpenBlock.indexOf('Clips');
+  const clipsTabIdx = mixerOpenBlock.indexOf('Clip editor');
   const clipsTabSection = mixerOpenBlock.slice(Math.max(0, clipsTabIdx - 500), clipsTabIdx + 200);
-  assert.ok(clipsTabSection.includes('closeMixer()'), 'Clips tab must call closeMixer');
-  assert.ok(clipsTabSection.includes('openClipEditor()'), 'Clips tab must call openClipEditor');
+  assert.ok(clipsTabSection.includes('closeMixer()'), 'Clip editor tab must call closeMixer');
+  assert.ok(clipsTabSection.includes('openClipEditor()'), 'Clip editor tab must call openClipEditor');
 
-  // Mix tab in editorOpen branch
+  // Mixer tab in editorOpen branch
   const editorOpenStart = app.indexOf('editorOpen ? (', mixerOpenEnd);
   const editorOpenEnd = app.indexOf(') : (', editorOpenStart);
   const editorOpenBlock = app.slice(editorOpenStart, editorOpenEnd);
-  const mixTabIdx = editorOpenBlock.indexOf('Mix');
+  const mixTabIdx = editorOpenBlock.indexOf('Mixer');
   const mixTabSection = editorOpenBlock.slice(Math.max(0, mixTabIdx - 500), mixTabIdx + 200);
-  assert.ok(mixTabSection.includes('closeClipEditor()'), 'Mix tab must call closeClipEditor');
-  assert.ok(mixTabSection.includes('openMixer(true)'), 'Mix tab must call openMixer(true)');
+  assert.ok(mixTabSection.includes('closeClipEditor()'), 'Mixer tab must call closeClipEditor');
+  assert.ok(mixTabSection.includes('openMixer(true)'), 'Mixer tab must call openMixer(true)');
 });
 
-test('old switch label and class absent', () => {
+test('new tab labels present and old switch-view-btn class absent', () => {
   // Old switch buttons had class switch-view-btn with labels "Clip editor" and "Mixer"
   assert.equal(app.includes('className="close-editor-btn switch-view-btn"'), false, 'old switch-view-btn class still present');
-  assert.equal(app.includes('>Clip editor</button>'), false, 'old Clip editor switch label still present');
+  assert.ok(app.includes('Clip editor'), 'new Clip editor tab label missing');
+  assert.ok(app.includes('Mixer'), 'Mixer tab label missing');
   // The normal reader still has a "Mixer" button but it's not a switch-view-btn
   const mixerBtnIdx = app.indexOf('>Mixer</button>');
   assert.ok(mixerBtnIdx > 0, 'normal reader Mixer button should remain');

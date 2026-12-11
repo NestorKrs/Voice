@@ -34,16 +34,15 @@ test("clip editor's .clip-head-actions rule still exists", () => {
 });
 
 test('slot and Close are not wrapped in a Mixer-only span in App.jsx', () => {
-  // In mixerOpen branch, reader-head-slot and close-editor-btn should be direct children of panel-head (inside a fragment)
-  const mixerOpenStart = appJsx.indexOf('{mixerOpen ? (');
-  const mixerOpenEnd = appJsx.indexOf(') : (', mixerOpenStart);
-  const mixerOpenBlock = appJsx.slice(mixerOpenStart, mixerOpenEnd);
-  // Should not have mixer-head-wrap
-  assert.ok(!mixerOpenBlock.includes('mixer-head-wrap'), 'mixerOpen block must not wrap slot and Close in mixer-head-wrap');
-  // Should have reader-head-slot
-  assert.ok(mixerOpenBlock.includes('reader-head-slot'), 'mixerOpen block must have reader-head-slot');
-  // Should have close-editor-btn with Close mixer
-  assert.ok(mixerOpenBlock.includes('aria-label="Close mixer"'), 'mixerOpen block must have Close mixer button');
+  // The fixed studio actions block holds the slot and Close directly (no wrapper span)
+  const fixedStart = appJsx.indexOf('{mixerOpen || editorOpen ? (');
+  const fixedEnd = appJsx.indexOf(') : libraryOpen && !editorOpen ? (', fixedStart);
+  assert.ok(fixedStart > 0 && fixedEnd > fixedStart, 'the fixed studio head actions zone exists');
+  const fixedBlock = appJsx.slice(fixedStart, fixedEnd);
+  assert.ok(!fixedBlock.includes('mixer-head-wrap'), 'the fixed block must not wrap slot and Close in mixer-head-wrap');
+  assert.ok(fixedBlock.includes('reader-head-slot'), 'the fixed block must have reader-head-slot');
+  assert.ok(fixedBlock.includes('close-editor-btn'), 'the fixed block must have the Close button');
+  assert.ok(fixedBlock.includes('Close mixer'), 'the fixed block must carry the Mixer Close label');
 });
 
 test('reader-head-slot is not positioned in mixer mode, so the centred title resolves against the head row', () => {

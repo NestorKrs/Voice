@@ -37,12 +37,14 @@ test('the source select and Download are in mixer-head-group in portal, with no 
   assert.equal(group.includes('Choose File'), false, 'group must have no Choose File button');
 });
 
-test('Close button is in App.jsx mixerOpen branch, not in portal', () => {
-  const mixerOpenStart = app.indexOf('{mixerOpen ? (');
-  const mixerOpenEnd = app.indexOf(') : (', mixerOpenStart);
-  const mixerOpenBlock = app.slice(mixerOpenStart, mixerOpenEnd);
-  assert.ok(mixerOpenBlock.includes('reader-head-slot'), 'mixerOpen block must have reader-head-slot');
-  assert.ok(mixerOpenBlock.includes('aria-label="Close mixer"'), 'mixerOpen block must have Close mixer button');
+test('Close button is in App.jsx fixed studio head actions, not in portal', () => {
+  const fixedStart = app.indexOf('{mixerOpen || editorOpen ? (');
+  const fixedEnd = app.indexOf(') : libraryOpen && !editorOpen ? (', fixedStart);
+  assert.ok(fixedStart > 0 && fixedEnd > fixedStart, 'the fixed studio head actions zone exists');
+  const fixedBlock = app.slice(fixedStart, fixedEnd);
+  assert.ok(fixedBlock.includes('reader-head-slot'), 'fixed block must have reader-head-slot');
+  assert.ok(fixedBlock.includes('Close mixer'), 'fixed block must have the Mixer Close label');
+  assert.ok(fixedBlock.includes('closeMixer'), 'fixed block Close must bind closeMixer');
   // Portal in MixerPanel.jsx should NOT have Close button
   const portalStart = mixer.indexOf('{headSlot ? createPortal(');
   const portalEnd = mixer.indexOf(', headSlot) : null}', portalStart);

@@ -2473,7 +2473,7 @@ export default function App() {
   );
 
   return (
-    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerOpen && studioTextOpen ? "text-drawer-open" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
+    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
         <span className="title">Voice</span>
         <span className="version">v{APP_VERSION}</span>
@@ -2608,65 +2608,38 @@ export default function App() {
                         {mixerOpen ? <span className="editor-subtitle">Mixer</span> : null}
                         {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
                       </div>
-                      <button type="button" className="studio-text-toggle" aria-pressed={studioTextOpen} aria-label="Text panel" title={studioTextOpen ? 'Hide the Text panel' : 'Show the Text panel'} onClick={() => setStudioTextOpen((v) => !v)}>Text</button>
+                      {editorOpen ? (<button type="button" className="studio-text-toggle" aria-pressed={studioTextOpen} aria-label="Text panel" title={studioTextOpen ? 'Hide the Text panel' : 'Show the Text panel'} onClick={() => setStudioTextOpen((v) => !v)}>Text</button>) : null}
                     </div>
-                    {mixerOpen ? (
+                    {mixerOpen || editorOpen ? (
                       <>
                         <div className="studio-tabs" role="tablist" aria-label="Studio view">
                           <button
                             type="button"
                             role="tab"
-                            aria-selected={true}
+                            aria-selected={mixerOpen}
                             className="studio-tab"
-                            onClick={() => {}}
+                            disabled={!mixerOpen && (playerState.status === 'playing' || editorScopes.length === 0)}
+                            title={!mixerOpen ? (playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice') : undefined}
+                            onClick={mixerOpen ? () => {} : () => { setStudioTextOpen(false); closeClipEditor(); openMixer(true); }}
                           >
-                            Mix
+                            Mixer
                           </button>
                           <button
                             type="button"
                             role="tab"
-                            aria-selected={false}
+                            aria-selected={editorOpen}
                             className="studio-tab"
-                            disabled={zipRunning || joinedRunning || editorScopes.length === 0}
-                            title={zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'}
-                            onClick={() => { setStudioTextOpen(true); closeMixer(); openClipEditor(); }}
+                            disabled={!editorOpen && (zipRunning || joinedRunning || editorScopes.length === 0)}
+                            title={!editorOpen ? (zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips') : undefined}
+                            onClick={editorOpen ? () => {} : () => { setStudioTextOpen(true); closeMixer(); openClipEditor(); }}
                           >
-                            Clips
+                            Clip editor
                           </button>
                         </div>
                         <div className="studio-head-actions">
                           <span className="reader-head-slot" ref={setHeadSlot}></span>
-                          <button type="button" className="close-editor-btn" onClick={closeMixer} aria-label="Close mixer" title="Close mixer">Close</button>
-                        </div>
-                      </>
-                    ) : editorOpen ? (
-                      <>
-                        <div className="studio-tabs" role="tablist" aria-label="Studio view">
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={true}
-                            className="studio-tab"
-                            onClick={() => {}}
-                          >
-                            Clips
-                          </button>
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={false}
-                            className="studio-tab"
-                            disabled={playerState.status === 'playing' || editorScopes.length === 0}
-                            title={playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice'}
-                            onClick={() => { setStudioTextOpen(false); closeClipEditor(); openMixer(true); }}
-                          >
-                            Mix
-                          </button>
-                        </div>
-                        <div className="studio-head-actions">
-                          <span className="reader-head-slot" ref={setHeadSlot}></span>
-                          {libraryOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
-                          <button type="button" className="close-editor-btn" onClick={() => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label="Close editor" title="Close editor">Close</button>
+                          {editorOpen && libraryOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
+                          <button type="button" className="close-editor-btn" onClick={mixerOpen ? closeMixer : () => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label={mixerOpen ? 'Close mixer' : 'Close editor'} title={mixerOpen ? 'Close mixer' : 'Close editor'}>Close</button>
                         </div>
                       </>
                     ) : libraryOpen && !editorOpen ? (

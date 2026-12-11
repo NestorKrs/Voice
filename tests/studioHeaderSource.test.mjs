@@ -15,8 +15,8 @@ test('the reader head is one grid with the 1fr auto 1fr template', () => {
   assert.ok(head.includes('grid-template-columns: 1fr auto 1fr'), head);
 });
 
-test('both modes render the tab switch and place it in the centre column', () => {
-  assert.equal((app.match(/className="studio-tabs"/g) || []).length, 2, 'expected one tab switch per mode');
+test('one tab switch renders once and sits in the centre column', () => {
+  assert.equal((app.match(/className="studio-tabs"/g) || []).length, 1, 'expected one fixed tab switch, not one per mode');
   const tabs = rule('.studio-tabs');
   assert.ok(tabs.includes('grid-column: 2'), tabs);
   assert.ok(tabs.includes('justify-self: center'), tabs);
@@ -35,23 +35,17 @@ test('the tab switch is a 32px segmented control with the accent active state', 
 
 test('the right zone holds the portal target and closes with the mode Close in both modes', () => {
   const blocks = app.split('className="studio-head-actions"').slice(1);
-  assert.equal(blocks.length, 3, 'expected actions zones for Mix, Clip Editor and tag-library-only');
+  assert.equal(blocks.length, 2, 'expected the fixed studio actions zone and the tag-library-only zone');
 
-  const mix = blocks[0];
-  assert.ok(mix.includes('className="reader-head-slot"'), 'Mix zone lost the portal target');
-  assert.ok(mix.includes('aria-label="Close mixer"'), 'Mix zone lost its Close');
-  assert.ok(!mix.includes('Close tag library'), 'Mix zone gained a tag-library Close');
+  const studio = blocks[0];
+  assert.ok(studio.includes('className="reader-head-slot"'), 'studio zone lost the portal target');
+  assert.ok(studio.includes('mixerOpen ? closeMixer'), 'studio zone Close bound to closeMixer when mixerOpen');
+  assert.ok(studio.includes("'Close editor'") && studio.includes("'Close mixer'"), 'studio zone carries both mode Close labels');
+  assert.ok(studio.includes('closeClipEditor()'), 'studio zone closes the clip editor when editorOpen');
 
-  const editor = blocks[1];
-  assert.ok(editor.includes('aria-label="Close editor"'), 'editor zone lost its Close');
-  const closeEditor = editor.lastIndexOf('aria-label="Close editor"');
-  const libClose = editor.lastIndexOf('aria-label="Close tag library"');
-  assert.ok(closeEditor > libClose, 'the mode Close must be the last control in the editor zone');
-  assert.ok(editor.includes('className="reader-head-slot"'), 'editor zone lost the portal target');
-
-  const libraryOnly = blocks[2];
+  const libraryOnly = blocks[1];
   assert.ok(libraryOnly.includes('aria-label="Close tag library"'), 'tag-library-only zone lost its Close');
-  assert.ok(!libraryOnly.includes('aria-label="Close editor"'), 'tag-library-only zone gained an editor Close');
+  assert.ok(!libraryOnly.includes('Close editor'), 'tag-library-only zone gained an editor Close');
 });
 
 test('no handler, ref or prop name from the old head disappeared', () => {
@@ -60,7 +54,7 @@ test('no handler, ref or prop name from the old head disappeared', () => {
   }
   assert.ok(clipEditor.includes('headSlot'), 'ClipEditor no longer takes the head slot prop');
   assert.ok(mixerPanel.includes('headSlot'), 'MixerPanel no longer takes the head slot prop');
-  assert.equal((app.match(/className="reader-head-slot"/g) || []).length, 2, 'expected one portal target per studio mode');
+  assert.equal((app.match(/className="reader-head-slot"/g) || []).length, 1, 'expected one fixed portal target');
 });
 
 test('the phone block still hides the tab switch and the text panel head', () => {

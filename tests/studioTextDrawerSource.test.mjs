@@ -28,8 +28,8 @@ test('studioTextOpen is declared once and set only by the two tab branches and t
   assert.ok(app.includes('onClick={() => setStudioTextOpen((v) => !v)}'), 'toggle handler missing');
 });
 
-test('the app root carries the drawer class only in the Mixer with the drawer open', () => {
-  assert.ok(app.includes('mixerOpen && studioTextOpen ? "text-drawer-open"'), 'root class condition missing');
+test('the app root carries the drawer class only in the Clip editor with the drawer open', () => {
+  assert.ok(app.includes('editorOpen && studioTextOpen ? "text-drawer-open"'), 'root class condition missing');
 });
 
 test('the drawer width uses a scoped :has rule with a swapped-order variant', () => {
