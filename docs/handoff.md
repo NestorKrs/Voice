@@ -1,13 +1,14 @@
 # Voice handoff
 
-Date: 2026-12-11. Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/mixer-handoff.md, docs/ui-pitfalls.md, docs/code-pitfalls.md, docs/mixer-range-browser-diagnosis.md, docs/mixer-timeline-diagnosis.md, docs/test-baseline.md.
+Date: 2026-12-11. Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: docs/clip-editor-handoff.md, docs/directives-handoff.md, docs/mixer-handoff.md, docs/studio-frame-diagnosis.md, docs/ui-pitfalls.md, docs/code-pitfalls.md, docs/mixer-range-browser-diagnosis.md, docs/mixer-timeline-diagnosis.md, docs/test-baseline.md.
 
 ## Version and git
-- package.json: 0.2.267-beta. CHANGELOG has the 0.2.267-beta entry; the older gaps 0.2.233-beta and 0.2.234-beta are pre-existing and not fixed here. (handoff.md was stale at 0.2.258 when first written; the truth is package.json/CHANGELOG.)
+- package.json: 0.2.268-beta. CHANGELOG has the 0.2.268-beta entry; the older gaps 0.2.233-beta and 0.2.234-beta are pre-existing and not fixed here. (handoff.md was stale at 0.2.258 when first written; the truth is package.json/CHANGELOG.)
 - Backup counter: 3 (this task merged a behavior/UI change; the owner's backup reset it to 0 at 0.2.264-beta).
 - Sandbox has no .git; on the P75 `git -C ~/Work/Voice log --oneline -5` and `git status --short`.
 
 ## What was done
+- 0.2.268-beta: batch 20261211-2 Studio redesign tasks 1-5 DONE (0.2.268-beta): indigo/teal/coral :root theme with old names kept and hard-coded greys aliased (themeTokens.test.mjs 6); three-zone .studio-head grid (1fr auto 1fr) with 32px segmented tabs and a portal slot (studioHeaderSource.test.mjs 7); Text toggle + scoped 33.33/66.67 Mix split, no storage key (studioTextDrawerSource.test.mjs 6); Mixer 208px header column, under-lane controls rows gone, empty SFX/MUSIC collapse to 44px dashed, toolbar before ruler, "Mixer saved" logged only (mixerTrackHeadersSource.test.mjs 5; mixerTrackLayout/mixerTimeline/mixerSfxLane/mixerHead/mixerMuteButton retargeted). Follow-up (same 0.2.268, no bump): the Mixer lanes were ~20% because .mixer-timeline-headers was a narrow flex item in the .mixer-body row flex; it now has flex 1 1 auto / min-width 0 (App.css:364) so the lanes span the width minus the 208px header column; the reader was already full width (App.jsx:2597 gridColumn '1 / -1' when mixerOpen + App.css:323 .reader-panel.mixer-open). Owner confirmed 'lanes are back on width'; Luna card t_391373f8 completed. Full npm test 2081 pass, 0 fail.
 - 0.2.267-beta: fixed the Mixer video blob URL being revoked too early after the rail refactor. MixerVideo no longer revokes the object URL on unmount — the rail remounts that element for the collapsed tab and in StrictMode, and a revoke there killed a URL the panel still served, leaving the next <video> with ERR_FILE_NOT_FOUND. MixerPanel now owns the URL: it revokes the old one on replace and remove and the current one on a real unmount, with a mounted ref plus setTimeout(0) so a StrictMode remount survives. tests/mixerVideoSource.test.mjs and tests/mixerVideoRailSource.test.mjs retargeted from "the unmount revoke must stay" to the new ownership; the replace/remove revoke assertions are kept.
 - 0.2.266-beta: Mixer video reference rail. The picture and Load/Replace moved out of the head into a right rail beside the lanes: collapsed 32px tab (video icon + "Video", no load button) when empty, dashed drop zone + Load video when expanded, picture + name/offset/duration + Replace video when loaded. Width = 240 × aspect clamped 200–420, 16:9 before metadata; the lane height caps the rail so a tall picture scrolls inside it. Dropping/selecting audio offers "This is audio — load as music?" and only Load as music calls the music loader; multiple files are rejected with "Drop one video file at a time." and load nothing; dragenter/dragover/dragleave/drop stop propagation so the panel root does not also load. Lane Remove collapses the rail and revokes the URL; the lane keeps mute, volume, Remove video audio and Remove video. The head keeps the source select and Download. Added videoRailWidth (16:9 -> 420, 2.39 -> 420, 1.0 -> 240, 0.5 -> 200, 1.5 -> 360, non-finite -> 420) and tests/mixerVideoRailSource.test.mjs; retargeted the old head/Load-video and 12px gap source assertions. Restyle: .mixer-panel 16px 20px padding/16px gap, .mixer-lanes/.mixer-track/.mixer-head-group 16px gaps; lane height 140px and the 160px name column unchanged; 900px rail-to-card breakpoint and 560px stack.
 - 0.2.264-beta: the playhead line now stops at the music lane bottom too, using the same measured lanes range as the range tint and zoom, so it no longer runs under the MUSIC volume slider; the ruler keeps its own playhead handle. tests/mixerRangeSource.test.mjs gained a playhead assertion; full npm test 2009 pass, 0 fail.
@@ -18,7 +19,7 @@ Date: 2026-12-11. Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: 
 - UNITS RULE (hard): every view value in the Mixer is in SAMPLES; opening/closing/resizing the panel changes lane width in pixels only, and browserOpen stays in both lane draw effect deps. Panel stays read-only: read permission only, no createWritable, no fetch, no speech requests.
 
 ## Verified
-- npm test: 2053 pass, 0 fail (final run at 0.2.267-beta after bookkeeping; the pre-bookkeeping run on the same code was also 2053 pass). node --check passes on tests/mixerVideoSource.test.mjs and tests/mixerVideoRailSource.test.mjs; the revoke-policy scenario passed in /root/outbox/review/t_ee27746a/scenario.mjs (StrictMode remount, replace, remove, real unmount, cycles). MixerPanel.jsx/MixerVideo.jsx cannot be compiled here (owner's vship build is the real check). Each edit verified with grep/read around the changed lines and the source-scan tests.
+- npm test: 2081 pass, 0 fail (final run at 0.2.268-beta after the batch and the lanes-width fix; the pre-bookkeeping run on the same code was also 2081 pass). node --check passes on tests/mixerVideoSource.test.mjs and tests/mixerVideoRailSource.test.mjs; the revoke-policy scenario passed in /root/outbox/review/t_ee27746a/scenario.mjs (StrictMode remount, replace, remove, real unmount, cycles). MixerPanel.jsx/MixerVideo.jsx cannot be compiled here (owner's vship build is the real check). Each edit verified with grep/read around the changed lines and the source-scan tests.
 - NOT verified: build, lint, browser rendering, all drag/keyboard/layout behaviour, IndexedDB round trips, permission prompts, preview playback, real audio, saved files, live network. The rail width/height, the tab/card breakpoints, the audio offer and the lane-remove collapse need the owner's live check; so does the new live revoke check: restore a video, replace it, remove it, close/reopen the Mixer and reload with a restored video, with no blob ERR_FILE_NOT_FOUND.
 
 ## Owner must test live
@@ -29,6 +30,14 @@ Date: 2026-12-11. Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: 
 5. Narrow 1200/900/768/390: at 900 the rail becomes a horizontal card below the lanes; at 768/390 it stays a card (stacked at 560); no horizontal overflow; the playhead and lanes stay aligned; the collapsed tab becomes a horizontal strip.
 6. Restyle: same four lanes stacked, 16px panel/lane/track/head gaps, lane height 140px, 160px name column; transport, export, undo/redo, range, loop, duck and SFX behave as before.
 7. Build and lint on the P75 (vship); the sandbox cannot compile .jsx/.css or run a browser.
+
+### Batch 20261211-2 live list (owner)
+- New theme: dark indigo, not black, teal as the main colour, coral only on the playhead, cut markers, blade tool and SFX waveform; text and muted text readable.
+- Head has the same three zones in Clips and Mix; tab switch and Close do not move when switching; active tab clearly teal.
+- Text toggle shows/hides the Text panel in both tabs with the right widths and never changes the saved widths.
+- In Mix each lane has its header on the left with mute, volume and its buttons; lanes line up with the ruler; the single coral playhead runs across all lanes.
+- Empty SFX and music lanes are thin strips that still accept clicks and file drops; the toolbar row sits above the ruler and every button works; "Mixer saved" shows only in the status bar.
+- Zoom, trim, fades, snap, undo and redo, Loop, Duck and the clip editor cuts, clip list and downloads are unchanged; phone layout at 360px is unchanged.
 
 ## Known bugs and gaps
 - CHANGELOG gap 0.2.194-0.2.197; the 0.2.233/0.2.234 gaps noted above.
@@ -43,6 +52,18 @@ Date: 2026-12-11. Owner: @Eleven. Plan: docs/plan.md. Rules: AGENTS.md. Detail: 
 - The controls row is wide (540px slider); with a 420px rail the lanes can be tight around 1200px — check 1200/900 live.
 - package-lock.json's root version still reads 0.1.59-alpha (pre-existing; package.json is the source of truth per AGENTS.md); the owner's vship build is the check.
 - .jsx/.css compile, tree rendering/keyboard/drag/layout, IndexedDB/permissions, preview playback, rail width/height and the narrow breakpoints are unproven here; owner's vship build and live check are the real test.
+- Mixer lanes width: fixed (App.css:364 flex 1 1 auto / min-width 0 on .mixer-timeline-headers; the reader was already full width via App.jsx:2597 + App.css:323); owner confirmed 'lanes are back on width' and the panel fills the window. No known width gap remains.
+
+## Deferred ideas
+- One Export menu replacing Download, SRT and per-lane downloads; folding the bottom player bar into the timeline transport; clips as blocks on the voice lane; the step-based workflow.
+
+## READY TO COMMIT (separate git add line per file; vship does not stage docs)
+git add docs/batch-20261211.md
+git add docs/handoff.md
+git add docs/mixer-handoff.md
+git add docs/mixer-plan.md
+git add docs/clip-editor-handoff.md
+git add docs/studio-frame-diagnosis.md
 
 ## Open decisions
 Drop an effect at the pointer position instead of the playhead; dragging a whole folder onto the Effects lane; a resizable panel width; Firefox support; range keyboard fine-tune arrows (idea 1, not implemented); saving the range with the project; range fades. Earlier: Push to Mixer and Open mix in clip editor; markers inside the music; when to remove Duck; saving mixer settings; chunk-row memoization after a live lag measurement. None new for the rail.

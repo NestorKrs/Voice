@@ -1,6 +1,6 @@
 # Mixer handoff
 
-Status: 2026-12-11, version 0.2.267-beta (Mixer video rail + restyle and the video blob URL revoke lifecycle fix; earlier batches 20261210-1/2 and the 20261210-2 Task 5 follow-up). Rules: AGENTS.md. Detail: docs/handoff.md.
+Status: 2026-12-11, version 0.2.268-beta (batch 20261211-2 Studio tasks 1-5: indigo/teal/coral theme, three-zone .studio-head, Text toggle + Mix split, Mixer 208px track headers; follow-up lanes-width fix confirmed live). Earlier: video rail + restyle (0.2.266), video blob URL revoke lifecycle (0.2.267), batches 20261210-1/2 and the 20261210-2 Task 5 follow-up. Rules: AGENTS.md. Detail: docs/handoff.md.
 
 ## What is in this build
 - Session survives a switch: MixerPanel snapshots its live refs at unmount (src/mixSession.js) and restores them through useState/useRef initialisers; cleared on new text and file drop; position/view still come from src/mixPositionStore.js.
@@ -12,6 +12,10 @@ Status: 2026-12-11, version 0.2.267-beta (Mixer video rail + restyle and the vid
 - Length: the timeline includes the video end (cap 660 s); Download mix uses the same mixSec and excludes video audio, so its length follows the mix, not a video-only length.
 - Caption: one line under the picture, voice split at findSilences pauses, text from createClipTextMapper, computed once per voice load, "~" prefix when estimated.
 - Session: video file, offset, mute, volume and audio-removed are in SESSION_FIELDS.
+
+## Decisions
+- Studio redesign option B (chosen): one shared frame for the Clips and Mix tabs, a three-zone .studio-head (1fr auto 1fr) with a 32px segmented tab switch and a portal slot, a Text toggle that shows/hides the Text panel in both tabs (in-memory, no storage key), and Mixer 208px track headers on the left of each lane. A DAW-style single timeline with clips as blocks on the voice lane is a later option.
+- Palette: dark indigo base with teal as the main colour; coral only on the playhead, cut markers, blade tool and the SFX waveform. Text and muted text readable on the dark indigo; pure black is not a :root surface.
 
 ## Not proven here
 Layout, drag and drop, video playback, sync, decode and sound cannot be proven in this sandbox; .jsx/.css are not compiled. Every edit was checked with grep/read around the changed lines. The owner's build and live run are the real check.
@@ -27,14 +31,4 @@ Layout, drag and drop, video playback, sync, decode and sound cannot be proven i
 8. Load a ProRes or HEVC MOV: exact message or it plays.
 9. Load a video that cannot be decoded: the exact decode reason appears and the picture still loads.
 10. Test once in Firefox.
-Task log: 20261210-2 T4/T5 - clips as Mixer blocks (Clips (n) source, MixerBlocks drag/reset/one commit per release, overlap message, 600 s cap, blockOffsets session field) and the voice-mix mix store (mixStore.js, commit-safe, fake-IDB tests) - DONE 0.2.256-beta; 20261210-2 T5 follow-up - MixerPanel/App save wiring (800 ms debounce, unmount flush, project-id read/restore, music Blob re-decode, clips/video/effects notices, forget removals) and tests/mixerSaveSource.test.mjs (7 tests) - DONE 0.2.257-beta.
-
-Task log: 20261210-2 T5 review fix - the saved pushed-clips metadata (scopeValue) is carried and checked against the current scope; a stale or missing scope shows the exact unavailable-audio message and loads nothing; tests/mixerSaveScopeSource.test.mjs asserts the metadata path - DONE 0.2.258-beta.
-
-Task log: 20261210-11 T1 - mixer space with focused lane slider - DONE 0.2.259-beta.
-
-Task log: 20261210-11 T2 - click-away deselect + blur on lane slider - DONE 0.2.260-beta.
-
-Task log: 20261211 T1 - Mixer video reference rail + restyle (right rail, tab/drop/offer/replace, aspect width, lane-remove collapse, 16px spacing, 900/560 breakpoints, videoRailWidth and rail source test, retargeted head/12px assertions) - DONE 0.2.266-beta.
-
-Task log: 20261211 T2 - Mixer video blob URL revoke lifecycle: MixerVideo no longer revokes on unmount; MixerPanel owns the URL and revokes on replace/remove and a real unmount (StrictMode-safe mounted ref + setTimeout); the two video source tests retargeted - DONE 0.2.267-beta.
+Task log: 20261210-2 T4/T5 (clips as Mixer blocks, mixStore.js) DONE 0.2.256-beta; 20261210-2 T5 follow-up (save wiring, tests/mixerSaveSource.test.mjs) DONE 0.2.257-beta; 20261210-2 T5 review fix (saved pushed-clips scopeValue, tests/mixerSaveScopeSource.test.mjs) DONE 0.2.258-beta; 20261210-11 T1 (space with focused lane slider) DONE 0.2.259-beta; 20261210-11 T2 (click-away deselect + blur) DONE 0.2.260-beta; 20261211 T1 (video rail + restyle, 0.2.266-beta) and T2 (video blob URL revoke lifecycle, 0.2.267-beta); 20261211-2 tasks 1-5 (theme, three-zone head, Text drawer, Mixer track headers) DONE 0.2.268-beta, and the lanes-width follow-up confirmed live.
