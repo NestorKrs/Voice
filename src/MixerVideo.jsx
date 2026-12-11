@@ -9,18 +9,18 @@ export const VIDEO_ERROR_TEXT = 'This browser cannot show this video. Export it 
 
 export function MixerVideo({
   url, name, durationSec, offsetSec, positionSec, playing, visible,
-  caption, audioRemoved, stripActive, error, onLoadedMetadata, onPlayError,
+  caption, audioRemoved, stripActive, error, onLoadedMetadata, onMetadata, onPlayError,
   onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripPointerCancel, onStripDoubleClick,
 }) {
   const videoRef = useRef(null);
   const lastPlayRef = useRef(false);
   const [elementError, setElementError] = useState('');
 
+  // MixerPanel owns the object URL and revokes it on replace, remove and a
+  // real panel unmount. This component never revokes: the rail mounts and
+  // unmounts this element without changing the URL, and a revoke here would
+  // kill a blob the panel is still serving (ERR_FILE_NOT_FOUND on reload).
   useEffect(() => { setElementError(''); }, [url]);
-
-  // The object URL belongs to this element: revoke on unmount only.
-  // MixerPanel revokes the old URL when replacing the video (line 872).
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, []);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -67,7 +67,10 @@ export function MixerVideo({
             preload="metadata"
             aria-label={name || 'Video reference'}
             onError={() => setElementError(VIDEO_ERROR_TEXT)}
-            onLoadedMetadata={(event) => { if (onLoadedMetadata) onLoadedMetadata(event.currentTarget.duration); }}
+            onLoadedMetadata={(event) => {
+              if (onLoadedMetadata) onLoadedMetadata(event.currentTarget.duration);
+              if (onMetadata) onMetadata(event.currentTarget.duration, event.currentTarget.videoWidth, event.currentTarget.videoHeight);
+            }}
           />
         ) : (
           <div className="mixer-video-empty">No video loaded.</div>

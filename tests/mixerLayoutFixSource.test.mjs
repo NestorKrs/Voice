@@ -14,12 +14,12 @@ test('MixerPanel renders musicWarning in exactly one JSX place', () => {
   assert.ok(warningIdx > musicControlsIdx, 'warning must be after music track controls');
 });
 
-test('App.css .mixer-track has no margin:auto and gap is 12px', () => {
+test('App.css .mixer-track has no margin:auto and gap is 16px', () => {
   const trackRule = appCss.match(/\.mixer-track\s*\{[^}]*\}/);
   assert.ok(trackRule, '.mixer-track rule must exist');
   const rule = trackRule[0];
   assert.ok(!rule.includes('margin: auto'), 'must not have margin: auto');
-  assert.ok(rule.includes('gap: 12px'), 'must have gap: 12px');
+  assert.ok(rule.includes('gap: 16px'), 'must have gap: 16px');
 });
 
 test('App.css .mixer-lanes-wrap has gap: 12px', () => {
@@ -29,11 +29,11 @@ test('App.css .mixer-lanes-wrap has gap: 12px', () => {
   assert.ok(rule.includes('gap: 12px'), 'must have gap: 12px');
 });
 
-test('App.css .mixer-lanes has gap: 12px', () => {
+test('App.css .mixer-lanes has gap: 16px', () => {
   const lanesRule = appCss.match(/\.mixer-lanes\s*\{[^}]*\}/);
   assert.ok(lanesRule, '.mixer-lanes rule must exist');
   const rule = lanesRule[0];
-  assert.ok(rule.includes('gap: 12px'), 'must have gap: 12px');
+  assert.ok(rule.includes('gap: 16px'), 'must have gap: 16px');
 });
 
 test('Warning element has correct class and role', () => {

@@ -12,6 +12,7 @@ const __dirname = dirname(__filename);
 const app = readFileSync(join(__dirname, '../src/App.jsx'), 'utf8');
 const clipEditor = readFileSync(join(__dirname, '../src/ClipEditor.jsx'), 'utf8');
 const mixerPanel = readFileSync(join(__dirname, '../src/MixerPanel.jsx'), 'utf8');
+const videoRail = readFileSync(join(__dirname, '../src/VideoRail.jsx'), 'utf8');
 const css = readFileSync(join(__dirname, '../src/App.css'), 'utf8');
 
 test('both tab labels exist in the reader head', () => {
@@ -139,9 +140,10 @@ test('secondary buttons stay after Download in ClipEditor', () => {
   assert.ok(srtIdx >= 0 && sendIdx > srtIdx, 'Send to Mixer must be after SRT');
 });
 
-test('secondary buttons stay after Download in MixerPanel', () => {
+test('the mixer head has no Load video and the rail owns Load video/Replace', () => {
   const mpGroup = mixerPanel.slice(mixerPanel.indexOf('studio-head-group'), mixerPanel.indexOf('studio-head-group') + 1500);
-  const downloadIdx = mpGroup.indexOf('>Download</button>');
-  const loadVideoIdx = mpGroup.indexOf('>Load video</button>');
-  assert.ok(downloadIdx >= 0 && loadVideoIdx > downloadIdx, 'Load video must be after Download');
+  assert.ok(mpGroup.includes('>Download</button>'), 'the mixer head must keep Download');
+  assert.equal(mpGroup.includes('>Load video</button>'), false, 'the mixer head must not contain Load video');
+  assert.ok(videoRail.includes('>Load video</button>'), 'the empty rail must have Load video');
+  assert.ok(videoRail.includes('>Replace video</button>'), 'the loaded rail must have Replace video');
 });

@@ -34,3 +34,12 @@ export function videoTargetSec(positionSec, offsetSec, durationSec) {
 export function needsResync(currentSec, targetSec) {
   return Math.abs(currentSec - targetSec) > 0.1;
 }
+
+// videoRailWidth(aspect, baseHeight = 240, min = 200, max = 420) is the width
+// of the video rail for a picture baseHeight tall: baseHeight * aspect, rounded,
+// clamped to min..max. A non-finite or non-positive aspect falls back to 16:9,
+// so a missing metadata event still gives a usable rail.
+export function videoRailWidth(aspect, baseHeight = 240, min = 200, max = 420) {
+  const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 16 / 9;
+  return Math.min(max, Math.max(min, Math.round(baseHeight * ratio)));
+}

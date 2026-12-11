@@ -30,9 +30,9 @@ test('the ruler tick labels use the dim variable', () => {
   assert.match(ruler, /ctx\.fillStyle = muted/);
 });
 
-test('the 12px spacing rule exists between the tracks', () => {
-  const rule = css.split('\n').find((l) => l.includes('.mixer-lanes {') && l.includes('gap: 12px'));
-  assert.ok(rule, 'expected the .mixer-lanes 12px gap');
+test('the 16px spacing rule exists between the tracks', () => {
+  const rule = css.split('\n').find((l) => l.includes('.mixer-lanes {') && l.includes('gap: 16px'));
+  assert.ok(rule, 'expected the .mixer-lanes 16px gap');
 });
 
 test('the music strip carries the exact drag title text', () => {

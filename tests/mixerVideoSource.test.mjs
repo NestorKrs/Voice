@@ -22,12 +22,15 @@ test('a dropped video goes to the video path before the music path', () => {
   assert.ok(browserBranch > 0 && browserBranch < drop.indexOf('applyMusicFile(file)'), 'the browser-drop path must route video first');
 });
 
-test('the object URL is revoked on remove and unmount, not on replace', () => {
-  assert.ok(video.includes('useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, []);'), 'MixerVideo must revoke on unmount only (empty deps)');
+test('the panel revokes the object URL on replace and remove, and on a real unmount only', () => {
+  assert.equal(video.includes('useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, []);'), false, 'MixerVideo must not revoke on unmount: the rail remounts the element and the URL would die');
   assert.ok(panel.includes('if (videoUrl) URL.revokeObjectURL(videoUrl)'), 'replacing a video must revoke the old URL (in MixerPanel)');
   const removeAt = panel.indexOf('const removeVideo = () =>');
   const removeEnd = panel.indexOf('const removeVideoAudio', removeAt);
   assert.ok(panel.slice(removeAt, removeEnd).includes('URL.revokeObjectURL(videoUrl)'), 'removing the video must revoke its URL');
+  assert.ok(panel.includes('panelMountedRef'), 'MixerPanel needs a mounted ref to tell a StrictMode remount from a real unmount');
+  assert.ok(panel.includes('URL.revokeObjectURL(videoUrlRef.current)'), 'a real panel unmount must revoke the current URL');
+  assert.ok(panel.includes('setTimeout(() => {'), 'the unmount cleanup must wait a tick so a StrictMode remount survives');
 });
 
 test('the export uses the mix length, never a separate video-only or video-less length', () => {

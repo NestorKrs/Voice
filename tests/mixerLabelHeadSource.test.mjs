@@ -30,7 +30,7 @@ test('mixer-head-group is inline-flex with nowrap', () => {
   assert.ok(groupRule, '.mixer-head-group rule must exist');
   assert.ok(groupRule.includes('display: inline-flex'), 'must have display: inline-flex');
   assert.ok(groupRule.includes('align-items: center'), 'must have align-items: center');
-  assert.ok(groupRule.includes('gap: 12px'), 'must have gap: 12px');
+  assert.ok(groupRule.includes('gap: 16px'), 'must have gap: 16px');
   assert.ok(groupRule.includes('flex: none'), 'must have flex: none');
   assert.ok(groupRule.includes('white-space: nowrap'), 'must have white-space: nowrap');
 });

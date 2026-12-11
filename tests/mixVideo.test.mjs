@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   VIDEO_EXTENSIONS, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS,
-  isVideoName, videoRejection, videoTargetSec, needsResync,
+  isVideoName, videoRejection, videoTargetSec, needsResync, videoRailWidth,
 } from '../src/mixVideo.js';
 
 test('the video limits and extensions are the stated values', () => {
@@ -70,4 +70,26 @@ test('needsResync is true only above the 0.1 s tolerance', () => {
   assert.equal(needsResync(10, 10.1001), true);
   assert.equal(needsResync(10.5, 10), true);
   assert.equal(needsResync(10, 9.5), true);
+});
+
+test('videoRailWidth is baseHeight * aspect, rounded and clamped 200..420', () => {
+  assert.equal(videoRailWidth(16 / 9), 420, '16:9 is clamped by the max');
+  assert.equal(videoRailWidth(2.39), 420, 'an ultrawide is clamped by the max');
+  assert.equal(videoRailWidth(1.0), 240);
+  assert.equal(videoRailWidth(0.5), 200, 'a tall picture is clamped by the min');
+  assert.equal(videoRailWidth(1.5), 360);
+  assert.equal(videoRailWidth(1.75), 420);
+  assert.equal(videoRailWidth(1.25), 300);
+});
+
+test('videoRailWidth falls back to 16:9 for a missing or invalid aspect', () => {
+  for (const aspect of [undefined, null, NaN, Infinity, -Infinity, 0, -1]) {
+    assert.equal(videoRailWidth(aspect), 420, String(aspect));
+  }
+});
+
+test('videoRailWidth honours a custom base height and range', () => {
+  assert.equal(videoRailWidth(1.0, 300), 300);
+  assert.equal(videoRailWidth(2.0, 300, 100, 500), 500);
+  assert.equal(videoRailWidth(0.25, 300, 100, 500), 100);
 });

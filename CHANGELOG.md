@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.2.265-beta - 2026-12-11
+## 0.2.267-beta - 2026-12-11
+- Mixer: fixed the video blob URL being revoked too early after the rail refactor. MixerVideo no longer revokes the object URL on unmount (the rail remounts that element for the collapsed tab and in StrictMode, which revoked a URL the panel still served and left the next <video> with ERR_FILE_NOT_FOUND); MixerPanel now owns the URL and revokes the old one on replace and remove and the current one on a real unmount, with a mounted ref plus setTimeout(0) so a StrictMode remount survives. tests/mixerVideoSource.test.mjs and tests/mixerVideoRailSource.test.mjs retargeted from "the unmount revoke must stay" to the new ownership; full npm test 2053 pass, 0 fail.
+
+## 0.2.266-beta - 2026-12-11
+- Mixer: the video reference moved out of the head into its own right rail (collapsed 32px tab when empty, dashed drop zone and Load video when expanded, picture + name/offset/duration + Replace video when loaded; aspect-derived width 200-420px, 16:9 before metadata; audio drop/selection offers the inline music choice; one file per drop with the exact "Drop one video file at a time." message; lane Remove collapses the rail). The head keeps the source select and Download; the lane keeps mute/volume/Remove video audio/Remove video. Same pass restyled the panel with 16px padding/gap and 16px lane/track/head-group spacing, lane height 140px and the 160px name column unchanged. Added videoRailWidth and tests/mixerVideoRailSource.test.mjs; retargeted the old head/Load-video and 12px gap source assertions. Full npm test 2053 pass, 0 fail.
 - Studio view: Clips and Mix tabs replace switch buttons; unified source dropdown and Download button in shared head slot (studio-head-group) for ClipEditor and Mixer; pure studioTabs module with tabState/studioDownload logic; retargeted 8 source-scan test files.
 
 ## 0.2.264-beta - 2026-12-10
