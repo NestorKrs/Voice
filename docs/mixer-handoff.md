@@ -1,11 +1,11 @@
 # Mixer handoff
 
-Status: 2026-12-10, version 0.2.258-beta (batch 20261210-1 Tasks 2-5 and the 20261210-2 Task 5 follow-up). Rules: AGENTS.md. Detail: docs/handoff.md.
+Status: 2026-12-11, version 0.2.267-beta (Mixer video rail + restyle and the video blob URL revoke lifecycle fix; earlier batches 20261210-1/2 and the 20261210-2 Task 5 follow-up). Rules: AGENTS.md. Detail: docs/handoff.md.
 
 ## What is in this build
 - Session survives a switch: MixerPanel snapshots its live refs at unmount (src/mixSession.js) and restores them through useState/useRef initialisers; cleared on new text and file drop; position/view still come from src/mixPositionStore.js.
 - One-click switch: head buttons "Mixer" in the Clip editor and "Clip editor" in the Mixer, desktop only (hidden <=768px); openMixer(force) skips the library/editor guard for the switch only.
-- Video reference: drop, folder "Use as video" or "Load video"; one video at a time. Picture above the timeline (max-height 240px, no native controls, object URL revoked on replace/remove/unmount) plus a VIDEO AUDIO lane (waveform only; playback is the video element's own sound).
+- Video reference: drop, folder "Use as video" or the rail's Load/Replace; one video at a time. The picture lives in the right rail (collapsed 32px tab when empty, dashed drop zone when expanded, picture + name/offset/duration + Replace when loaded, aspect width 200-420, 16:9 before metadata, lane-height cap so tall pictures scroll) plus a VIDEO AUDIO lane (waveform only; playback is the video element's own sound).
 - Mute, volume, Remove video audio (keeps the picture, muted, drops the waveform) and Remove video (everything).
 - Offset: video audio lane or picture strip drag, 4px threshold like music; double-click resets to 0.
 - Sync: existing transport loop; currentTime corrected only when needsResync (>0.1 s); hidden outside the window; play() rejection logged with its reason; no second timer.
@@ -34,3 +34,7 @@ Task log: 20261210-2 T5 review fix - the saved pushed-clips metadata (scopeValue
 Task log: 20261210-11 T1 - mixer space with focused lane slider - DONE 0.2.259-beta.
 
 Task log: 20261210-11 T2 - click-away deselect + blur on lane slider - DONE 0.2.260-beta.
+
+Task log: 20261211 T1 - Mixer video reference rail + restyle (right rail, tab/drop/offer/replace, aspect width, lane-remove collapse, 16px spacing, 900/560 breakpoints, videoRailWidth and rail source test, retargeted head/12px assertions) - DONE 0.2.266-beta.
+
+Task log: 20261211 T2 - Mixer video blob URL revoke lifecycle: MixerVideo no longer revokes on unmount; MixerPanel owns the URL and revokes on replace/remove and a real unmount (StrictMode-safe mounted ref + setTimeout); the two video source tests retargeted - DONE 0.2.267-beta.
