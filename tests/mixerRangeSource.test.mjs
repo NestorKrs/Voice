@@ -132,6 +132,7 @@ test('tint and band use secToX; no clipView helper receives seconds', () => {
   assert.ok(tintRule.includes('color-mix(in srgb, var(--accent) 10%, transparent)'), 'tint is a slight faded teal wash so lane waveforms stay visible');
   assert.ok(tintRule.includes('border-left: 2px dashed color-mix(in srgb, var(--danger) 65%, transparent)'), 'tint marks the range edges in the lanes with faded coral dashes');
   assert.ok(tintRule.includes('pointer-events: none'), 'tint click-through');
+  assert.match(css, /\.mixer-range-handle \{[^}]*top: 14px; bottom: 0;/, 'range handles sit below ruler labels without clipping');
 });
 
 test('range work adds no speech request', () => {

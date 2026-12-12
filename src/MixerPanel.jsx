@@ -148,6 +148,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     };
   }, []);
   const sfxLastGainRef = useRef(1);
+  const voiceLastGainRef = useRef(params.voiceGain || 1);
+  const musicLastGainRef = useRef(params.musicGain || 0.5);
   const sfxDragRef = useRef(null);
   const boxGestureRef = useRef(null);
   const suppressBlockClickRef = useRef(false);
@@ -1010,7 +1012,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   const isBrowserDrag = (event) => Array.from(event.dataTransfer.types || []).includes('application/x-voice-browser');
   const isFileDrag = (event) => Array.from(event.dataTransfer.types || []).includes('Files') || isBrowserDrag(event);
-
   const browserFile = async (handle) => {
     try {
       return await handle.getFile();
@@ -3609,8 +3610,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   title={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
                   onClick={toggleVideoMute}
                 >{videoMuted ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-                <div className="pill-slider mixer-volume" style={{ '--val': videoVolume / 1.5 }}>
-                  <input type="range" min="0" max="1.5" step="0.01" value={videoVolume} onChange={(e) => setVideoAudioVolume(Number(e.target.value))} aria-label="Video audio volume" />
+                <div className={'pill-slider mixer-volume' + (videoMuted ? ' mixer-volume-muted' : '')} style={{ '--val': videoVolume / 1.5 }}>
+                  <input type="range" min="0" max="1.5" step="0.01" value={videoVolume} disabled={videoMuted} onChange={(e) => setVideoAudioVolume(Number(e.target.value))} aria-label="Video audio volume" />
                   <span className="slider-bubble">{pct(videoVolume)}</span>
                 </div>
                 <button type="button" className="icon-btn mixer-remove" aria-label="Remove video" title="Remove video" onClick={handleRemoveVideo}>&times;</button>
@@ -3630,11 +3631,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 aria-label={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}
                 aria-pressed={params.voiceGain === 0}
                 title={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}
-                onClick={() => setParams((prev) => normalizeParams({ ...prev, voiceGain: prev.voiceGain === 0 ? 1 : 0 }))}
+                onClick={() => { if (params.voiceGain === 0) setParams((prev) => normalizeParams({ ...prev, voiceGain: voiceLastGainRef.current })); else { voiceLastGainRef.current = params.voiceGain; setParams((prev) => normalizeParams({ ...prev, voiceGain: 0 })); } }}
               >{params.voiceGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-              <div className="pill-slider mixer-volume" style={{ '--val': params.voiceGain / 1.5 }}>
-                <input type="range" min="0" max="1.5" step="0.01" value={params.voiceGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, voiceGain: Number(e.target.value) }))} aria-label="Voice volume" />
-                <span className="slider-bubble">{pct(params.voiceGain)}</span>
+              <div className={'pill-slider mixer-volume' + (params.voiceGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain) / 1.5 }}>
+                <input type="range" min="0" max="1.5" step="0.01" value={params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain} disabled={params.voiceGain === 0} onChange={(e) => { const value = Number(e.target.value); if (value > 0) voiceLastGainRef.current = value; setParams((prev) => normalizeParams({ ...prev, voiceGain: value })); }} aria-label="Voice volume" />
+                <span className="slider-bubble">{pct(params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain)}</span>
               </div>
             </div>
             {voiceText ? <span className="mixer-voice-length" title="Voice length">{voiceText}</span> : null}
@@ -3650,9 +3651,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 title={sfxMasterGain === 0 ? 'Unmute SFX' : 'Mute SFX'}
                 onClick={() => { if (sfxMasterGain === 0) setSfxMasterGain(sfxLastGainRef.current || 1); else { sfxLastGainRef.current = sfxMasterGain; setSfxMasterGain(0); } }}
               >{sfxMasterGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-              <div className="pill-slider mixer-volume" style={{ '--val': sfxMasterGain / 1.5 }}>
-                <input type="range" min="0" max="1.5" step="0.01" value={sfxMasterGain} onChange={(e) => { const v = Number(e.target.value); if (v > 0) sfxLastGainRef.current = v; setSfxMasterGain(v); }} aria-label="SFX volume" />
-                <span className="slider-bubble">{pct(sfxMasterGain)}</span>
+              <div className={'pill-slider mixer-volume' + (sfxMasterGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain) / 1.5 }}>
+                <input type="range" min="0" max="1.5" step="0.01" value={sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain} disabled={sfxMasterGain === 0} onChange={(e) => { const v = Number(e.target.value); if (v > 0) sfxLastGainRef.current = v; setSfxMasterGain(v); }} aria-label="SFX volume" />
+                <span className="slider-bubble">{pct(sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain)}</span>
               </div>
             </div>
             <div className="mixer-head-actions">
@@ -3676,11 +3677,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 aria-label={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
                 aria-pressed={params.musicGain === 0}
                 title={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
-                onClick={() => setParams((prev) => normalizeParams({ ...prev, musicGain: prev.musicGain === 0 ? 0.5 : 0 }))}
+                onClick={() => { if (params.musicGain === 0) setParams((prev) => normalizeParams({ ...prev, musicGain: musicLastGainRef.current })); else { musicLastGainRef.current = params.musicGain; setParams((prev) => normalizeParams({ ...prev, musicGain: 0 })); } }}
               >{params.musicGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-              <div className="pill-slider mixer-volume" style={{ '--val': params.musicGain / 1.5 }}>
-                <input type="range" min="0" max="1.5" step="0.01" value={params.musicGain} onChange={(e) => setParams((prev) => normalizeParams({ ...prev, musicGain: Number(e.target.value) }))} aria-label="Music volume" />
-                <span className="slider-bubble">{pct(params.musicGain)}</span>
+              <div className={'pill-slider mixer-volume' + (params.musicGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (params.musicGain === 0 ? musicLastGainRef.current : params.musicGain) / 1.5 }}>
+                <input type="range" min="0" max="1.5" step="0.01" value={params.musicGain === 0 ? musicLastGainRef.current : params.musicGain} disabled={params.musicGain === 0} onChange={(e) => { const value = Number(e.target.value); if (value > 0) musicLastGainRef.current = value; setParams((prev) => normalizeParams({ ...prev, musicGain: value })); }} aria-label="Music volume" />
+                <span className="slider-bubble">{pct(params.musicGain === 0 ? musicLastGainRef.current : params.musicGain)}</span>
               </div>
             </div>
             <div className="mixer-head-actions">
@@ -3979,6 +3980,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           maxHeight={railMaxHeight}
           onReplace={applyVideoFile}
           onLoadMusic={applyMusicFile}
+          dragRef={browserDragRef}
         />
       </div>
       </div>

@@ -82,7 +82,7 @@ test('there is no per-clip volume slider; the lane master slider is the only SFX
   assert.equal(panel.includes('commitSfxGain'), false, 'the per-clip gain commit must be gone');
   assert.equal(panel.includes('sfxGainNow'), false);
   assert.ok(panel.includes('aria-label="SFX volume"'));
-  assert.ok(panel.includes('className="pill-slider mixer-volume"'));
+  assert.ok(panel.includes('pill-slider mixer-volume'), 'the SFX master slider uses the shared wrapper');
 });
 
 test('there is no SFX loop control; neither a per-clip nor a lane Loop button exists', () => {

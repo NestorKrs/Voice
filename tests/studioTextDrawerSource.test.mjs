@@ -8,17 +8,19 @@ const widths = readFileSync(new URL('../src/panelWidths.js', import.meta.url), '
 
 const phone = css.slice(css.indexOf('@media (max-width: 768px)'));
 
-test('the Text toggle sits in the left zone with both titles and aria-pressed', () => {
-  const left = app.indexOf('className="studio-head-left"');
-  const titles = app.indexOf('className="reader-head-titles"');
-  const toggle = app.indexOf('className="studio-text-toggle"');
-  assert.ok(left !== -1 && titles !== -1 && toggle !== -1, 'left zone, titles or toggle not found');
-  assert.ok(left < titles && titles < toggle, 'the toggle must be in the left zone after the title block');
-  const topbarAt = app.indexOf('className="topbar"');
-  assert.ok(topbarAt < app.indexOf('className="studio-tabs"'), 'the tab switch must be in the top bar after the left-zone toggle');
-  assert.ok(app.includes('aria-pressed={studioTextOpen}'), 'toggle missing aria-pressed');
-  assert.ok(app.includes("title={studioTextOpen ? 'Hide the Text panel' : 'Show the Text panel'}"), 'toggle titles missing');
-  assert.ok(app.includes('>Text</button>'), 'toggle label missing');
+test('the Text panel chevron collapses from its own panel and replaces the header toggle', () => {
+  const panel = app.indexOf('className="text-panel-collapse"');
+  const title = app.indexOf('<span className="panel-title">Text</span>');
+  assert.ok(panel !== -1 && title !== -1, 'Text panel chevron or title not found');
+  assert.ok(panel < title, 'the chevron must appear before the Text panel title');
+  assert.ok(app.includes("aria-label={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'}"), 'chevron labels missing');
+  assert.ok(app.includes('aria-expanded={studioTextOpen}'), 'chevron state missing');
+  assert.equal(app.includes('className="studio-text-toggle"'), false, 'the non-working header toggle must be removed');
+});
+
+test('both text surfaces scale smoothly with Ctrl+wheel delta instead of fixed jumps', () => {
+  assert.equal((app.match(/e\.deltaY \* 0\.05/g) || []).length, 2, 'both text surfaces must use wheel delta scaling');
+  assert.equal(app.includes('e.deltaY < 0 ? 10 : -10'), false, 'fixed ten-point jumps must be gone');
 });
 
 test('studioTextOpen is declared once and set only by the two tab branches and the toggle', () => {
@@ -26,7 +28,7 @@ test('studioTextOpen is declared once and set only by the two tab branches and t
   assert.equal((app.match(/setStudioTextOpen\(/g) || []).length, 3, 'expected two tab resets and one toggle, found a different count');
   assert.ok(app.includes('setStudioTextOpen(true); closeMixer(); openClipEditor();'), 'Mix-to-Clips branch does not reset to on');
   assert.ok(app.includes('setStudioTextOpen(false); closeClipEditor(); openMixer(true);'), 'Clips-to-Mix branch does not reset to off');
-  assert.ok(app.includes('onClick={() => setStudioTextOpen((v) => !v)}'), 'toggle handler missing');
+  assert.ok(app.includes('onClick={() => setStudioTextOpen((open) => !open)}'), 'chevron handler missing');
 });
 
 test('the app root carries the drawer class only in the Clip editor with the drawer open', () => {

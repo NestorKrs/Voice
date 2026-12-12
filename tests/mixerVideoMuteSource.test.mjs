@@ -22,7 +22,7 @@ const rowBlock = () => {
   return panel.slice(at, end);
 };
 
-test('the panel passes the mute and volume state into the rail picture MixerVideo', () => {
+test('the panel passes the mute and volume state into the full-width picture row MixerVideo', () => {
   assert.ok(panel.includes('const [videoMuted, setVideoMuted]'), 'the panel keeps the videoMuted state');
   assert.ok(panel.includes('const [videoVolume, setVideoVolume]'), 'the panel keeps the videoVolume state');
   assert.ok(panel.includes('const toggleVideoMute'), 'the panel keeps the mute handler');
@@ -31,12 +31,12 @@ test('the panel passes the mute and volume state into the rail picture MixerVide
   assert.ok(block.includes('volume={videoVolume}'), 'the rail picture MixerVideo must receive volume');
 });
 
-test('the rail picture MixerVideo receives muted and volume from the panel', () => {
+test('the full-width picture row MixerVideo receives muted and volume from the panel', () => {
   assert.ok(video.includes('muted, volume,'), 'MixerVideo must accept the muted and volume props');
   assert.equal(rail.includes('<MixerVideo'), false, 'VideoRail must not render MixerVideo');
   const block = rowBlock();
   const videoAt = block.indexOf('<MixerVideo');
-  assert.ok(videoAt > -1, 'the rail node must render MixerVideo');
+  assert.ok(videoAt > -1, 'the picture row must render MixerVideo');
   assert.ok(block.slice(videoAt).includes('muted={videoMuted}'), 'the picture row MixerVideo must receive muted');
   assert.ok(block.slice(videoAt).includes('volume={videoVolume}'), 'the picture row MixerVideo must receive volume');
 });

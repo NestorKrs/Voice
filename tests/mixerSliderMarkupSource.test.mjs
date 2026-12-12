@@ -8,11 +8,9 @@ const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 test('the track volume slider shares the pill-slider wrapper class', () => {
   const at = panel.indexOf('aria-label="Voice volume"');
   assert.ok(at > -1, 'expected the voice volume slider');
-  const open = panel.lastIndexOf('<div className="', at);
-  const name = panel.slice(open + '<div className="'.length, panel.indexOf('"', open + '<div className="'.length));
-  assert.ok(name.split(' ').includes('pill-slider'), 'missing pill-slider on: ' + name);
-  assert.ok(name.split(' ').includes('mixer-volume'), 'missing mixer-volume on: ' + name);
-  assert.equal(name, 'pill-slider mixer-volume', 'the track wrapper is the reference');
+  const open = panel.lastIndexOf("className={'pill-slider mixer-volume'", at);
+  assert.ok(open > -1, 'expected the muted-state wrapper before the slider');
+  assert.ok(panel.slice(open, at).includes('mixer-volume-muted'), 'the wrapper must add muted styling');
 });
 
 test('no mixer slider wrapper carries the bare slider class that positions it absolutely', () => {

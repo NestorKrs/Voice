@@ -8,12 +8,16 @@ const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const mixVideo = readFileSync(new URL('../src/mixVideo.js', import.meta.url), 'utf8');
 
-test('MixerPanel renders VideoRail beside the lanes and the picture row exactly once', () => {
+test('MixerPanel renders VideoRail and the full-width picture row exactly once', () => {
   assert.ok(panel.includes("import { VideoRail } from './VideoRail.jsx'"), 'MixerPanel must import VideoRail');
   assert.ok(panel.includes('<VideoRail'), 'MixerPanel must render VideoRail');
   assert.ok(panel.includes('<MixerVideo'), 'MixerPanel must render the picture in the full-width row');
+  assert.ok(panel.includes('mixer-video-row'), 'MixerPanel must render the full-width picture row');
+  assert.ok(panel.includes('mixer-video-row-footer'), 'MixerPanel must render the picture footer');
   assert.equal((panel.match(/<MixerVideo/g) || []).length, 1, 'the picture must be rendered exactly once');
   assert.equal(rail.includes('<MixerVideo'), false, 'the rail must not render the picture');
+  assert.equal(panel.includes('videoNode='), false, 'the panel must not pass the picture to the rail');
+  assert.equal(rail.includes('videoNode'), false, 'VideoRail must not take a picture node');
   assert.equal(panel.includes('videoInputRef'), false, 'the head hidden video input must be gone');
   const railAt = panel.indexOf('<VideoRail');
   const lanesAt = panel.indexOf('className="mixer-lanes-wrap"');
@@ -44,6 +48,11 @@ test('the rail shell has the collapsed tab, drop zone, offer and one-file rule',
   assert.ok(rail.includes('accept={accept}'), 'the rail input must set its accept list');
   assert.ok(rail.includes('maxHeight'), 'the rail must accept the lane-height cap');
   assert.ok(panel.includes('maxHeight={railMaxHeight}'), 'MixerPanel must pass the lane-height cap');
+  assert.ok(rail.includes('video-rail-drop-replace'), 'loaded rail must retain a full-height replace drop zone');
+  assert.ok(rail.includes('setDropActive(true)') && rail.includes('video-rail-drop-active'), 'the side rail must highlight while a file is dragged over it');
+  assert.ok(css.includes('.video-rail.is-loaded { align-self: stretch; }'), 'loaded drop rail must stretch to the lane height');
+  assert.ok(css.includes('.video-rail.is-loaded .video-rail-panel { height: 100%; max-height: 100%; }'), 'loaded drop panel must fill the rail height');
+  assert.ok(panel.includes('dragRef={browserDragRef}'), 'the side rail must accept browser-library drops');
 });
 
 test('MixerVideo keeps its playback logic and the panel owns the object URL', () => {

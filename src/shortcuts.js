@@ -91,7 +91,7 @@ export const SHORTCUT_GROUPS = [
         keys: ['Ctrl', 'Wheel'],
         text: 'Zoom the text with the mouse wheel',
         file: 'src/App.jsx',
-        token: 'e.deltaY < 0 ? 10 : -10',
+        token: 'e.deltaY * 0.05',
       },
       {
         id: 'text-zoom-keys',

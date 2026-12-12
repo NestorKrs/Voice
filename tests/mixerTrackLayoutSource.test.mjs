@@ -64,6 +64,14 @@ test('all three mute buttons carry an aria-pressed state and a title', () => {
   assert.ok(panel.includes("title={sfxMasterGain === 0 ? 'Unmute SFX' : 'Mute SFX'}"), 'expected the SFX title');
 });
 
+test('muted lane sliders retain the last gain and remain visible but disabled', () => {
+  for (const [lane, state, ref] of [['voice', 'params.voiceGain', 'voiceLastGainRef'], ['music', 'params.musicGain', 'musicLastGainRef'], ['SFX', 'sfxMasterGain', 'sfxLastGainRef']]) {
+    assert.ok(panel.includes(`value={${state} === 0 ? ${ref}.current : ${state}}`), `${lane} slider value must survive mute`);
+    assert.ok(panel.includes(`disabled={${state} === 0}`), `${lane} slider must be disabled while muted`);
+  }
+  assert.ok(css.includes('.mixer-volume-muted { opacity: 0.5; }'), 'muted slider must look grayed out');
+});
+
 test('the Duck/Loop row still exists', () => {
   assert.ok(panel.includes('className="mixer-mix-row"'), 'expected the mix row');
   assert.equal(panel.includes('>Duck<'), false, 'the Duck text label is gone (icon button)');

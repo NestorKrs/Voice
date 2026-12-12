@@ -386,7 +386,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-panel input, .mixer-panel textarea { user-select: text; }
 body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: crosshair; }
 .mixer-range-times { justify-self: start; padding-left: 4px; line-height: 10px; font-size: 10px; white-space: nowrap; color: var(--accent); font-variant-numeric: tabular-nums; }
-.mixer-range-handle { position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: var(--accent); cursor: ew-resize; touch-action: none; z-index: 6; }
+.mixer-range-handle { position: absolute; top: 14px; bottom: 0; width: 8px; margin-left: -4px; background: var(--accent); cursor: ew-resize; touch-action: none; z-index: 6; }
 .mixer-range-zoom { position: absolute; top: auto; bottom: 0; height: 18px; padding: 0 6px; font-size: 11px; line-height: 1; background: var(--panel); color: var(--danger); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; z-index: 6; }
 .mixer-lanes { position: relative; flex: none; display: flex; flex-direction: column; gap: 16px; }
 .mixer-track { display: flex; flex-direction: column; gap: 16px; flex: none; }
@@ -396,6 +396,8 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mixer-track-name-accent { color: var(--accent); }
 .mixer-music-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); font-size: 12px; }
 .mixer-volume { flex: none; width: 140px; margin: 0; }
+.mixer-volume-muted { opacity: 0.5; }
+.mixer-volume-muted input[type="range"] { cursor: not-allowed; }
 .mixer-track-controls .pill-slider { flex: none; width: 540px; min-width: 240px; }
 .mixer-seek-wide { flex: 1 1 auto; min-width: 200px; }
 .mixer-lane { position: relative; flex: none; height: 140px; min-width: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -452,8 +454,9 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 
 /* Mixer video reference rail: beside the lanes, full height of the timeline */
 .video-rail { grid-column: 3; grid-row: 2 / -1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; min-width: 0; width: auto; }
-.video-rail.is-loaded { align-self: start; }
-.video-rail.is-loaded .video-rail-panel { height: auto; max-height: none; }
+.video-rail.is-loaded { align-self: stretch; }
+.video-rail.is-loaded .video-rail-panel { height: 100%; max-height: 100%; }
+.video-rail-drop-active { outline: 3px solid var(--accent); outline-offset: -3px; border-color: var(--accent); background: rgba(79, 169, 162, 0.25); }
 .video-rail-collapsed { width: 32px; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 1px solid var(--line); border-left: none; border-radius: 0 4px 4px 0; background: var(--panel); color: var(--muted); cursor: pointer; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .video-rail-collapsed:hover, .video-rail-collapsed:focus-visible { color: var(--accent); border-color: var(--accent); }
 .video-rail-collapsed span { writing-mode: vertical-rl; text-orientation: mixed; }
@@ -466,6 +469,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .video-rail-action { flex: none; align-self: flex-start; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: none; color: var(--accent); font-size: 11px; cursor: pointer; }
 .video-rail-action:hover { border-color: var(--accent); }
 .video-rail-drop { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; }
+.video-rail-drop-replace { border-top: 1px dashed var(--line); color: var(--muted); font-size: 12px; }
 .video-rail-drop-title { font-size: 12px; color: var(--muted); }
 .video-rail-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; max-width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); font-size: 12px; text-align: left; }
 .video-rail-offer button { flex: none; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: none; color: var(--accent); font-size: 12px; cursor: pointer; }
@@ -665,6 +669,25 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .reader-panel.library-open .chunk-list, .reader-panel.library-open .reader-card { display: none; }
 .columns:has(.reader-panel.library-open) { grid-template-columns: minmax(0, 75fr) 12px minmax(0, 25fr) !important; }
 .columns:has(.reader-panel.library-open[style*="grid-column: 1"]) { grid-template-columns: minmax(0, 25fr) 12px minmax(0, 75fr) !important; }
+
+/* Studio mode changes animate the shared columns and panel contents. */
+.columns { transition: grid-template-columns 0.24s var(--ease); }
+.columns > .panel { transition: opacity 0.18s var(--ease), transform 0.24s var(--ease); }
+.app.editor-mode .columns > .text-panel,
+.app.mixer-mode .columns > .reader-panel { transform: translateX(-4px); }
+.app.editor-mode .columns > .reader-panel,
+.app.mixer-mode .columns > .reader-panel { transform: translateX(0); }
+.app.editor-mode:not(.text-drawer-open) .columns { grid-template-columns: 36px 12px minmax(0, 1fr) !important; }
+.app.editor-mode:not(.text-drawer-open) .columns > .text-panel { grid-column: 1 !important; padding: 6px 4px; overflow: hidden; }
+.app.editor-mode:not(.text-drawer-open) .columns > .text-panel > :not(.panel-head) { display: none; }
+.app.editor-mode:not(.text-drawer-open) .columns > .text-panel .panel-title { display: none; }
+.app.editor-mode:not(.text-drawer-open) .columns > .reader-panel { grid-column: 3 !important; width: 100% !important; }
+.app.editor-mode:not(.text-drawer-open) .columns > .col-handle { display: none; }
+.text-panel-collapse { flex: none; width: 28px; height: 28px; min-width: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--accent); }
+.text-panel-collapse:hover:not(:disabled) { border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .columns, .columns > .panel { transition: none; }
+}
 
 /* Mixer and Clip editor modes (desktop): the bottom player bar stays; only Start Reading is hidden. */
 .app.mixer-mode .start-bar-btn { display: none; }

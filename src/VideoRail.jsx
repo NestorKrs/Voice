@@ -7,13 +7,18 @@ import { useRef, useState } from 'react';
 import { videoRailWidth, VIDEO_EXTENSIONS, isVideoName, videoRejection } from './mixVideo.js';
 import { MUSIC_EXTENSIONS } from './mixLoad.js';
 
-const isFileDrag = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
+const isFileDrag = (event) => {
+  const types = Array.from(event.dataTransfer?.types || []);
+  return types.includes('Files') || types.includes('application/x-voice-browser');
+};
 const isAudioName = (name) => MUSIC_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext));
 
-export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, onReplace, onLoadMusic }) {
+export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, onReplace, onLoadMusic, dragRef }) {
   const fileInputRef = useRef(null);
   const [offer, setOffer] = useState(null);
   const [localError, setLocalError] = useState('');
+  const [dropActive, setDropActive] = useState(false);
+  const dragDepthRef = useRef(0);
 
   const hasVideo = Boolean(url);
   const allowMusicOffer = !hasVideo;
@@ -60,6 +65,8 @@ export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, 
       if (!isFileDrag(event)) return;
       event.preventDefault();
       event.stopPropagation();
+      dragDepthRef.current += 1;
+      setDropActive(true);
     },
     onDragOver: (event) => {
       if (!isFileDrag(event)) return;
@@ -71,12 +78,31 @@ export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, 
       if (!isFileDrag(event)) return;
       event.preventDefault();
       event.stopPropagation();
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) setDropActive(false);
     },
     onDrop: async (event) => {
       if (!isFileDrag(event)) return;
       event.preventDefault();
       event.stopPropagation();
-      await handleFiles(event.dataTransfer.files, allowMusicOffer);
+      dragDepthRef.current = 0;
+      setDropActive(false);
+      const browserDrop = Array.from(event.dataTransfer.types || []).includes('application/x-voice-browser');
+      if (!browserDrop) {
+        await handleFiles(event.dataTransfer.files, allowMusicOffer);
+        return;
+      }
+      const handles = dragRef?.current?.handles || [];
+      const files = [];
+      for (const handle of handles) {
+        try {
+          files.push(await handle.getFile());
+        } catch (error) {
+          setLocalError(error && error.message ? error.message : 'Could not read the dropped browser file.');
+          return;
+        }
+      }
+      await handleFiles(files, allowMusicOffer);
     },
   };
 
@@ -84,7 +110,7 @@ export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, 
     return (
       <button
         type="button"
-        className="video-rail video-rail-collapsed"
+        className={'video-rail video-rail-collapsed' + (dropActive ? ' video-rail-drop-active' : '')}
         onClick={() => onExpandedChange(true)}
         aria-label="Show the video reference"
         title="Show the video reference"
@@ -94,14 +120,14 @@ export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, 
           <rect x="2.5" y="5" width="19" height="14" rx="2" />
           <path d="M10 9l5 3-5 3V9z" />
         </svg>
-        <span>Video</span>
+        <span>{dropActive ? 'Drop video' : 'Video'}</span>
       </button>
     );
   }
 
   return (
     <div
-      className={'video-rail ' + (hasVideo ? 'is-loaded' : 'is-empty')}
+      className={'video-rail ' + (hasVideo ? 'is-loaded' : 'is-empty') + (dropActive ? ' video-rail-drop-active' : '')}
       style={{ '--video-rail-width': railWidth + 'px', maxHeight: maxHeight ? maxHeight + 'px' : undefined }}
     >
       <div
@@ -115,6 +141,7 @@ export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, 
                 <button type="button" className="video-rail-action" onClick={openPicker} title="Replace the video reference">Replace video</button>
               </div>
             </div>
+            <div className="video-rail-drop video-rail-drop-replace">Drop video here to replace</div>
           </>
         ) : (
           <div className="video-rail-drop">
