@@ -84,6 +84,6 @@ test('tabs have role attributes with aria-selected bound to the mode', () => {
   assert.ok(panel.includes('aria-selected={editorOpen}'), 'Clip editor aria-selected={editorOpen} missing');
 });
 
-test('tabState and studioDownload imported', () => {
-  assert.ok(panel.includes("import { studioTab, tabState, studioDownload"), 'studioTabs imports missing');
+test('the unused studioTabs helpers are not imported by the app', () => {
+  assert.equal(panel.includes("from './studioTabs.js'"), false, 'the app must not import the unused studioTabs helpers');
 });

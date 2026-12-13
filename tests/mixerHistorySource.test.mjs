@@ -11,7 +11,7 @@ const body = (from, to) => {
 };
 
 test('MixerPanel imports the history helpers', () => {
-  assert.match(panel, /import \{ canRedo, canUndo, createHistory, push, redo, undo \} from '\.\/mixHistory\.js'/);
+  assert.match(panel, /import \{ createHistory, push, redo, undo \} from '\.\/mixHistory\.js'/);
 });
 
 test('push is called by the commit helper; music pointermove commits periodically', () => {

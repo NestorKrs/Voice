@@ -28,7 +28,7 @@ test('the dock has one size slider from the old S width to the old L width and n
   assert.equal((panel.match(/setVideoDockSize\('/g) || []).length, 0, 'no size button may set the dock size');
   assert.equal((panel.match(/const \[videoDockSize, setVideoDockSize\]/g) || []).length, 0, 'the old size state must be gone');
   assert.ok(dock.includes('mixer-video-dock-size-slider'), 'the dock must render the size slider');
-  assert.ok(dock.includes('min="320"') && dock.includes('max="560"'), 'the slider must span the old S and L widths');
+  assert.ok(dock.includes('min={dockSizeMin}') && dock.includes('max={dockSizeMax}'), 'the slider bounds must come from the dock size constants');
   assert.ok(dock.includes('aria-label="Video size"'), 'the slider must be labelled');
   assert.equal(dock.includes('slider-bubble'), false, 'the size number element is gone');
   assert.ok(dock.includes('--val'), 'the slider must use the pill slider value');
@@ -70,20 +70,25 @@ test('the title is above the video and the controls and buttons sit in their row
   assert.equal(dock.includes('mixer-video-caption-row'), false, 'the old file-name row below the video must be gone');
   assert.equal(dock.includes('mixer-video-dock-name'), false, 'the old name row must be gone');
   const sizeAt = dock.indexOf('mixer-video-dock-size-row');
-  const actionsAt = dock.indexOf('mixer-video-dock-actions');
-  assert.ok(sizeAt > -1 && actionsAt > sizeAt, 'the size and buttons rows must exist');
+  const refAt = dock.indexOf('videoDockFileRef');
+  assert.ok(sizeAt > -1 && refAt > sizeAt, 'the size row and hidden picker must exist');
+  assert.equal(panel.includes('mixer-video-dock-actions'), false, 'the dock actions row is gone');
+  assert.ok(panel.includes('>Export SRT</button>'), 'the Export SRT button lives in the Mixer header');
+  assert.equal(dock.includes('Export SRT'), false, 'the dock must not hold Export SRT');
   assert.equal(dock.includes('mixer-video-dock-controls'), false, 'the dock controls row must be gone');
   assert.equal(dock.includes('aria-label="Remove video"'), false, 'Remove video moved to the video header');
-  const actions = dock.slice(actionsAt);
-  assert.equal((actions.match(/icon-btn mixer-remove/g) || []).length, 0, 'the dock buttons row has no remove X');
-  assert.equal(dock.slice(sizeAt, actionsAt).includes('mixer-remove'), false, 'Remove video must move out of the size row');
+  const actions = dock.slice(sizeAt);
+  assert.equal((actions.match(/icon-btn mixer-remove/g) || []).length, 0, 'the dock tail has no remove X');
+  assert.equal(dock.slice(sizeAt, refAt).includes('mixer-remove'), false, 'Remove video must move out of the size row');
   const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
   assert.ok(headerAt > -1, 'the VIDEO header exists');
   const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
   const header = panel.slice(headerAt, headerEnd);
   assert.equal((header.match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'exactly one remove X in the header');
-  assert.ok(dock.includes('Export SRT'), 'Export SRT stays');
-  assert.ok(dock.includes('onClick={onExportVideoSrt}'), 'Export SRT must keep its handler');
+  assert.equal(dock.includes('Export SRT'), false, 'Export SRT moved to the Mixer header');
+  assert.equal(dock.includes('onClick={onExportVideoSrt}'), false, 'the dock must not call the SRT handler');
+  const portalAt = panel.indexOf('mixer-head-group');
+  assert.ok(panel.slice(portalAt, panel.indexOf(', headSlot)', portalAt)).includes('onClick={onExportVideoSrt}'), 'the header Export SRT keeps its handler');
 });
 
 test('the video header carries Replace/Remove and the video box corner carries Full screen', () => {
@@ -105,7 +110,7 @@ test('the video header carries Replace/Remove and the video box corner carries F
 });
 
 test('the dock width is inline 320-560 and the old size classes and rail markup are gone from CSS', () => {
-  assert.ok(dock.includes("style={{ width: videoDockWidth + 'px' }}"), 'the dock width must come from the slider');
+  assert.ok(dock.includes("style={{ width: dockSizeValue + 'px' }}"), 'the dock width must be the clamped slider value');
   for (const name of ['.mixer-video-dock-s {', '.mixer-video-dock-m {', '.mixer-video-dock-l {', '.video-rail', '.video-rail-collapsed', '.video-rail-panel', '.video-rail-action']) {
     assert.equal(css.includes(name), false, 'App.css must not define ' + name);
   }

@@ -1,6 +1,8 @@
 # Backup log
 
-Counter: 2 (merged behavior changes since the last backup)
+Counter: 3 (merged behavior changes since the last backup)
+
+BACKUP DUE
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |

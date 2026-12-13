@@ -72,7 +72,7 @@ test('an unplayable format shows the exact message plus the media error code', (
 test('the load event never calls full screen; only the app button does', () => {
   assert.equal(/requestFullscreen/.test(video), false, 'MixerVideo must never request full screen');
   assert.equal(/requestFullscreen/.test(css), false, 'CSS must not request full screen');
-  const metaAt = panel.indexOf('onMetadata={(duration)');
+  const metaAt = panel.indexOf('onMetadata={(duration, width, height)');
   const metaEnd = panel.indexOf('onPlayError=', metaAt);
   assert.ok(metaAt > -1 && metaEnd > metaAt, 'the metadata handler must exist');
   assert.equal(/requestFullscreen/.test(panel.slice(metaAt, metaEnd)), false, 'loading metadata must not request full screen');

@@ -62,9 +62,8 @@ test('the video header carries the Remove video X and the dock carries none', ()
   assert.ok(header.includes('aria-label="Remove video"'), 'the kept X must be Remove video');
   assert.ok(header.includes('onClick={handleRemoveVideo}'), 'the header X must call the handler');
   const block = rowBlock();
-  const actionsAt = block.indexOf('mixer-video-dock-actions');
-  assert.ok(actionsAt > -1, 'the dock buttons row must exist');
-  const actions = block.slice(actionsAt);
+  assert.equal(block.includes('mixer-video-dock-actions'), false, 'the dock buttons row is gone');
+  const actions = block.slice(block.indexOf('mixer-video-dock-size-row'));
   assert.equal((actions.match(/className="icon-btn mixer-remove"/g) || []).length, 0, 'the dock must carry no Remove video X');
   assert.equal(panel.includes('aria-label="Remove video audio"'), false, 'the audio-only X must be gone');
   assert.equal(panel.includes('const removeVideoAudio'), false, 'there is no audio-only remove handler');

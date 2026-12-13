@@ -31,7 +31,6 @@ import { DEFAULT_ORDER, movePanel, stepPanel, loadOrder, saveOrder } from './pan
 import { DEFAULT_WIDTHS, clampWidths, usableWidth, resizeFromHandle, columnsTemplate, loadWidths, saveWidths } from './panelWidths.js';
 import { textFileRejection } from './fileTypes.js';
 import { groupsFor } from './shortcuts.js';
-import { studioTab, tabState, studioDownload, otherTab, STUDIO_TABS } from './studioTabs.js';
 import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
 import LibraryPanel from './LibraryPanel.jsx';

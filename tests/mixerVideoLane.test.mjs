@@ -59,23 +59,24 @@ test('the VIDEO and MUSIC captions sit under their lanes with the name centred a
   assert.ok(css.includes('grid-column: 2; grid-row: 2;'), 'the caption must sit under the lane, not in the header');
 });
 
-test('the dock keeps Export SRT and the hidden picker, while Replace/Remove move to the video header controls', () => {
+test('Export SRT is in the Mixer header, the dock keeps the hidden picker, while Replace/Remove move to the video header controls', () => {
   assert.equal(panel.includes('mixer-video-dock-controls'), false, 'the dock controls row must be gone');
   assert.equal(panel.includes('>Remove audio</button>'), false, 'the dock Remove audio text button must be gone');
   const dockAt = panel.indexOf("className={'mixer-video-dock'");
   const dockEnd = panel.lastIndexOf(': null}', panel.indexOf('mixer-message'));
   const dock = panel.slice(dockAt, dockEnd);
-  assert.ok(dock.includes('Export SRT'), 'the dock must keep Export SRT');
-  assert.ok(dock.includes('onClick={onExportVideoSrt}'), 'the dock Export SRT must call the handler');
+  assert.equal(dock.includes('Export SRT'), false, 'Export SRT moved to the Mixer header');
+  assert.equal(dock.includes('onClick={onExportVideoSrt}'), false, 'the dock must not hold the SRT handler');
+  assert.ok(dock.includes('videoDockFileRef'), 'the dock must keep the hidden picker input');
   assert.equal(dock.includes('aria-label="Replace video"'), false, 'Replace video moved out of the dock');
   assert.equal(dock.includes('aria-label="Remove video"'), false, 'Remove video moved out of the dock');
-  const actionsAt = dock.indexOf('mixer-video-dock-actions');
-  assert.ok(actionsAt > -1, 'the dock buttons row must exist');
-  const actionsRow = dock.slice(actionsAt);
-  assert.equal(actionsRow.includes('aria-label={mixerFullscreen ? \'Exit full screen\' : \'Full screen\'}'), false, 'Full screen is not in the dock actions row');
-  assert.equal(actionsRow.includes('mixer-video-fullscreen-btn'), false, 'the fullscreen button is not in the dock actions row');
-  assert.equal(actionsRow.includes('Replace video'), false, 'Replace is not in the dock actions row');
-  assert.equal(actionsRow.includes('Remove video'), false, 'Remove is not in the dock actions row');
+  const sizeRowAt = dock.indexOf('mixer-video-dock-size-row');
+  assert.ok(sizeRowAt > -1, 'the dock size row must exist');
+  const afterSizeRow = dock.slice(sizeRowAt);
+  assert.equal(afterSizeRow.includes('aria-label={mixerFullscreen ? \'Exit full screen\' : \'Full screen\'}'), false, 'Full screen is not below the size row');
+  assert.equal(afterSizeRow.includes('mixer-video-fullscreen-btn'), false, 'the fullscreen button is not below the size row');
+  assert.equal(afterSizeRow.includes('Replace video'), false, 'Replace is not below the size row');
+  assert.equal(afterSizeRow.includes('Remove video'), false, 'Remove is not below the size row');
   const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
   assert.ok(headerAt > -1, 'the VIDEO header exists');
   const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.293-beta - 2026-12-13
+- Mixer/video UI fixes (batch 20261213-5 Task 2): Export SRT moved into the Mixer header between Download and Close (same handler and disabled reason, gone from the dock); the visible Size title removed from the video size slider (aria-label kept); range time label moved onto the ruler line in the ruler-spacer cell and the range handles stay on the ruler under the numbers; the thin VIDEO strip is measured from the voice lane top to the music lane bottom and remeasured on resize.
+- Portrait video fills the available height (Task 3): the video's own width/height are read on load, a new pure helper (src/videoSizing.js) computes the filled width, the slider maximum equals the filled size and a loaded portrait video starts there, panel minimum 280px; landscape and square keep the 16:9 frame and 320-560 slider; the subtitle box has one fixed height per video size; the full screen icon sits over the picture bottom-right with the Text panel's same glyph, and full screen has exactly one exit control (the corner exit button is gone); no key on the video element, so resizing/full screen switches never remount it.
+- Lint warnings from docs/lint-warnings.txt fixed with no behaviour change (Task 4): the unused requestResult helper removed from src/mixStore.js; the unused studioTabs import removed from src/App.jsx; the three unused catch bindings in src/MixerVideo.jsx dropped; the unused canUndo/canRedo imports removed from src/MixerPanel.jsx; tests/editorMixerSwitchSource.test.mjs, tests/studioTabsSource.test.mjs and tests/mixerHistorySource.test.mjs retargeted to the removed imports. The mixDrag trim/fade drags are used and untouched.
+
 ## 0.2.292-beta - 2026-12-13
 - Header Mixer / Clip editor switch opens both views from the front page and replaces the front-page Editor card (removed with its CSS); Download card unchanged; focus return retargeted to the switch halves (mixerTabRef/editorTabRef); tests/headerSwitchFrontPageSource.test.mjs new, clipEditorGatingSource/editorMixerSwitchSource/studioTabsSource/focusRestoreSource/libraryReaderSource retargeted.
 

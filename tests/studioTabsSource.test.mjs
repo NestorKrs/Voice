@@ -58,10 +58,10 @@ test('new tab labels present and old switch-view-btn class absent', () => {
   assert.equal(app.includes('>Mixer</button>'), false, 'the old card Mixer button is gone');
 });
 
-test('tabState and studioDownload imported and used', () => {
-  assert.ok(app.includes("import { studioTab, tabState, studioDownload"), 'studioTabs imports missing');
-  assert.ok(app.includes('tabState'), 'tabState not used');
-  assert.ok(app.includes('studioDownload'), 'studioDownload not used');
+test('the unused studioTabs helpers are not imported or used by the app', () => {
+  assert.equal(app.includes("from './studioTabs.js'"), false, 'the app must not import the unused studioTabs helpers');
+  assert.equal(app.includes('tabState'), false, 'tabState must not be used');
+  assert.equal(app.includes('studioDownload'), false, 'studioDownload must not be used');
 });
 
 test('one Download label per mode in head slots', () => {

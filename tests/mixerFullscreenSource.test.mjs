@@ -26,10 +26,12 @@ test('the app passes the full-screen state and handler to the MixerPanel', () =>
   assert.ok(panel.includes("mixerFullscreen ? 'Exit full screen' : 'Full screen'"), 'the dock button must toggle its label');
 });
 
-test('the MixerPanel shows a corner exit button with the exit title', () => {
-  assert.ok(panel.includes('className="mixer-fullscreen-exit"'), 'the corner exit button must exist');
-  assert.ok(panel.includes('title="Exit full screen"') && panel.includes('aria-label="Exit full screen"'), 'the exit button needs its title and label');
-  assert.ok(panel.includes('onClick={onToggleMixerFullscreen}'), 'the exit button must leave full screen');
+test('full screen has exactly one control: the icon on the video, and no corner exit button', () => {
+  assert.equal(panel.includes('mixer-fullscreen-exit'), false, 'the corner exit button must be gone');
+  assert.equal(css.includes('.mixer-fullscreen-exit'), false, 'the corner exit CSS must be gone');
+  assert.equal((panel.match(/mixer-video-fullscreen-btn/g) || []).length, 1, 'exactly one full screen button on the video');
+  assert.ok(panel.includes("mixerFullscreen ? 'Exit full screen' : 'Full screen'"), 'the one button must toggle its label');
+  assert.ok(panel.includes('onClick={onToggleMixerFullscreen}'), 'the one button must leave full screen');
 });
 
 test('the player bar shows the refusal reason and the dock shows the same error', () => {
@@ -45,5 +47,5 @@ test('the video element keeps no native controls and the layout hides the rest o
   assert.ok(css.includes('.app.mixer-mode.mixer-fullscreen .topbar'), 'the full-screen CSS must hide the top bar');
   assert.ok(css.includes('.app.mixer-mode.mixer-fullscreen .columns > .text-panel'), 'the full-screen CSS must hide the Text panel');
   assert.ok(css.includes('.app.mixer-mode.mixer-fullscreen .mixer-video-dock'), 'the full-screen CSS must size the dock');
-  assert.ok(css.includes('.mixer-fullscreen-exit'), 'the full-screen CSS must position the corner exit button');
+  assert.equal(css.includes('.mixer-fullscreen-exit'), false, 'no second full-screen control in CSS');
 });

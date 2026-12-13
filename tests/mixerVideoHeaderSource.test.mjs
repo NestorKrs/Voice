@@ -35,16 +35,18 @@ test('the video controls row has Remove, Duck, Loop, Replace in that order, afte
   assert.ok(header.slice(replace, replace + 260).includes('onClick={openVideoDockPicker}'), 'Replace must call the picker handler');
 });
 
-test('the preview box keeps only Export SRT and the fullscreen button; the dock has no round icons', () => {
+test('the preview box keeps only the fullscreen button; Export SRT is in the Mixer header; the dock has no round icons', () => {
   const dockAt = panel.indexOf("className={'mixer-video-dock'");
   assert.ok(dockAt > -1, 'the dock exists');
   const dockEnd = panel.indexOf('mixer-message', dockAt);
   const dock = panel.slice(dockAt, dockEnd);
   assert.equal((dock.match(/className="icon-btn"/g) || []).length, 0, 'the dock must hold no round icon button');
   assert.equal((dock.match(/className="icon-btn mixer-remove"/g) || []).length, 0, 'the dock must hold no Remove video X');
-  assert.ok(dock.includes('Export SRT'), 'Export SRT stays under the video box');
+  assert.equal(dock.includes('Export SRT'), false, 'Export SRT moved to the Mixer header');
+  const portalAt = panel.indexOf('mixer-head-group');
+  assert.ok(panel.slice(portalAt, panel.indexOf(', headSlot)', portalAt)).includes('>Export SRT</button>'), 'Export SRT sits in the header portal after Download');
   assert.ok(dock.includes('mixer-video-fullscreen-btn'), 'the fullscreen button is the only round icon in the box');
-  const stageAt = panel.indexOf('className="mixer-video-stage"');
+  const stageAt = panel.indexOf("className={'mixer-video-stage'");
   const stageEnd = panel.indexOf('mixer-video-dock-size-row', stageAt);
   const stage = panel.slice(stageAt, stageEnd);
   assert.ok(stage.includes('mixer-video-fullscreen-btn'), 'the fullscreen button sits inside the video box');

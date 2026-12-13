@@ -10,13 +10,6 @@ const ERR_WRITE = 'Could not save the mix: ';
 
 const errorMessage = (error, fallback) => (error && error.message ? error.message : fallback);
 
-function requestResult(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(new Error(ERR_WRITE + errorMessage(request.error, 'the read failed')));
-  });
-}
-
 export function createMixStore(idbFactory = globalThis.indexedDB) {
   if (!idbFactory) {
     const unavailable = async () => { throw new Error('IndexedDB is not available.'); };

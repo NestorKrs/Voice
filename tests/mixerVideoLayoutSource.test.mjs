@@ -14,7 +14,7 @@ const rule = (selector) => {
   return css.slice(at, css.indexOf('}', at));
 };
 
-test('the VIDEO header keeps mute and volume, has no Remove audio and no Offset, and the dock row keeps Export SRT, Replace and Remove video', () => {
+test('the VIDEO header keeps mute and volume, has no Remove audio and no Offset, and Export SRT is in the Mixer header while Replace and Remove video are in the video header', () => {
   const dockAt = panel.indexOf('mixer-video-dock');
   assert.ok(dockAt > -1, 'the dock exists');
   const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
@@ -27,14 +27,14 @@ test('the VIDEO header keeps mute and volume, has no Remove audio and no Offset,
   assert.equal(header.includes('Offset {signedOffsetText(videoOffset)}'), false, 'Offset is gone from the header');
   assert.equal(header.includes('mixer-music-name'), false, 'the video name must not be in the header');
   assert.equal(header.includes('Duration {formatTime(videoDuration, 1)}'), false, 'the video Duration must not be in the header');
-  const actionsAt = panel.indexOf('mixer-video-dock-actions', dockAt);
-  assert.ok(actionsAt > dockAt, 'the dock buttons row must exist');
-  const actions = panel.slice(actionsAt, panel.indexOf('mixer-message', actionsAt));
-  assert.ok(actions.includes('Export SRT'), 'the buttons row must keep Export SRT');
-  assert.ok(actions.includes('onClick={onExportVideoSrt}'), 'the SRT export must call the panel handler');
-  assert.equal(actions.includes('Replace video'), false, 'Replace video moved to the video header controls');
-  assert.equal(actions.includes('Remove video'), false, 'Remove video moved to the video header controls');
-  assert.equal((actions.match(/icon-btn mixer-remove/g) || []).length, 0, 'the buttons row must hold no Remove video X');
+  const afterSizeAt = panel.indexOf('mixer-video-dock-size-row', dockAt);
+  assert.ok(afterSizeAt > dockAt, 'the dock size row must exist');
+  const afterSize = panel.slice(afterSizeAt, panel.indexOf('mixer-message', afterSizeAt));
+  assert.equal(afterSize.includes('Export SRT'), false, 'Export SRT moved to the Mixer header');
+  assert.equal(afterSize.includes('onClick={onExportVideoSrt}'), false, 'the dock must not call the SRT handler');
+  assert.equal(afterSize.includes('Replace video'), false, 'Replace video moved to the video header controls');
+  assert.equal(afterSize.includes('Remove video'), false, 'Remove video moved to the video header controls');
+  assert.equal((afterSize.match(/icon-btn mixer-remove/g) || []).length, 0, 'the dock tail must hold no Remove video X');
   const videoHeaderAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
   assert.ok(videoHeaderAt > -1, 'the VIDEO header exists');
   const videoHeaderEnd = panel.indexOf('<VideoAudioLane', videoHeaderAt);

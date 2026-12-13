@@ -10,7 +10,7 @@ const isFileDrag = (event) => {
   return types.includes('Files') || types.includes('application/x-voice-browser');
 };
 
-export function VideoStrip({ onLoad, onReject }) {
+export function VideoStrip({ onLoad, onReject, style }) {
   const inputRef = useRef(null);
   const [title, setTitle] = useState('Load video');
   const [dropActive, setDropActive] = useState(false);
@@ -80,6 +80,7 @@ export function VideoStrip({ onLoad, onReject }) {
     <button
       type="button"
       className={'video-strip' + (dropActive ? ' video-strip-drop-active' : '')}
+      style={style}
       onClick={openPicker}
       title={title}
       aria-label="Load video"

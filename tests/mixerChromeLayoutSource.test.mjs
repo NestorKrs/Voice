@@ -38,21 +38,25 @@ test('mixer-mix-row is inside mixer-timeline-rows, after mixer-lanes', () => {
   assert.ok(mixRow > timelineRows, 'mixer-mix-row is inside mixer-timeline-rows');
 });
 
-test('mixer-range-times sits in the chip row, before the ruler, not absolutely positioned', () => {
+test('mixer-range-times sits in the ruler row spacer on the ruler line, before the ruler, not absolutely positioned', () => {
   const ruler = panel.indexOf('className="mixer-ruler"');
   const rangeTimesInRuler = panel.slice(ruler, panel.indexOf('</div>', ruler) + 6).includes('mixer-range-times');
   assert.equal(rangeTimesInRuler, false, 'mixer-range-times must not be inside mixer-ruler');
 
   const chipRowStart = panel.indexOf('className="mixer-chip-row"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
+  const rulerSpacer = panel.indexOf('className="mixer-ruler-spacer"');
   const rangeTimes = panel.indexOf('className="mixer-range-times"');
 
   assert.ok(rangeTimes > -1, 'mixer-range-times must exist');
-  assert.ok(rangeTimes > chipRowStart, 'mixer-range-times must be inside the chip row');
-  assert.ok(rangeTimes > clipTimeRow, 'mixer-range-times must be inside clip-time-row (above the ruler)');
+  assert.ok(rulerSpacer > -1, 'the ruler spacer must exist');
+  assert.ok(rangeTimes > rulerSpacer, 'mixer-range-times must be inside the ruler spacer');
   assert.ok(rangeTimes < ruler, 'mixer-range-times must come before the ruler');
+  assert.ok(rangeTimes > clipTimeRow, 'mixer-range-times must be below the timer chip row');
+  assert.equal(rangeTimes > chipRowStart && rangeTimes < panel.indexOf('className="mixer-lanes-wrap"'), false, 'mixer-range-times must not be in the chip row');
 
-  assert.match(css, /\.mixer-range-times\s*\{[^}]*justify-self:\s*start/);
+  assert.match(css, /\.mixer-ruler-spacer\s*\{[^}]*align-items:\s*flex-end/);
+  assert.match(css, /\.mixer-ruler-spacer\s*\{[^}]*height:\s*var\(--mixer-ruler-height\)/);
   assert.equal(/\.mixer-range-times\s*\{[^}]*position:\s*absolute/.test(css), false, 'range-times must not be absolutely positioned');
   assert.match(css, /\.mixer-range-times\s*\{[^}]*line-height:\s*10px/);
   assert.match(css, /\.mixer-range-times\s*\{[^}]*font-size:\s*10px/);

@@ -7,15 +7,19 @@ import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (p) => readFileSync(join(here, '..', 'src', p), 'utf8');
 
-test('the SRT export lives in the video dock actions row, not in VideoRail itself', () => {
+test('the SRT export lives in the Mixer header between Download and Close, not in VideoRail or the dock', () => {
   const v = read('VideoRail.jsx');
   assert.equal(v.includes('Export SRT'), false, 'VideoRail must not show the Export SRT button');
   assert.equal(v.includes('onExportSrt'), false, 'VideoRail must not take an export handler');
   const m = read('MixerPanel.jsx');
-  assert.ok(m.includes('mixer-video-dock-actions'), 'the panel must render the dock actions row');
-  const actionsAt = m.indexOf('mixer-video-dock-actions');
-  const exportAt = m.indexOf('Export the voice captions as an SRT file', actionsAt);
-  assert.ok(exportAt > actionsAt, 'the Export SRT button must be inside the dock actions row');
+  assert.equal(m.includes('mixer-video-dock-actions'), false, 'the dock actions row must be gone');
+  const downloadAt = m.indexOf('onClick={onDownloadMix}>Download</button>');
+  assert.ok(downloadAt > -1, 'the header Download button must exist');
+  const exportAt = m.indexOf('Export the voice captions as an SRT file', downloadAt);
+  assert.ok(exportAt > downloadAt, 'the Export SRT button must follow Download in the header portal');
+  assert.ok(exportAt < m.indexOf(', headSlot)', exportAt), 'the Export SRT button must be inside the header portal (before Close in the App head)');
+  const dockAt = m.indexOf("className={'mixer-video-dock'");
+  assert.equal(m.slice(dockAt, m.indexOf('mixer-message', dockAt)).includes('Export SRT'), false, 'the dock must not hold Export SRT');
   const buttonStart = m.lastIndexOf('<button', exportAt);
   const buttonEnd = m.indexOf('</button>', exportAt) + '</button>'.length;
   const button = m.slice(buttonStart, buttonEnd);

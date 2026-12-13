@@ -90,12 +90,12 @@ test('one MixerVideo is rendered and the single video element sits inside mixer-
   assert.equal((code.match(/<video/g) || []).length, 1, 'exactly one video element in MixerVideo');
 });
 
-test('the dock has one size slider from the old S width to the old L width and no S/M/L buttons', () => {
-  const rowEnd = dock.indexOf('mixer-video-dock-actions');
-  assert.ok(rowEnd > 0, 'the size row must come before the buttons row');
+test('the dock has one size slider bound by the dock size constants and no S/M/L buttons', () => {
+  const rowEnd = dock.indexOf('mixer-video-fullscreen-error');
+  assert.ok(rowEnd > 0, 'the size row must come before the error line');
   const row = dock.slice(0, rowEnd);
   assert.ok(row.includes('mixer-video-dock-size-slider'), 'the size row must render the slider');
-  assert.ok(row.includes('min="320"') && row.includes('max="560"'), 'the slider must span the old S and L widths');
+  assert.ok(row.includes('min={dockSizeMin}') && row.includes('max={dockSizeMax}'), 'the slider bounds must come from the dock size constants');
   assert.ok(row.includes('aria-label="Video size"'), 'the slider must be labelled');
   assert.equal(row.includes('slider-bubble'), false, 'the size number element is gone');
   assert.ok(row.includes('--val'), 'the slider must use the pill slider value');
@@ -109,10 +109,10 @@ test('videoDockSize is declared once with default m and set only by the three bu
   assert.ok(panel.includes('const [videoDockWidth, setVideoDockWidth] = useState(420)'), 'the dock has one width state with the old M width as default');
 });
 
-test('the old width classes are gone and the width is inline from 320 to 560', () => {
+test('the old width classes are gone and the width is inline from the clamped slider value', () => {
   assert.equal((panel.match(/mixer-video-dock-[sml]\b/g) || []).length, 0, 'the dock must not render a size class');
   assert.equal((css.match(/\.mixer-video-dock-[sml]\s*\{/g) || []).length, 0, 'App.css must not define a size class');
-  assert.ok(dock.includes("style={{ width: videoDockWidth + 'px' }}"), 'the dock width comes from the slider');
+  assert.ok(dock.includes("style={{ width: dockSizeValue + 'px' }}"), 'the dock width comes from the clamped slider value');
 });
 
 test('the frame is 16:9 and the video fills it with object-fit contain', () => {
@@ -148,7 +148,9 @@ test('the dock uses every moved handler and wires it to the right control', () =
   assert.equal(dock.includes('setVideoAudioVolume(Number(e.target.value))'), false, 'the dock must not hold the volume slider after the move');
   assert.equal(dock.includes('onClick={handleRemoveVideo}'), false, 'the dock remove moved to the video header');
   assert.equal(dock.includes('onClick={openVideoDockPicker}'), false, 'the dock replace moved to the video header');
-  assert.ok(dock.includes('onClick={onExportVideoSrt}'), 'the dock export must call the panel handler');
+  assert.equal(dock.includes('onClick={onExportVideoSrt}'), false, 'the dock export moved to the Mixer header');
+  const portalAt = panel.indexOf('mixer-head-group');
+  assert.ok(panel.slice(portalAt, panel.indexOf(', headSlot)', portalAt)).includes('onClick={onExportVideoSrt}'), 'the header portal export must call the panel handler');
   assert.ok(dock.includes('onDrop={onDockDrop}'), 'the dock must be the drop target');
   assert.ok(header.includes('onClick={handleRemoveVideo}'), 'the header remove must call the panel handler');
   assert.ok(header.includes('onClick={openVideoDockPicker}'), 'the header replace must open the picker');

@@ -14,7 +14,7 @@ export function videoFormatError(code) {
 }
 
 export function MixerVideo({
-  url, name, durationSec, offsetSec, positionSec, playing, visible, loop, caption, audioRemoved, stripActive, error, muted, volume, fullscreenRef,
+  url, name, durationSec, offsetSec, positionSec, playing, visible, loop, caption, audioRemoved, stripActive, error, muted, volume, fullscreenRef, aspectRatio = null, children,
   onLoadedMetadata, onMetadata, onPlayError,
   onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripPointerCancel, onStripDoubleClick,
 }) {
@@ -63,12 +63,12 @@ export function MixerVideo({
         // first frame does. A seek that cannot happen yet is ignored.
         const hold = pastEnd ? durationSec : 0;
         if (durationSec > 0 && Math.abs(video.currentTime - hold) > 0.05) {
-          try { video.currentTime = hold; } catch (e) { /* not seekable yet */ }
+          try { video.currentTime = hold; } catch { /* not seekable yet */ }
         }
         return;
       }
       if (needsResync(video.currentTime, target.sec)) {
-        try { video.currentTime = target.sec; } catch (e) { /* not seekable yet */ }
+        try { video.currentTime = target.sec; } catch { /* not seekable yet */ }
       }
       return;
     }
@@ -78,7 +78,7 @@ export function MixerVideo({
       return;
     }
     if (needsResync(video.currentTime, target.sec)) {
-      try { video.currentTime = target.sec; } catch (e) { /* not seekable yet */ }
+      try { video.currentTime = target.sec; } catch { /* not seekable yet */ }
     }
     if (video.paused && !lastPlayRef.current) {
       lastPlayRef.current = true;
@@ -94,7 +94,10 @@ export function MixerVideo({
 
   return (
     <div className="mixer-video-block">
-      <div className={'mixer-video-frame' + (stripActive ? ' mixer-video-frame-dragging' : '')}>
+      <div
+        className={'mixer-video-frame' + (stripActive ? ' mixer-video-frame-dragging' : '') + (aspectRatio ? ' mixer-video-frame-portrait' : '')}
+        style={aspectRatio ? { aspectRatio } : undefined}
+      >
         {url ? (
           <video
             ref={setVideoNode}
@@ -129,6 +132,7 @@ export function MixerVideo({
             <span className="mixer-video-strip-name">{name}</span>
           </div>
         ) : null}
+        {children}
       </div>
       {elementError || error ? <div className="mixer-video-error" role="alert">{elementError || error}</div> : null}
       <div className="mixer-video-caption">{caption || ''}</div>

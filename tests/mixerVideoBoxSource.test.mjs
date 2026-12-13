@@ -17,7 +17,7 @@ const rule = (selector) => {
   return css.slice(at, css.indexOf('}', at));
 };
 
-test('the subtitle strip scales with the video width and is only as tall as its text', () => {
+test('the subtitle strip scales with the video width and has one fixed height for two lines', () => {
   assert.match(rule('mixer-video-stage'), /container-type:\s*inline-size/, 'the box is a size container');
   const caption = rule('mixer-video-caption');
   assert.match(caption, /font-size:\s*clamp\(9px,\s*3\.4cqw,\s*22px\)/, 'the text scales with the box width');
@@ -26,34 +26,36 @@ test('the subtitle strip scales with the video width and is only as tall as its 
   assert.match(caption, /-webkit-line-clamp:\s*2/, 'at most two lines');
   assert.match(caption, /overflow:\s*hidden/);
   assert.equal(/#/.test(caption), false, 'no literal colour in the caption rule');
-  assert.equal(caption.includes('height: 88px'), false, 'the fixed 88px box is gone');
-  assert.equal(caption.includes('min-height'), false, 'no minimum height above one line');
+  assert.match(caption, /height:\s*calc\(clamp\(9px,\s*3\.4cqw,\s*22px\) \* 2 \* 1\.3 \+ 8px\)/, 'one fixed height for a given video size, with no cue, one line or two');
+  assert.equal(caption.includes('min-height'), false, 'the height itself is fixed, not a minimum above one line');
 });
 
-test('the size slider has a plain round thumb and no number element', () => {
+test('the size slider has a plain round thumb and no number element and no size title', () => {
   const sizeRowAt = panel.indexOf('mixer-video-dock-size-row');
   assert.ok(sizeRowAt > -1, 'the size row exists');
-  const sizeRow = panel.slice(sizeRowAt, panel.indexOf('mixer-video-dock-actions', sizeRowAt));
+  const sizeRow = panel.slice(sizeRowAt, panel.indexOf('mixer-video-fullscreen-error', sizeRowAt) > -1 ? panel.indexOf('mixer-video-fullscreen-error', sizeRowAt) : panel.indexOf('</VideoPanelBoundary>', sizeRowAt));
   assert.equal(sizeRow.includes('slider-bubble'), false, 'the size number element is gone');
+  assert.equal(sizeRow.includes('mixer-video-dock-size-label'), false, 'the visible size title is gone');
+  assert.equal(panel.includes('mixer-video-dock-size-label'), false, 'no size title label anywhere in the panel');
+  assert.equal(css.includes('.mixer-video-dock-size-label'), false, 'the size title CSS is gone');
   assert.ok(sizeRow.includes('aria-label="Video size"'), 'the slider keeps its accessible name');
-  assert.ok(sizeRow.includes('min="320"') && sizeRow.includes('max="560"'), 'the slider range stays');
+  assert.ok(sizeRow.includes('min={dockSizeMin}') && sizeRow.includes('max={dockSizeMax}'), 'the slider bounds come from the dock size constants');
   const thumbAt = css.indexOf('.pill-slider input[type="range"]::-webkit-slider-thumb');
   const thumb = css.slice(thumbAt, css.indexOf('}', thumbAt));
   assert.equal(/#/.test(thumb), false, 'the thumb uses the accent variable, not a literal');
 });
 
 test('the fullscreen button is inside the video box, not in the icon row', () => {
-  const stageAt = panel.indexOf('className="mixer-video-stage"');
+  const stageAt = panel.indexOf("className={'mixer-video-stage'");
   assert.ok(stageAt > -1, 'the video stage exists');
   const fullAt = panel.indexOf("aria-label={mixerFullscreen ? 'Exit full screen' : 'Full screen'}");
   assert.ok(fullAt > stageAt, 'the fullscreen button is inside the stage');
   const stageEnd = panel.indexOf('mixer-video-dock-size-row', fullAt);
   assert.ok(stageEnd > fullAt, 'the button is before the size row, inside the stage');
-  const actionsAt = panel.indexOf('mixer-video-dock-actions');
-  const actionsEnd = panel.indexOf('</div>', actionsAt);
-  const actions = panel.slice(actionsAt, actionsEnd);
-  assert.equal(actions.includes("'Exit full screen' : 'Full screen'"), false, 'the icon row must not hold the fullscreen button');
-  assert.ok(actions.includes('Export SRT'), 'the actions row keeps Export SRT');
+  const dockAt = panel.indexOf("className={'mixer-video-dock'");
+  const dock = panel.slice(dockAt, panel.indexOf('mixer-message', dockAt));
+  assert.equal(dock.includes('Export SRT'), false, 'Export SRT moved out of the dock to the header');
+  assert.equal((panel.match(/mixer-video-fullscreen-btn/g) || []).length, 1, 'exactly one fullscreen button');
 });
 
 test('Ctrl+Shift+Space toggles the video full screen only with a video, and App keeps the text branch', () => {
