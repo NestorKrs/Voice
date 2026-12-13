@@ -1,6 +1,6 @@
 # Refactoring handoff
 
-Version: 0.2.305-beta (2026-12-13). This file is the map for the next person. Every later refactor task updates it in place; a task that does not touch it is not finished.
+Version: 0.2.306-beta (2026-12-13). This file is the map for the next person. Every later refactor task updates it in place; a task that does not touch it is not finished.
 
 ## Goal
 
@@ -22,16 +22,16 @@ Cut re-renders and per-frame work without changing behaviour or looks, then move
 - 20261213-9 (0.2.300-beta): E1+E2 done as pure moves. MixerPanel canvas drawing (voice/music/ruler/SFX) into src/mixerDraw.js (107 lines; drawVoiceLane/drawMusicLane/drawRuler/drawSfxLane); ClipEditor waveform drawing into src/clipDraw.js (147 lines; drawWaveform). Effects, deps and canvas sizing stay in the components. MixerPanel.jsx 4359 -> 4266 lines, ClipEditor.jsx 1753 -> 1624 lines. 2 new behaviour tests (tests/mixerDraw.test.mjs 13, tests/clipDraw.test.mjs 8) with a recording fake ctx; 7 source scans retargeted to the new files (clipEditorSource, mixerDrawFix, mixerLayoutWiringSource, mixerTimelineSource, mixerViewWiringSource, mixerReadabilitySource, mixerRemoveRepaintSource). AGENTS.md rule 3a makes updating this file permanent for move/split/speed tasks. Full npm test 2251 pass, 0 fail. Source-tested only; the owner's build and live visual check are the real check.
 - 20261213-10 (0.2.302-beta): E3 playhead drag moved. src/mixerGestures.js (131 lines) exports createPlayheadDrag(deps) with the four handlers plus playheadTimeAt and seekEngineAt, bodies and names unchanged, no React/hooks/module state; MixerPanel.jsx 4267 -> 4190 lines. paintPlayhead and laneBox stay in the component and are passed in (the playback loop paints every frame; pan/range/seekAt share laneBox). New tests/mixerGestures.test.mjs (10 behaviour tests: guards, capture, coalescing, clamp ends in full and zoomed views, commit/resume, click vs drag, cancel, pending frame). tests/mixerPlayheadDragSource.test.mjs retargeted to the new file for the three handler slices with the same assertions, paint slice anchored on the next panel declaration. Full npm test 2261 pass, 0 fail. Source-tested only; .jsx and drag feel UNPROVEN here (no build, no browser).
 - 20261213-11 (0.2.305-beta): E3 trim drag moved. Task 1 wrote docs/mixer-trim-map.md (73 lines). src/mixerGestures.js 131 -> 297 lines now also exports createTrimDrag(deps) with onTrimHandleDown/Move/Up/Cancel, bodies byte-identical to the panel originals (verified by slice diff), no React/hooks/module state; refs pass as objects, panel values (musicInfo, musicTrim, params, durationSec, fullMusicSeconds, offsetBounds, pxPerSec) and setters/helpers (setTrimPreview, setDragOffset, setSnapping, commitMusicClip, reloadMusicEngine) pass in deps, pure imports (pxToSec, trimDragLeft/Right, SNAP_PX/snapSeconds, clampTrim) live in the new file. MixerPanel.jsx 4203 -> 4058 lines; the double-click reset and all JSX stay. 13 new trim behaviour tests in tests/mixerGestures.test.mjs (23 total there: down guards/snapshot/capture, both handles and clamps incl. minimum length, Ctrl snap on/off both edges, zoomed view, idle/other-pointer moves, exactly one commit per release, unmoved release, cancel). 7 source scans retargeted to mixerGestures.js with the same assertions (mixerTrimHandlesSource, mixerDragKindGuardSource, mixerLayoutWiringSource, mixerFadeKeepSource, mixerSnapWiringSource, mixerHistorySource, mixerViewWiringSource). Full npm test 2278 pass, 0 fail. Source-tested only; .jsx and drag feel UNPROVEN here (no build, no browser).
+- 20261213-12 (0.2.306-beta): hygiene and speed part 1. Task 1 wrote docs/app-progress-map.md (45 lines) mapping the five idle resets and every progress consumer. Task 2 (cleanup only) added resetSchedToIdle in src/App.jsx directly above handleProviderChange (the five inlined copies were byte-identical as statements; panelClass sits below every call site, so it could not anchor the helper); 5 call sites; 1 new source-scan test in tests/resetPathsSource.test.mjs; projectsUiSource retargeted. Task 3 (speed only) added src/progressStore.js (38 lines, createProgressStore: stable snapshot, per-field non-finite guard, idempotent unsubscribe) and tests/progressStore.test.mjs (122 lines, 7 behaviour + 2 source scans); App's engine onChange writes the store on every report and calls setPlayerState only when a field other than position changed or duration changed; PlayerSeekBar (seek bar and elapsed label) and ActiveChunkRow (active row progress only) subscribe through useSyncExternalStore; the arrow-key nudger reads the store snapshot. src/App.jsx 3098 -> 3172 lines. Source scans retargeted with the same assertions: chunkRowSource, mixerBarControlSource (seek slice and panel-transport assertion), projectsUiSource (nudge). Full npm test 2288 pass, 0 fail. Source-tested only; .jsx cannot be compiled here and the render-count gain is UNPROVEN (no build, no browser): the owner checks it with the React DevTools Profiler before and after.
 - Earlier batches (0.2.2xx and below) are in CHANGELOG.md; none of them extracted a module.
 
 Only source-tested so far: every batch above. Nothing has been measured in a browser here (no build, no DOM, no React DOM).
 
 ## Speed items left, ranked
 
-1. App progress subscription (S1 row 7): App re-renders about 4/s while playing because playerState changes on the engine's timeupdate. Move the progress consumers to a child subscribed to the engine (useSyncExternalStore or a small subscription) and keep playerState for the transport handlers. Expected gain: the largest single render count in the app. Risk: medium; the engine is a ref and the subscription must be idempotent. Deferred to the next speed task, not started.
-2. Lazy loading MixerPanel and ClipEditor (S3): both are static imports; the reader's first load pays their parse/exec. Expected saving: initial chunk size; the exact split is unproven. Risk: medium (Suspense fallback unless preloaded). Deferred: the app is local, so the cost is parse/exec, not network; measure with the build before/after.
-3. Clip editor follow-when-zoomed: already rAF-driven and reads the live position; no further work.
-4. Mixer SFX canvases redraw on every mixView change (one canvas per clip): a possible per-frame cost while playing, not measured. Low priority; needs a measurement first.
+1. Lazy loading MixerPanel and ClipEditor (S3): both are static imports; the reader's first load pays their parse/exec. Expected saving: initial chunk size; the exact split is unproven. Risk: medium (Suspense fallback unless preloaded). Deferred: the app is local, so the cost is parse/exec, not network; measure with the build before/after.
+2. Clip editor follow-when-zoomed: already rAF-driven and reads the live position; no further work.
+3. Mixer SFX canvases redraw on every mixView change (one canvas per clip): a possible per-frame cost while playing, not measured. Low priority; needs a measurement first.
 
 Nothing else in docs/refactor-plan.md S1-S5 is both unmoved and expensive.
 
@@ -46,7 +46,7 @@ Each extraction keeps the current behaviour and its source tests green or retarg
 
 ## Source-text tests today
 
-- 55 test files read src/App.jsx, 99 read src/MixerPanel.jsx and 20 read src/ClipEditor.jsx (grep -rl by file name in tests/, 2026-12-13 at 0.2.305-beta). src/mixerGestures.js is read by 9 test files, src/mixerDraw.js by 7 and src/clipDraw.js by 2. The batch-8 method (including helper-built paths) gave 54/96/20 at 0.2.297; the later +1/+3s are later test files, not these behaviour tests (they import the new modules, they do not read the .jsx sources).
+- 56 test files read src/App.jsx, 99 read src/MixerPanel.jsx and 20 read src/ClipEditor.jsx (grep -rl by file name in tests/, 2026-12-13 at 0.2.306-beta). src/mixerGestures.js is read by 9 test files, src/mixerDraw.js by 7, src/clipDraw.js by 2 and src/progressStore.js by 1. The batch-8 method (including helper-built paths) gave 54/96/20 at 0.2.297; the later +2/+3s are later test files, not these behaviour tests (they import the new modules, they do not read the .jsx sources).
 - A move that removes a declaration or string those files name breaks them. A move that keeps the old name (re-export or alias) and changes only internals passes.
 - How to retarget without weakening: copy the assertion, point it at the new module's export or the new file path, keep the same intent and the same strictness, and name the changed test in the report. Never shorten a slice to a prefix that could match the wrong effect, never delete a test, never drop an assertion.
 - Slices that pin handler bodies by name (resetPathsSource, staleNotesSource, dropResetAndClearKeySource) break if a handler moves; move the handler and update those slices together, in the same task.
@@ -54,7 +54,6 @@ Each extraction keeps the current behaviour and its source tests green or retarg
 
 ## Open audit leftovers
 
-- Duplicate reset block: the idle reset is inlined at several handlers (setSchedState({ state: 'idle', ... }) around App.jsx:705, 1151, 1261, 1511) and again in resetForNewText (App.jsx:2274). One shared helper would remove the drift; not started, it is a cleanup, not a speed task.
 - studioTabs.js: the module exists and its tests import it, but the app must not import it (0.2.293 removed the import; two source tests pin that). Leftover: a dead app module kept for its pure tests; deleting it would break those tests, so it stays.
 - Stale doc versions: docs/plan.md still describes the old Web Audio player and one model; docs/chunk-rows-plan.md is from 0.2.184 and its line numbers are historical; docs/refactor-plan.md was audited at 0.2.293. None is a source of truth; code and package.json are.
 
@@ -64,6 +63,6 @@ The owner's voice script: its start and restart commands serve the production bu
 
 ## Next step
 
-E1 and E2 are done (0.2.300-beta), the E3 playhead half is done (0.2.302-beta) and the E3 trim half is done (0.2.305-beta). Next step: owner live check, then fade drag as its own batch, then E4 last.
+Owner live check, then fade drag as its own batch, then E4 last.
 
 Every later refactor task updates this file: the done list, the plan position and any test counts that moved.
