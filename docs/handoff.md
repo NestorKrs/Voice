@@ -1,12 +1,15 @@
 # Handoff
 
-Version: 0.2.280-beta (2026-12-13). Backup counter: 2 in docs/backup-log.md. Batch 20261213-1 Task 4 handoff DONE (docs only).
+Version: 0.2.283-beta (2026-12-13). Backup counter: 5 in docs/backup-log.md. Batch 20261213-1 Tasks 2, 3 and 4 DONE (Task 1 diagnosis DONE, Task 5 handoff DONE); review fixes DONE (load/split step fields, SRT disabled reasons); 20261213 crash fix DONE (VIDEO_EXTENSIONS import, MixerErrorBoundary around MixerPanel, fallback CSS, source tests); docs/mixer-handoff.md updated.
 
 ## State
 
 - Video lane header remains exactly VIDEO and last. Its drop target is VideoRail beside the timeline lanes; drag highlight and drop hint are shown there. When a video is loaded, the rail hides and the video dock appears beside the lanes.
-- The video dock sits in the lane area: `.mixer-rows-area` is a flex row with the lane column (`flex: 1 1 auto`) and the dock (420px default, S/M/L, drop replace, mute/volume/remove, Replace/Export SRT). The dock is sticky at top 8 and max-width 100%. It renders only when a video is loaded; with no video the rail is beside the lanes. Below 1100px the rows area stacks and the dock is static, order -1, above the lanes.
-- The old full-width picture row, its footer, the `.mixer-body` two-column grid and the rail's floating replace box are gone. One MixerVideo/one video element; SRT export still reads captionSegmentsRef; captions are not rendered under the picture.
+- The video dock sits in the lane area: `.mixer-rows-area` is a flex row with the lane column (`flex: 1 1 auto`) and the dock (420px default, S/M/L, drop replace, controls, Export SRT/Remove audio). The dock is sticky at top 8 and max-width 100%. It renders only when a video is loaded; with no video the rail is beside the lanes. Below 1100px the rows area stacks and the dock is static, order -1, above the lanes.
+- The old full-width picture row, its footer, the `.mixer-body` two-column grid and the rail's floating replace box are gone. One MixerVideo/one video element; the picture is the object URL only, the audio split is a separate step after metadata, and captions are not rendered under the picture.
+- Video safety: the audio split runs only up to 200 MB / 660 s; over either limit the picture still loads and the dock shows the exact reason. A format the browser cannot play shows "This browser cannot play this video format." plus the media error code. The dock is wrapped in a video-panel error boundary with a Remove video fallback. Every load/split step logs step name, size, duration and result. No load path calls requestFullscreen, and a file is never auto-restored on startup (the in-memory panel session still restores on an open/close round trip).
+- Video in the side panel: the picture is width 100%, height auto, max-height 100%, object-fit contain, playsInline, no autoPlay. A Full screen / Exit full screen button calls requestFullscreen on the video element; a refusal shows its exact message. While full screen, a capture-phase Escape listener stops the event so the Mixer does not close. The transport drives play/pause/seek with a 0.15 s resync, and past the end the last frame is held (before the start, the first frame). Remove video clears picture and split audio; Remove audio clears the split audio alone and keeps the picture.
+- SRT: the dock's Export SRT reuses the shared builder through the mixer cue rules (delivery/break tags removed, max 2 lines of 42 characters, 1-7 s, never overlapping) and saves `<base>.srt` with the same picker-first save flow. It is disabled with the exact reasons "No voice audio to export yet.", "No voice text to export yet." or "No voice audio or text to export yet.", and the status log reports the saved cue count and how many cues used estimated timing.
 - Voice, music, SFX and video mute keep the volume position/value visible and grayed out; unmute restores the prior gain.
 - Ctrl+wheel scaling uses wheel delta on both text surfaces; the shortcut catalog tracks the expression. The Text panel collapses from its chevron; its redundant header toggle is gone.
 - Mixer/Clip Editor columns transition smoothly unless reduced motion is requested. Range handles sit below ruler labels; timer and toolbar positions are unchanged.
@@ -15,56 +18,57 @@ Version: 0.2.280-beta (2026-12-13). Backup counter: 2 in docs/backup-log.md. Bat
 
 ## Verified here
 
-- Full npm test summary (real run):
-  ℹ tests 2125
+- Full npm test summary (real run, after bookkeeping):
+  ℹ tests 2146
   ℹ suites 10
-  ℹ pass 2125
+  ℹ pass 2146
   ℹ fail 0
   ℹ cancelled 0
   ℹ skipped 0
   ℹ todo 0
-  ℹ duration_ms 16702.952063
-- Diagnosis detail: docs/mixer-layout-diagnosis.md (90 lines).
-- Dock/layout source tests: rows-area flex row, dock inside it after the timeline rows, 420px default, S/M/L, 16:9/object-fit contain, sticky/drag-over, wiring, rail hidden with a video, 1100 stack, no persistence, 768 block hash untouched.
-- Old markup zero: mixer-video-row/footer/audio, video-rail-drop-replace.
-- Not tested here: JSX/CSS compilation, browser behavior, alignment, widths, playhead, drag, video playback, the reported full-screen/crash. The owner's build/live check is required.
+  ℹ duration_ms 16586.434332
+- New: tests/mixerVideoSplitSource.test.mjs (10: split limits/messages, URL-only picture, boundary, media error code, load path never full screen, full-screen button/Escape, last frame/0.15 s, four-field step logging), tests/mixerSrtCues.test.mjs (8: wrapping, hard split, 1 h timestamps, 1/7 s clamping, no overlap, tag removal, numbering, separate absent-audio/absent-text reasons), tests/mixerCrashBoundary.test.mjs (2: VIDEO_EXTENSIONS import and App/MixerPanel boundary).
+- Retargeted to this batch: tests/mixVideo.test.mjs (0.15 s tolerance), tests/mixerVideoSource.test.mjs (split audio has its own remove), tests/mixerVideoDockSource.test.mjs (ref callback and height auto/max-height), tests/srtExportSource.test.mjs (mixer cue builder, disabled reason, save before await).
+- Diagnosis detail: docs/mixer-video-diagnosis.md (76 lines).
+- Not tested here: JSX/CSS compilation, browser behavior (video decode, fullscreen, codecs, memory), alignment, widths, playhead, drag, video playback, the reported full-screen/crash, and the live SRT save dialog. The owner's build/live check is required.
 
 ## Owner live check (Brave)
 
-1. Every track head starts at the same height as its lane and stays aligned for all four tracks.
-2. The timer chip sits above the ruler without touching it.
-3. The ruler and lanes reach the right edge (or the dock when a video is loaded).
-4. The SFX and music lanes show one hint each with no line through it.
-5. With a video loaded the picture appears in a dock on the right at 16:9, sticks while scrolling, and the S/M/L buttons change its width.
-6. Mute, volume, remove, Replace video and Export SRT in the dock behave exactly as before.
-7. Dropping a video file onto the dock replaces the video.
-8. The floating replace box and the big black box are gone.
-9. Video still plays in sync with the voice.
-10. Below 1100px the dock moves above the timeline.
-11. Zoom, pan, trim, fades, snap, undo/redo, Loop, Duck, file drops and the clip editor are unchanged.
-12. The phone layout is unchanged.
+1. Load a small MP4: it plays in the right side panel, the SRT button is enabled, and the status log names the load steps.
+2. Load a large one (over 200 MB or 660 s): the picture still loads and the panel shows the exact reason the audio was not split.
+3. Load a MOV: it plays if the browser supports it, otherwise the exact format message and media error code appear with no crash.
+4. Video stays in the side panel; Full screen shows it full screen, and Exit full screen or Esc leaves the Mixer open.
+5. Play, pause and seek stay in sync with the Mixer transport; no doubled audio; past the end the last frame holds.
+6. Remove video removes picture and split audio; Remove audio clears the split audio and keeps the picture.
+7. Download SRT (Export SRT) and open it in a video editor: cues are within 2 lines of 42 characters, 1-7 s, non-overlapping, past 1 hour formatted correctly.
+8. Restart the app after loading a video: no video is restored, and the app still opens.
+9. The reported full-screen/crash does not recur; if it does, paste the console stack and the running build version.
+10. JSX/CSS compile and the owner's vship build/live checks pass; the phone layout is unchanged.
 
 ## Known bugs
 
-- The reported full-screen/crash is not proven fixed live; the dock is beside the lanes at 420px/max-width 100% with one video and no full-screen rule; the owner's live retest is required.
-- Reported poor video-audio quality remains unverified without a reproducing clip and symptom details.
-- Parked, not built: dock hide/show button, floating mini-preview while scrolling, timecode overlay on the video, fullscreen preview, saving the dock size.
+- The reported full-screen/crash is fixed in code (the missing VIDEO_EXTENSIONS import is back, the whole MixerPanel is wrapped in MixerErrorBoundary with a Close button, and no load path requests full screen); the live retest is still required. Browser behavior cannot be proven in the sandbox.
+- There is no split-audio lane in the mix engine: the video element is the only audio path, so "mute the element when the split audio is on the timeline" has no trigger. Adding the video audio to the engine would change exported audio and is a separate decision.
+- A clip pushed to the Mixer has no offsets/indexes, so its caption is empty and Export SRT is disabled with the exact reason. Normal voice loads produce cues.
 - JSX/CSS not compiled here; the owner's build/live check is the real test.
 
 ## Open decisions
 
-- If the crash persists after the rebuild, capture the console stack and whether the running build is the 0.2.280 dock build.
+- Whether the video audio should join the mix engine (and the exported mix) — not done; it would change exported audio.
+- Whether a second "Download SRT" next to the Mixer Download is wanted. The dock's Export SRT is the one export; a duplicate button was not added.
 
 ## Next steps
 
-Owner: rebuild/restart, run the live checks above, paste the stack if the crash persists, then commit. If clean, the dock fix is done; if not, the stack identifies the runtime cause.
+Owner: run the live checks above, paste any stack or SRT problem, then commit. If clean, the batch is done; if not, the stack or the SRT text identifies the cause.
 
 ## Files not yet committed
 
-src/MixerPanel.jsx, src/App.css, src/VideoRail.jsx, tests/mixerVideoDockSource.test.mjs, tests/mixerVideoLayoutSource.test.mjs, tests/mixerVideoMuteSource.test.mjs, tests/mixerVideoRailSource.test.mjs, tests/mixerVideoSource.test.mjs, tests/mixerSfxLaneSource.test.mjs, tests/srtExportSource.test.mjs, tests/mixerLayoutLikeEditorSource.test.mjs, tests/mixerTrackRowsSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md
+src/MixerPanel.jsx, src/MixerVideo.jsx, src/VideoPanelBoundary.jsx, src/mixVideo.js, src/srt.js, src/App.css, tests/mixerVideoSplitSource.test.mjs, tests/mixerSrtCues.test.mjs, tests/mixerVideoSource.test.mjs, tests/mixerVideoDockSource.test.mjs, tests/mixVideo.test.mjs, tests/srtExportSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/mixer-handoff.md, docs/batch.md, docs/mixer-video-diagnosis.md, src/App.jsx, src/MixerErrorBoundary.jsx, tests/mixerCrashBoundary.test.mjs
 
 ## Task log (latest)
 
-- 20261213 batch 20261213-1: Task 1 DONE (diagnosis, docs/mixer-layout-diagnosis.md 90 lines), Task 2 DONE 0.2.278-beta (track rows, timer row, full-width lanes, single playhead; 2110/0), Task 3 NOT RUN, Task 4 handoff DONE 0.2.280-beta (docs only; 2125/0).
+- 20261213 review fix (0.2.282-beta): every load/split step logs step, size, duration and result through one logger; Export SRT disabled with separate exact no-voice-audio/no-voice-text reasons; full npm test 2144/0.
+- 20261213 crash fix (0.2.283-beta): imported VIDEO_EXTENSIONS in MixerPanel's mixVideo import, wrapped the whole MixerPanel in MixerErrorBoundary (Mixer error: <message> plus Close calling closeMixer, logged), added the fallback CSS and tests/mixerCrashBoundary.test.mjs; full npm test 2146/0.
+- 20261213 batch 20261213-1: Task 1 DONE (diagnosis, docs/mixer-video-diagnosis.md 76 lines), Task 2 DONE 0.2.281-beta (crash fix, split limits, boundary, logging; 2141/0), Task 3 DONE (panel sizing, full screen, Escape guard, 0.15 s resync, last frame, Remove audio), Task 4 DONE (mixer cue builder, disabled reason, log), Task 5 handoff DONE (this file and docs/mixer-handoff.md).
 - 20261213 Dock fix: moved the dock into the lane area beside the lanes (`.mixer-rows-area` flex row), 420px default/S/M/L, 1100 stack, rail beside lanes when no video, old grid/row/floating box removed; tests retargeted; full npm test 2125/0, 0.2.280-beta.
 - 20261213 Range marker: lane-area start at the lane 0 point, last-lane bottom (VIDEO if video, else MUSIC), test retargeted, 0.2.279-beta (full npm test 2110/0)
