@@ -130,7 +130,9 @@ export function createScheduler({ chunks, voice, lookahead, cache, speak, counte
             break;
           }
           if (typeof pauses.onReport === 'function') {
-            try { pauses.onReport(idx, report); } catch {}
+            try { pauses.onReport(idx, report); } catch (e) {
+              onLog('Pause report failed chunk ' + (idx + 1) + ': ' + (e && e.message ? e.message : String(e)));
+            }
           }
           state.chunks[idx].status = 'ready';
           state.chunks[idx].error = null;
@@ -214,7 +216,9 @@ export function createScheduler({ chunks, voice, lookahead, cache, speak, counte
             break;
           }
           if (typeof pauses.onReport === 'function') {
-            try { pauses.onReport(idx, report); } catch {}
+            try { pauses.onReport(idx, report); } catch (e) {
+              onLog('Pause report failed chunk ' + (idx + 1) + ': ' + (e && e.message ? e.message : String(e)));
+            }
           }
         }
 

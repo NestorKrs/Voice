@@ -3556,12 +3556,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const loadClipsVoice = () => {
     if (!pushedClips || pushedClips.length === 0) return;
     const rate = pushedClipsRate || (voiceRef.current ? voiceRef.current.rate : 0);
-    if (!rate) { const message = 'Load a voice first.'; setMixWarning(message); showStatus(message, true); logEvent('Mixer blocks: ' + message); return; }
+    if (!rate) { const message = 'Load a voice first.'; showStatus(message, true); logEvent('Mixer blocks: ' + message); return; }
     const layout = defaultLayout(pushedClips, rate, 0.3);
     const seconds = arrangedSeconds(layout, rate);
     if (seconds > MAX_ARRANGED_SECONDS) {
       const message = 'Voice is too long for the Mixer (' + Math.floor(seconds) + ' s, maximum 600 s). Choose a single chunk.';
-      setMixWarning(message);
       showStatus(message, true);
       logEvent('Mixer blocks too long: ' + message);
       return;

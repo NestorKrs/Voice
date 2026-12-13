@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { APP_VERSION } from './version.js';
-import { loadSettings, saveSettings, loadText, saveText, hasKey, saveKey, clearKey } from './settingsStore.js';
+import { loadSettings, saveSettings, loadText, saveText, hasKey, saveKey, clearKey, clearKeyOutcome } from './settingsStore.js';
 import { computeStats } from './textStats.js';
 import { chunkText, cleanText } from './textPipeline.js';
 import { selectionReadState } from './selectionSpeech.js';
@@ -1128,16 +1128,11 @@ export default function App() {
   };
   const handleClearKey = () => {
     logEvent('Clear key pressed');
-    try {
-      if (!storage) return;
-      clearKey(storage);
-      setKeySet(false);
-      setNotice('Key cleared.');
-    } catch (e) {
-      const m = e && e.message ? e.message : 'error';
-      setJobError(m);
-      logEvent(m);
-    }
+    if (!storage) return;
+    const outcome = clearKeyOutcome(keySet, clearKey(storage));
+    setKeySet(outcome.keySet);
+    setNotice(outcome.notice);
+    if (outcome.failed) logEvent('Clear key failed');
   };
   const handleSaveSettings = () => {
     logEvent('Save settings pressed');
@@ -1260,6 +1255,8 @@ export default function App() {
       mixerSessionRef.current = null;
       setPushedClips(null);
       cancelScheduler();
+      lastRunChunksRef.current = null;
+      lastPlayheadRef.current = null;
       setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
       setJobError('');
       if (playerEngineRef.current) playerEngineRef.current.reset();

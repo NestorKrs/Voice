@@ -88,7 +88,17 @@ export function saveKey(storage, key) {
 export function clearKey(storage) {
   try {
     storage.removeItem('voice.apiKey');
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The clear-key UI outcome: the key stays shown as set and the exact failure
+// notice is shown when removal failed. Never carries or logs the key.
+export function clearKeyOutcome(keySet, cleared) {
+  if (!cleared) return { keySet, notice: 'Key could not be cleared.', failed: true };
+  return { keySet: false, notice: 'Key cleared.', failed: false };
 }
 
 // only the speechClient wiring may import this function
