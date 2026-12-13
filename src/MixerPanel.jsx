@@ -1051,6 +1051,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   // Remove the split audio (the decoded peaks behind the VIDEO lane) while
   // keeping the picture and its URL. Remove video clears both together.
+  // currently not in use: the lane X button was removed by owner request;
+  // the function stays for a possible future control.
+  // eslint-disable-next-line no-unused-vars -- retained for a future control (owner request)
   const handleSplitAudioRemove = () => {
     if (!videoAudioInfo) return;
     setVideoAudioInfo(null);
@@ -4026,14 +4029,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               </div>
                             </div>
                             <div className="mixer-head-actions">
-                              <button
-                                type="button"
-                                className="icon-btn mixer-remove"
-                                aria-label={videoAudioInfo ? 'Remove audio' : 'No video audio.'}
-                                title={videoAudioInfo ? 'Remove audio' : 'No video audio.'}
-                                disabled={!videoAudioInfo}
-                                onClick={handleSplitAudioRemove}
-                              ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
                               <span className="mixer-music-length">Offset {signedOffsetText(videoOffset)}</span>
                             </div>
                           </div>
@@ -4174,7 +4169,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 <span className="mixer-video-dock-size-label">Size</span>
                 <div className="pill-slider mixer-video-dock-size-slider" style={{'--val': (videoDockWidth - 320) / (560 - 320)}}>
                   <input type="range" min="320" max="560" step="1" value={videoDockWidth} onChange={(e) => setVideoDockWidth(Number(e.target.value))} aria-label="Video size" />
-                  <span className="slider-bubble">{videoDockWidth} px</span>
+                  <span className="slider-bubble">{videoDockWidth}</span>
                 </div>
               </div>
             <div className="mixer-video-dock-actions">

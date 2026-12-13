@@ -73,7 +73,7 @@ test('the header holds the controls and the dock buttons row holds Remove video'
   const header = panel.slice(headerAt, headerEnd);
   assert.ok(header.includes('aria-label="Video volume"'), 'the header must keep the volume slider');
   assert.ok(header.includes('toggleVideoMute'), 'the header must have the mute');
-  assert.ok(header.includes("aria-label={videoAudioInfo ? 'Remove audio' : 'No video audio.'}"), 'the header must have Remove audio');
+  assert.equal(header.includes('Remove audio'), false, 'the header must not have Remove audio (removed by owner request)');
   assert.ok(header.includes('Offset {signedOffsetText(videoOffset)}'), 'Offset stays in the header');
   assert.equal(header.includes('mixer-music-name'), false, 'the video name must not be in the header');
   assert.equal(header.includes('Duration {formatTime(videoDuration, 1)}'), false, 'the video Duration must not be in the header');

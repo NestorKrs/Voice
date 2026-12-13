@@ -56,7 +56,7 @@ test('removing the video clears the audio-removed flag and the split audio has i
   assert.ok(splitAt > removeAt, 'the split audio must have its own remove handler');
   assert.ok(panel.slice(splitAt, splitAt + 400).includes('setVideoAudioInfo(null)'), 'removing the split audio must clear the peaks');
   assert.equal((panel.match(/aria-label="Remove video audio"/g) || []).length, 0, 'the video remove keeps the Remove video label');
-  assert.ok(panel.includes('Remove audio'), 'the dock must offer the split-audio remove');
+  assert.equal(panel.includes('Remove audio'), false, 'no Remove audio control may remain (button removed, handler kept)');
 });
 
 test('the video path makes no request, speech call or request counter', () => {
@@ -69,7 +69,7 @@ test('the video path makes no request, speech call or request counter', () => {
 
 test('the picture is a 16:9 frame with no native controls and no new timer', () => {
   assert.ok(css.includes('.mixer-video-frame {') && css.includes('aspect-ratio: 16 / 9'), 'the frame must be 16:9');
-  assert.ok(css.includes('.mixer-video { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain;'), 'the video must be width 100%, height auto, capped by the panel, contain');
+  assert.ok(css.includes('.mixer-video { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; object-fit: contain;'), 'the video must be auto width, capped by the frame, contain');
   assert.ok(video.includes('controls={false}'));
   assert.equal(video.includes('setInterval'), false, 'the video must not start a timer');
   assert.equal(video.includes('requestAnimationFrame'), false, 'the video must not start its own loop');

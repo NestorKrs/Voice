@@ -15,12 +15,13 @@ const between = (text, start, end) => {
   return text.slice(at, to);
 };
 
-test('the VIDEO header has the mute, volume and Remove audio controls and keeps Offset', () => {
+test('the VIDEO header has the mute and volume controls, no Remove audio button, and keeps Offset', () => {
   const head = between(panel, '<span className="mixer-track-head-name">VIDEO</span>', '<VideoAudioLane');
   assert.ok(head.includes("videoMuted ? 'Unmute video audio' : 'Mute video audio'"), 'the header must have the video mute button');
   assert.ok(head.includes('aria-label="Video volume"'), 'the header must have the video volume slider');
-  assert.ok(head.includes("aria-label={videoAudioInfo ? 'Remove audio' : 'No video audio.'}"), 'the Remove audio button must be disabled with No video audio.');
-  assert.ok(head.includes('onClick={handleSplitAudioRemove}'), 'Remove audio must call the panel handler');
+  assert.equal(head.includes('Remove audio'), false, 'the Remove audio button must be gone from the lane header');
+  assert.ok(panel.includes('const handleSplitAudioRemove'), 'the remove-audio function must stay');
+  assert.ok(panel.includes('currently not in use'), 'the kept function must be marked currently not in use');
   assert.ok(head.includes('Offset {signedOffsetText(videoOffset)}'), 'Offset must stay in the header');
   assert.equal(head.includes('mixer-music-name'), false, 'the video name must not be in the header');
   assert.equal(head.includes('Duration {formatTime(videoDuration, 1)}'), false, 'the video Duration must not be in the header');
@@ -85,13 +86,16 @@ test('the Download mix does not carry video audio', () => {
   assert.equal(mixExport.includes('videoName'), false, 'the Download mix must not include the video name');
 });
 
-test('a fake removed-audio state is silent and has no waveform', () => {
-  const muted = false;
-  const audioRemoved = true;
-  const elementMuted = muted || audioRemoved;
-  assert.equal(elementMuted, true, 'the element is muted when the audio is removed');
-  const peaks = audioRemoved ? null : [0.5, 0.25];
-  assert.equal(peaks, null, 'the lane waveform is cleared');
-  const mixHasVideoAudio = false;
-  assert.equal(mixHasVideoAudio, false, 'the mix has no video audio to include');
+test('removed audio mutes the element and clears the lane peaks', () => {
+  assert.ok(video.includes('video.muted = muted || audioRemoved;'), 'the element must mute when the audio is removed');
+  assert.ok(panel.includes('peaks={videoAudioRemoved ? null : (videoAudioInfo ? videoAudioInfo.peaks : null)}'), 'the lane must receive null peaks when the audio is removed');
+  const handlerAt = panel.indexOf('const handleSplitAudioRemove');
+  assert.ok(handlerAt > -1, 'the kept remove handler must exist');
+  assert.ok(panel.slice(handlerAt, handlerAt + 400).includes('setVideoAudioRemoved(true)'), 'removing the audio must set the removed flag');
+});
+
+test('the lane canvas draws the buildPeaks pyramid, not a flat array', () => {
+  assert.ok(video.includes('peaks.levels'), 'the lane must read the pyramid levels');
+  assert.ok(video.includes('mins[idx]'), 'the lane must draw the level mins/maxs');
+  assert.equal(video.includes('peaks[Math.min(peaks.length'), false, 'the flat-array index that flattened every peak to 0 must be gone');
 });

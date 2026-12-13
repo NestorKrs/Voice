@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.289-beta - 2026-12-13
+- Mixer video section fixes: fixed-height 88px subtitle box (36px teal centred text on the deep-dark app background, always rendered so layout no longer jumps), video centred in the 16:9 frame, centred dock title, size-slider bubble without px, size row hidden in full screen, video-lane waveform fixed by drawing the buildPeaks level mins/maxs (the flat-array index flattened every peak to 0), Remove audio button removed from the VIDEO header (handler kept, marked currently not in use); tests/mixerVideoLane, mixerVideoLayoutSource and mixerVideoSource retargeted.
+
 ## 0.2.288-beta - 2026-12-13
 - Batch 20261213-2 Task 2 (subtitles and playhead): pure captionCueAt/mixerTime helpers, the dock passes the cue at the transport position, pointer-to-time uses the lane box (left 208, width W-208) for plain drag, Shift+drag and the handles; tests/mixerSubtitleScrub.test.mjs; stale assertions in mixerRangeSource/mixerViewWiringSource retargeted.
 - Batch 20261213-2 Task 3 (video loading and panel): one 32px dashed VIDEO strip, no Load video button, click/Enter/Space/drop loads at once, dock title above the picture, one 320-560 size slider with the pill markup, round Replace/Full screen buttons, Remove video moved into the button row, failVideoAudio for the split gates, VideoRail.jsx exports VideoStrip; tests/mixerVideoPanelSource.test.mjs; dock/rail/layout/mute/split/studio/sfx tests retargeted.

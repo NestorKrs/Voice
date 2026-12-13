@@ -127,7 +127,7 @@ export function MixerVideo({
         ) : null}
       </div>
       {elementError || error ? <div className="mixer-video-error" role="alert">{elementError || error}</div> : null}
-      {caption ? <div className="mixer-video-caption">{caption}</div> : null}
+      <div className="mixer-video-caption">{caption || ''}</div>
     </div>
   );
 }
@@ -158,14 +158,35 @@ export function VideoAudioLane({
     const left = Math.max(0, x0);
     const right = Math.min(canvas.width, x1);
     const centre = canvas.height / 2;
+    // buildPeaks returns a {levels:[{mins,maxes}]} pyramid, not a flat
+    // array; drawing peaks[i] gave NaN->0 for every column (flat line).
+    // Pick the level whose block fits about one pixel and draw signed min/max.
+    let mins = null;
+    let maxes = null;
+    if (peaks.levels && peaks.levels.length) {
+      const samplesPerPixel = durationSec > 0 && peaks.total > 0 ? (peaks.total / durationSec) * viewSpanSec / Math.max(1, canvas.width) : 0;
+      let level = 0;
+      for (let l = 1; l < peaks.levels.length; l += 1) {
+        if (peaks.baseBlock * 2 ** l > samplesPerPixel) break;
+        level = l;
+      }
+      mins = peaks.levels[level].mins;
+      maxes = peaks.levels[level].maxes;
+    }
     ctx.strokeStyle = accent;
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = Math.round(left); x < right; x += 2) {
       const frac = (x - left) / Math.max(1, right - left);
-      const peak = peaks[Math.min(peaks.length - 1, Math.floor(frac * peaks.length))] || 0;
-      ctx.moveTo(x + 0.5, centre - peak * centre);
-      ctx.lineTo(x + 0.5, centre + peak * centre);
+      let low = 0;
+      let high = 0;
+      if (mins) {
+        const idx = Math.min(mins.length - 1, Math.floor(frac * mins.length));
+        low = mins[idx];
+        high = maxes[idx];
+      }
+      ctx.moveTo(x + 0.5, centre - high * centre);
+      ctx.lineTo(x + 0.5, centre - low * centre);
     }
     ctx.stroke();
     ctx.strokeStyle = line;
