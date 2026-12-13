@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 6 (merged behavior changes since the last backup)
+Counter: 0 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-13 | 0.2.301-beta | v0.2.301-beta | backup made |
 | 2026-12-13 | 0.2.295-beta | v0.2.295-beta | backup made |
 | 2026-12-13 | 0.2.290-beta | v0.2.290-beta | batch 20261213-4 Tasks 2-5: playhead last lane, Undo/Redo/Zoom out of the icon row with controlRef zoomIn/zoomOut, timer +12px, dashed box 6px, teal titles/dropdown, music title under lane, no Offset; SRT start/end fix; cqw subtitle, plain size thumb, fullscreen corner, Ctrl+Shift+Space, fullscreen bottom gap; Remove/Duck(disabled)/Loop/Replace in the video header, loop modulo and lane repeats, Duck unavailable title; tests new and retargeted, 2187/0 |
 | 2026-12-13 | 0.2.287-beta | v0.2.287-beta | Mixer corral bar icons: .mixer-mix-row is untouched/original in-flow under the lanes (a normal flex row with margin-top 8, no absolute positioning and no 36px bar); the corral bar is the lanes area (.mixer-lanes-wrap/.mixer-lanes); the lane-height/bottom rule is reverted; source tests updated to the untouched/under-lanes rule |

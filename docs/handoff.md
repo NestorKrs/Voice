@@ -1,6 +1,6 @@
 # Handoff
 
-Version: 0.2.301-beta (2026-12-13). Backup counter: 6 in docs/backup-log.md. BACKUP DUE.
+Version: 0.2.301-beta (2026-12-13). Backup counter: 0 in docs/backup-log.md. Last backup v0.2.301-beta (2026-12-13).
 
 ## State
 
@@ -41,6 +41,8 @@ None blocking. E3 (Mixer gesture hook) is next only after the live checks above.
 src/mixerDraw.js (new), src/clipDraw.js (new), src/MixerPanel.jsx, src/ClipEditor.jsx, tests/mixerDraw.test.mjs (new), tests/clipDraw.test.mjs (new), tests/clipEditorSource.test.mjs, tests/mixerDrawFix.test.mjs, tests/mixerLayoutWiringSource.test.mjs, tests/mixerTimelineSource.test.mjs, tests/mixerViewWiringSource.test.mjs, tests/mixerReadabilitySource.test.mjs, tests/mixerRemoveRepaintSource.test.mjs, tests/clipEditorFrameQueueSource.test.mjs, AGENTS.md, docs/refactor-handoff.md, docs/handoff.md, docs/batch.md, docs/backup-log.md, package.json, CHANGELOG.md.
 
 ## Task log (latest)
+
+- 2026-12-13 backup done (v0.2.301-beta): backup-log counter reset to 0 with a v0.2.301-beta row; this file counter line updated. Docs only.
 
 - 2026-12-13 clip wheel zoom fix (0.2.301-beta): one-expression factor fix in ClipEditor.jsx plus a source pin in tests/clipEditorFrameQueueSource.test.mjs; targeted 18 pass (frame-queue + clipView). Backup counter 6, BACKUP DUE.
 - 2026-12-13 batch 20261213-9 (0.2.300-beta): pure-move refactor part 1 - Mixer canvas drawing into src/mixerDraw.js and clip waveform into src/clipDraw.js, effects/deps/sizing unchanged; AGENTS.md rule 3a (refactor-handoff update per move/split/speed task); 2 new fake-ctx behaviour tests (21 tests), 7 source scans retargeted; MixerPanel 4359 -> 4266, ClipEditor 1753 -> 1624; full npm test 2251/0; JSX not compiled, lint/live unverified here. Backup counter 5, BACKUP DUE.
