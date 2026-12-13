@@ -1,6 +1,6 @@
 # Handoff
 
-Version: 0.2.290-beta (2026-12-13). Backup counter: 6 in docs/backup-log.md. Batch 20261213-4: Tasks 1-5 DONE, Task 6 handoff DONE (this file and docs/mixer-handoff.md). The batch start version was 0.2.289-beta, so the PATCH bump is 0.2.290-beta. Earlier: 20261213-1 Tasks 2-4 DONE, the 20261213 crash fix DONE, the range marker lane-bottom fix DONE, the corral bar icons DONE; 20261213-2 Tasks 1-6 DONE; the video section fixes DONE.
+Version: 0.2.291-beta (2026-12-13). Backup counter: 1 in docs/backup-log.md. Batch 20261213-4: Tasks 1-5 DONE, Task 6 handoff DONE (this file and docs/mixer-handoff.md). The batch start version was 0.2.289-beta, so the batch PATCH bump is 0.2.290-beta; the ClipEditor unmount fix after it is 0.2.291-beta. Earlier: 20261213-1 Tasks 2-4 DONE, the 20261213 crash fix DONE, the range marker lane-bottom fix DONE, the corral bar icons DONE; 20261213-2 Tasks 1-6 DONE; the video section fixes DONE.
 
 ## State
 
@@ -40,4 +40,5 @@ src/MixerPanel.jsx, src/App.jsx, src/App.css, src/MixerVideo.jsx, src/shortcuts.
 
 ## Task log (latest)
 
+- 2026-12-13 ClipEditor unmount flush fix (0.2.291-beta): the unmount cleanup used the timer-local `store`; now `storeRef.current.save`, so unmounting with pending cuts/names/fades no longer throws ReferenceError; test added; full npm test 2188/0; JSX not compiled; browser/live unproven.
 - 20261213 batch 20261213-4 (0.2.290-beta): Tasks 1-5 DONE as above, Task 6 handoff DONE; full npm test 2187/0; JSX/CSS not compiled; browser/live unproven.
