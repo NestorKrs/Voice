@@ -1,6 +1,6 @@
 # Handoff
 
-Version: 0.2.277-beta (2026-12-13). Backup counter: 0 in docs/backup-log.md.
+Version: 0.2.278-beta (2026-12-13). Backup counter: 1 in docs/backup-log.md.
 
 ## State
 
@@ -13,9 +13,9 @@ Version: 0.2.277-beta (2026-12-13). Backup counter: 0 in docs/backup-log.md.
 
 ## Verified here
 
-- Targeted source tests: 79 pass, 0 fail.
-- Full `npm test`: 2101 pass, 0 fail (version 0.2.277-beta).
-- Not tested here: JSX/CSS compilation, browser behavior, actual video audio quality. The owner's vship build and live checks are required.
+- Targeted source tests: all mixer/layout source tests pass.
+- Full `npm test`: 2110 pass, 0 fail (version 0.2.278-beta).
+- Not tested here: JSX/CSS compilation, browser behavior, alignment, widths, playhead position, drag behavior, actual video audio quality. The owner's vship build and live checks are required.
 
 ## Owner live check (Brave)
 
@@ -23,10 +23,11 @@ Version: 0.2.277-beta (2026-12-13). Backup counter: 0 in docs/backup-log.md.
 2. Mute/unmute each lane and video audio; confirm slider values stay fixed and grayed out while muted.
 3. Toggle Mixer/Clip Editor and collapse/reopen Text; test Ctrl+wheel over both text surfaces and check reduced-motion mode.
 4. Check the range markers below the ruler labels. To diagnose video-audio quality, provide a source clip and describe the audible defect.
+5. Mixer layout Task 2: VOICE/SFX/MUSIC/VIDEO heads start at their lane tops and stay aligned; the timer chip sits above the ruler without touching it; the ruler and lanes reach the right edge; each empty SFX/music lane shows one hint with no line through it; the playhead is a single line and does not cross the toolbar.
 
 ## Known bugs
 
-- Reported poor video-audio quality remains unverified without a reproducing clip and symptom details.
+- Reported poor video-audio quality remains unverified without a reproducing clip and symptom details. The old mixer layout defects (drifting heads, 1060px limit, chip overlap, two hints) are fixed in source; live visual proof is pending.
 
 ## Open decisions
 
@@ -43,4 +44,4 @@ docs/mixer-layout-diagnosis.md, docs/handoff.md, docs/mixer-handoff.md, docs/mix
 ## Task log (latest)
 
 - 20261211 Mixer layout, video rail drop, mute slider retention, text scaling/panel, mode transition and range-marker fixes DONE 0.2.277-beta (2101/0)
-- 20261213 Batch 20261213-1: Task 1 DONE (diagnosis), Task 2 HALTED (>160 lines), Task 3 NOT RUN, Task 4 DONE (docs)
+- 20261213 Batch 20261213-1: Task 1 DONE (diagnosis), Task 2 DONE 0.2.278-beta (track rows, timer row, full-width lanes, single playhead layer; 2110/0), Task 3 NOT RUN, Task 4 DONE (docs)
