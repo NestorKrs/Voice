@@ -43,16 +43,20 @@ test('the export uses the mix length, never a separate video-only or video-less 
   assert.equal(panel.slice(renderAt, renderAt + 400).includes('videoEndSec'), false, 'renderMix must not get the video length directly');
 });
 
-test('removing the video clears the audio-removed flag and there is no audio-only remove', () => {
+test('removing the video clears the audio-removed flag and the split audio has its own remove', () => {
   const removeAt = panel.indexOf('const removeVideo = () =>');
   assert.ok(removeAt > -1, 'removeVideo must exist');
   const handleAt = panel.indexOf('const handleRemoveVideo', removeAt);
   assert.ok(handleAt > removeAt, 'handleRemoveVideo must follow removeVideo');
   const body = panel.slice(removeAt, handleAt);
   assert.ok(body.includes('setVideoAudioRemoved(false)'), 'removing the video must clear the audio-removed flag');
+  assert.ok(body.includes('setVideoAudioInfo(null)'), 'removing the video must clear the split audio');
   assert.ok(panel.slice(removeAt, removeAt + 200).includes('setVideoUrl(null)'), 'remove video must clear the element');
-  assert.equal(panel.includes('const removeVideoAudio'), false, 'there must be no audio-only remove handler');
-  assert.equal((panel.match(/aria-label="Remove video audio"/g) || []).length, 0, 'only one remove X remains');
+  const splitAt = panel.indexOf('const handleSplitAudioRemove');
+  assert.ok(splitAt > removeAt, 'the split audio must have its own remove handler');
+  assert.ok(panel.slice(splitAt, splitAt + 400).includes('setVideoAudioInfo(null)'), 'removing the split audio must clear the peaks');
+  assert.equal((panel.match(/aria-label="Remove video audio"/g) || []).length, 0, 'the video remove keeps the Remove video label');
+  assert.ok(panel.includes('Remove audio'), 'the dock must offer the split-audio remove');
 });
 
 test('the video path makes no request, speech call or request counter', () => {
@@ -65,7 +69,7 @@ test('the video path makes no request, speech call or request counter', () => {
 
 test('the picture is a 16:9 frame with no native controls and no new timer', () => {
   assert.ok(css.includes('.mixer-video-frame {') && css.includes('aspect-ratio: 16 / 9'), 'the frame must be 16:9');
-  assert.ok(css.includes('.mixer-video { display: block; width: 100%; height: 100%; object-fit: contain;'), 'the video must fill the frame with contain');
+  assert.ok(css.includes('.mixer-video { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain;'), 'the video must be width 100%, height auto, capped by the panel, contain');
   assert.ok(video.includes('controls={false}'));
   assert.equal(video.includes('setInterval'), false, 'the video must not start a timer');
   assert.equal(video.includes('requestAnimationFrame'), false, 'the video must not start its own loop');

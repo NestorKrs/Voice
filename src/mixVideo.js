@@ -3,6 +3,12 @@
 export const VIDEO_EXTENSIONS = ['.mp4', '.m4v', '.mov', '.webm'];
 export const MAX_VIDEO_BYTES = 314572800; // 300 MB
 export const MAX_VIDEO_SECONDS = 600;
+// The audio split is only worth its memory for short, light files. Above
+// either limit the picture still loads; the audio is left out and the exact
+// reason is shown in the panel. These are separate from the accept limits
+// above: a 250 MB file is accepted as a video but its audio is not split.
+export const MAX_VIDEO_SPLIT_BYTES = 200 * 1024 * 1024;
+export const MAX_VIDEO_SPLIT_SECONDS = 660;
 
 export function isVideoName(name) {
   if (typeof name !== 'string') return false;
@@ -20,6 +26,17 @@ export function videoRejection(name, size) {
   return '';
 }
 
+// videoSplitRejection(size, seconds) returns '' when the audio may be split,
+// otherwise one exact message. Size is checked before the file is read; the
+// duration comes from the metadata, before the file is decoded.
+export function videoSplitRejection(size, seconds) {
+  if (!Number.isFinite(size) || size < 0) return 'Audio was not split: the video size is unknown.';
+  if (size > MAX_VIDEO_SPLIT_BYTES) return 'Audio was not split: the video is larger than 200 MB.';
+  if (!Number.isFinite(seconds) || seconds < 0) return 'Audio was not split: the video duration is unknown.';
+  if (seconds > MAX_VIDEO_SPLIT_SECONDS) return 'Audio was not split: the video is longer than 660 s.';
+  return '';
+}
+
 // videoTargetSec(positionSec, offsetSec, durationSec) maps the transport
 // position to the video's own time: t = position - offset. visible is true
 // while 0 <= t < duration; sec is t clamped to [0, duration].
@@ -28,11 +45,11 @@ export function videoTargetSec(positionSec, offsetSec, durationSec) {
   return { sec: Math.min(Math.max(t, 0), durationSec), visible: t >= 0 && t < durationSec };
 }
 
-// needsResync(currentSec, targetSec) is true when the two differ by more than
-// 0.1 s, the tolerance the video element is allowed to drift before it is
-// corrected.
+// needsResync(currentSec, targetSec) is true when the two differ by more
+// than 0.15 s, the tolerance the video element is allowed to drift before it
+// is corrected.
 export function needsResync(currentSec, targetSec) {
-  return Math.abs(currentSec - targetSec) > 0.1;
+  return Math.abs(currentSec - targetSec) > 0.15;
 }
 
 // videoRailWidth(aspect, baseHeight = 240, min = 200, max = 420) is the width

@@ -63,11 +63,11 @@ test('videoTargetSec handles a zero duration and a position before the offset', 
   assert.deepEqual(videoTargetSec(-3, 0, 5), { sec: 0, visible: false });
 });
 
-test('needsResync is true only above the 0.1 s tolerance', () => {
+test('needsResync is true only above the 0.15 s tolerance', () => {
   assert.equal(needsResync(10, 10), false);
-  assert.equal(needsResync(10, 10.1), false);
-  assert.equal(needsResync(10.1, 10), false);
-  assert.equal(needsResync(10, 10.1001), true);
+  assert.equal(needsResync(10, 10.1499), false);
+  assert.equal(needsResync(10.1499, 10), false);
+  assert.equal(needsResync(10, 10.1501), true);
   assert.equal(needsResync(10.5, 10), true);
   assert.equal(needsResync(10, 9.5), true);
 });

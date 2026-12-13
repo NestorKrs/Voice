@@ -5,11 +5,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { needsResync, videoTargetSec } from './mixVideo.js';
 
-export const VIDEO_ERROR_TEXT = 'This browser cannot show this video. Export it as H.264 MP4.';
+export const VIDEO_ERROR_TEXT = 'This browser cannot play this video format.';
+
+// videoFormatError(code) appends the media error code when the element
+// reports one, so the panel shows the exact browser reason.
+export function videoFormatError(code) {
+  return code ? VIDEO_ERROR_TEXT + ' (media error code ' + code + ')' : VIDEO_ERROR_TEXT;
+}
 
 export function MixerVideo({
   url, name, durationSec, offsetSec, positionSec, playing, visible,
-  caption, audioRemoved, stripActive, error, muted, volume,
+  caption, audioRemoved, stripActive, error, muted, volume, fullscreenRef,
   onLoadedMetadata, onMetadata, onPlayError,
   onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripPointerCancel, onStripDoubleClick,
 }) {
@@ -22,6 +28,12 @@ export function MixerVideo({
   // unmounts this element without changing the URL, and a revoke here would
   // kill a blob the panel is still serving (ERR_FILE_NOT_FOUND on reload).
   useEffect(() => { setElementError(''); }, [url]);
+
+  // The full-screen button needs the element itself; the panel passes a ref.
+  const setVideoNode = (node) => {
+    videoRef.current = node;
+    if (fullscreenRef) fullscreenRef.current = node;
+  };
 
   // The panel owns the URL and the mute/volume state; this effect is the
   // only writer of the element's own muted and volume. It runs on mount and
@@ -38,10 +50,20 @@ export function MixerVideo({
     const video = videoRef.current;
     if (!video) return;
     const target = videoTargetSec(positionSec, offsetSec, durationSec);
+    const pastEnd = durationSec > 0 && positionSec - offsetSec >= durationSec;
     if (!playing || !visible) {
       if (!video.paused) video.pause();
       lastPlayRef.current = false;
-      if (!playing && visible && needsResync(video.currentTime, target.sec)) {
+      if (!visible) {
+        // Past the end the last frame stays on screen; before the start the
+        // first frame does. A seek that cannot happen yet is ignored.
+        const hold = pastEnd ? durationSec : 0;
+        if (durationSec > 0 && Math.abs(video.currentTime - hold) > 0.05) {
+          try { video.currentTime = hold; } catch (e) { /* not seekable yet */ }
+        }
+        return;
+      }
+      if (needsResync(video.currentTime, target.sec)) {
         try { video.currentTime = target.sec; } catch (e) { /* not seekable yet */ }
       }
       return;
@@ -71,14 +93,17 @@ export function MixerVideo({
       <div className={'mixer-video-frame' + (stripActive ? ' mixer-video-frame-dragging' : '')}>
         {url ? (
           <video
-            ref={videoRef}
+            ref={setVideoNode}
             className="mixer-video"
             src={url}
             controls={false}
             playsInline
             preload="metadata"
             aria-label={name || 'Video reference'}
-            onError={() => setElementError(VIDEO_ERROR_TEXT)}
+            onError={(event) => {
+              const code = event.currentTarget.error && event.currentTarget.error.code;
+              setElementError(videoFormatError(code));
+            }}
             onLoadedMetadata={(event) => {
               if (onLoadedMetadata) onLoadedMetadata(event.currentTarget.duration);
               if (onMetadata) onMetadata(event.currentTarget.duration, event.currentTarget.videoWidth, event.currentTarget.videoHeight);

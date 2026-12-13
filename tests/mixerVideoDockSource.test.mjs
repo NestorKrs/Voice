@@ -82,9 +82,10 @@ test('one MixerVideo is rendered and the single video element sits inside mixer-
   assert.equal(panel.includes('<video'), false, 'the panel must not duplicate the video element');
   const code = video.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
   const frameAt = code.indexOf("mixer-video-frame' +");
-  const videoAt = code.indexOf('ref={videoRef}');
+  const videoAt = code.indexOf('ref={setVideoNode}');
   assert.ok(frameAt > -1, 'MixerVideo must render the frame');
   assert.ok(videoAt > frameAt, 'the video element must be inside mixer-video-frame');
+  assert.ok(code.includes('fullscreenRef.current = node'), 'the ref must also feed the full-screen button');
   assert.equal((code.match(/<video/g) || []).length, 1, 'exactly one video element in MixerVideo');
 });
 
@@ -118,7 +119,8 @@ test('the frame is 16:9 and the video fills it with object-fit contain', () => {
   assert.match(cssRule('.mixer-video-frame'), /aspect-ratio: 16 \/ 9/);
   assert.match(cssRule('.mixer-video-frame'), /background: var\(--bg-app\)/);
   assert.match(cssRule('.mixer-video'), /width: 100%/);
-  assert.match(cssRule('.mixer-video'), /height: 100%/);
+  assert.match(cssRule('.mixer-video'), /height: auto/);
+  assert.match(cssRule('.mixer-video'), /max-height: 100%/);
   assert.match(cssRule('.mixer-video'), /object-fit: contain/);
 });
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.283-beta - 2026-12-13
+- Mixer crash fix: import VIDEO_EXTENSIONS where the video file input uses it, wrap the whole MixerPanel in an error boundary that shows "Mixer error: <message>" with a Close button, style the fallback, and add source tests that fail without the import and the boundary.
+
+## 0.2.282-beta - 2026-12-13
+- Review fixes for batch 20261213-1: every video load/split step logs step name, size, duration and result, and Export SRT is disabled with separate exact no-voice-audio and no-voice-text reasons.
+
+## 0.2.281-beta - 2026-12-13
+- Mixer video crash safety: import the missing VIDEO_EXTENSIONS, keep the picture on the object URL and split the audio only up to 200 MB / 660 s with an exact reason, add a video-panel error boundary with Remove video, report media error codes, log every load step and never request full screen on load (batch 20261213-1 Task 2).
+- Mixer video in the side panel: height auto with a panel max-height, a Full screen / Exit full screen button on the video element, Escape kept from closing the Mixer while full screen, 0.15 s resync, last frame held past the end, and a Remove audio control for the split audio alone (Task 3).
+- Mixer SRT: reuse the existing export through new mixer cue rules (tags removed, 2 lines of 42, 1-7 s, no overlap), disable the button with its exact reason, and log the saved cue count and estimated cues (Task 4).
+
 ## 0.2.280-beta - 2026-12-13
 - Mixer video dock moved into the lane area: lanes and dock/rail share one `.mixer-rows-area` flex row, the dock is 420px beside the lanes (S/M/L, drop replace, controls, Export SRT), and 1100px stacks it above. The old full-width grid/picture row and the rail's floating replace box are gone. Dock/layout tests updated; full npm test 2125/0. JSX/CSS not compiled here; the owner's live check is the real test.
 

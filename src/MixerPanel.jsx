@@ -26,13 +26,14 @@ import { uniqueNames } from './clipSlices.js';
 import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix } from './mixRange.js';
 import MixerBrowser from './MixerBrowser.jsx';
 import { MixerVideo, VideoAudioLane } from './MixerVideo.jsx';
+import { VideoPanelBoundary } from './VideoPanelBoundary.jsx';
 import { VideoRail } from './VideoRail.jsx';
-import { videoTargetSec, isVideoName, videoRejection } from './mixVideo.js';
+import { videoTargetSec, isVideoName, videoRejection, videoSplitRejection, MAX_VIDEO_SPLIT_SECONDS, VIDEO_EXTENSIONS } from './mixVideo.js';
 import { createClipTextMapper } from './clipText.js';
 import { findSilences } from './silenceMap.js';
 import { charWeights, sentenceRanges } from './highlight.js';
 import { alignTimeMap } from './alignMap.js';
-import { buildSrt } from './srt.js';
+import { buildMixerCues, buildMixerSrt, srtUnavailableReason } from './srt.js';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
 import { arrangeClips, arrangedSeconds, defaultLayout, MAX_ARRANGED_SECONDS } from './mixArrange.js';
@@ -132,6 +133,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [railMaxHeight, setRailMaxHeight] = useState(null);
   const [videoDockSize, setVideoDockSize] = useState('m');
   const [dockDragOver, setDockDragOver] = useState(false);
+  // The split waits for the metadata duration, so the duration lives in a ref
+  // next to the state. The request token ignores a split that started before
+  // a replace or remove.
+  const videoDurationRef = useRef(0);
+  const videoSplitStartedRef = useRef(false);
+  const videoSplitRequestRef = useRef(0);
+  const videoFullscreenRef = useRef(null);
+  const [videoFullscreen, setVideoFullscreen] = useState(false);
+  const [videoFullscreenError, setVideoFullscreenError] = useState('');
   // The panel owns the video object URL: replace and remove revoke the old
   // URL, and a real unmount revokes the current one. MixerVideo must not
   // revoke on unmount: the rail remounts this element without a new URL, and
@@ -914,36 +924,141 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   // The video reference: one video at a time. The picture loads even when the
   // audio cannot be decoded; the exact decode reason is shown under it.
-  const applyVideoFile = async (file) => {
+  // The picture is the object URL only: applyVideoFile never reads the file
+  // itself. The audio split is started by an effect once the metadata has
+  // given the duration, so the 660 s limit is checked before the file is
+  // read. A replace or remove bumps the split request and ignores stale work.
+  // One line per load/split step: step name, size, duration and result. No
+  // speech or subtitle text is logged; an unknown duration says so.
+  const logVideoStep = (step, size, duration, result) => {
+    const sizeText = Number.isFinite(size) ? size + ' B' : 'size unknown';
+    const durationText = Number.isFinite(duration) && duration > 0 ? duration.toFixed(2) + ' s' : 'duration unknown';
+    logEvent('Mixer video ' + step + ': size ' + sizeText + ', duration ' + durationText + ', result ' + result);
+  };
+
+  const applyVideoFile = (file) => {
     if (!file) return;
     const reason = videoRejection(file.name, file.size);
     if (reason) {
       setVideoAudioError(reason);
       showStatus(reason, true);
-      logEvent('Mixer video rejected: ' + reason);
+      logVideoStep('file rejected', file.size, videoDurationRef.current, 'not accepted: ' + reason);
       return;
     }
     const url = URL.createObjectURL(file);
     if (videoUrl) URL.revokeObjectURL(videoUrl);
     videoFileRef.current = file;
+    videoSplitStartedRef.current = false;
+    videoSplitRequestRef.current += 1;
     setVideoUrl(url);
     setVideoName(file.name);
+    setVideoDuration(0);
+    videoDurationRef.current = 0;
+    setVideoAspect(null);
     setVideoAudioError('');
     setVideoAudioRemoved(false);
     setVideoMuted(false);
     setVideoVolume(1);
     setVideoOffset(0);
     setVideoAudioInfo(null);
+    logVideoStep('file chosen', file.size, videoDurationRef.current, 'accepted');
+    logVideoStep('object URL created', file.size, videoDurationRef.current, 'created');
+  };
+
+  // Split the video audio into peaks for the lane. The size gate runs before
+  // the file is read; the duration gate ran before this call, in the effect
+  // below. A failed split keeps the picture and shows its exact error.
+  const splitVideoAudio = async (file, request) => {
+    const duration = videoDurationRef.current;
+    logVideoStep('split check', file.size, duration, 'started');
+    const reason = videoSplitRejection(file.size, duration);
+    if (reason) {
+      setVideoAudioError(reason);
+      logVideoStep('split check', file.size, duration, 'not split: ' + reason);
+      return;
+    }
     try {
       const bytes = await file.arrayBuffer();
       const decoded = await decodeAudio(bytes);
+      if (request !== videoSplitRequestRef.current) {
+        logVideoStep('audio split', file.size, duration, 'superseded');
+        return;
+      }
       const seconds = decoded.channels[0].length / decoded.sampleRate;
-      setVideoDuration(seconds);
+      if (seconds > MAX_VIDEO_SPLIT_SECONDS) {
+        const late = 'Audio was not split: the video is longer than 660 s.';
+        setVideoAudioError(late);
+        logVideoStep('audio split', file.size, seconds, 'not split: ' + late);
+        return;
+      }
       setVideoAudioInfo({ peaks: buildPeaks(decoded.channels[0]), seconds, rate: decoded.sampleRate });
+      logVideoStep('audio split', file.size, seconds, 'split');
     } catch (e) {
-      setVideoAudioInfo(null);
-      setVideoAudioError('Could not decode the video audio: ' + (e && e.message ? e.message : 'unknown error'));
-      logEvent('Mixer video audio failed: ' + (e && e.message ? e.message : 'unknown error'));
+      if (request !== videoSplitRequestRef.current) {
+        logVideoStep('audio split', file.size, duration, 'superseded');
+        return;
+      }
+      const message = 'Could not split the video audio: ' + (e && e.message ? e.message : 'unknown error');
+      setVideoAudioError(message);
+      logVideoStep('audio split failed', file.size, duration, 'failed: ' + message);
+    }
+  };
+
+  // Start the split once the metadata gives a finite duration, so an over-long
+  // file is never decoded. The token ignores a replace/remove that landed
+  // while the file was being read.
+  useEffect(() => {
+    if (!videoUrl || !videoFileRef.current || videoSplitStartedRef.current) return;
+    if (!(videoDurationRef.current > 0)) return;
+    const request = ++videoSplitRequestRef.current;
+    videoSplitStartedRef.current = true;
+    splitVideoAudio(videoFileRef.current, request);
+  }, [videoUrl, videoDuration]);
+
+  // Keep the full-screen label in step with the browser. While the video is
+  // full screen, a capture-phase Escape listener stops the event before the
+  // app root can close the Mixer; the browser exits full screen itself.
+  useEffect(() => {
+    const update = () => {
+      setVideoFullscreen(Boolean(document.fullscreenElement));
+      if (document.fullscreenElement) setVideoFullscreenError('');
+    };
+    document.addEventListener('fullscreenchange', update);
+    update();
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
+
+  useEffect(() => {
+    if (!videoFullscreen) return;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') event.stopPropagation();
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [videoFullscreen]);
+
+  const toggleVideoFullscreen = () => {
+    const element = videoFullscreenRef.current;
+    if (!element) return;
+    if (document.fullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      return;
+    }
+    let request;
+    try {
+      request = element.requestFullscreen();
+    } catch (e) {
+      const message = 'Full screen was refused by the browser: ' + (e && e.message ? e.message : 'unknown error');
+      setVideoFullscreenError(message);
+      logEvent('Mixer full screen refused: ' + message);
+      return;
+    }
+    if (request && typeof request.catch === 'function') {
+      request.catch(() => {
+        const message = 'Full screen was refused by the browser.';
+        setVideoFullscreenError(message);
+        logEvent('Mixer full screen refused: ' + message);
+      });
     }
   };
 
@@ -959,6 +1074,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     setVideoAudioRemoved(false);
     setVideoAudioInfo(null);
     setVideoAudioError('');
+    videoDurationRef.current = 0;
+    videoSplitStartedRef.current = false;
+    videoSplitRequestRef.current += 1;
     logEvent('Mixer video removed');
   };
 
@@ -971,6 +1089,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   const toggleVideoMute = () => setVideoMuted((value) => !value);
   const setVideoAudioVolume = (value) => setVideoVolume(value);
+
+  // Remove the split audio (the decoded peaks behind the VIDEO lane) while
+  // keeping the picture and its URL. Remove video clears both together.
+  const handleSplitAudioRemove = () => {
+    if (!videoAudioInfo) return;
+    setVideoAudioInfo(null);
+    setVideoAudioError('');
+    logEvent('Mixer video split audio removed');
+  };
 
   const videoLaneRef = useRef(null);
   const videoDragRef = useRef(null);
@@ -1938,10 +2065,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // each segment mapped to text with the shared clip-text mapper. The line
   // under the picture shows the segment at the playhead.
   const captionSegmentsRef = useRef([]);
+  const [captionSegments, setCaptionSegments] = useState([]);
   useEffect(() => {
     const voice = voiceRef.current;
     if (!voice || !voice.samples || !voiceOffsets || !voiceIndexes || !chunkTexts || chunkTexts.length === 0) {
       captionSegmentsRef.current = [];
+      setCaptionSegments([]);
       return;
     }
     const mapper = createClipTextMapper({
@@ -1967,27 +2096,44 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       segments.push({ start: startSec, end: endSec, text: text.text, estimated: text.estimated });
     }
     captionSegmentsRef.current = segments;
+    setCaptionSegments(segments);
   }, [voiceInfo, voiceOffsets, voiceIndexes, chunkTexts]);
 
-  // Export the voice captions as one
-  // SRT file, through the same picker-first save flow as the mix download.
+  // Export the voice captions as one SRT file, through the same picker-first
+  // save flow as the mix download. The cues are the caption segments: their
+  // times come from the joined audio and the alignment map (estimated when
+  // the map is missing), and their text has delivery and break tags removed.
+  // The control is disabled with an exact reason when the voice audio or the
+  // spoken text is missing; saveFile opens the save dialog before any await.
+  const srtReason = srtUnavailableReason(
+    Boolean(voiceInfo && voiceInfo.samples && voiceInfo.samples.length > 0),
+    captionSegments.length > 0,
+  );
   const onExportVideoSrt = () => {
-    const segments = captionSegmentsRef.current;
-    if (!segments || segments.length === 0) {
-      showStatus('No voice caption to export yet.', true);
-      logEvent('Export SRT failed: no caption segments.');
+    if (srtReason) {
+      showStatus(srtReason, true);
+      logEvent('Export SRT failed: ' + srtReason);
       return;
     }
+    const segments = captionSegmentsRef.current;
     if (!saveFile) {
       showStatus('Export is not available.', true);
       logEvent('Export SRT is not available.');
       return;
     }
+    const cues = buildMixerCues(segments);
+    if (cues.length === 0) {
+      const noText = 'No voice text to export yet.';
+      showStatus(noText, true);
+      logEvent('Export SRT failed: ' + noText);
+      return;
+    }
+    const estimated = segments.filter((s) => s.estimated).length;
     const base = String(videoName || 'mix').replace(/\.[^.]*$/, '');
-    const srt = buildSrt(segments.map((s) => ({ startSec: s.start, endSec: s.end, text: s.text })));
+    const srt = buildMixerSrt(segments);
     const saved = saveFile(base + '.srt', 'text/srt', async () => new TextEncoder().encode(srt));
     saved.then((ok) => {
-      if (ok === true) logEvent('Mixer video SRT saved: ' + segments.length + ' caption(s).');
+      if (ok === true) logEvent('Mixer video SRT saved: ' + cues.length + ' cue(s), ' + estimated + ' with estimated timing.');
     }).catch((e) => {
       const msg = e && e.message ? e.message : 'error';
       showStatus(msg, true);
@@ -4010,6 +4156,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             onDragLeave={onDockDragLeave}
             onDrop={onDockDrop}
           >
+            <VideoPanelBoundary
+              onError={(error) => logEvent('Mixer video panel error: ' + (error && error.message ? error.message : String(error)))}
+              onRemove={handleRemoveVideo}
+            >
             <div className="mixer-video-stage">
               <MixerVideo
                 url={videoUrl}
@@ -4023,10 +4173,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 audioRemoved={videoAudioRemoved}
                 muted={videoMuted}
                 volume={videoVolume}
+                fullscreenRef={videoFullscreenRef}
                 stripActive={videoDragRef.current !== null}
                 error={null}
                 onMetadata={(duration, width, height) => {
-                  if (Number.isFinite(duration) && duration > 0) setVideoDuration(duration);
+                  if (Number.isFinite(duration) && duration > 0) {
+                    setVideoDuration(duration);
+                    videoDurationRef.current = duration;
+                    logVideoStep('metadata', videoFileRef.current ? videoFileRef.current.size : 0, duration, 'ready');
+                  }
                   if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) setVideoAspect(width / height);
                 }}
                 onPlayError={(message) => logEvent('Mixer video play failed: ' + message)}
@@ -4038,6 +4193,17 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               />
               {dockDragOver ? <div className="mixer-video-drop-overlay">Drop video here to replace</div> : null}
               {videoAudioError ? <div className="mixer-video-dock-error" role="alert">{videoAudioError}</div> : null}
+            </div>
+            <div className="mixer-video-dock-fullscreen">
+              <button
+                type="button"
+                className="video-rail-action"
+                onClick={toggleVideoFullscreen}
+                title={videoFullscreen ? 'Exit full screen' : 'Show the video full screen'}
+              >
+                {videoFullscreen ? 'Exit full screen' : 'Full screen'}
+              </button>
+              {videoFullscreenError ? <span className="mixer-video-fullscreen-error" role="alert">{videoFullscreenError}</span> : null}
             </div>
             <div className="mixer-video-caption-row">
               <span className="mixer-video-dock-name" title={videoName}>{videoName}</span>
@@ -4064,9 +4230,27 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             </div>
             <div className="mixer-video-dock-actions">
               <button type="button" className="video-rail-action" title="Replace the video reference" onClick={openVideoDockPicker}>Replace video</button>
-              <button type="button" className="video-rail-action" title="Export the voice captions as an SRT file" onClick={onExportVideoSrt}>Export SRT</button>
+              <button
+                type="button"
+                className="video-rail-action"
+                disabled={srtReason !== ''}
+                title={srtReason !== '' ? srtReason : 'Export the voice captions as an SRT file'}
+                onClick={onExportVideoSrt}
+              >
+                Export SRT
+              </button>
+              <button
+                type="button"
+                className="video-rail-action"
+                onClick={handleSplitAudioRemove}
+                disabled={!videoAudioInfo}
+                title={videoAudioInfo ? 'Remove the split audio but keep the picture' : 'No split audio.'}
+              >
+                Remove audio
+              </button>
               <input ref={videoDockFileRef} type="file" accept={VIDEO_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={onVideoDockFileChosen} />
             </div>
+            </VideoPanelBoundary>
           </div>
         ) : null}
                 </div>
