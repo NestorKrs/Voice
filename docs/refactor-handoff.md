@@ -1,6 +1,6 @@
 # Refactoring handoff
 
-Version: 0.2.300-beta (2026-12-13). This file is the map for the next person. Every later refactor task updates it in place; a task that does not touch it is not finished.
+Version: 0.2.302-beta (2026-12-13). This file is the map for the next person. Every later refactor task updates it in place; a task that does not touch it is not finished.
 
 ## Goal
 
@@ -20,6 +20,7 @@ Cut re-renders and per-frame work without changing behaviour or looks, then move
 - 20261213-7 (0.2.296-beta): Mixer playback loop paints playhead, handle and timer through refs and commits position state at most every 250 ms; MixerVideo reads the engine position per frame and gates captions on cue change; wheel zoom and the music drag flush one update per frame and cancel on unmount; 7 new tests, 10 source-scan retargets. Source-tested; speed UNPROVEN in the sandbox.
 - 20261213-8 (0.2.297-beta): Clip editor playhead and timer paint every frame through refs with the React position state at most every 250 ms (POSITION_COMMIT_MS); the canvas no longer redraws for the playhead; scrub, marker, fade, pan and wheel zoom apply one update per frame with the latest value and cancel the pending frame on unmount and audio change; pointer up flushes and commits the final value; the reader chunk rows are a memoized ChunkRow with primitive props and stable handlers. Source-tested; speed UNPROVEN in the sandbox.
 - 20261213-9 (0.2.300-beta): E1+E2 done as pure moves. MixerPanel canvas drawing (voice/music/ruler/SFX) into src/mixerDraw.js (107 lines; drawVoiceLane/drawMusicLane/drawRuler/drawSfxLane); ClipEditor waveform drawing into src/clipDraw.js (147 lines; drawWaveform). Effects, deps and canvas sizing stay in the components. MixerPanel.jsx 4359 -> 4266 lines, ClipEditor.jsx 1753 -> 1624 lines. 2 new behaviour tests (tests/mixerDraw.test.mjs 13, tests/clipDraw.test.mjs 8) with a recording fake ctx; 7 source scans retargeted to the new files (clipEditorSource, mixerDrawFix, mixerLayoutWiringSource, mixerTimelineSource, mixerViewWiringSource, mixerReadabilitySource, mixerRemoveRepaintSource). AGENTS.md rule 3a makes updating this file permanent for move/split/speed tasks. Full npm test 2251 pass, 0 fail. Source-tested only; the owner's build and live visual check are the real check.
+- 20261213-10 (0.2.302-beta): E3 playhead drag moved. src/mixerGestures.js (131 lines) exports createPlayheadDrag(deps) with the four handlers plus playheadTimeAt and seekEngineAt, bodies and names unchanged, no React/hooks/module state; MixerPanel.jsx 4267 -> 4190 lines. paintPlayhead and laneBox stay in the component and are passed in (the playback loop paints every frame; pan/range/seekAt share laneBox). New tests/mixerGestures.test.mjs (10 behaviour tests: guards, capture, coalescing, clamp ends in full and zoomed views, commit/resume, click vs drag, cancel, pending frame). tests/mixerPlayheadDragSource.test.mjs retargeted to the new file for the three handler slices with the same assertions, paint slice anchored on the next panel declaration. Full npm test 2261 pass, 0 fail. Source-tested only; .jsx and drag feel UNPROVEN here (no build, no browser).
 - Earlier batches (0.2.2xx and below) are in CHANGELOG.md; none of them extracted a module.
 
 Only source-tested so far: every batch above. Nothing has been measured in a browser here (no build, no DOM, no React DOM).
@@ -37,7 +38,7 @@ Nothing else in docs/refactor-plan.md S1-S5 is both unmoved and expensive.
 
 - E1. DONE (20261213-9, 0.2.300-beta): MixerPanel canvas drawing into src/mixerDraw.js (drawVoiceLane/drawMusicLane/drawRuler/drawSfxLane). Note the batch named the SFX helper drawSfxLane, not drawSfx.
 - E2. DONE (20261213-9, 0.2.300-beta): ClipEditor waveform drawing into src/clipDraw.js (drawWaveform). Note the batch named clipDraw.js, not waveformDraw.js.
-- E3. MixerPanel gesture hook (playhead drag first, then trim/fade), refs plus params for the state the handlers read. New file: src/mixerGestureHook.js (or a hook in the component file if the owner prefers). Tests at risk: mixerPlayheadDragSource/mixerFadeDragSource assertions plus behaviour tests for pure hit-testing helpers. Risk: medium-high; one family per task. Third.
+- E3. PARTLY DONE (20261213-10, 0.2.302-beta): the playhead drag is in src/mixerGestures.js. The trim/fade drag is not moved; onRulerDown/Move/Up/Cancel stay in MixerPanel.jsx with their playhead branches. Tests at risk: mixerPlayheadDragSource (retargeted) and the new mixerGestures behaviour tests. Risk: medium-high; one family per task. Third.
 - E4. Extract the reader panel from App (last, after E1-E3). Moves TextReadView, the chunk list, find and their handlers. Tests at risk: 54 test files read App.jsx today (method below); every one that pins a moved declaration or string must be retargeted to the new module's name, never loosened. Risk: high (biggest file move). Fourth, only after the owner's live checks.
 
 Each extraction keeps the current behaviour and its source tests green or retargets one named test.
@@ -62,6 +63,6 @@ The owner's voice script: its start and restart commands serve the production bu
 
 ## Next step
 
-E1 and E2 are done (0.2.300-beta). Next, after the owner's live visual check of the Mixer lanes and clip waveform: E3 (MixerPanel gesture hook, playhead drag first) as one task, then live-check, then E4 last.
+E1 and E2 are done (0.2.300-beta) and the E3 playhead half is done (0.2.302-beta). Next, after the owner's live check of the scrub: the trim/fade drag as its own task, then E4 last.
 
 Every later refactor task updates this file: the done list, the plan position and any test counts that moved.
