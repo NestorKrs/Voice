@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.285-beta - 2026-12-13
+- Mixer chrome height: the transport readout, the mix row and the (unused) .mixer-num share one height (36px, --mixer-mixbar-height on .mixer-panel) so they match the main player bar's 8px padding + 20px content; source test added.
+
+## 0.2.284-beta - 2026-12-13
+- Mixer range marker: the lane-area overlay is positioned against .mixer-lanes-wrap so the tint and zoom stop at the last lane bottom (VIDEO with a video, MUSIC without) instead of overflowing it; source test added. Full npm test 2147/0. JSX/CSS not compiled here; the owner's vship build and live check are the real check.
+
 ## 0.2.283-beta - 2026-12-13
 - Mixer crash fix: import VIDEO_EXTENSIONS where the video file input uses it, wrap the whole MixerPanel in an error boundary that shows "Mixer error: <message>" with a Close button, style the fallback, and add source tests that fail without the import and the boundary.
 

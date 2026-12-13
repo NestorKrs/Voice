@@ -1,10 +1,11 @@
 # Backup log
 
-Counter: 0 (merged behavior changes since the last backup)
+Counter: 2 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
-| 2026-12-13 | 0.2.283-beta | v0.2.283-beta | backup made |
+| 2026-12-13 | 0.2.285-beta | v0.2.285-beta | chrome height: transport readout, mix row and .mixer-num share 36px --mixer-mixbar-height matching the main player bar; source test added |
+| 2026-12-13 | 0.2.284-beta | v0.2.284-beta | lane-area wrapper position relative so the mixer-range-area contains the measured last lane bottom; source test added |
 | 2026-12-13 | 0.2.283-beta | v0.2.283-beta | backup made |
 | 2026-12-13 | 0.2.279-beta | v0.2.279-beta | range marker lane-area start at the lane 0 point, last-lane bottom (VIDEO if video, else MUSIC), test retargeted |
 | 2026-12-13 | 0.2.278-beta | v0.2.278-beta | track rows, timer row, full-width lanes, single playhead layer; second SFX hint, centre line and ruler handle removed |
