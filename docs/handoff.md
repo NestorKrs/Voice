@@ -1,6 +1,6 @@
 # Handoff
 
-Version: 0.2.277-beta (2026-12-11). Backup counter: 13 in docs/backup-log.md — BACKUP DUE (threshold 3). Owner makes the tar.zst backup on the P75.
+Version: 0.2.277-beta (2026-12-13). Backup counter: 0 in docs/backup-log.md.
 
 ## State
 
@@ -34,12 +34,13 @@ Version: 0.2.277-beta (2026-12-11). Backup counter: 13 in docs/backup-log.md —
 
 ## Next steps
 
-Owner: run vship build, perform the live checks above, provide a reproducing video if its audio still sounds poor, then commit. Backup due (counter 13).
+Owner: run vship build, perform the live checks above, provide a reproducing video if its audio still sounds poor, then commit.
 
 ## Files not yet committed
 
-src/App.jsx, src/App.css, src/MixerPanel.jsx, src/MixerVideo.jsx, src/VideoRail.jsx, src/shortcuts.js, tests/studioTextDrawerSource.test.mjs, tests/editorModeSource.test.mjs, tests/mixerRangeSource.test.mjs, tests/mixerTrackLayoutSource.test.mjs, tests/mixerVideoRailSource.test.mjs, tests/mixerSfxEditSource.test.mjs, tests/mixerSliderMarkupSource.test.mjs, tests/mixerSliderSizeSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md.
+docs/mixer-layout-diagnosis.md, docs/handoff.md, docs/mixer-handoff.md, docs/mixer-plan.md, docs/backup-log.md
 
 ## Task log (latest)
 
 - 20261211 Mixer layout, video rail drop, mute slider retention, text scaling/panel, mode transition and range-marker fixes DONE 0.2.277-beta (2101/0)
+- 20261213 Batch 20261213-1: Task 1 DONE (diagnosis), Task 2 HALTED (>160 lines), Task 3 NOT RUN, Task 4 DONE (docs)
