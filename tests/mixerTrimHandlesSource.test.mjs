@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('MixerPanel imports the trim helpers and mixDrag', () => {
@@ -25,11 +26,12 @@ test('the engine reload effect depends on the redraw tick', () => {
 
 test('the handles use pointer capture', () => {
   assert.ok((panel.match(/setPointerCapture/g) || []).length >= 2, 'the handles must capture the pointer');
+  assert.ok((gestures.match(/setPointerCapture/g) || []).length >= 1, 'the trim drag must capture the pointer');
 });
 
 test('the left drag changes both the trim start and the offset via trimDragLeft', () => {
-  const at = panel.indexOf('const onTrimHandleMove');
-  const body = panel.slice(at, panel.indexOf('const onTrimHandleUp'));
+  const at = gestures.indexOf('const onTrimHandleMove');
+  const body = gestures.slice(at, gestures.indexOf('const onTrimHandleUp'));
   assert.match(body, /snap\.side === 'left'/);
   assert.match(body, /trimDragLeft/);
   assert.match(body, /setTrimPreview/);
@@ -38,11 +40,11 @@ test('the left drag changes both the trim start and the offset via trimDragLeft'
 });
 
 test('the trim commit happens in the pointer up handler, not in pointermove', () => {
-  const moveAt = panel.indexOf('const onTrimHandleMove');
-  const moveBody = panel.slice(moveAt, panel.indexOf('const onTrimHandleUp'));
+  const moveAt = gestures.indexOf('const onTrimHandleMove');
+  const moveBody = gestures.slice(moveAt, gestures.indexOf('const onTrimHandleUp'));
   assert.equal(moveBody.includes('setMusicTrim('), false, 'pointermove must not commit the trim');
-  const upAt = panel.indexOf('const onTrimHandleUp');
-  const upBody = panel.slice(upAt, panel.indexOf('const onTrimHandleDoubleClick'));
+  const upAt = gestures.indexOf('const onTrimHandleUp');
+  const upBody = gestures.slice(upAt, gestures.indexOf('const onTrimHandleCancel'));
   // Commit uses preview.offsetSec from trimDragLeft/trimDragRight
   assert.match(upBody, /commitMusicClip\(\{ trimStartSec: next\.startSec, trimEndSec: next\.endSec, musicStartSec: preview\.offsetSec \}\)/);
   assert.match(upBody, /reloadMusicEngine\(\)/);
@@ -59,14 +61,14 @@ test('the CSS has the col-resize cursor on the handles', () => {
 });
 
 test('the snapshot ref is written in pointerdown and read in pointermove', () => {
-  assert.match(panel, /trimDragSnapshotRef\.current = \{/);
-  assert.match(panel, /const snap = trimDragSnapshotRef\.current;/);
-  assert.match(panel, /snap\.pxPerSec0/);
+  assert.match(gestures, /trimDragSnapshotRef\.current = \{/);
+  assert.match(gestures, /const snap = trimDragSnapshotRef\.current;/);
+  assert.match(gestures, /snap\.pxPerSec0/);
 });
 
 test('pointermove handler bodies contain no getBoundingClientRect', () => {
-  const moveAt = panel.indexOf('const onTrimHandleMove');
-  const moveBody = panel.slice(moveAt, panel.indexOf('const onTrimHandleUp'));
+  const moveAt = gestures.indexOf('const onTrimHandleMove');
+  const moveBody = gestures.slice(moveAt, gestures.indexOf('const onTrimHandleUp'));
   assert.equal(moveBody.includes('getBoundingClientRect'), false, 'pointermove must not call getBoundingClientRect');
 });
 

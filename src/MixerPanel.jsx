@@ -36,7 +36,7 @@ import { charWeights, sentenceRanges } from './highlight.js';
 import { alignTimeMap } from './alignMap.js';
 import { buildMixerCues, buildMixerSrt, srtUnavailableReason } from './srt.js';
 import { timeFromX } from './mixerTime.js';
-import { createPlayheadDrag } from './mixerGestures.js';
+import { createPlayheadDrag, createTrimDrag } from './mixerGestures.js';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
 import { arrangeClips, arrangedSeconds, defaultLayout, MAX_ARRANGED_SECONDS } from './mixArrange.js';
@@ -2597,158 +2597,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     commitMusicClip(side === 'in' ? { fadeInSec: 0 } : { fadeOutSec: 0 });
   };
 
-  const onTrimHandleDown = (side) => (event) => {
-    if (!musicInfo || event.button !== 0) return;
-    event.stopPropagation();
-    event.preventDefault();
-    const box = event.currentTarget;
-    const lane = musicLaneRef.current;
-    if (!lane) return;
-    const rect = lane.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    box.setPointerCapture(event.pointerId);
-    const total = fullMusicSeconds();
-    const base = musicTrim || { startSec: 0, endSec: total };
-    const lanePps = pxPerSec(rect.width);
-    if (lanePps <= 0) return;
-    // Snapshot at pointer down: committed values + pointer position + pxPerSec
-    trimDragSnapshotRef.current = {
-      startSec0: base.startSec,
-      endSec0: base.endSec,
-      offsetSec0: params.musicStartSec,
-      x0: event.clientX,
-      pxPerSec0: lanePps,
-      lanePx: rect.width,
-      side,
-      pointerId: event.pointerId,
-    };
-    setTrimPreview(base);
-    dragRef.current = {
-      kind: 'trim',
-      side,
-      pointerId: event.pointerId,
-      moved: false,
-    };
-  };
-
-  const onTrimHandleMove = (event) => {
-    const snap = trimDragSnapshotRef.current;
-    const drag = dragRef.current;
-    if (!snap || !drag || drag.kind !== 'trim' || drag.pointerId !== event.pointerId) return;
-    const dPx = event.clientX - snap.x0;
-    const dSec = pxToSec(dPx, snap.pxPerSec0);
-    if (Math.abs(dSec) < 0.001) return;
-    drag.moved = true;
-    let preview;
-    let snapActive = false;
-    const bounds = offsetBounds();
-    if (snap.side === 'left') {
-      preview = trimDragLeft({
-        startSec0: snap.startSec0,
-        endSec0: snap.endSec0,
-        offsetSec0: snap.offsetSec0,
-        dSec,
-        offsetMin: 0,
-        offsetMax: bounds.max,
-      });
-      if (event.ctrlKey && snap.lanePx > 0) {
-        const thresholdSec = SNAP_PX / snap.pxPerSec0;
-        const edgeSec = preview.offsetSec;
-        const snappedEdge = snapSeconds(edgeSec, [0], thresholdSec);
-        if (snappedEdge.snapped) {
-          preview = trimDragLeft({
-            startSec0: snap.startSec0,
-            endSec0: snap.endSec0,
-            offsetSec0: snap.offsetSec0,
-            dSec: dSec + (snappedEdge.value - edgeSec),
-            offsetMin: 0,
-            offsetMax: bounds.max,
-          });
-          snapActive = preview.offsetSec === snappedEdge.value;
-        }
-      }
-    } else {
-      preview = trimDragRight({
-        startSec0: snap.startSec0,
-        endSec0: snap.endSec0,
-        offsetSec0: snap.offsetSec0,
-        dSec,
-        totalSec: fullMusicSeconds(),
-      });
-      if (event.ctrlKey && snap.lanePx > 0) {
-        const thresholdSec = SNAP_PX / snap.pxPerSec0;
-        const edgeSec = preview.offsetSec + (preview.endSec - preview.startSec);
-        const snappedEdge = snapSeconds(edgeSec, [durationSec], thresholdSec);
-        if (snappedEdge.snapped) {
-          preview = trimDragRight({
-            startSec0: snap.startSec0,
-            endSec0: snap.endSec0,
-            offsetSec0: snap.offsetSec0,
-            dSec: dSec + (snappedEdge.value - edgeSec),
-            totalSec: fullMusicSeconds(),
-          });
-          snapActive = preview.offsetSec + (preview.endSec - preview.startSec) === snappedEdge.value;
-        }
-      }
-    }
-    setSnapping(snapActive);
-    setTrimPreview({ startSec: preview.startSec, endSec: preview.endSec });
-    if (snap.side === 'left') {
-      setDragOffset(preview.offsetSec - params.musicStartSec);
-    }
-  };
-
-  const onTrimHandleUp = (event) => {
-    const snap = trimDragSnapshotRef.current;
-    const drag = dragRef.current;
-    if (!snap || !drag || drag.kind !== 'trim' || drag.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    trimDragSnapshotRef.current = null;
-    setTrimPreview(null);
-    setDragOffset(null);
-    setSnapping(false);
-    const box = event.currentTarget;
-    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-    if (!drag.moved) return;
-    // Commit the LAST preview (from the snapshot ref), not a recomputation from the event
-    const dPx = event.clientX - snap.x0;
-    const dSec = pxToSec(dPx, snap.pxPerSec0);
-    let preview;
-    if (snap.side === 'left') {
-      preview = trimDragLeft({
-        startSec0: snap.startSec0,
-        endSec0: snap.endSec0,
-        offsetSec0: snap.offsetSec0,
-        dSec,
-        offsetMin: offsetBounds().min,
-        offsetMax: offsetBounds().max,
-      });
-    } else {
-      preview = trimDragRight({
-        startSec0: snap.startSec0,
-        endSec0: snap.endSec0,
-        offsetSec0: snap.offsetSec0,
-        dSec,
-        totalSec: fullMusicSeconds(),
-      });
-    }
-    const next = clampTrim({ startSec: preview.startSec, endSec: preview.endSec, totalSec: fullMusicSeconds() });
-    commitMusicClip({ trimStartSec: next.startSec, trimEndSec: next.endSec, musicStartSec: preview.offsetSec });
-    reloadMusicEngine();
-  };
-
-  const onTrimHandleCancel = (event) => {
-    const snap = trimDragSnapshotRef.current;
-    const drag = dragRef.current;
-    if (!snap || !drag || drag.kind !== 'trim' || drag.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    trimDragSnapshotRef.current = null;
-    setTrimPreview(null);
-    setDragOffset(null);
-    setSnapping(false);
-    const box = event.currentTarget;
-    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-  };
+  // Music trim drag lives in src/mixerGestures.js so it can be tested
+  // without the component; the double-click reset below stays here.
+  const { onTrimHandleDown, onTrimHandleMove, onTrimHandleUp, onTrimHandleCancel } = createTrimDrag({
+    trimDragSnapshotRef, dragRef, musicLaneRef, musicInfo, musicTrim, params,
+    durationSec, fullMusicSeconds, offsetBounds, pxPerSec, setTrimPreview,
+    setDragOffset, setSnapping, commitMusicClip, reloadMusicEngine,
+  });
 
   const onTrimHandleDoubleClick = (side) => (event) => {
     if (!musicInfo) return;

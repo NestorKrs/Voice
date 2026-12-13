@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.305-beta - 2026-12-13
+- Refactor: the Mixer music trim drag moved unchanged into src/mixerGestures.js (createTrimDrag, no React, no hooks; refs passed as objects, panel values in deps); the double-click reset and the JSX stay in MixerPanel.jsx. 13 new trim behaviour tests in tests/mixerGestures.test.mjs and 7 source scans retargeted to the new file.
+
 ## 0.2.304-beta - 2026-12-13
 - Fix: Mixer box-select cancellation (cancelBox) now clears the visible marquee, so starting a scrub during a box-select cannot leave a stale rectangle; the 0.2.303 selection/scrub items re-checked.
 

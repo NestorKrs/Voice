@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const draw = readFileSync(new URL('../src/mixerDraw.js', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 
 test('mixLayout is imported with clipLayout and peakWindow', () => {
   assert.match(panel, /import \{ clipLayout \} from '\.\/mixLayout\.js'/);
@@ -48,12 +49,12 @@ test('offsetBounds is defined once and used for the commit clamp and trimDragLef
   // edgeCropMove now handles the left-edge clamp (offset never below 0) internally
   const move = panel.slice(panel.indexOf('const onMusicPointerMove ='), panel.indexOf('const onMusicPointerUp ='));
   assert.ok(move.includes('edgeCropMove({'), 'the drag uses edgeCropMove for drag-out crop');
-  const trimMove = panel.slice(panel.indexOf('const onTrimHandleMove ='), panel.indexOf('const onTrimHandleUp ='));
+  const trimMove = gestures.slice(gestures.indexOf('const onTrimHandleMove ='), gestures.indexOf('const onTrimHandleUp ='));
   // trimDragLeft now uses offsetMin: 0 (not bounds.min) for left trim handle
   assert.equal((trimMove.match(/offsetMin: 0,/g) || []).length, 2, 'trimDragLeft in move must use offsetMin 0 for left handle (initial and snapped recompute)');
   assert.equal((trimMove.match(/offsetMax: bounds\.max,/g) || []).length, 2, 'trimDragLeft in move must get offsetMax from offsetBounds via bounds (initial and snapped recompute)');
-  assert.equal((panel.match(/offsetMin: offsetBounds\(\)\.min,/g) || []).length, 1, 'trimDragLeft in up must get offsetMin from offsetBounds');
-  assert.equal((panel.match(/offsetMax: offsetBounds\(\)\.max,/g) || []).length, 1, 'trimDragLeft in up must get offsetMax from offsetBounds');
+  assert.equal((gestures.match(/offsetMin: offsetBounds\(\)\.min,/g) || []).length, 1, 'trimDragLeft in up must get offsetMin from offsetBounds');
+  assert.equal((gestures.match(/offsetMax: offsetBounds\(\)\.max,/g) || []).length, 1, 'trimDragLeft in up must get offsetMax from offsetBounds');
 });
 
 test('the music lane already clips its children (task 5.5 stays skipped)', () => {

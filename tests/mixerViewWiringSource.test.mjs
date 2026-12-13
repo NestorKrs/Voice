@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const draw = readFileSync(new URL('../src/mixerDraw.js', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 
 test('mixView rulerTicks and clipView are imported', () => {
   assert.match(draw, /import \{ rulerTicks \} from '\.\/mixView\.js'/);
@@ -33,9 +34,9 @@ test('no getBoundingClientRect inside a pointermove handler body', () => {
   const moveEnd = panel.indexOf('const onMusicPointerUp');
   assert.ok(moveStart > -1 && moveEnd > moveStart);
   assert.equal(panel.slice(moveStart, moveEnd).includes('getBoundingClientRect'), false);
-  const trimStart = panel.indexOf('const onTrimHandleMove');
-  const trimEnd = panel.indexOf('const onTrimHandleUp');
-  assert.equal(panel.slice(trimStart, trimEnd).includes('getBoundingClientRect'), false);
+  const trimStart = gestures.indexOf('const onTrimHandleMove');
+  const trimEnd = gestures.indexOf('const onTrimHandleUp');
+  assert.equal(gestures.slice(trimStart, trimEnd).includes('getBoundingClientRect'), false);
 });
 
 test('draw effect deps include the view, declared above the effect', () => {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlayheadDrag } from '../src/mixerGestures.js';
+import { createPlayheadDrag, createTrimDrag } from '../src/mixerGestures.js';
 
 const rect = (left, width) => ({ left, width });
 
@@ -233,4 +233,223 @@ test('release cancels a pending frame before committing', () => {
   assert.equal(h.calls.cancelled, 1, 'the pending frame is cancelled');
   assert.deepEqual(h.calls.seeks, [61.5], 'still commits once');
   h.restore();
+});
+// Music trim drag (moved from MixerPanel.jsx, batch 20261213-11). Hand values:
+// lane 800px at 10px/s full view (40px/s zoomed), trim {2,12}, offset 5,
+// full music 20s, voice duration 100s, offset bounds {min:-20, max:100},
+// SNAP_PX 12 so the snap threshold at 10px/s is 1.2s, MIN_TRIM_SECONDS 0.1.
+function trimSetup(overrides = {}) {
+  const calls = { previews: [], dragOffsets: [], snapping: [], commits: [], reloads: 0, captured: [], released: [], stopped: 0, prevented: 0 };
+  const deps = {
+    trimDragSnapshotRef: { current: null },
+    dragRef: { current: null },
+    musicLaneRef: { current: { getBoundingClientRect: () => ({ width: 800 }) } },
+    musicInfo: { seconds: 20 },
+    musicTrim: { startSec: 2, endSec: 12 },
+    params: { musicStartSec: 5 },
+    durationSec: 100,
+    fullMusicSeconds: () => 20,
+    offsetBounds: () => ({ min: -20, max: 100 }),
+    pxPerSec: () => 10,
+    setTrimPreview: (v) => calls.previews.push(v),
+    setDragOffset: (v) => calls.dragOffsets.push(v),
+    setSnapping: (v) => calls.snapping.push(v),
+    commitMusicClip: (patch) => calls.commits.push(patch),
+    reloadMusicEngine: () => { calls.reloads += 1; },
+    ...overrides,
+  };
+  const handlers = createTrimDrag(deps);
+  const box = {
+    setPointerCapture: (id) => calls.captured.push(id),
+    hasPointerCapture: (id) => id === 7,
+    releasePointerCapture: (id) => calls.released.push(id),
+  };
+  const down = (side, clientX, opts = {}) => handlers.onTrimHandleDown(side)({
+    pointerId: opts.pointerId ?? 7, clientX, button: opts.button ?? 0, ctrlKey: false,
+    currentTarget: opts.box ?? box,
+    stopPropagation() { calls.stopped += 1; }, preventDefault() { calls.prevented += 1; },
+  });
+  const move = (clientX, opts = {}) => handlers.onTrimHandleMove({ pointerId: opts.pointerId ?? 7, clientX, ctrlKey: opts.ctrlKey ?? false });
+  const up = (clientX, opts = {}) => handlers.onTrimHandleUp({ pointerId: opts.pointerId ?? 7, clientX, currentTarget: box });
+  const cancel = (clientX, opts = {}) => handlers.onTrimHandleCancel({ pointerId: opts.pointerId ?? 7, clientX, currentTarget: box });
+  return { handlers, calls, deps, box, down, move, up, cancel };
+}
+
+test('trim down snapshots the committed trim, offset and lane rate, captures the pointer and previews the base', () => {
+  const h = trimSetup();
+  h.down('left', 100);
+  assert.deepEqual(h.deps.trimDragSnapshotRef.current, { startSec0: 2, endSec0: 12, offsetSec0: 5, x0: 100, pxPerSec0: 10, lanePx: 800, side: 'left', pointerId: 7 });
+  assert.deepEqual(h.deps.dragRef.current, { kind: 'trim', side: 'left', pointerId: 7, moved: false });
+  assert.deepEqual(h.calls.captured, [7]);
+  assert.equal(h.calls.stopped, 1);
+  assert.equal(h.calls.prevented, 1);
+  assert.deepEqual(h.calls.previews, [{ startSec: 2, endSec: 12 }]);
+});
+
+test('trim down does nothing for the wrong button, no music, no lane, a zero lane or a zero rate', () => {
+  const wrongButton = trimSetup();
+  wrongButton.down('left', 100, { button: 2 });
+  assert.equal(wrongButton.deps.trimDragSnapshotRef.current, null);
+  const noMusic = trimSetup({ musicInfo: null });
+  noMusic.down('left', 100);
+  assert.equal(noMusic.deps.trimDragSnapshotRef.current, null);
+  const noLane = trimSetup({ musicLaneRef: { current: null } });
+  noLane.down('left', 100);
+  assert.equal(noLane.deps.trimDragSnapshotRef.current, null);
+  const zeroLane = trimSetup({ musicLaneRef: { current: { getBoundingClientRect: () => ({ width: 0 }) } } });
+  zeroLane.down('left', 100);
+  assert.equal(zeroLane.deps.trimDragSnapshotRef.current, null);
+  const zeroRate = trimSetup({ pxPerSec: () => 0 });
+  zeroRate.down('left', 100);
+  assert.equal(zeroRate.deps.trimDragSnapshotRef.current, null);
+  assert.equal(zeroRate.deps.dragRef.current, null);
+});
+
+test('trim down with no committed trim previews the full music length', () => {
+  const h = trimSetup({ musicTrim: null });
+  h.down('right', 100);
+  assert.deepEqual(h.calls.previews, [{ startSec: 0, endSec: 20 }]);
+  assert.equal(h.deps.trimDragSnapshotRef.current.startSec0, 0);
+  assert.equal(h.deps.trimDragSnapshotRef.current.endSec0, 20);
+});
+
+test('left trim move shifts start and offset together and sets the drag offset readout', () => {
+  const h = trimSetup();
+  h.down('left', 100);
+  h.move(130); // +30px at 10px/s = +3s: start 2->5, offset 5->8
+  assert.deepEqual(h.calls.previews.at(-1), { startSec: 5, endSec: 12 });
+  assert.deepEqual(h.calls.dragOffsets, [3]);
+  assert.deepEqual(h.calls.snapping, [false]);
+  assert.equal(h.deps.dragRef.current.moved, true);
+});
+
+test('left trim move clamps at zero start (offset floor 0 in move) and at the minimum trim length', () => {
+  const h = trimSetup();
+  h.down('left', 100);
+  h.move(-900); // -100s wanted; start floor -2s and offset floor -5s win, so -2s
+  assert.deepEqual(h.calls.previews.at(-1), { startSec: 0, endSec: 12 });
+  assert.deepEqual(h.calls.dragOffsets, [-2]);
+  const h2 = trimSetup();
+  h2.down('left', 100);
+  h2.move(1100); // +100s wanted; end-start floor 0.1s caps start at 11.9
+  assert.equal(Math.round(h2.calls.previews.at(-1).startSec * 1000), 11900);
+  assert.equal(h2.calls.previews.at(-1).endSec, 12);
+});
+
+test('right trim move changes only the end, clamps at the full length and at the minimum length', () => {
+  const h = trimSetup();
+  h.down('right', 100);
+  h.move(150); // +5s: end 12->17, offset readout untouched
+  assert.deepEqual(h.calls.previews.at(-1), { startSec: 2, endSec: 17 });
+  assert.deepEqual(h.calls.dragOffsets, []);
+  const h2 = trimSetup();
+  h2.down('right', 100);
+  h2.move(1100);
+  assert.deepEqual(h2.calls.previews.at(-1), { startSec: 2, endSec: 20 });
+  const h3 = trimSetup();
+  h3.down('right', 100);
+  h3.move(-900);
+  assert.equal(Math.round(h3.calls.previews.at(-1).endSec * 1000), 2100);
+  assert.equal(h3.calls.previews.at(-1).startSec, 2);
+});
+
+test('ctrl snaps the left edge to 0 and the right edge to the voice duration; without ctrl nothing snaps', () => {
+  const snapped = trimSetup({ params: { musicStartSec: 2 } });
+  snapped.down('left', 100);
+  snapped.move(90, { ctrlKey: true }); // -1s puts the offset at 1, within 1.2s of 0, so it snaps to 0 (start 0)
+  assert.deepEqual(snapped.calls.previews.at(-1), { startSec: 0, endSec: 12 });
+  assert.deepEqual(snapped.calls.snapping, [true]);
+  assert.deepEqual(snapped.calls.dragOffsets, [-2]);
+  const plain = trimSetup({ params: { musicStartSec: 2 } });
+  plain.down('left', 100);
+  plain.move(90);
+  assert.deepEqual(plain.calls.previews.at(-1), { startSec: 1, endSec: 12 });
+  assert.deepEqual(plain.calls.snapping, [false]);
+
+  const rightSnapped = trimSetup({ durationSec: 16 });
+  rightSnapped.down('right', 100);
+  rightSnapped.move(105, { ctrlKey: true }); // +0.5s: right edge 5+10.5=15.5, within 1.2s of 16, so end 13
+  assert.deepEqual(rightSnapped.calls.previews.at(-1), { startSec: 2, endSec: 13 });
+  assert.deepEqual(rightSnapped.calls.snapping, [true]);
+  const rightPlain = trimSetup({ durationSec: 16 });
+  rightPlain.down('right', 100);
+  rightPlain.move(105);
+  assert.deepEqual(rightPlain.calls.previews.at(-1), { startSec: 2, endSec: 12.5 });
+  assert.deepEqual(rightPlain.calls.snapping, [false]);
+});
+
+test('a zoomed view (40px/s) moves the trim by smaller seconds for the same pixels', () => {
+  const h = trimSetup({ pxPerSec: () => 40 });
+  h.down('left', 100);
+  assert.equal(h.deps.trimDragSnapshotRef.current.pxPerSec0, 40);
+  h.move(180); // +80px at 40px/s = +2s
+  assert.deepEqual(h.calls.previews.at(-1), { startSec: 4, endSec: 12 });
+  assert.deepEqual(h.calls.dragOffsets, [2]);
+});
+
+test('a trim move with no drag active or another pointer id does nothing', () => {
+  const h = trimSetup();
+  h.move(200);
+  assert.deepEqual(h.calls.previews, []);
+  h.down('left', 100);
+  h.calls.previews.length = 0;
+  h.move(300, { pointerId: 8 });
+  assert.deepEqual(h.calls.previews, []);
+  assert.deepEqual(h.calls.snapping, []);
+  assert.equal(h.deps.dragRef.current.moved, false);
+});
+
+test('trim release commits exactly once with trim and offset, reloads once, clears state and releases capture', () => {
+  const h = trimSetup();
+  h.down('left', 100);
+  h.move(130);
+  h.up(130);
+  assert.deepEqual(h.calls.commits, [{ trimStartSec: 5, trimEndSec: 12, musicStartSec: 8 }]);
+  assert.equal(h.calls.reloads, 1);
+  assert.deepEqual(h.calls.released, [7]);
+  assert.equal(h.deps.trimDragSnapshotRef.current, null);
+  assert.equal(h.deps.dragRef.current, null);
+  assert.equal(h.calls.previews.at(-1), null);
+  assert.equal(h.calls.dragOffsets.at(-1), null);
+  assert.equal(h.calls.snapping.at(-1), false);
+  h.up(130);
+  assert.equal(h.calls.commits.length, 1, 'a second release commits nothing');
+  assert.equal(h.calls.reloads, 1);
+});
+
+test('trim release recomputes from the release X and writes no fade value', () => {
+  const h = trimSetup();
+  h.down('right', 100);
+  h.move(150);
+  h.up(200); // +10s from the release X: end 12->20 (clamped to the full length)
+  assert.deepEqual(h.calls.commits, [{ trimStartSec: 2, trimEndSec: 20, musicStartSec: 5 }]);
+  assert.equal('fadeInSec' in h.calls.commits[0], false);
+  assert.equal('fadeOutSec' in h.calls.commits[0], false);
+});
+
+test('a trim release that never moved commits nothing but still clears the preview', () => {
+  const h = trimSetup();
+  h.down('left', 100);
+  h.up(100);
+  assert.deepEqual(h.calls.commits, []);
+  assert.equal(h.calls.reloads, 0);
+  assert.equal(h.deps.trimDragSnapshotRef.current, null);
+  assert.equal(h.calls.previews.at(-1), null);
+  assert.deepEqual(h.calls.released, [7]);
+});
+
+test('trim cancel clears the drag and preview and never commits', () => {
+  const h = trimSetup();
+  h.down('left', 100);
+  h.move(130);
+  h.cancel(130);
+  assert.deepEqual(h.calls.commits, []);
+  assert.equal(h.calls.reloads, 0);
+  assert.equal(h.deps.trimDragSnapshotRef.current, null);
+  assert.equal(h.deps.dragRef.current, null);
+  assert.equal(h.calls.previews.at(-1), null);
+  assert.deepEqual(h.calls.released, [7]);
+  const idle = trimSetup();
+  idle.cancel(100);
+  assert.deepEqual(idle.calls.previews, [], 'cancel with no drag does nothing');
 });

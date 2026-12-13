@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 const sliceBetween = (start, end) => {
@@ -11,6 +12,14 @@ const sliceBetween = (start, end) => {
   assert.ok(a !== -1, `missing ${start}`);
   assert.ok(b !== -1, `missing ${end}`);
   return panel.slice(a, b);
+};
+
+const sliceGestures = (start, end) => {
+  const a = gestures.indexOf(start);
+  const b = gestures.indexOf(end, a + start.length);
+  assert.ok(a !== -1, `missing ${start}`);
+  assert.ok(b !== -1, `missing ${end}`);
+  return gestures.slice(a, b);
 };
 
 test('mixSnap is imported with SNAP_PX and snapSeconds', () => {
@@ -30,7 +39,7 @@ test('block move reads ctrlKey, calls snapSeconds via edgeCropMove and uses SNAP
 });
 
 test('trim move reads ctrlKey, snaps left edge to 0 and right edge to durationSec', () => {
-  const move = sliceBetween('const onTrimHandleMove =', 'const onTrimHandleUp =');
+  const move = sliceGestures('const onTrimHandleMove =', 'const onTrimHandleUp =');
   assert.ok(move.includes('event.ctrlKey'), 'trim move must read ctrlKey');
   assert.match(move, /snapSeconds\(edgeSec, \[0\], thresholdSec\)/, 'left trim must snap its edge to 0');
   assert.match(move, /snapSeconds\(edgeSec, \[durationSec\], thresholdSec\)/, 'right trim must snap its edge to durationSec');
@@ -38,7 +47,7 @@ test('trim move reads ctrlKey, snaps left edge to 0 and right edge to durationSe
 });
 
 test('trim down stores the lane width in the snapshot', () => {
-  const down = sliceBetween('const onTrimHandleDown =', 'const onTrimHandleMove =');
+  const down = sliceGestures('const onTrimHandleDown =', 'const onTrimHandleMove =');
   assert.ok(down.includes('lanePx: rect.width'), 'trim snapshot must carry the lane width');
 });
 
@@ -46,7 +55,7 @@ test('no snap call appears in any pointerup handler', () => {
   const upBlock = sliceBetween('const onMusicPointerUp =', 'const onMusicPointerCancel =');
   assert.equal(upBlock.includes('snapSeconds('), false, 'block up must not call snapSeconds');
   assert.equal(upBlock.includes('snapClipOffset('), false, 'block up must not call snapClipOffset');
-  const upTrim = sliceBetween('const onTrimHandleUp =', 'const onTrimHandleCancel =');
+  const upTrim = sliceGestures('const onTrimHandleUp =', 'const onTrimHandleCancel =');
   assert.equal(upTrim.includes('snapSeconds('), false, 'trim up must not call snapSeconds');
   assert.equal(upTrim.includes('snapClipOffset('), false, 'trim up must not call snapClipOffset');
   const upFade = sliceBetween('const onFadeHandleUp =', 'const onFadeHandleCancel =');
@@ -59,7 +68,7 @@ test('the snapping class is removed on up and cancel paths', () => {
   assert.ok(upBlock.includes('setSnapping(false)'), 'block up must clear snapping');
   const cancelBlock = sliceBetween('const onMusicPointerCancel =', 'const onMusicDoubleClick =');
   assert.ok(cancelBlock.includes('setSnapping(false)'), 'block cancel must clear snapping');
-  const upTrim = sliceBetween('const onTrimHandleUp =', 'const onTrimHandleCancel =');
+  const upTrim = sliceGestures('const onTrimHandleUp =', 'const onTrimHandleCancel =');
   assert.ok(upTrim.includes('setSnapping(false)'), 'trim up must clear snapping');
   assert.ok(panel.includes("' mixer-snapping'"), 'the lane class must include mixer-snapping while active');
 });

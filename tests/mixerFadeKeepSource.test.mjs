@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 
 const sliceBetween = (start, end) => {
   const a = panel.indexOf(start);
@@ -41,7 +42,7 @@ test('block drag handlers write no fade value', () => {
 });
 
 test('trim commit writes no fade value', () => {
-  const up = sliceBetween('const onTrimHandleUp =', 'const onTrimHandleCancel =');
+  const up = gestures.slice(gestures.indexOf('const onTrimHandleUp ='), gestures.indexOf('const onTrimHandleCancel ='));
   assert.equal(up.includes('fadeInSec'), false, 'trim up must not write fadeInSec');
   assert.equal(up.includes('fadeOutSec'), false, 'trim up must not write fadeOutSec');
   assert.ok(up.includes('commitMusicClip({ trimStartSec: next.startSec, trimEndSec: next.endSec, musicStartSec: preview.offsetSec })'), 'trim up must commit only trim and offset');

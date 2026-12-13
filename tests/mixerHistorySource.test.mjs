@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 
 const body = (from, to) => {
@@ -16,13 +17,17 @@ test('MixerPanel imports the history helpers', () => {
 
 test('push is called by the commit helper; music pointermove commits periodically', () => {
   assert.match(body('const commitMusicClip =', 'const applyMusicClip ='), /push\(historyRef\.current, mixerPresent\(next\)\)/);
-  for (const name of ['const onTrimHandleMove =', 'const onFadeHandleMove =']) {
+  for (const name of ['const onFadeHandleMove =']) {
     const at = panel.indexOf(name);
     const end = panel.indexOf('const on', at + name.length);
     const move = panel.slice(at, end);
     assert.equal(move.includes('push('), false, name + ' must not push');
     assert.equal(move.includes('commitMusicClip('), false, name + ' must not commit');
   }
+  const trimAt = gestures.indexOf('const onTrimHandleMove =');
+  const trimMove = gestures.slice(trimAt, gestures.indexOf('const onTrimHandleUp =', trimAt));
+  assert.equal(trimMove.includes('push('), false, 'trim move must not push');
+  assert.equal(trimMove.includes('commitMusicClip('), false, 'trim move must not commit');
   // Music block pointermove previews through flushMusicDrag, which commits
   // the newest crop once per animation frame.
   const musicFlush = body('const flushMusicDrag =', 'const onMusicPointerMove =');
