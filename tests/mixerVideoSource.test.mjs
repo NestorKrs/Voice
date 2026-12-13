@@ -63,8 +63,9 @@ test('the video path makes no request, speech call or request counter', () => {
   assert.equal(mixVideo.includes('requestSpeech'), false);
 });
 
-test('the picture is capped at 240px with no native controls and no new timer', () => {
-  assert.ok(css.includes('.mixer-video { display: block; width: 100%; max-height: 240px;'));
+test('the picture is a 16:9 frame with no native controls and no new timer', () => {
+  assert.ok(css.includes('.mixer-video-frame {') && css.includes('aspect-ratio: 16 / 9'), 'the frame must be 16:9');
+  assert.ok(css.includes('.mixer-video { display: block; width: 100%; height: 100%; object-fit: contain;'), 'the video must fill the frame with contain');
   assert.ok(video.includes('controls={false}'));
   assert.equal(video.includes('setInterval'), false, 'the video must not start a timer');
   assert.equal(video.includes('requestAnimationFrame'), false, 'the video must not start its own loop');

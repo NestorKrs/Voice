@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.280-beta - 2026-12-13
+- Mixer video dock moved into the lane area: lanes and dock/rail share one `.mixer-rows-area` flex row, the dock is 420px beside the lanes (S/M/L, drop replace, controls, Export SRT), and 1100px stacks it above. The old full-width grid/picture row and the rail's floating replace box are gone. Dock/layout tests updated; full npm test 2125/0. JSX/CSS not compiled here; the owner's live check is the real test.
+
 ## 0.2.279-beta - 2026-12-13
 - Mixer range marker: the tint and zoom sit in a lane-area overlay after the 208px head so the start is at the lane's 0 point, and the effect measures the last lane (VIDEO when a video exists, otherwise MUSIC) so the marker covers all lanes. tests/mixerRangeSource.test.mjs retargeted. Full npm test 2110 pass, 0 fail. JSX/CSS not compiled here; the owner's vship build and live checks are the real check.
 

@@ -191,7 +191,12 @@ test('lane Duck is wired through master gain and the duck envelope; the SFX loop
   // Retargeted 2026-12-09: the preview Loop button now uses play-active
   // (teal fill like mute and play) at the owner's request; the folder-panel
   // button alone keeps the clip editor's border-only ' active' class.
-  assert.equal((panel.match(/\? ' active' : ''/g) || []).length, 1, 'only the folder panel button uses the active class');
+  // Retargeted 2026-12-13: the video dock adds three size buttons that use
+  // the same ' active' class as the folder panel; outside the dock the
+  // folder-panel button is still the only one.
+  const withoutDockSizes = panel.replace(/className=\{'mixer-video-dock-size' \+ \(videoDockSize === '[sml]' \? ' active' : ''\)/g, '');
+  assert.equal((withoutDockSizes.match(/\? ' active' : ''/g) || []).length, 1, 'only the folder panel button uses the active class outside the dock');
+  assert.equal((panel.match(/\? ' active' : ''/g) || []).length, 4, 'the dock adds its three size buttons');
   assert.ok(panel.includes("(loopPlay ? ' play-active' : '')"), 'play-active class is the preview Loop button');
   assert.ok(panel.includes("(browserOpen ? ' active' : '')"), 'active class is the folder panel button');
 });

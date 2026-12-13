@@ -130,6 +130,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [videoAspect, setVideoAspect] = useState(null);
   const [railExpanded, setRailExpanded] = useState(false);
   const [railMaxHeight, setRailMaxHeight] = useState(null);
+  const [videoDockSize, setVideoDockSize] = useState('m');
+  const [dockDragOver, setDockDragOver] = useState(false);
   // The panel owns the video object URL: replace and remove revoke the old
   // URL, and a real unmount revokes the current one. MixerVideo must not
   // revoke on unmount: the rail remounts this element without a new URL, and
@@ -973,6 +975,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const videoLaneRef = useRef(null);
   const videoDragRef = useRef(null);
   const videoFileRef = useRef(restoredSnapshot ? restoredSnapshot.videoFile : null);
+  const videoDockFileRef = useRef(null);
+  const dockDragDepthRef = useRef(0);
   const beginVideoDrag = (event) => {
     if (event.button !== 0 || !videoUrl) return;
     event.preventDefault();
@@ -1031,6 +1035,69 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (file) files.push(file);
     }
     return files;
+  };
+
+  // The dock is the replace target: one video file or one browser folder
+  // handle replaces the video through the panel's applyVideoFile, which owns
+  // the URL, the rejection reason and the audio decode. Anything else is
+  // refused with the same reason the old rail showed.
+  const openVideoDockPicker = () => {
+    if (videoDockFileRef.current) videoDockFileRef.current.click();
+  };
+  const onVideoDockFileChosen = (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (file) applyVideoFile(file);
+  };
+  const onDockDragEnter = (event) => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dockDragDepthRef.current += 1;
+    setDockDragOver(true);
+  };
+  const onDockDragOver = (event) => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = 'copy';
+  };
+  const onDockDragLeave = (event) => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dockDragDepthRef.current = Math.max(0, dockDragDepthRef.current - 1);
+    if (dockDragDepthRef.current === 0) setDockDragOver(false);
+  };
+  const onDockDrop = async (event) => {
+    if (!isFileDrag(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dockDragDepthRef.current = 0;
+    setDockDragOver(false);
+    if (isBrowserDrag(event)) {
+      const handles = browserDragRef.current ? browserDragRef.current.handles : [];
+      if (!handles || handles.length === 0) return;
+      if (handles.length > 1) {
+        const warning = 'Drop one video file at a time.';
+        setVideoAudioError(warning);
+        showStatus(warning, true);
+        logEvent('Mixer video rejected: ' + warning);
+        return;
+      }
+      const file = await browserFile(handles[0]);
+      if (file) await applyVideoFile(file);
+      return;
+    }
+    const files = event.dataTransfer.files;
+    if (files.length !== 1) {
+      const warning = 'Drop one video file at a time.';
+      setVideoAudioError(warning);
+      showStatus(warning, true);
+      logEvent('Mixer video rejected: ' + warning);
+      return;
+    }
+    if (files[0]) await applyVideoFile(files[0]);
   };
 
   const onUseAsMusic = (file) => { applyMusicFile(file); };
@@ -1902,17 +1969,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     captionSegmentsRef.current = segments;
   }, [voiceInfo, voiceOffsets, voiceIndexes, chunkTexts]);
 
-  const captionAt = (sec) => {
-    const segments = captionSegmentsRef.current;
-    if (!segments || segments.length === 0) return '';
-    let item = segments[0];
-    for (const candidate of segments) {
-      if (sec >= candidate.start && sec < candidate.end) { item = candidate; break; }
-    }
-    return (item.estimated ? '~' : '') + item.text;
-  };
-
-  // Export the voice captions (the transcript shown under the video) as one
+  // Export the voice captions as one
   // SRT file, through the same picker-first save flow as the mix download.
   const onExportVideoSrt = () => {
     const segments = captionSegmentsRef.current;
@@ -3572,55 +3629,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
       <input ref={sfxFileRef} type="file" multiple accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => { applyEffectFiles(e.target.files); e.target.value = ''; }} />
       <div className="mixer-body" style={{ '--video-rail-width': videoUrl || railExpanded ? '280px' : '32px' }}>
-        {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onUseAsVideo={applyVideoFile} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} musicName={musicInfo ? musicInfo.name : ''} effectNames={sfxClips.map((c) => c.name)} /> : null}
-      <div className="mixer-timeline-headers">
-        {videoUrl ? (
-          <div className="mixer-video-row">
-            <MixerVideo
-              url={videoUrl}
-              name={videoName}
-              durationSec={videoDuration}
-              offsetSec={videoOffset}
-              positionSec={position}
-              playing={playing}
-              visible={videoTargetSec(position, videoOffset, videoDuration).visible}
-              caption={captionAt(position)}
-              audioRemoved={videoAudioRemoved}
-              muted={videoMuted}
-              volume={videoVolume}
-              stripActive={videoDragRef.current !== null}
-              error={videoAudioError}
-              onMetadata={(duration, width, height) => {
-                if (Number.isFinite(duration) && duration > 0) setVideoDuration(duration);
-                if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) setVideoAspect(width / height);
-              }}
-              onPlayError={(message) => logEvent('Mixer video play failed: ' + message)}
-              onStripPointerDown={beginVideoDrag}
-              onStripPointerMove={moveVideoDrag}
-              onStripPointerUp={endVideoDrag}
-              onStripPointerCancel={endVideoDrag}
-              onStripDoubleClick={resetVideoOffset}
-            />
-            <div className="mixer-video-row-footer">
-              <div className="mixer-video-row-audio">
-                <button
-                  type="button"
-                  className={'icon-btn' + (videoMuted ? ' play-active' : '')}
-                  aria-label={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
-                  aria-pressed={videoMuted}
-                  title={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
-                  onClick={toggleVideoMute}
-                >{videoMuted ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-                <div className={'pill-slider mixer-volume' + (videoMuted ? ' mixer-volume-muted' : '')} style={{ '--val': videoVolume / 1.5 }}>
-                  <input type="range" min="0" max="1.5" step="0.01" value={videoVolume} disabled={videoMuted} onChange={(e) => setVideoAudioVolume(Number(e.target.value))} aria-label="Video audio volume" />
-                  <span className="slider-bubble">{pct(videoVolume)}</span>
-                </div>
-                <button type="button" className="icon-btn mixer-remove" aria-label="Remove video" title="Remove video" onClick={handleRemoveVideo}>&times;</button>
-              </div>
-              <button type="button" className="video-rail-action" title="Export the voice captions as an SRT file" onClick={onExportVideoSrt}>Export SRT</button>
-            </div>
-          </div>
-        ) : null}
+        <div className="mixer-timeline-column">
+          {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onUseAsVideo={applyVideoFile} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} musicName={musicInfo ? musicInfo.name : ''} effectNames={sfxClips.map((c) => c.name)} /> : null}
+          <div className="mixer-timeline-headers">
         <div className="mixer-chip-row">
                   <span className="mixer-chip-spacer" aria-hidden="true" />
                   <div className="clip-time-row">
@@ -3628,6 +3639,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                     <span className="clip-time" ref={readoutRef}>{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
                   </div>
                 </div>
+                <div className="mixer-rows-area">
                 <div className="mixer-timeline-rows" ref={timelineRef}>
                   <div className="mixer-lanes-wrap" ref={lanesWrapRef} onPointerDownCapture={onMidPanDown} onPointerMove={onMidPanMove} onPointerUp={onMidPanUp} onPointerCancel={onMidPanCancel} onMouseDown={onMidMouseDown} onAuxClick={onMidAuxClick}>
                     <div className="mixer-ruler-row">
@@ -3978,18 +3990,89 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                     return style ? createPortal(<div className="mixer-box-select" style={style} aria-hidden="true" />, document.body) : null;
                   })()}
                 </div>
+                {!videoUrl ? (
+                  <VideoRail
+                    url={videoUrl}
+                    aspect={videoAspect}
+                    expanded={railExpanded}
+                    onExpandedChange={setRailExpanded}
+                    maxHeight={railMaxHeight}
+                    onReplace={applyVideoFile}
+                    onLoadMusic={applyMusicFile}
+                    dragRef={browserDragRef}
+                  />
+                ) : null}
+        {videoUrl ? (
+          <div
+            className={'mixer-video-dock mixer-video-dock-' + videoDockSize + (dockDragOver ? ' drag-over' : '')}
+            onDragEnter={onDockDragEnter}
+            onDragOver={onDockDragOver}
+            onDragLeave={onDockDragLeave}
+            onDrop={onDockDrop}
+          >
+            <div className="mixer-video-stage">
+              <MixerVideo
+                url={videoUrl}
+                name={videoName}
+                durationSec={videoDuration}
+                offsetSec={videoOffset}
+                positionSec={position}
+                playing={playing}
+                visible={videoTargetSec(position, videoOffset, videoDuration).visible}
+                caption={null}
+                audioRemoved={videoAudioRemoved}
+                muted={videoMuted}
+                volume={videoVolume}
+                stripActive={videoDragRef.current !== null}
+                error={null}
+                onMetadata={(duration, width, height) => {
+                  if (Number.isFinite(duration) && duration > 0) setVideoDuration(duration);
+                  if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) setVideoAspect(width / height);
+                }}
+                onPlayError={(message) => logEvent('Mixer video play failed: ' + message)}
+                onStripPointerDown={beginVideoDrag}
+                onStripPointerMove={moveVideoDrag}
+                onStripPointerUp={endVideoDrag}
+                onStripPointerCancel={endVideoDrag}
+                onStripDoubleClick={resetVideoOffset}
+              />
+              {dockDragOver ? <div className="mixer-video-drop-overlay">Drop video here to replace</div> : null}
+              {videoAudioError ? <div className="mixer-video-dock-error" role="alert">{videoAudioError}</div> : null}
+            </div>
+            <div className="mixer-video-caption-row">
+              <span className="mixer-video-dock-name" title={videoName}>{videoName}</span>
+              <div className="mixer-video-dock-sizes">
+                <button type="button" className={'mixer-video-dock-size' + (videoDockSize === 's' ? ' active' : '')} aria-pressed={videoDockSize === 's'} title="Small preview" onClick={() => setVideoDockSize('s')}>S</button>
+                <button type="button" className={'mixer-video-dock-size' + (videoDockSize === 'm' ? ' active' : '')} aria-pressed={videoDockSize === 'm'} title="Medium preview" onClick={() => setVideoDockSize('m')}>M</button>
+                <button type="button" className={'mixer-video-dock-size' + (videoDockSize === 'l' ? ' active' : '')} aria-pressed={videoDockSize === 'l'} title="Large preview" onClick={() => setVideoDockSize('l')}>L</button>
+              </div>
+            </div>
+            <div className="mixer-video-dock-controls">
+              <button
+                type="button"
+                className={'icon-btn' + (videoMuted ? ' play-active' : '')}
+                aria-label={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
+                aria-pressed={videoMuted}
+                title={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
+                onClick={toggleVideoMute}
+              >{videoMuted ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
+              <div className={'pill-slider mixer-volume mixer-video-dock-volume' + (videoMuted ? ' mixer-volume-muted' : '')} style={{ '--val': videoVolume / 1.5 }}>
+                <input type="range" min="0" max="1.5" step="0.01" value={videoVolume} disabled={videoMuted} onChange={(e) => setVideoAudioVolume(Number(e.target.value))} aria-label="Video audio volume" />
+                <span className="slider-bubble">{pct(videoVolume)}</span>
+              </div>
+              <button type="button" className="icon-btn mixer-remove" aria-label="Remove video" title="Remove video" onClick={handleRemoveVideo}>&times;</button>
+            </div>
+            <div className="mixer-video-dock-actions">
+              <button type="button" className="video-rail-action" title="Replace the video reference" onClick={openVideoDockPicker}>Replace video</button>
+              <button type="button" className="video-rail-action" title="Export the voice captions as an SRT file" onClick={onExportVideoSrt}>Export SRT</button>
+              <input ref={videoDockFileRef} type="file" accept={VIDEO_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={onVideoDockFileChosen} />
+            </div>
+          </div>
+        ) : null}
                 </div>
-                <VideoRail
-                  url={videoUrl}
-                  aspect={videoAspect}
-                  expanded={railExpanded}
-                  onExpandedChange={setRailExpanded}
-                  maxHeight={railMaxHeight}
-                  onReplace={applyVideoFile}
-                  onLoadMusic={applyMusicFile}
-                  dragRef={browserDragRef}
-                />
-      </div>
+                </div>
+                </div>
+    </div>
       <div className="mixer-message" role="status">
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>
       </div>

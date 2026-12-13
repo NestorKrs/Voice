@@ -104,12 +104,15 @@ test('the timer chip has its own row before the timeline rows', () => {
   assert.ok(rule('mixer-chip-row').includes('margin-bottom: 8px'), 'the chip row keeps the 8px gap');
 });
 
-test('the timeline fills the container and the 1060px limit is gone', () => {
+test('the timeline fills the rows area and the 1060px limit is gone', () => {
   assert.equal(panel.includes('mixer-timeline"'), false, 'the old timeline element is gone');
   assert.equal(css.includes('.mixer-timeline {'), false, 'the old timeline rule is gone');
   const rowsCss = rule('mixer-timeline-rows');
-  assert.ok(rowsCss.includes('width: 100%'), 'the timeline rows fill the container');
+  assert.ok(rowsCss.includes('flex: 1 1 auto'), 'the timeline rows fill the rows area');
+  assert.ok(rowsCss.includes('width: auto'), 'the timeline rows size to the rows area');
   assert.ok(rowsCss.includes('min-width: 0'), 'the timeline rows do not overflow');
+  assert.match(rule('mixer-rows-area'), /display: flex/);
+  assert.match(rule('mixer-rows-area'), /flex-direction: row/);
   assert.equal(/1060/.test(css + panel), false, 'no 1060px limit remains');
 });
 

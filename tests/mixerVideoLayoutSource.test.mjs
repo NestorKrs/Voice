@@ -23,14 +23,6 @@ const between = (text, start, end) => {
   return text.slice(at, to);
 };
 
-const rowBlock = () => {
-  const at = panel.indexOf('className="mixer-video-row"');
-  assert.ok(at > -1, 'the full-width picture row must exist');
-  const end = panel.indexOf('mixer-track-row', at);
-  assert.ok(end > at, 'the row must end before the track rows');
-  return panel.slice(at, end);
-};
-
 test('the VIDEO track head is last after MUSIC', () => {
   const voiceAt = panel.indexOf('<span className="mixer-track-head-name">VOICE</span>');
   const sfxAt = panel.indexOf('<span className="mixer-track-head-name">SFX</span>');
@@ -55,42 +47,52 @@ test('the VIDEO track head is labeled VIDEO', () => {
   assert.equal(head, '<span className="mixer-track-head-name">VIDEO</span>');
 });
 
-test('the full-width picture row sits above the track rows and lanes', () => {
-  const rowAt = panel.indexOf('className="mixer-video-row"');
+test('the dock sits after the track rows and lanes and renders under videoUrl', () => {
   const trackAt = panel.indexOf('mixer-track-row');
+  const dockAt = panel.indexOf("mixer-video-dock mixer-video-dock-'");
   const railAt = panel.indexOf('<VideoRail');
-  assert.ok(rowAt > -1, 'the full-width picture row must exist');
-  assert.ok(trackAt > rowAt, 'the row must be before the track rows');
-  assert.ok(railAt > rowAt, 'the rail must be after the row');
-  const block = rowBlock();
-  assert.ok(panel.includes('{videoUrl ? ('), 'the row must be conditional on a loaded video');
-  assert.ok(block.includes('<MixerVideo'), 'the row must render MixerVideo');
+  assert.ok(trackAt > -1, 'the track rows must exist');
+  assert.ok(dockAt > trackAt, 'the dock must come after the track rows');
+  assert.ok(railAt > trackAt, 'the rail must come after the track rows');
+  assert.ok(dockAt > railAt, 'the dock must come after the rail in the markup');
+  const block = panel.slice(dockAt, panel.lastIndexOf(': null}', panel.indexOf('mixer-message')));
+  assert.ok(panel.includes('{videoUrl ? ('), 'the dock must be conditional on a loaded video');
+  assert.ok(block.includes('<MixerVideo'), 'the dock must render MixerVideo');
   assert.equal((panel.match(/<MixerVideo/g) || []).length, 1, 'the picture must be rendered exactly once');
+  assert.equal(panel.includes('mixer-video-row'), false, 'the old picture row must be gone');
   assert.equal(rail.includes('<MixerVideo'), false, 'the rail must not render the picture');
   assert.equal(panel.includes('videoNode='), false, 'the panel must not pass the picture to the rail');
   assert.equal(rail.includes('videoNode'), false, 'VideoRail must not take a picture node');
 });
 
-test('the row footer holds the controls under the picture', () => {
-  const block = rowBlock();
-  const videoAt = block.indexOf('<MixerVideo');
-  const footerAt = block.indexOf('className="mixer-video-row-footer"');
-  assert.ok(videoAt > -1, 'the row must render MixerVideo');
-  assert.ok(footerAt > videoAt, 'the controls must be under the picture');
-  assert.ok(block.includes('className="mixer-video-row-audio"'), 'the footer must hold the audio group');
-  assert.ok(block.includes('aria-label="Video audio volume"'), 'the footer must keep the volume slider');
-  assert.ok(block.includes('aria-label="Remove video"'), 'the footer must keep the single Remove video button');
-  assert.ok(block.includes('Export SRT'), 'the footer must keep the subtitle export');
-  assert.ok(block.includes('onClick={onExportVideoSrt}'), 'the SRT export must call the panel handler');
-  assert.ok(block.includes('toggleVideoMute'), 'the footer mute must use the panel toggle handler');
-  assert.ok(block.includes('onClick={handleRemoveVideo}'), 'the Remove video button must call the handler');
+test('the dock controls row holds the controls under the picture', () => {
+  const dockAt = panel.indexOf("mixer-video-dock mixer-video-dock-'");
+  const videoAt = panel.indexOf('<MixerVideo', dockAt);
+  const controlsAt = panel.indexOf('mixer-video-dock-controls', dockAt);
+  const actionsAt = panel.indexOf('mixer-video-dock-actions', dockAt);
+  assert.ok(videoAt > -1, 'the dock must render MixerVideo');
+  assert.ok(controlsAt > videoAt, 'the controls must be under the picture');
+  assert.ok(actionsAt > controlsAt, 'the buttons row must be below the controls');
+  const controls = panel.slice(controlsAt, actionsAt);
+  assert.ok(controls.includes('aria-label="Video audio volume"'), 'the controls row must keep the volume slider');
+  assert.ok(controls.includes('aria-label="Remove video"'), 'the controls row must keep the single Remove video button');
+  assert.ok(controls.includes('toggleVideoMute'), 'the dock mute must use the panel toggle handler');
+  assert.ok(controls.includes('onClick={handleRemoveVideo}'), 'the Remove video button must call the handler');
+  assert.equal(controls.includes('Export SRT'), false, 'Export SRT belongs in the buttons row, not the controls row');
+  const actions = panel.slice(actionsAt, panel.lastIndexOf(': null}', panel.indexOf('mixer-message')));
+  assert.ok(actions.includes('Export SRT'), 'the buttons row must keep Export SRT');
+  assert.ok(actions.includes('onClick={onExportVideoSrt}'), 'the SRT export must call the panel handler');
+  assert.ok(actions.includes('Replace video'), 'the buttons row must keep Replace video');
 });
 
 test('the track rows are 208px grids and the rail is a flex child', () => {
   assert.match(rule('mixer-track-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/);
   assert.match(rule('mixer-track-head'), /align-self: stretch/);
-  assert.match(rule('mixer-timeline-rows'), /width: 100%/);
+  assert.match(rule('mixer-timeline-rows'), /flex: 1 1 auto/);
+  assert.match(rule('mixer-timeline-rows'), /width: auto/);
   assert.match(rule('mixer-timeline-rows'), /min-width: 0/);
+  assert.match(rule('mixer-rows-area'), /display: flex/);
+  assert.match(rule('mixer-rows-area'), /flex-direction: row/);
   assert.match(rule('mixer-timeline-headers'), /display: flex/);
   assert.match(rule('mixer-timeline-headers'), /flex-direction: column/);
   assert.match(rule('video-rail'), /flex: 0 0 auto/);
@@ -132,6 +134,7 @@ test('the rail collapses to its 32px tab and keeps only loading/replacing', () =
   assert.equal(rail.includes('Export SRT'), false, 'Export SRT arrives in the picture row footer');
   assert.equal(rail.includes('onExportSrt'), false, 'the rail must not take an export handler');
   assert.equal(rail.includes('<MixerVideo'), false, 'the rail must not render the picture');
-  assert.equal(panel.includes('mixer-video-row'), true, 'MixerPanel must render the picture in the full-width row');
+  assert.equal(panel.includes('mixer-video-row'), false, 'MixerPanel must not render the old full-width picture row');
+  assert.ok(panel.includes('mixer-video-dock'), 'MixerPanel must render the picture in the dock');
   assert.equal((panel.match(/<MixerVideo/g) || []).length, 1, 'the picture must be rendered exactly once');
 });

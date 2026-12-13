@@ -141,7 +141,6 @@ export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, 
                 <button type="button" className="video-rail-action" onClick={openPicker} title="Replace the video reference">Replace video</button>
               </div>
             </div>
-            <div className="video-rail-drop video-rail-drop-replace">Drop video here to replace</div>
           </>
         ) : (
           <div className="video-rail-drop">

@@ -15,14 +15,14 @@ const slice = (text, start, end) => {
 };
 
 const rowBlock = () => {
-  const at = panel.indexOf('className="mixer-video-row"');
-  assert.ok(at > -1, 'the full-width picture row must exist');
-  const end = panel.indexOf('mixer-track-row', at);
-  assert.ok(end > at, 'the row must end before the track rows');
+  const at = panel.indexOf("mixer-video-dock mixer-video-dock-'");
+  assert.ok(at > -1, 'the video dock must exist');
+  const end = panel.lastIndexOf(': null}', panel.indexOf('mixer-message'));
+  assert.ok(end > at, 'the dock must close');
   return panel.slice(at, end);
 };
 
-test('the panel passes the mute and volume state into the full-width picture row MixerVideo', () => {
+test('the panel passes the mute and volume state into the video dock MixerVideo', () => {
   assert.ok(panel.includes('const [videoMuted, setVideoMuted]'), 'the panel keeps the videoMuted state');
   assert.ok(panel.includes('const [videoVolume, setVideoVolume]'), 'the panel keeps the videoVolume state');
   assert.ok(panel.includes('const toggleVideoMute'), 'the panel keeps the mute handler');
@@ -31,7 +31,7 @@ test('the panel passes the mute and volume state into the full-width picture row
   assert.ok(block.includes('volume={videoVolume}'), 'the rail picture MixerVideo must receive volume');
 });
 
-test('the full-width picture row MixerVideo receives muted and volume from the panel', () => {
+test('the video dock MixerVideo receives muted and volume from the panel', () => {
   assert.ok(video.includes('muted, volume,'), 'MixerVideo must accept the muted and volume props');
   assert.equal(rail.includes('<MixerVideo'), false, 'VideoRail must not render MixerVideo');
   const block = rowBlock();
@@ -55,8 +55,8 @@ test('MixerVideo writes muted and volume on the element on mount and on change',
 
 test('the video audio controls keep exactly one Remove video X', () => {
   const block = rowBlock();
-  const actionsAt = block.indexOf('className="mixer-video-row-audio"');
-  assert.ok(actionsAt > -1, 'the row audio controls must exist');
+  const actionsAt = block.indexOf('mixer-video-dock-controls');
+  assert.ok(actionsAt > -1, 'the dock controls must exist');
   assert.equal((block.slice(actionsAt).match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'exactly one remove X');
   assert.ok(block.slice(actionsAt).includes('aria-label="Remove video"'), 'the kept X must be Remove video');
   assert.equal(block.includes('aria-label="Remove video audio"'), false, 'the audio-only X must be gone');
