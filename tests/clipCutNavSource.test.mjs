@@ -19,7 +19,7 @@ test('neighborMarker is imported from clipCuts.js', () => {
 test('the handler calls neighborMarker for both directions', () => {
   const body = navHandler();
   assert.ok(body.includes("event.key === ']' ? 'next' : 'prev'"), 'the direction must come from the key');
-  assert.ok(body.includes('neighborMarker(cutsRef.current, playPos'), 'the handler must call neighborMarker');
+  assert.ok(body.includes('neighborMarker(cutsRef.current, livePosition()'), 'the handler must call neighborMarker with the live player position');
 });
 
 test('the handler moves the playhead through the shared seek function', () => {

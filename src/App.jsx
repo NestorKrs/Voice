@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { APP_VERSION } from './version.js';
 import { loadSettings, saveSettings, loadText, saveText, hasKey, saveKey, clearKey, clearKeyOutcome } from './settingsStore.js';
 import { computeStats } from './textStats.js';
@@ -33,6 +33,7 @@ import { textFileRejection } from './fileTypes.js';
 import { groupsFor } from './shortcuts.js';
 import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
+import { ChunkRow } from './chunkRow.jsx';
 import LibraryPanel from './LibraryPanel.jsx';
 import MixerPanel from './MixerPanel.jsx';
 import { MixerErrorBoundary } from './MixerErrorBoundary.jsx';
@@ -265,14 +266,30 @@ function TextReadView({ chunk, mode, engineRef, chunkIndex, mapRef, textZoom, on
     window.addEventListener('mouseup', onUp);
     return () => window.removeEventListener('mouseup', onUp);
   }, [onSelectText, onSelectIcon]);
+  const viewRef = useRef(null);
+  // Ctrl+wheel over the reader zooms the text. A native non-passive listener:
+  // React's root wheel listener can be passive, and preventDefault there logs
+  // "Unable to preventDefault inside passive event listener invocation".
+  useEffect(() => {
+    const el = viewRef.current;
+    if (!el) return undefined;
+    const onWheel = (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      onZoom((z) => Math.min(200, Math.max(60, z - e.deltaY * 0.05)));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel, { passive: false });
+  }, [onZoom]);
+
   const r = hlRange ? trimRange(chunk || '', hlRange) : { start: 0, end: 0 };
   return (
     <div
       className="text-read"
       style={{ fontSize: `${textZoom}%` }}
       tabIndex={0}
+      ref={viewRef}
       onMouseDown={() => { selectingRef.current = true; }}
-      onWheel={(e) => { if (e.ctrlKey) { e.preventDefault(); onZoom((z) => Math.min(200, Math.max(60, z - e.deltaY * 0.05))); } }}
       onKeyDown={(e) => { if (e.ctrlKey && (e.key === '+' || e.key === '=')) { e.preventDefault(); onZoom((z) => Math.min(200, z + 10)); } if (e.ctrlKey && (e.key === '-')) { e.preventDefault(); onZoom((z) => Math.max(60, z - 10)); } if (e.ctrlKey && (e.key === '0')) { e.preventDefault(); onZoom(100); } }}
     >
       {mode === 'none' && !staticRange ? chunk : (
@@ -1786,6 +1803,18 @@ export default function App() {
     }
   };
 
+  // The chunk rows are memoized, so the handlers they receive must be stable.
+  // The latest closures live in a ref assigned every render; the wrappers are
+  // created once and always call the current handler.
+  const chunkActionsRef = useRef(null);
+  chunkActionsRef.current = { jumpToChunk, handleRetry, handleResume, handlePause, handleCancel, handleDownloadChunk };
+  const rowJump = useCallback((index) => chunkActionsRef.current.jumpToChunk(index), []);
+  const rowRetry = useCallback((index) => chunkActionsRef.current.handleRetry(index), []);
+  const rowResume = useCallback(() => chunkActionsRef.current.handleResume(), []);
+  const rowPause = useCallback(() => chunkActionsRef.current.handlePause(), []);
+  const rowCancel = useCallback(() => chunkActionsRef.current.handleCancel(), []);
+  const rowDownload = useCallback((index) => chunkActionsRef.current.handleDownloadChunk(index), []);
+
   const handleDownloadZip = async () => {
     if (zipRunning) return;
     setZipRunning(true);
@@ -2524,6 +2553,22 @@ export default function App() {
     </div>
   );
 
+  // Ctrl+wheel over the text editor zooms the text. A native non-passive
+  // listener: React's root wheel listener can be passive and preventDefault
+  // there logs "Unable to preventDefault inside passive event listener
+  // invocation". The textarea is always mounted (display:none toggles).
+  useEffect(() => {
+    const ta = textRef.current;
+    if (!ta) return undefined;
+    const onWheel = (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      setTextZoom((z) => Math.min(200, Math.max(60, z - e.deltaY * 0.05)));
+    };
+    ta.addEventListener('wheel', onWheel, { passive: false });
+    return () => ta.removeEventListener('wheel', onWheel, { passive: false });
+  }, []);
+
   return (
     <div ref={appRef} className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerFullscreen ? "mixer-fullscreen" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
@@ -2644,7 +2689,7 @@ export default function App() {
               </div>
             ) : null}
           </div>
-          <textarea ref={textRef} value={text} spellCheck={settings.spellCheck} onChange={(e) => { setText(e.target.value); setSelectedChars(0); syncEditorSlash(e.target); }} onSelect={(e) => { const s = e.target.selectionStart; const t = e.target.selectionEnd; lastSelRef.current = { start: s, end: t }; setSelectedChars(t > s ? t - s : 0); syncEditorSlash(e.target); }} onMouseUp={(e) => { lastSelRef.current = { start: e.target.selectionStart, end: e.target.selectionEnd }; const ex = e.clientX; const ey = e.clientY; setTimeout(() => { const ta = e.target; const s = ta.selectionStart; const t = ta.selectionEnd; const sel = t > s ? ta.value.slice(s, t) : ''; if (!sel) { setSelIcon(null); return; } const p = selectionTopRight(ta) || { x: ex, y: ey }; setSelIcon({ x: p.x, y: p.y, text: sel }); }, 0); }} style={{ fontSize: `${textZoom}%`, display: editorPanelShown ? 'none' : undefined }} onWheel={(e) => { if (e.ctrlKey) { e.preventDefault(); setTextZoom((z) => Math.min(200, Math.max(60, z - e.deltaY * 0.05))); } }} onKeyDown={handleEditorKeyDown} onDragOver={(e) => { e.preventDefault(); setTextDropActive(true); }} onDragEnter={(e) => { e.preventDefault(); setTextDropActive(true); }} onDragLeave={() => setTextDropActive(false)} onDrop={handleDropFile} onKeyUp={(e) => { lastSelRef.current = { start: e.target.selectionStart, end: e.target.selectionEnd }; syncEditorSlash(e.target); }} onBlur={(e) => { lastSelRef.current = { start: e.target.selectionStart, end: e.target.selectionEnd }; setEditorSlash(null); }} className={[textDropActive ? 'drop-active' : '', flashTag ? 'tag-flash' : ''].filter(Boolean).join(' ')} />
+          <textarea ref={textRef} value={text} spellCheck={settings.spellCheck} onChange={(e) => { setText(e.target.value); setSelectedChars(0); syncEditorSlash(e.target); }} onSelect={(e) => { const s = e.target.selectionStart; const t = e.target.selectionEnd; lastSelRef.current = { start: s, end: t }; setSelectedChars(t > s ? t - s : 0); syncEditorSlash(e.target); }} onMouseUp={(e) => { lastSelRef.current = { start: e.target.selectionStart, end: e.target.selectionEnd }; const ex = e.clientX; const ey = e.clientY; setTimeout(() => { const ta = e.target; const s = ta.selectionStart; const t = ta.selectionEnd; const sel = t > s ? ta.value.slice(s, t) : ''; if (!sel) { setSelIcon(null); return; } const p = selectionTopRight(ta) || { x: ex, y: ey }; setSelIcon({ x: p.x, y: p.y, text: sel }); }, 0); }} style={{ fontSize: `${textZoom}%`, display: editorPanelShown ? 'none' : undefined }} onKeyDown={handleEditorKeyDown} onDragOver={(e) => { e.preventDefault(); setTextDropActive(true); }} onDragEnter={(e) => { e.preventDefault(); setTextDropActive(true); }} onDragLeave={() => setTextDropActive(false)} onDrop={handleDropFile} onKeyUp={(e) => { lastSelRef.current = { start: e.target.selectionStart, end: e.target.selectionEnd }; syncEditorSlash(e.target); }} onBlur={(e) => { lastSelRef.current = { start: e.target.selectionStart, end: e.target.selectionEnd }; setEditorSlash(null); }} className={[textDropActive ? 'drop-active' : '', flashTag ? 'tag-flash' : ''].filter(Boolean).join(' ')} />
           {editorPanelShown ? (
             <TextReadView chunk={editorPanelText} mode={editorOpen && (clipView || editorTextIndex !== null) ? 'none' : settings.highlightMode} engineRef={playerEngineRef} chunkIndex={reading ? playerState.index : 0} mapRef={mapRef} textZoom={textZoom} onZoom={setTextZoom} onSelectText={setSelectedChars} onSelectIcon={setSelIcon} staticRange={editorOpen && clipView ? { start: clipView.start, end: clipView.end } : null} />
           ) : null}
@@ -2709,36 +2754,41 @@ export default function App() {
                     <>
                       <div className="chunk-list">
                         {chunks.map((c, i) => {
-                          const st = schedState.chunks[i] ? schedState.chunks[i].status : 'queued';
-                          const err = schedState.chunks[i] ? schedState.chunks[i].error : null;
+                          const entry = schedState.chunks[i];
+                          const status = entry ? entry.status : 'queued';
+                          const entryError = entry ? entry.error : null;
+                          const active = i === activeRowIndex(playerState);
+                          const progress = status === 'queued' || status === 'generating'
+                            ? 0
+                            : (status === 'playing' && active
+                              ? Math.min(100, Math.max(0, playerState.duration ? playerState.position / playerState.duration * 100 : 0))
+                              : 100);
                           return (
-                            <div key={i} className={`chunk-row ${st} ${i === activeRowIndex(playerState) ? "playing" : ""}`} aria-current={i === activeRowIndex(playerState) ? "true" : undefined} onClick={() => jumpToChunk(i)} style={{ cursor: 'pointer' }} title="Jump to this chunk">
-                              <div className="chunk-bar"><div className={`chunk-bar-fill ${st === 'generating' ? 'generating' : ''}`} style={{ width: (st === 'queued' ? 0 : (st === 'generating' ? 0 : (st === 'playing' && i === activeRowIndex(playerState) ? Math.min(100, Math.max(0, playerState.duration ? playerState.position / playerState.duration * 100 : 0)) : 100))) + '%', opacity: (st === 'ready' || st === 'played') ? 0.4 : 1, background: st === 'failed' ? 'var(--danger)' : undefined }} /></div>
-                              <div className="chunk-head">
-                                <span className={`badge ${st}`}>{st}</span>
-                                <span className="chunk-num">#{i + 1}</span>
-                                <span className="chunk-actions">
-                                  {st === 'failed' ? <button onClick={(e) => { e.stopPropagation(); handleRetry(i); }}>Retry</button> : null}
-                                  {i === activeRowIndex(playerState) && (reading || schedState.state === 'generating' || schedState.state === 'paused') ? (
-                                    <>
-                                      <button className="icon-btn chunk-download" disabled={!canPause && !canResume} title={canResume ? resumeReason : pauseReason} onClick={(e) => { e.stopPropagation(); if (canResume) handleResume(); else handlePause(); }} aria-label="Pause or resume reading">
-                                        {canResume ? <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7l8 5-8 5z" /></svg> : <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7h3v10H8zM13 7h3v10h-3z" /></svg>}
-                                      </button>
-                                      <button className="icon-btn chunk-download" disabled={!canCancel} title={cancelReason} onClick={(e) => { e.stopPropagation(); handleCancel(); }} aria-label="Cancel reading">
-                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7l10 10M17 7L7 17" /></svg>
-                                      </button>
-                                    </>
-                                  ) : null}
-                                  <button className="icon-btn chunk-download" disabled={st !== 'ready'} title={st === 'ready' ? 'Download this chunk' : `Chunk ${i + 1} is not ready yet: no audio in the cache.`} onClick={(e) => { e.stopPropagation(); handleDownloadChunk(i); }} aria-label={`Download chunk ${i + 1}`}>
-                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg>
-                                  </button>
-                                </span>
-                              </div>
-                              <div className="chunk-preview">{c.slice(0, 400)}</div>
-                              {chunkNotes[i] ? <div className="err">{chunkNotes[i]}</div> : null}
-                              {pauseNotes[i] ? <div className="err">{pauseNotes[i]}</div> : null}
-                              {err ? <div className="err">{typeof err.status === 'number' ? 'HTTP ' + err.status + ': ' : ''}{err.message}</div> : null}
-                            </div>
+                            <ChunkRow
+                              key={i}
+                              index={i}
+                              text={c}
+                              status={status}
+                              errorStatus={entryError && typeof entryError.status === 'number' ? entryError.status : null}
+                              errorMessage={entryError ? entryError.message : null}
+                              isActive={active}
+                              progress={progress}
+                              showTransport={active && (reading || schedState.state === 'generating' || schedState.state === 'paused')}
+                              canPause={canPause}
+                              canResume={canResume}
+                              canCancel={canCancel}
+                              pauseReason={pauseReason}
+                              resumeReason={resumeReason}
+                              cancelReason={cancelReason}
+                              note={chunkNotes[i]}
+                              pauseNote={pauseNotes[i]}
+                              onJump={rowJump}
+                              onRetry={rowRetry}
+                              onResume={rowResume}
+                              onPause={rowPause}
+                              onCancel={rowCancel}
+                              onDownload={rowDownload}
+                            />
                           );
                         })}
                       </div>

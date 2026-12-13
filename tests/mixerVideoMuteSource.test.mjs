@@ -48,7 +48,7 @@ test('MixerVideo writes muted and volume on the element on mount and on change',
     '}, [muted, volume, audioRemoved]'
   );
   assert.ok(effect.includes('video.muted = muted || audioRemoved;'), 'the effect must mute the element when audio is removed');
-  assert.ok(effect.includes('video.volume = volume;'), 'the effect must write video.volume');
+  assert.ok(effect.includes('video.volume = Math.min(1, Math.max(0, volume));'), 'the effect must write the clamped video.volume (HTMLMediaElement caps at 1)');
   assert.equal(effect.includes('revokeObjectURL'), false, 'the effect must not revoke the object URL');
   assert.equal(video.includes('revokeObjectURL'), false, 'MixerVideo must not revoke the URL on unmount');
 });

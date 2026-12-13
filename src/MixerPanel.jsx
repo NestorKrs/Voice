@@ -1140,7 +1140,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
 
   const toggleVideoMute = () => setVideoMuted((value) => !value);
-  const setVideoAudioVolume = (value) => setVideoVolume(value);
+  const setVideoAudioVolume = (value) => setVideoVolume(Math.min(1, Math.max(0, value)));
 
   // Remove the split audio (the decoded peaks behind the VIDEO lane) while
   // keeping the picture and its URL. Remove video clears both together.

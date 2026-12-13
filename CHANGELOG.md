@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.299-beta - 2026-12-13
+- Fix: the video volume slider reached 1.5 while HTMLMediaElement caps at 1, throwing IndexSizeError in the console; the mixer setter and MixerVideo now clamp to [0, 1]. The reader/editor ctrl+wheel zoom moved from React onWheel to native non-passive listeners, so preventDefault no longer logs the passive-listener warning. The same pass removes the dead component-level headX in ClipEditor (current stays: the fade rows and the Zoom out button read it at lines 1417-1421 and 1569).
+
+## 0.2.298-beta - 2026-12-13
+- Review follow-up FIX: removed the dead component-level headX/headVisible declarations in ClipEditor (the playhead is painted by refs) and restored the still-used component-level current that the fade rows and the Zoom out button read; docs/refactor-handoff.md now states the source-test counting method and keeps 54/96/20 (a literal src/ grep gives 50/92/19 and misses nine helper-based readers).
+
+## 0.2.297-beta - 2026-12-13
+- Clip editor playhead and timer paint every animation frame through refs (playhead line and ruler handle, timer text) with the React position state committed at most every 250 ms (POSITION_COMMIT_MS); the waveform canvas no longer redraws for the playhead, and loop, clip end, M-key cuts and the zoomed follow read the live player position; seek, play, pause and stop commit and paint at once.
+- Clip editor scrub, marker, fade, pan and wheel zoom apply one update per animation frame with the latest value, cancel the pending frame on unmount and audio change, and pointer up flushes and commits the final value with one undo step; the playhead line is a new DOM element and the timer is ref-driven (tests/clipEditorFrameQueueSource.test.mjs).
+- Reader chunk rows are a memoized ChunkRow (src/chunkRow.jsx) fed by primitive props and six stable handlers backed by a ref of the latest closures, so only the active row's progress changes; 3 new tests and 3 source-scan retargets.
+
 ## 0.2.296-beta - 2026-12-13
 - Task 1: the Mixer playback loop paints the playhead, handle and timer through refs every frame and commits the position state at most every 250 ms (POSITION_COMMIT_MS), with the loop and the zoomed follow still reading the engine position every frame; MixerVideo reads the engine position itself per frame and keeps the caption state only when the subtitle cue changes, so video sync and subtitles no longer wait for the throttled state; the loop stops on pause/unmount.
 - Task 2: wheel zoom composes every delta into one pending view and applies one setMixView per animation frame (cancelled on unmount); the music block drag stores the latest preview and commits the newest crop in one flush per frame, with up/cancel cancelling the pending frame and up committing the final position exactly.

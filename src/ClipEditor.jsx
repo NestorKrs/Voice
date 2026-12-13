@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildPeaks, peaksForRange } from './waveformPeaks.js';
 import { createCuts, addMarker, moveMarker, nudgeMarker, deleteMarker, undo, redo, segments, formatTime, nearestMarkerIndex, msToSamples, neighborMarker } from './clipCuts.js';
 import { realignNames, firstSentence } from './clipNames.js';
@@ -20,6 +20,7 @@ import { buildSrt } from './srt.js';
 import { cutsAtSentences } from './sentenceCuts.js';
 
 const SHORT_CLIP_MS = 100;
+const POSITION_COMMIT_MS = 250;
 
 export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, transportRef = null, onTransportState = null, onPushClip = null, onSendToMixer = null }) {
   const rootRef = useRef(null);
@@ -30,6 +31,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const observerRef = useRef(null);
   const viewRef = useRef(null);
   const dragRef = useRef(null);
+  const scrubSampleRef = useRef(null);
+  const markerPreviewRef = useRef(null);
   const markerDragRef = useRef(null);
   const fadeDragRef = useRef(null);
   const scrubRef = useRef(null);
@@ -48,6 +51,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const confirmTimerRef = useRef(null);
   const restoringRef = useRef(false);
   const transportSentRef = useRef(0);
+  const playheadLineRef = useRef(null);
+  const playheadHandleRef = useRef(null);
+  const timeRef = useRef(null);
   const [width, setWidth] = useState(0);
   const [view, setView] = useState(null);
   const [dragging, setDragging] = useState(false);
@@ -84,8 +90,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const peaks = useMemo(() => (audio ? buildPeaks(audio.samples) : null), [audio]);
   const message = loading ? 'Decoding audio...' : playbackError || storeMessage || exportMsg || error || (total === 0 ? 'No ready chunks to edit yet.' : '');
   const current = view || fullView(total);
-  const headX = total > 0 && width > 0 ? xAtSample(current, playPos, width) : -1;
-  const headVisible = headX >= 0 && headX <= width;
+  // The live player position is the source of truth for playback; the React
+  // state below is a throttled copy that the UI and the transport report use.
+  const livePosition = () => (playerRef.current ? playerRef.current.getPosition() : playPos);
   const minSpan = Math.min(total, Math.max(MIN_SPAN, Math.round(rate * 0.4)));
   const cutsRefCurrent = cuts && cuts.total === total && cuts.rate === rate ? cuts : null;
   cutsRef.current = cutsRefCurrent;
@@ -153,6 +160,65 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const viewStart = clipRange ? clipRange.start : -1;
   const viewEnd = clipRange ? clipRange.end : -1;
   const hasViewRange = viewStart >= 0 && viewEnd > viewStart;
+
+  // The live player position is the source of truth for playback. The React
+  // state below is a throttled copy that the UI and the transport report use.
+  const paintPlayhead = (position) => {
+    const base = viewRef.current || fullView(total);
+    const x = total > 0 && width > 0 ? xAtSample(base, position, width) : -1;
+    const visible = x >= 0 && x <= width;
+    if (playheadLineRef.current) {
+      playheadLineRef.current.style.display = visible ? '' : 'none';
+      playheadLineRef.current.style.left = x + 'px';
+    }
+    if (playheadHandleRef.current) {
+      playheadHandleRef.current.style.display = visible ? '' : 'none';
+      playheadHandleRef.current.style.left = x + 'px';
+    }
+  };
+  const paintTime = (position) => {
+    if (timeRef.current) timeRef.current.textContent = formatTime(position, displayRate) + ' / ' + formatTime(total, displayRate);
+  };
+  const paintTransport = () => {
+    const position = livePosition();
+    paintPlayhead(position);
+    paintTime(position);
+  };
+  // Re-apply the painted playhead and timer after any render, so a render that
+  // does not go through the playback loop cannot leave them stale.
+  useLayoutEffect(() => {
+    paintTransport();
+  });
+
+  // Pointer and wheel gestures keep their latest value in a ref and apply it
+  // in one animation frame, so a burst of events cannot outrun the render and
+  // no movement is dropped. The pending frame is cancelled on unmount and when
+  // the audio changes; pointer up commits the final value itself.
+  const pendingRef = useRef({});
+  const frameRef = useRef(0);
+  const requestFrame = (key, flush) => {
+    pendingRef.current[key] = flush;
+    if (frameRef.current) return;
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0;
+      const pending = pendingRef.current;
+      pendingRef.current = {};
+      Object.keys(pending).forEach((name) => pending[name]());
+    });
+  };
+  const flushFrame = (key) => {
+    const flush = pendingRef.current[key];
+    if (!flush) return;
+    delete pendingRef.current[key];
+    flush();
+  };
+  const cancelFrame = () => {
+    if (frameRef.current) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+    }
+    pendingRef.current = {};
+  };
 
   useEffect(() => {
     if (!onClipView) return;
@@ -227,6 +293,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   }, []);
 
   useEffect(() => {
+    cancelFrame();
     const next = audio ? fullView(audio.samples.length) : null;
     viewRef.current = next;
     setView(next);
@@ -374,7 +441,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         clipRangeRef.current = null;
         setPlayingClip(null);
         setPlayStatus('idle');
-        setPlayPos(audio.samples.length);
+        const position = audio ? audio.samples.length : 0;
+        setPlayPos(position);
+        paintPlayhead(position);
+        paintTime(position);
       });
       playerRef.current.load(audio.samples, audio.sampleRate);
       playerRef.current.setVolume(volume);
@@ -409,6 +479,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   }, [speed, volume]);
 
   useEffect(() => () => {
+    cancelFrame();
     if (playerRef.current) {
       playerRef.current.setFades(null);
       playerRef.current.close();
@@ -511,19 +582,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       });
     }
 
-    if (total > 0) {
-      const x = xAtSample(v, playPos, deviceWidth);
-      if (x >= 0 && x <= deviceWidth) {
-        ctx.strokeStyle = accent;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, deviceHeight);
-        ctx.stroke();
-        ctx.lineWidth = 1;
-      }
-    }
-
     ctx.font = '11px monospace';
     if (cuts && cuts.total === total && cuts.markers.length > 0) {
       ctx.fillStyle = '#ff6f6f';
@@ -588,7 +646,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         ctx.fillText(formatTime(shown, rate), x + 4, 34);
       }
     }
-  }, [audio, peaks, total, width, message, view, playPos, cuts, selectedMarker, hoverSample, sliceMode, dragPreview, shiftDown, fades]);
+  }, [audio, peaks, total, width, message, view, cuts, selectedMarker, hoverSample, sliceMode, dragPreview, shiftDown, fades]);
 
   useEffect(() => {
     if (playStatus !== 'playing') return undefined;
@@ -596,12 +654,19 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     let last = 0;
     const tick = (now) => {
       raf = requestAnimationFrame(tick);
-      if (now - last < 50) return;
-      last = now;
       const player = playerRef.current;
       if (!player) return;
-      const position = player.getState().position;
-      setPlayPos((prev) => (prev === position ? prev : position));
+      const position = player.getPosition();
+      // The playhead and the timer are painted every frame through refs: no
+      // canvas redraw and no React render per frame.
+      paintPlayhead(position);
+      paintTime(position);
+      // The React position state is a throttled copy for the transport and the
+      // editor's own logic; it never drives the painted playhead.
+      if (now - last >= POSITION_COMMIT_MS) {
+        last = now;
+        setPlayPos((prev) => (prev === position ? prev : position));
+      }
       const base = viewRef.current || fullView(total);
       const next = ensureVisible(base, total, position);
       if (next !== base) {
@@ -628,9 +693,11 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     if (playStatus === 'playing') {
       player.pause();
       setPlayStatus('paused');
+      paintTransport();
     } else if (player.play()) {
       setPlayStatus('playing');
       transportSentRef.current = 0;
+      paintTransport();
     }
   };
 
@@ -643,6 +710,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     setPlayingClip(null);
     setPlayStatus('idle');
     setPlayPos(0);
+    paintPlayhead(0);
+    paintTime(0);
     const base = viewRef.current || fullView(total);
     const next = ensureVisible(base, total, 0);
     if (next !== base) {
@@ -707,6 +776,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     setPlayingClip(segment.index);
     setPlayStatus('playing');
     setPlayPos(segment.start);
+    paintPlayhead(segment.start);
+    paintTime(segment.start);
   };
 
   const toggleClip = (index) => {
@@ -772,7 +843,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const goToSample = (sample) => {
     if (!playerRef.current) return;
     playerRef.current.seek(sample);
-    setPlayPos(sample);
+    const position = livePosition();
+    setPlayPos(position);
+    paintPlayhead(position);
+    paintTime(position);
     const base = viewRef.current || fullView(total);
     const next = ensureVisible(base, total, sample);
     if (next !== base) {
@@ -819,7 +893,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if ((event.key === '[' || event.key === ']') && event.type === 'keydown') {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (!cutsRef.current) return;
-        const target = neighborMarker(cutsRef.current, playPos, event.key === ']' ? 'next' : 'prev');
+        const target = neighborMarker(cutsRef.current, livePosition(), event.key === ']' ? 'next' : 'prev');
         if (target === null) return;
         event.preventDefault();
         goToSample(target);
@@ -843,7 +917,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if (event.type !== 'keydown' || !cutsRef.current) return;
       if (event.code === 'KeyM') {
         event.preventDefault();
-        const at = playStatus === 'playing' ? compensateKeyPress(playPos, rate) : playPos;
+        const at = playStatus === 'playing' ? compensateKeyPress(livePosition(), rate) : livePosition();
         applyCuts(addMarker(cutsRef.current, snapIf(at, event.shiftKey)));
       } else if (event.code === 'KeyZ' && event.ctrlKey) {
         event.preventDefault();
@@ -887,7 +961,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if (widthPx <= 0) return;
       const base = viewRef.current || fullView(total);
       const anchorSample = sampleAtX(base, event.clientX - box.left, widthPx);
-      applySpan(base.span / wheelFactor(event.deltaY), anchorSample);
+      const next = zoomAt(base, total, base.span / wheelFactor(event.deltaY), anchorSample);
+      viewRef.current = next;
+      requestFrame('zoom', () => setView(viewRef.current));
     };
     wrap.addEventListener('wheel', onWheel, { passive: false });
     return () => wrap.removeEventListener('wheel', onWheel, { passive: false });
@@ -897,7 +973,10 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     const player = playerRef.current;
     if (!player) return;
     player.seek(sample);
-    setPlayPos(sample);
+    const position = livePosition();
+    setPlayPos(position);
+    paintPlayhead(position);
+    paintTime(position);
   };
 
   const beginScrub = (event, sample) => {
@@ -915,6 +994,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     const scrub = scrubRef.current;
     if (!scrub || scrub.id !== event.pointerId) return;
     scrubRef.current = null;
+    flushFrame('scrub');
     if (event.currentTarget.hasPointerCapture && event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -926,7 +1006,12 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     const box = wrap ? wrap.getBoundingClientRect() : null;
     if (!box || box.width <= 0) return;
     const base = viewRef.current || fullView(total);
-    seekTo(sampleAtX(base, event.clientX - box.left, box.width));
+    scrubSampleRef.current = sampleAtX(base, event.clientX - box.left, box.width);
+    requestFrame('scrub', () => {
+      const sample = scrubSampleRef.current;
+      scrubSampleRef.current = null;
+      if (sample !== null) seekTo(sample);
+    });
   };
 
   const onRulerDown = (event) => {
@@ -973,7 +1058,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     }
     if (box && box.width > 0) {
       const px = event.clientX - box.left;
-      const headX = xAtSample(base, playPos, box.width);
+      const headX = xAtSample(base, livePosition(), box.width);
       if (headX >= 0 && headX <= box.width && Math.abs(headX - px) <= 6) {
         beginScrub(event, sampleAtX(base, px, box.width));
         return;
@@ -1000,8 +1085,14 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         const base = viewRef.current || fullView(total);
         markerDrag.sample = sampleAtX(base, event.clientX - box.left, box.width);
         const at = snapIf(markerDrag.sample, event.shiftKey);
-        setDragPreview({ index: markerDrag.index, sample: at });
-        if (cutsRef.current) setPreviewCuts(moveMarker(cutsRef.current, markerDrag.index, at));
+        markerPreviewRef.current = { index: markerDrag.index, sample: at };
+        requestFrame('marker', () => {
+          const preview = markerPreviewRef.current;
+          markerPreviewRef.current = null;
+          if (!preview) return;
+          setDragPreview(preview);
+          if (cutsRef.current) setPreviewCuts(moveMarker(cutsRef.current, preview.index, preview.sample));
+        });
       }
       return;
     }
@@ -1020,7 +1111,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if (box && box.width > 0 && !sliceMode) {
         const base = viewRef.current || fullView(total);
         const px = event.clientX - box.left;
-        const headX = xAtSample(base, playPos, box.width);
+        const headX = xAtSample(base, livePosition(), box.width);
         const nearMarker = cutsRef.current ? cutsRef.current.markers.some((marker) => {
           const x = xAtSample(base, marker, box.width);
           return x >= 0 && x <= box.width && Math.abs(x - px) <= 8;
@@ -1040,7 +1131,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     const base = viewRef.current || fullView(total);
     const next = panByPixels(base, total, -dx, widthPx);
     viewRef.current = next;
-    setView(next);
+    requestFrame('pan', () => setView(viewRef.current));
   };
 
   const endDrag = (event) => {
@@ -1066,6 +1157,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     const drag = dragRef.current;
     if (!drag) return;
     dragRef.current = null;
+    flushFrame('pan');
     setDragging(false);
     if (drag.moved < 4 && event.type === 'pointerup' && audio) {
       const wrap = wrapRef.current;
@@ -1076,10 +1168,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         if (sliceMode) {
           if (cutsRef.current) applyCuts(addMarker(cutsRef.current, snapIf(sample, event.shiftKey)));
         } else if (playerRef.current) {
-          playerRef.current.seek(sample);
+          seekTo(sample);
           clipRangeRef.current = null;
           setPlayingClip(null);
-          setPlayPos(sample);
         }
       }
     }
@@ -1111,10 +1202,12 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     const value = drag.which === 'in' ? sample - drag.start : drag.end - sample;
     const next = setFade(fadesRef.current, drag.index, drag.which, value, drag.end - drag.start);
     fadesRef.current = next;
-    setFades(next);
-    const base = next[drag.index] || { inN: 0, outN: 0 };
-    const samples = drag.which === 'in' ? base.inN : base.outN;
-    setFadeLabel({ index: drag.index, which: drag.which, ms: Math.round((samples / rate) * 10000) / 10 });
+    requestFrame('fade', () => {
+      setFades(fadesRef.current);
+      const base = fadesRef.current[drag.index] || { inN: 0, outN: 0 };
+      const samples = drag.which === 'in' ? base.inN : base.outN;
+      setFadeLabel({ index: drag.index, which: drag.which, ms: Math.round((samples / rate) * 10000) / 10 });
+    });
   };
 
   const endFadeDrag = (event) => {
@@ -1122,6 +1215,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     if (!drag || drag.id !== event.pointerId) return;
     event.stopPropagation();
     fadeDragRef.current = null;
+    flushFrame('fade');
     setFadeLabel(null);
     if (playerRef.current) {
       playerRef.current.setFades({
@@ -1383,7 +1477,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       ) : (
         <>
           <div className="clip-time-row">
-            <span className="clip-time">{formatTime(playPos, displayRate)} / {formatTime(total, displayRate)}</span>
+            <span className="clip-time" ref={timeRef} />
           </div>
           <div
             className={`clip-wave${dragging ? ' dragging' : ''}${sliceMode ? ' slice' : ''}${dragPreview ? ' marker-drag' : ''}${nearPlayhead ? ' near-playhead' : ''}`}
@@ -1404,7 +1498,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               onPointerUp={onRulerUp}
               onPointerCancel={onRulerUp}
             >
-              {headVisible ? <div className="clip-playhead-handle" style={{ left: headX + 'px' }} /> : null}
+              <div className="clip-playhead-handle" ref={playheadHandleRef} aria-hidden="true" />
             </div>
             {cuts && cuts.markers.length >= 1 ? (
               <div className="clip-fadelane">
@@ -1417,6 +1511,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               </div>
             ) : null}
             <canvas ref={canvasRef} />
+            <div className="clip-playhead-line" ref={playheadLineRef} aria-hidden="true" />
           </div>
           <div className="clip-transport">
             <div className="transport-side transport-left">

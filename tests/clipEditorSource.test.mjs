@@ -48,7 +48,9 @@ test('the timer sits above the waveform and every tool sits below it', () => {
   assert.ok(!source.includes('transport-right'), 'no portalled volume below the lane');
   assert.ok(!source.includes('clip-volume-slot'), 'the volume slot below the lane is gone');
   assert.ok(!source.includes('clip-count'), 'the separate clip-count text is gone');
-  assert.ok(source.includes('formatTime(playPos, displayRate)'));
+  assert.ok(source.includes('ref={timeRef}'), 'the timer is painted through a ref, not React text');
+  assert.ok(source.includes('timeRef.current.textContent = formatTime(position, displayRate)'), 'the timer text is written from the live position');
+  assert.ok(!source.includes('<span className="clip-time">{formatTime(playPos, displayRate)}'), 'no React-driven timer text');
 });
 
 test('ClipEditor wires playback, Space and the playhead without storage', () => {
@@ -250,7 +252,10 @@ test('restore realigns fades and the fade drag read is safe', () => {
   const restore = source.slice(restoreStart, restoreEnd);
   assert.ok(restore.includes('realignFades(audioFades, [], fresh.markers, audio.samples.length)'), 'restore realigns fades');
   assert.ok(restore.includes('fadesRef.current = nextFades') && restore.includes('setFades(nextFades)'), 'restore keeps fadesRef in sync');
-  assert.ok(source.includes('const base = next[drag.index] || { inN: 0, outN: 0 };'));
+  assert.ok(source.includes('fadesRef.current = next;'), 'the drag writes the latest fades to the ref');
+  assert.ok(source.includes("requestFrame('fade'"), 'the drag applies the fades in one animation frame');
+  assert.ok(source.includes('setFades(fadesRef.current);'), 'the frame reads the latest fades from the ref');
+  assert.ok(source.includes('const base = fadesRef.current[drag.index] || { inN: 0, outN: 0 };'));
   assert.ok(!source.includes('next[drag.index].inN'), 'the unguarded fade read is gone');
 });
 
@@ -271,7 +276,9 @@ test('select dot has no transition and stays teal when hovered while selected', 
 test('the clip list follows the cut preview during a marker drag', () => {
   assert.ok(source.includes('const [previewCuts, setPreviewCuts]'));
   assert.ok(source.includes('const displayCuts = previewCuts'));
-  assert.ok(source.includes('setPreviewCuts(moveMarker(cutsRef.current, markerDrag.index, at))'));
+  assert.ok(source.includes('markerPreviewRef.current = { index: markerDrag.index, sample: at }'), 'the drag keeps the latest preview in a ref');
+  assert.ok(source.includes("requestFrame('marker'"), 'the drag applies the preview in one animation frame');
+  assert.ok(source.includes('setPreviewCuts(moveMarker(cutsRef.current, preview.index, preview.sample))'), 'the frame applies the latest preview');
   assert.ok(source.includes('segments(displayCuts)'));
   assert.ok(source.includes('setPreviewCuts(null)'));
 });

@@ -110,7 +110,9 @@ export function MixerVideo({
     const video = videoRef.current;
     if (!video) return;
     video.muted = muted || audioRemoved;
-    video.volume = volume;
+    // HTMLMediaElement.volume is capped at 1; the mixer slider reaches 1.5 for
+    // the Web Audio gains, so clamp here rather than let the element throw.
+    video.volume = Math.min(1, Math.max(0, volume));
   }, [muted, volume, audioRemoved]);
 
   // Live picture and subtitle: while playing, read the engine position every
