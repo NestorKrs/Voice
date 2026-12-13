@@ -27,13 +27,15 @@ import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, s
 import MixerBrowser from './MixerBrowser.jsx';
 import { MixerVideo, VideoAudioLane } from './MixerVideo.jsx';
 import { VideoPanelBoundary } from './VideoPanelBoundary.jsx';
-import { VideoRail } from './VideoRail.jsx';
+import { VideoStrip } from './VideoRail.jsx';
 import { videoTargetSec, isVideoName, videoRejection, videoSplitRejection, MAX_VIDEO_SPLIT_SECONDS, VIDEO_EXTENSIONS } from './mixVideo.js';
 import { createClipTextMapper } from './clipText.js';
 import { findSilences } from './silenceMap.js';
 import { charWeights, sentenceRanges } from './highlight.js';
 import { alignTimeMap } from './alignMap.js';
 import { buildMixerCues, buildMixerSrt, srtUnavailableReason } from './srt.js';
+import { captionCueAt } from './mixerCues.js';
+import { timeFromX } from './mixerTime.js';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
 import { arrangeClips, arrangedSeconds, defaultLayout, MAX_ARRANGED_SECONDS } from './mixArrange.js';
@@ -55,7 +57,7 @@ const SFX_ROW_HEIGHT = 70;
 const SFX_MAX_ROWS = 2;
 const getSfxRowTop = (rowIndex) => Math.min(rowIndex, 1) * SFX_ROW_HEIGHT;
 
-export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3', selectedVoice = null, sessionRef = null, chunkTexts = null, pushedClips = [], pushedClipsRate = null, projectId = null, pushedClipsScope = null }) {
+export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3', selectedVoice = null, sessionRef = null, chunkTexts = null, pushedClips = [], pushedClipsRate = null, projectId = null, pushedClipsScope = null, mixerFullscreen = false, mixerFullscreenError = '', onToggleMixerFullscreen = null }) {
   // A snapshot written by the previous mount's unmount cleanup is the initial
   // state, never an effect. It is read once and the ref cleared so a later
   // mount cannot inherit it twice.
@@ -128,10 +130,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [videoAudioRemoved, setVideoAudioRemoved] = useState(restoredSnapshot ? Boolean(restoredSnapshot.videoAudioRemoved) : false);
   const [videoAudioInfo, setVideoAudioInfo] = useState(null);
   const [videoAudioError, setVideoAudioError] = useState('');
-  const [videoAspect, setVideoAspect] = useState(null);
-  const [railExpanded, setRailExpanded] = useState(false);
-  const [railMaxHeight, setRailMaxHeight] = useState(null);
-  const [videoDockSize, setVideoDockSize] = useState('m');
+  const [videoDockWidth, setVideoDockWidth] = useState(420);
   const [dockDragOver, setDockDragOver] = useState(false);
   // The split waits for the metadata duration, so the duration lives in a ref
   // next to the state. The request token ignores a split that started before
@@ -139,9 +138,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const videoDurationRef = useRef(0);
   const videoSplitStartedRef = useRef(false);
   const videoSplitRequestRef = useRef(0);
-  const videoFullscreenRef = useRef(null);
-  const [videoFullscreen, setVideoFullscreen] = useState(false);
-  const [videoFullscreenError, setVideoFullscreenError] = useState('');
   // The panel owns the video object URL: replace and remove revoke the old
   // URL, and a real unmount revokes the current one. MixerVideo must not
   // revoke on unmount: the rail remounts this element without a new URL, and
@@ -248,13 +244,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return undefined;
   }, [redraw, musicWarning, sfxWarning, videoUrl]);
 
-  // The rail is full height of the lanes; cap it there so a very tall picture
-  // scrolls inside the rail instead of growing the timeline.
-  useLayoutEffect(() => {
-    const wrap = lanesWrapRef.current;
-    if (!wrap) return;
-    setRailMaxHeight(wrap.getBoundingClientRect().height || null);
-  }, [redraw, musicWarning, sfxWarning]);
   const suppressSeekRef = useRef(false);
   const trimDragSnapshotRef = useRef(null);
   const fadeDragSnapshotRef = useRef(null);
@@ -954,7 +943,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     setVideoName(file.name);
     setVideoDuration(0);
     videoDurationRef.current = 0;
-    setVideoAspect(null);
     setVideoAudioError('');
     setVideoAudioRemoved(false);
     setVideoMuted(false);
@@ -965,6 +953,18 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     logVideoStep('object URL created', file.size, videoDurationRef.current, 'created');
   };
 
+  const handleVideoReject = (reason) => {
+    showStatus(reason, true);
+    logEvent('Mixer video rejected: ' + reason);
+  };
+
+  const failVideoAudio = (reason) => {
+    setVideoAudioError(reason);
+    setVideoAudioRemoved(false);
+    showStatus(reason, true);
+    logEvent('Mixer video audio: ' + reason);
+  };
+
   // Split the video audio into peaks for the lane. The size gate runs before
   // the file is read; the duration gate ran before this call, in the effect
   // below. A failed split keeps the picture and shows its exact error.
@@ -973,7 +973,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     logVideoStep('split check', file.size, duration, 'started');
     const reason = videoSplitRejection(file.size, duration);
     if (reason) {
-      setVideoAudioError(reason);
+      failVideoAudio(reason);
       logVideoStep('split check', file.size, duration, 'not split: ' + reason);
       return;
     }
@@ -984,14 +984,22 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         logVideoStep('audio split', file.size, duration, 'superseded');
         return;
       }
-      const seconds = decoded.channels[0].length / decoded.sampleRate;
+      const channels = decoded.channels || [];
+      if (channels.length === 0 || channels[0].length === 0) {
+        const noAudio = 'The video has no audio track, so there is no waveform.';
+        failVideoAudio(noAudio);
+        logVideoStep('audio split', file.size, duration, 'not split: no audio track');
+        return;
+      }
+      const seconds = channels[0].length / decoded.sampleRate;
       if (seconds > MAX_VIDEO_SPLIT_SECONDS) {
         const late = 'Audio was not split: the video is longer than 660 s.';
-        setVideoAudioError(late);
+        failVideoAudio(late);
         logVideoStep('audio split', file.size, seconds, 'not split: ' + late);
         return;
       }
-      setVideoAudioInfo({ peaks: buildPeaks(decoded.channels[0]), seconds, rate: decoded.sampleRate });
+      setVideoAudioInfo({ peaks: buildPeaks(channels[0]), seconds, rate: decoded.sampleRate });
+      setVideoAudioRemoved(false);
       logVideoStep('audio split', file.size, seconds, 'split');
     } catch (e) {
       if (request !== videoSplitRequestRef.current) {
@@ -999,7 +1007,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         return;
       }
       const message = 'Could not split the video audio: ' + (e && e.message ? e.message : 'unknown error');
-      setVideoAudioError(message);
+      failVideoAudio(message);
       logVideoStep('audio split failed', file.size, duration, 'failed: ' + message);
     }
   };
@@ -1014,53 +1022,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     videoSplitStartedRef.current = true;
     splitVideoAudio(videoFileRef.current, request);
   }, [videoUrl, videoDuration]);
-
-  // Keep the full-screen label in step with the browser. While the video is
-  // full screen, a capture-phase Escape listener stops the event before the
-  // app root can close the Mixer; the browser exits full screen itself.
-  useEffect(() => {
-    const update = () => {
-      setVideoFullscreen(Boolean(document.fullscreenElement));
-      if (document.fullscreenElement) setVideoFullscreenError('');
-    };
-    document.addEventListener('fullscreenchange', update);
-    update();
-    return () => document.removeEventListener('fullscreenchange', update);
-  }, []);
-
-  useEffect(() => {
-    if (!videoFullscreen) return;
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') event.stopPropagation();
-    };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [videoFullscreen]);
-
-  const toggleVideoFullscreen = () => {
-    const element = videoFullscreenRef.current;
-    if (!element) return;
-    if (document.fullscreenElement) {
-      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
-      return;
-    }
-    let request;
-    try {
-      request = element.requestFullscreen();
-    } catch (e) {
-      const message = 'Full screen was refused by the browser: ' + (e && e.message ? e.message : 'unknown error');
-      setVideoFullscreenError(message);
-      logEvent('Mixer full screen refused: ' + message);
-      return;
-    }
-    if (request && typeof request.catch === 'function') {
-      request.catch(() => {
-        const message = 'Full screen was refused by the browser.';
-        setVideoFullscreenError(message);
-        logEvent('Mixer full screen refused: ' + message);
-      });
-    }
-  };
 
   const removeVideo = () => {
     if (videoUrl) URL.revokeObjectURL(videoUrl);
@@ -1082,8 +1043,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   // Removing from the lane also collapses the rail back to its empty tab.
   const handleRemoveVideo = () => {
-    setRailExpanded(false);
-    setVideoAspect(null);
     removeVideo();
   };
 
@@ -1095,8 +1054,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const handleSplitAudioRemove = () => {
     if (!videoAudioInfo) return;
     setVideoAudioInfo(null);
+    setVideoAudioRemoved(true);
     setVideoAudioError('');
-    logEvent('Mixer video split audio removed');
+    logEvent('Mixer video audio removed');
   };
 
   const videoLaneRef = useRef(null);
@@ -2099,6 +2059,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     setCaptionSegments(segments);
   }, [voiceInfo, voiceOffsets, voiceIndexes, chunkTexts]);
 
+  // The cue under the picture is the segment at the transport position. The
+  // same segments feed the SRT export; between cues the caption is null.
+  const captionCue = captionCueAt(captionSegments, position);
+
   // Export the voice captions as one SRT file, through the same picker-first
   // save flow as the mix download. The cues are the caption segments: their
   // times come from the joined audio and the alignment map (estimated when
@@ -2744,12 +2708,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
 
   const onMusicSeek = (event) => {
-    const timeline = timelineRef.current;
-    if (!timeline) return;
-    const rect = timeline.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left));
-    const at = xToSec(x, rect.width);
+    const rect = laneBox();
+    if (!rect) return;
+    const at = timeFromX(event.clientX, rect.left, rect.width, viewSec().startSec, viewSec().spanSec);
     try {
       engineRef.current?.seek(at);
       setPosition(at);
@@ -2814,19 +2775,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // a plain left drag on the ruler keeps the pan/scrub behaviour above.
   const onRangeDragDown = (event) => {
     if (event.button !== 0 || !voiceInfo || dragRef.current || panRef.current || rangeDragRef.current) return;
-    const wrap = lanesWrapRef.current;
-    if (!wrap) return;
-    const rect = wrap.getBoundingClientRect();
-    if (rect.width <= 0) return;
+    const rect = laneBox();
+    if (!rect) return;
     const box = event.currentTarget;
     if (box.setPointerCapture) box.setPointerCapture(event.pointerId);
-    const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left));
     rangeDragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       width: rect.width,
       left: rect.left,
-      anchorSec: xToSec(x, rect.width),
+      anchorSec: timeFromX(event.clientX, rect.left, rect.width, viewSec().startSec, viewSec().spanSec),
       moved: false,
     };
   };
@@ -2837,8 +2795,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const dx = event.clientX - drag.startX;
     if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
     drag.moved = true;
-    const x = Math.min(drag.width, Math.max(0, event.clientX - drag.left));
-    const at = xToSec(x, drag.width);
+    const at = timeFromX(event.clientX, drag.left, drag.width, viewSec().startSec, viewSec().spanSec);
     setRange(normalizeRange({ inSec: drag.anchorSec, outSec: at }, mixSecRef.current));
   };
 
@@ -2865,10 +2822,18 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const PLAYHEAD_GRAB_PX = 10;
   const PLAYHEAD_MOVE_PX = 3;
 
-  const playheadTimeAt = (clientX, rect = timelineRef.current?.getBoundingClientRect()) => {
+  // The lane box is the box the playhead layer draws in: it starts after the
+  // 208px header and has the lane width, not the full timeline width.
+  const laneBox = () => {
+    const lane = lanesRef.current;
+    if (!lane) return null;
+    const rect = lane.getBoundingClientRect();
+    return rect.width > 0 ? { left: rect.left, width: rect.width } : null;
+  };
+
+  const playheadTimeAt = (clientX, rect = laneBox()) => {
     if (!rect || rect.width <= 0) return null;
-    const x = Math.min(rect.width, Math.max(0, clientX - rect.left));
-    return xToSec(x, rect.width);
+    return timeFromX(clientX, rect.left, rect.width, viewSec().startSec, viewSec().spanSec);
   };
 
   const seekEngineAt = (at, commit) => {
@@ -2987,15 +2952,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (playheadDragRef.current && playheadDragRef.current.settled) playheadDragRef.current = null;
     if (event.button !== 0) return;
     if (event.target.closest?.('.mixer-range-handle')) return;
-    const timeline = timelineRef.current;
-    if (timeline && voiceInfo && mixSec > 0) {
-      const rect = timeline.getBoundingClientRect();
-      if (rect.width > 0) {
-        const x = event.clientX - rect.left;
-        if (Math.abs(x - secToX(position, rect.width)) <= PLAYHEAD_GRAB_PX) {
-          onPlayheadPointerDown(event);
-          return;
-        }
+    const rect = laneBox();
+    if (rect && voiceInfo && mixSec > 0) {
+      const x = event.clientX - rect.left;
+      if (Math.abs(x - secToX(position, rect.width)) <= PLAYHEAD_GRAB_PX) {
+        onPlayheadPointerDown(event);
+        return;
       }
     }
     if (event.shiftKey) {
@@ -3058,10 +3020,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (event.button !== 0 || !voiceInfo || rangeHandleDragRef.current) return;
     event.stopPropagation();
     event.preventDefault();
-    const wrap = lanesWrapRef.current;
-    if (!wrap) return;
-    const rect = wrap.getBoundingClientRect();
-    if (rect.width <= 0) return;
+    const rect = laneBox();
+    if (!rect) return;
     const box = event.currentTarget;
     if (box.setPointerCapture) box.setPointerCapture(event.pointerId);
     rangeHandleDragRef.current = {
@@ -3076,8 +3036,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const onRangeHandleMove = (event) => {
     const drag = rangeHandleDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId || !voiceInfo) return;
-    const x = Math.min(drag.width, Math.max(0, event.clientX - drag.left));
-    const rawAt = xToSec(x, drag.width);
+    const rawAt = timeFromX(event.clientX, drag.left, drag.width, viewSec().startSec, viewSec().spanSec);
     const at = event.ctrlKey ? snapEdgeSec(rawAt) : rawAt;
     if (drag.side === 'in') setRange((prev) => setIn(prev, at, mixSecRef.current));
     else setRange((prev) => setOut(prev, at, mixSecRef.current));
@@ -3404,12 +3363,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
     const engine = engineRef.current;
     if (!engine || mixSec <= 0) return;
-    const timeline = timelineRef.current;
-    if (!timeline) return;
-    const rect = timeline.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const x = Math.min(rect.width, Math.max(0, event.clientX - rect.left));
-    const at = xToSec(x, rect.width);
+    const rect = laneBox();
+    if (!rect) return;
+    const at = timeFromX(event.clientX, rect.left, rect.width, viewSec().startSec, viewSec().spanSec);
     try {
       engine.seek(at);
       setPosition(at);
@@ -3774,7 +3730,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       , headSlot) : null}
       <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
       <input ref={sfxFileRef} type="file" multiple accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => { applyEffectFiles(e.target.files); e.target.value = ''; }} />
-      <div className="mixer-body" style={{ '--video-rail-width': videoUrl || railExpanded ? '280px' : '32px' }}>
+      <div className="mixer-body">
         <div className="mixer-timeline-column">
           {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onUseAsVideo={applyVideoFile} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} musicName={musicInfo ? musicInfo.name : ''} effectNames={sfxClips.map((c) => c.name)} /> : null}
           <div className="mixer-timeline-headers">
@@ -4045,22 +4001,48 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                             {dragOffset !== null ? <span className="mixer-offset-readout">{signedOffsetText(dragOffset)}</span> : null}
                           </div>
                         </div>
+                          <div className="mixer-lane-caption">
+                            <span className="mixer-lane-caption-name" title={musicInfo ? musicInfo.name : ''}>{musicInfo ? musicInfo.name : ''}</span>
+                            <span className="mixer-lane-caption-length">{musicInfo ? formatTime(musicInfo.total, musicInfo.rate) : ''}</span>
+                          </div>
                       </div>
                       {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
                       {videoUrl ? (
                         <div className={'mixer-track-row mixer-video-track' + (videoMuted ? ' mixer-track-muted' : '')}>
                           <div className="mixer-track-head">
                             <span className="mixer-track-head-name">VIDEO</span>
-                            <span className="mixer-music-name" title={videoName}>{videoName}</span>
-                            <span className="mixer-music-length">Offset {signedOffsetText(videoOffset)}</span>
-                            <span className="mixer-music-length">Duration {formatTime(videoDuration, 1)}</span>
+                            <div className="mixer-head-row">
+                              <button
+                                type="button"
+                                className={'icon-btn' + (videoMuted ? ' play-active' : '')}
+                                aria-label={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
+                                aria-pressed={videoMuted}
+                                title={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
+                                onClick={toggleVideoMute}
+                              >{videoMuted ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
+                              <div className={'pill-slider mixer-volume' + (videoMuted ? ' mixer-volume-muted' : '')} style={{ '--val': videoVolume / 1.5 }}>
+                                <input type="range" min="0" max="1.5" step="0.01" value={videoVolume} disabled={videoMuted} onChange={(e) => setVideoAudioVolume(Number(e.target.value))} aria-label="Video volume" />
+                                <span className="slider-bubble">{pct(videoVolume)}</span>
+                              </div>
+                            </div>
+                            <div className="mixer-head-actions">
+                              <button
+                                type="button"
+                                className="icon-btn mixer-remove"
+                                aria-label={videoAudioInfo ? 'Remove audio' : 'No video audio.'}
+                                title={videoAudioInfo ? 'Remove audio' : 'No video audio.'}
+                                disabled={!videoAudioInfo}
+                                onClick={handleSplitAudioRemove}
+                              ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+                              <span className="mixer-music-length">Offset {signedOffsetText(videoOffset)}</span>
+                            </div>
                           </div>
                           <VideoAudioLane
-                            name={videoName}
-                            peaks={videoAudioInfo ? videoAudioInfo.peaks : null}
+                            peaks={videoAudioRemoved ? null : (videoAudioInfo ? videoAudioInfo.peaks : null)}
                             durationSec={videoDuration}
                             offsetSec={videoOffset}
                             muted={videoMuted}
+                            reason={videoAudioError}
                             viewStartSec={viewSec().startSec}
                             viewSpanSec={viewSec().spanSec}
                             dragActive={videoDragRef.current !== null}
@@ -4070,6 +4052,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                             onPointerCancel={endVideoDrag}
                             onDoubleClick={resetVideoOffset}
                           />
+                          <div className="mixer-lane-caption">
+                            <span className="mixer-lane-caption-name" title={videoName}>{videoName}</span>
+                            <span className="mixer-lane-caption-length">{formatTime(videoDuration, 1)}</span>
+                          </div>
                         </div>
                       ) : null}
                     </div>
@@ -4137,20 +4123,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   })()}
                 </div>
                 {!videoUrl ? (
-                  <VideoRail
-                    url={videoUrl}
-                    aspect={videoAspect}
-                    expanded={railExpanded}
-                    onExpandedChange={setRailExpanded}
-                    maxHeight={railMaxHeight}
-                    onReplace={applyVideoFile}
-                    onLoadMusic={applyMusicFile}
-                    dragRef={browserDragRef}
-                  />
+                  <VideoStrip onLoad={applyVideoFile} onReject={handleVideoReject} />
                 ) : null}
         {videoUrl ? (
           <div
-            className={'mixer-video-dock mixer-video-dock-' + videoDockSize + (dockDragOver ? ' drag-over' : '')}
+            className={'mixer-video-dock' + (dockDragOver ? ' drag-over' : '')}
+            style={{ width: videoDockWidth + 'px' }}
             onDragEnter={onDockDragEnter}
             onDragOver={onDockDragOver}
             onDragLeave={onDockDragLeave}
@@ -4160,6 +4138,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               onError={(error) => logEvent('Mixer video panel error: ' + (error && error.message ? error.message : String(error)))}
               onRemove={handleRemoveVideo}
             >
+            <div className="mixer-video-dock-title" title={videoName}>{videoName}</div>
             <div className="mixer-video-stage">
               <MixerVideo
                 url={videoUrl}
@@ -4169,20 +4148,18 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 positionSec={position}
                 playing={playing}
                 visible={videoTargetSec(position, videoOffset, videoDuration).visible}
-                caption={null}
+                caption={captionCue ? captionCue.text : null}
                 audioRemoved={videoAudioRemoved}
                 muted={videoMuted}
                 volume={videoVolume}
-                fullscreenRef={videoFullscreenRef}
                 stripActive={videoDragRef.current !== null}
                 error={null}
-                onMetadata={(duration, width, height) => {
+                onMetadata={(duration) => {
                   if (Number.isFinite(duration) && duration > 0) {
                     setVideoDuration(duration);
                     videoDurationRef.current = duration;
                     logVideoStep('metadata', videoFileRef.current ? videoFileRef.current.size : 0, duration, 'ready');
                   }
-                  if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) setVideoAspect(width / height);
                 }}
                 onPlayError={(message) => logEvent('Mixer video play failed: ' + message)}
                 onStripPointerDown={beginVideoDrag}
@@ -4192,44 +4169,23 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 onStripDoubleClick={resetVideoOffset}
               />
               {dockDragOver ? <div className="mixer-video-drop-overlay">Drop video here to replace</div> : null}
-              {videoAudioError ? <div className="mixer-video-dock-error" role="alert">{videoAudioError}</div> : null}
             </div>
-            <div className="mixer-video-dock-fullscreen">
-              <button
-                type="button"
-                className="video-rail-action"
-                onClick={toggleVideoFullscreen}
-                title={videoFullscreen ? 'Exit full screen' : 'Show the video full screen'}
-              >
-                {videoFullscreen ? 'Exit full screen' : 'Full screen'}
-              </button>
-              {videoFullscreenError ? <span className="mixer-video-fullscreen-error" role="alert">{videoFullscreenError}</span> : null}
-            </div>
-            <div className="mixer-video-caption-row">
-              <span className="mixer-video-dock-name" title={videoName}>{videoName}</span>
-              <div className="mixer-video-dock-sizes">
-                <button type="button" className={'mixer-video-dock-size' + (videoDockSize === 's' ? ' active' : '')} aria-pressed={videoDockSize === 's'} title="Small preview" onClick={() => setVideoDockSize('s')}>S</button>
-                <button type="button" className={'mixer-video-dock-size' + (videoDockSize === 'm' ? ' active' : '')} aria-pressed={videoDockSize === 'm'} title="Medium preview" onClick={() => setVideoDockSize('m')}>M</button>
-                <button type="button" className={'mixer-video-dock-size' + (videoDockSize === 'l' ? ' active' : '')} aria-pressed={videoDockSize === 'l'} title="Large preview" onClick={() => setVideoDockSize('l')}>L</button>
+            <div className="mixer-video-dock-size-row">
+                <span className="mixer-video-dock-size-label">Size</span>
+                <div className="pill-slider mixer-video-dock-size-slider" style={{'--val': (videoDockWidth - 320) / (560 - 320)}}>
+                  <input type="range" min="320" max="560" step="1" value={videoDockWidth} onChange={(e) => setVideoDockWidth(Number(e.target.value))} aria-label="Video size" />
+                  <span className="slider-bubble">{videoDockWidth} px</span>
+                </div>
               </div>
-            </div>
-            <div className="mixer-video-dock-controls">
-              <button
-                type="button"
-                className={'icon-btn' + (videoMuted ? ' play-active' : '')}
-                aria-label={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
-                aria-pressed={videoMuted}
-                title={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
-                onClick={toggleVideoMute}
-              >{videoMuted ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-              <div className={'pill-slider mixer-volume mixer-video-dock-volume' + (videoMuted ? ' mixer-volume-muted' : '')} style={{ '--val': videoVolume / 1.5 }}>
-                <input type="range" min="0" max="1.5" step="0.01" value={videoVolume} disabled={videoMuted} onChange={(e) => setVideoAudioVolume(Number(e.target.value))} aria-label="Video audio volume" />
-                <span className="slider-bubble">{pct(videoVolume)}</span>
-              </div>
-              <button type="button" className="icon-btn mixer-remove" aria-label="Remove video" title="Remove video" onClick={handleRemoveVideo}>&times;</button>
-            </div>
             <div className="mixer-video-dock-actions">
-              <button type="button" className="video-rail-action" title="Replace the video reference" onClick={openVideoDockPicker}>Replace video</button>
+              <button type="button" className="icon-btn" aria-label={mixerFullscreen ? 'Exit full screen' : 'Full screen'} title={mixerFullscreen ? 'Exit full screen' : 'Full screen'} onClick={onToggleMixerFullscreen}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+              </button>
+              {mixerFullscreenError ? <span className="mixer-video-fullscreen-error" role="alert">{mixerFullscreenError}</span> : null}
+              <button type="button" className="icon-btn" aria-label="Replace video" title="Replace video" onClick={openVideoDockPicker}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 014-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 01-4 4H3" /></svg>
+              </button>
+              <button type="button" className="icon-btn mixer-remove" aria-label="Remove video" title="Remove video" onClick={handleRemoveVideo}>&times;</button>
               <button
                 type="button"
                 className="video-rail-action"
@@ -4239,20 +4195,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               >
                 Export SRT
               </button>
-              <button
-                type="button"
-                className="video-rail-action"
-                onClick={handleSplitAudioRemove}
-                disabled={!videoAudioInfo}
-                title={videoAudioInfo ? 'Remove the split audio but keep the picture' : 'No split audio.'}
-              >
-                Remove audio
-              </button>
               <input ref={videoDockFileRef} type="file" accept={VIDEO_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={onVideoDockFileChosen} />
             </div>
             </VideoPanelBoundary>
           </div>
         ) : null}
+                {mixerFullscreen ? (
+                  <button type="button" className="mixer-fullscreen-exit" title="Exit full screen" aria-label="Exit full screen" onClick={onToggleMixerFullscreen}>
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg>
+                  </button>
+                ) : null}
                 </div>
                 </div>
                 </div>

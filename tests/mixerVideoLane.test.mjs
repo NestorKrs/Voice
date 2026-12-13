@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+const mixExport = readFileSync(new URL('../src/mixExport.js', import.meta.url), 'utf8');
+
+const between = (text, start, end) => {
+  const at = text.indexOf(start);
+  assert.ok(at > -1, 'missing: ' + start);
+  const to = text.indexOf(end, at);
+  assert.ok(to > at, 'missing end for: ' + start);
+  return text.slice(at, to);
+};
+
+test('the VIDEO header has the mute, volume and Remove audio controls and keeps Offset', () => {
+  const head = between(panel, '<span className="mixer-track-head-name">VIDEO</span>', '<VideoAudioLane');
+  assert.ok(head.includes("videoMuted ? 'Unmute video audio' : 'Mute video audio'"), 'the header must have the video mute button');
+  assert.ok(head.includes('aria-label="Video volume"'), 'the header must have the video volume slider');
+  assert.ok(head.includes("aria-label={videoAudioInfo ? 'Remove audio' : 'No video audio.'}"), 'the Remove audio button must be disabled with No video audio.');
+  assert.ok(head.includes('onClick={handleSplitAudioRemove}'), 'Remove audio must call the panel handler');
+  assert.ok(head.includes('Offset {signedOffsetText(videoOffset)}'), 'Offset must stay in the header');
+  assert.equal(head.includes('mixer-music-name'), false, 'the video name must not be in the header');
+  assert.equal(head.includes('Duration {formatTime(videoDuration, 1)}'), false, 'the video Duration must not be in the header');
+});
+
+test('the video lane draws no name or offset and shows the split reason instead', () => {
+  assert.equal(video.includes('mixer-video-lane-name'), false, 'the in-lane name must be gone');
+  assert.equal(video.includes('mixer-video-lane-offset'), false, 'the in-lane offset must be gone');
+  assert.ok(video.includes('reason, viewStartSec'), 'the lane must accept a reason');
+  assert.ok(video.includes('mixer-video-lane-reason'), 'the lane must render the reason text');
+  assert.ok(panel.includes("peaks={videoAudioRemoved ? null : (videoAudioInfo ? videoAudioInfo.peaks : null)}"), 'removed audio must clear the waveform peaks');
+  assert.ok(panel.includes('reason={videoAudioError}'), 'the lane must receive the split reason');
+});
+
+test('removing audio mutes the element and clears the waveform, and the strip is not the removed-audio overlay', () => {
+  assert.ok(video.includes('video.muted = muted || audioRemoved;'), 'removing audio must mute the video element');
+  assert.ok(video.includes('[muted, volume, audioRemoved]'), 'the mute effect must react to audioRemoved');
+  assert.ok(panel.includes('setVideoAudioRemoved(true);'), 'removing audio must set the removed state');
+  assert.equal(video.includes('url && audioRemoved ?'), false, 'the removed-audio state must not own the picture strip');
+  assert.ok(video.includes('url && stripActive ?'), 'the picture strip must show while dragging, not when audio is removed');
+});
+
+test('the VIDEO and MUSIC captions sit under their lanes with the name centred and the duration at the right', () => {
+  assert.ok(panel.includes('<div className="mixer-lane-caption">'), 'both lanes need a caption row');
+  const videoCaption = panel.indexOf('<div className="mixer-lane-caption">', panel.indexOf('mixer-video-track'));
+  assert.ok(videoCaption > -1, 'the VIDEO lane needs a caption');
+  const videoCaptionBlock = panel.slice(videoCaption, videoCaption + 400);
+  assert.ok(videoCaptionBlock.includes('title={videoName}'), 'the VIDEO caption must show the video name');
+  assert.ok(videoCaptionBlock.includes('formatTime(videoDuration, 1)'), 'the VIDEO caption must use the video Duration format');
+  assert.ok(panel.includes("title={musicInfo ? musicInfo.name : ''}"), 'the MUSIC caption must show the music name');
+  assert.ok(panel.includes('formatTime(musicInfo.total, musicInfo.rate)'), 'the MUSIC caption must use the music length');
+  assert.ok(panel.includes('mixer-music-name" title={musicInfo.name}'), 'the MUSIC header name stays (only the VIDEO header is cleared)');
+  assert.ok(panel.includes('mixer-music-length" title="Music length"'), 'the MUSIC header length stays');
+  assert.ok(css.includes('.mixer-lane-caption'), 'App.css must style the caption row');
+  assert.ok(css.includes('grid-column: 2; grid-row: 2;'), 'the caption must sit under the lane, not in the header');
+});
+
+test('the dock lost its controls row and Remove audio text, and keeps Replace/Remove video/Export SRT', () => {
+  assert.equal(panel.includes('mixer-video-dock-controls'), false, 'the dock controls row must be gone');
+  assert.equal(panel.includes('>Remove audio</button>'), false, 'the dock Remove audio text button must be gone');
+  const dockAt = panel.indexOf("className={'mixer-video-dock'");
+  const dockEnd = panel.lastIndexOf(': null}', panel.indexOf('mixer-message'));
+  const dock = panel.slice(dockAt, dockEnd);
+  assert.ok(dock.includes('aria-label="Replace video"'), 'the dock must keep Replace video');
+  assert.ok(dock.includes('aria-label="Remove video"'), 'the dock must keep Remove video');
+  assert.ok(dock.includes('Export SRT'), 'the dock must keep Export SRT');
+  assert.ok(dock.includes("aria-label={mixerFullscreen ? 'Exit full screen' : 'Full screen'}"), 'the dock must keep Full screen');
+});
+
+test('split failures show the exact reason in the lane and the status log', () => {
+  assert.ok(panel.includes('const failVideoAudio = (reason) => {'), 'the split failures must share a reporter');
+  assert.ok(panel.includes('setVideoAudioError(reason);'), 'the reason must be stored for the lane');
+  assert.ok(panel.includes('showStatus(reason, true);'), 'the reason must reach the status log');
+  assert.ok(panel.includes('logEvent(\'Mixer video audio: \' + reason);'), 'the reason must reach the event log');
+  assert.ok(panel.includes('The video has no audio track, so there is no waveform.'), 'the no-audio-track reason must be exact');
+  assert.ok(panel.includes('the video is longer than 660 s.'), 'the over-long reason must be exact');
+});
+
+test('the Download mix does not carry video audio', () => {
+  assert.equal(mixExport.includes('videoAudio'), false, 'the Download mix must not include video audio');
+  assert.equal(mixExport.includes('videoUrl'), false, 'the Download mix must not include the video');
+  assert.equal(mixExport.includes('videoName'), false, 'the Download mix must not include the video name');
+});
+
+test('a fake removed-audio state is silent and has no waveform', () => {
+  const muted = false;
+  const audioRemoved = true;
+  const elementMuted = muted || audioRemoved;
+  assert.equal(elementMuted, true, 'the element is muted when the audio is removed');
+  const peaks = audioRemoved ? null : [0.5, 0.25];
+  assert.equal(peaks, null, 'the lane waveform is cleared');
+  const mixHasVideoAudio = false;
+  assert.equal(mixHasVideoAudio, false, 'the mix has no video audio to include');
+});

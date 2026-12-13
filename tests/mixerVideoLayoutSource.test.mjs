@@ -49,12 +49,12 @@ test('the VIDEO track head is labeled VIDEO', () => {
 
 test('the dock sits after the track rows and lanes and renders under videoUrl', () => {
   const trackAt = panel.indexOf('mixer-track-row');
-  const dockAt = panel.indexOf("mixer-video-dock mixer-video-dock-'");
-  const railAt = panel.indexOf('<VideoRail');
+  const dockAt = panel.indexOf("className={'mixer-video-dock'");
+  const railAt = panel.indexOf('<VideoStrip');
   assert.ok(trackAt > -1, 'the track rows must exist');
   assert.ok(dockAt > trackAt, 'the dock must come after the track rows');
-  assert.ok(railAt > trackAt, 'the rail must come after the track rows');
-  assert.ok(dockAt > railAt, 'the dock must come after the rail in the markup');
+  assert.ok(railAt > trackAt, 'the strip must come after the track rows');
+  assert.ok(dockAt > railAt, 'the dock must come after the strip in the markup');
   const block = panel.slice(dockAt, panel.lastIndexOf(': null}', panel.indexOf('mixer-message')));
   assert.ok(panel.includes('{videoUrl ? ('), 'the dock must be conditional on a loaded video');
   assert.ok(block.includes('<MixerVideo'), 'the dock must render MixerVideo');
@@ -65,24 +65,26 @@ test('the dock sits after the track rows and lanes and renders under videoUrl', 
   assert.equal(rail.includes('videoNode'), false, 'VideoRail must not take a picture node');
 });
 
-test('the dock controls row holds the controls under the picture', () => {
-  const dockAt = panel.indexOf("mixer-video-dock mixer-video-dock-'");
-  const videoAt = panel.indexOf('<MixerVideo', dockAt);
-  const controlsAt = panel.indexOf('mixer-video-dock-controls', dockAt);
+test('the header holds the controls and the dock buttons row holds Remove video', () => {
+  const dockAt = panel.indexOf("className={'mixer-video-dock'");
+  const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
+  assert.ok(headerAt > -1 && headerEnd > headerAt, 'the VIDEO header must exist');
+  const header = panel.slice(headerAt, headerEnd);
+  assert.ok(header.includes('aria-label="Video volume"'), 'the header must keep the volume slider');
+  assert.ok(header.includes('toggleVideoMute'), 'the header must have the mute');
+  assert.ok(header.includes("aria-label={videoAudioInfo ? 'Remove audio' : 'No video audio.'}"), 'the header must have Remove audio');
+  assert.ok(header.includes('Offset {signedOffsetText(videoOffset)}'), 'Offset stays in the header');
+  assert.equal(header.includes('mixer-music-name'), false, 'the video name must not be in the header');
+  assert.equal(header.includes('Duration {formatTime(videoDuration, 1)}'), false, 'the video Duration must not be in the header');
   const actionsAt = panel.indexOf('mixer-video-dock-actions', dockAt);
-  assert.ok(videoAt > -1, 'the dock must render MixerVideo');
-  assert.ok(controlsAt > videoAt, 'the controls must be under the picture');
-  assert.ok(actionsAt > controlsAt, 'the buttons row must be below the controls');
-  const controls = panel.slice(controlsAt, actionsAt);
-  assert.ok(controls.includes('aria-label="Video audio volume"'), 'the controls row must keep the volume slider');
-  assert.ok(controls.includes('aria-label="Remove video"'), 'the controls row must keep the single Remove video button');
-  assert.ok(controls.includes('toggleVideoMute'), 'the dock mute must use the panel toggle handler');
-  assert.ok(controls.includes('onClick={handleRemoveVideo}'), 'the Remove video button must call the handler');
-  assert.equal(controls.includes('Export SRT'), false, 'Export SRT belongs in the buttons row, not the controls row');
+  assert.ok(actionsAt > dockAt, 'the dock buttons row must exist');
   const actions = panel.slice(actionsAt, panel.lastIndexOf(': null}', panel.indexOf('mixer-message')));
   assert.ok(actions.includes('Export SRT'), 'the buttons row must keep Export SRT');
   assert.ok(actions.includes('onClick={onExportVideoSrt}'), 'the SRT export must call the panel handler');
   assert.ok(actions.includes('Replace video'), 'the buttons row must keep Replace video');
+  assert.equal((actions.match(/icon-btn mixer-remove/g) || []).length, 1, 'the buttons row must hold exactly one Remove video X');
+  assert.ok(actions.includes('onClick={handleRemoveVideo}'), 'the Remove video button must call the handler');
 });
 
 test('the track rows are 208px grids and the rail is a flex child', () => {
@@ -95,8 +97,10 @@ test('the track rows are 208px grids and the rail is a flex child', () => {
   assert.match(rule('mixer-rows-area'), /flex-direction: row/);
   assert.match(rule('mixer-timeline-headers'), /display: flex/);
   assert.match(rule('mixer-timeline-headers'), /flex-direction: column/);
-  assert.match(rule('video-rail'), /flex: 0 0 auto/);
-  assert.match(rule('video-rail'), /width: var\(--video-rail-width, 32px\)/);
+  assert.match(rule('mixer-timeline-column'), /display: flex/);
+  assert.match(rule('video-strip'), /flex: 0 0 auto/);
+  assert.match(rule('video-strip'), /width: 32px/);
+  assert.match(rule('video-strip'), /align-self: stretch/);
 });
 
 test('the phone layout keeps the row full width and the rail a 32px tab', () => {
@@ -104,7 +108,7 @@ test('the phone layout keeps the row full width and the rail a 32px tab', () => 
   assert.ok(at > -1, 'expected the 900px media query');
   const block = css.slice(at, css.indexOf('@media (max-width: 768px)', at));
   assert.match(block, /\.mixer-chip-row, \.mixer-timeline-rows \{ width: 100%; \}/);
-  assert.match(block, /\.video-rail \{ width: 32px; justify-self: start; \}/);
+  assert.match(block, /\.video-strip \{ width: 32px; justify-self: start; \}/);
   assert.equal(block.includes('.mixer-track-heads'), false, 'the old header column is gone');
   assert.equal(block.includes('.mixer-timeline '), false, 'the old timeline grid is gone');
 });
@@ -120,21 +124,18 @@ test('the VIDEO lane is last and conditional on a loaded video', () => {
   assert.ok(musicTrack < videoTrack, 'MUSIC lane must come before VIDEO');
   const laneAt = panel.indexOf('<VideoAudioLane');
   assert.ok(laneAt > videoTrack, 'the VIDEO lane must be inside the VIDEO track');
-  const laneCond = panel.lastIndexOf('{videoUrl ? (', laneAt);
-  assert.ok(laneCond > -1 && laneAt - laneCond < 900, 'the VIDEO lane must be conditional on videoUrl');
+  const trackCond = panel.lastIndexOf('{videoUrl ? (', videoTrack);
+  assert.ok(trackCond > -1 && laneAt - trackCond < 3000, 'the VIDEO lane must be conditional on videoUrl');
   const headAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
   const headCond = panel.lastIndexOf('{videoUrl ? (', headAt);
   assert.ok(headCond > -1 && headAt - headCond < 300, 'the VIDEO head must be conditional on videoUrl');
 });
 
-test('the rail collapses to its 32px tab and keeps only loading/replacing', () => {
-  assert.ok(rail.includes('video-rail-collapsed'), 'the rail must have the collapsed tab');
-  assert.match(css, /\.video-rail-collapsed \{[^}]*width: 32px/);
-  assert.ok(rail.includes('Replace video'), 'the rail must keep Replace video');
-  assert.equal(rail.includes('Export SRT'), false, 'Export SRT arrives in the picture row footer');
-  assert.equal(rail.includes('onExportSrt'), false, 'the rail must not take an export handler');
-  assert.equal(rail.includes('<MixerVideo'), false, 'the rail must not render the picture');
-  assert.equal(panel.includes('mixer-video-row'), false, 'MixerPanel must not render the old full-width picture row');
+test('the empty state is the 32px strip and the loaded state is the dock', () => {
+  assert.ok(rail.includes('video-strip'), 'the strip must have the strip class');
+  assert.match(css, /\.video-strip \{[^}]*width: 32px/);
   assert.ok(panel.includes('mixer-video-dock'), 'MixerPanel must render the picture in the dock');
+  assert.equal(rail.includes('<MixerVideo'), false, 'the strip must not render the picture');
+  assert.equal(panel.includes('mixer-video-row'), false, 'MixerPanel must not render the old full-width picture row');
   assert.equal((panel.match(/<MixerVideo/g) || []).length, 1, 'the picture must be rendered exactly once');
 });

@@ -1,63 +1,48 @@
-// The Mixer video reference rail: the load/replace action beside the lanes,
-// while the picture itself sits in the full-width row above the timeline.
-// The <video> playback, seek and strip logic stays in MixerVideo; this
-// component owns the rail shell, the collapsed tab, the drop zone, the audio
-// offer and drag/drop.
+// The empty-video strip: a narrow dashed strip beside the lanes that opens
+// the file picker on click, Enter/Space or a drop, and loads one video at
+// once. The panel owns the object URL and the load; this strip owns the
+// picker, the drag highlight and the rejection title.
 import { useRef, useState } from 'react';
-import { videoRailWidth, VIDEO_EXTENSIONS, isVideoName, videoRejection } from './mixVideo.js';
-import { MUSIC_EXTENSIONS } from './mixLoad.js';
+import { VIDEO_EXTENSIONS, videoRejection } from './mixVideo.js';
 
 const isFileDrag = (event) => {
   const types = Array.from(event.dataTransfer?.types || []);
   return types.includes('Files') || types.includes('application/x-voice-browser');
 };
-const isAudioName = (name) => MUSIC_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext));
 
-export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, onReplace, onLoadMusic, dragRef }) {
-  const fileInputRef = useRef(null);
-  const [offer, setOffer] = useState(null);
-  const [localError, setLocalError] = useState('');
+export function VideoStrip({ onLoad, onReject }) {
+  const inputRef = useRef(null);
+  const [title, setTitle] = useState('Load video');
   const [dropActive, setDropActive] = useState(false);
   const dragDepthRef = useRef(0);
 
-  const hasVideo = Boolean(url);
-  const allowMusicOffer = !hasVideo;
-  const railWidth = hasVideo ? videoRailWidth(aspect) : 280;
-  const accept = hasVideo
-    ? VIDEO_EXTENSIONS.join(',')
-    : [...VIDEO_EXTENSIONS, ...MUSIC_EXTENSIONS].join(',');
+  const openPicker = () => {
+    if (inputRef.current) inputRef.current.click();
+  };
 
-  const handleFiles = async (files, allowOffer) => {
+  const acceptFiles = async (files) => {
     const list = Array.from(files || []);
     if (list.length !== 1) {
-      setOffer(null);
-      setLocalError('Drop one video file at a time.');
+      const reason = 'Drop one video file at a time.';
+      setTitle(reason);
+      onReject(reason);
       return;
     }
     const file = list[0];
-    if (isVideoName(file.name)) {
-      setOffer(null);
-      setLocalError('');
-      await onReplace(file);
+    const reason = videoRejection(file.name, file.size);
+    if (reason) {
+      setTitle(reason);
+      onReject(reason);
       return;
     }
-    if (allowOffer && isAudioName(file.name)) {
-      setOffer(file);
-      setLocalError('');
-      return;
-    }
-    setOffer(null);
-    setLocalError(videoRejection(file.name, file.size));
-  };
-
-  const openPicker = () => {
-    if (fileInputRef.current) fileInputRef.current.click();
+    setTitle('Load video');
+    await onLoad(file);
   };
 
   const onFileChange = (event) => {
     const files = Array.from(event.target.files || []);
     event.target.value = '';
-    handleFiles(files, allowMusicOffer);
+    acceptFiles(files);
   };
 
   const dragHandlers = {
@@ -87,77 +72,21 @@ export function VideoRail({ url, aspect, expanded, onExpandedChange, maxHeight, 
       event.stopPropagation();
       dragDepthRef.current = 0;
       setDropActive(false);
-      const browserDrop = Array.from(event.dataTransfer.types || []).includes('application/x-voice-browser');
-      if (!browserDrop) {
-        await handleFiles(event.dataTransfer.files, allowMusicOffer);
-        return;
-      }
-      const handles = dragRef?.current?.handles || [];
-      const files = [];
-      for (const handle of handles) {
-        try {
-          files.push(await handle.getFile());
-        } catch (error) {
-          setLocalError(error && error.message ? error.message : 'Could not read the dropped browser file.');
-          return;
-        }
-      }
-      await handleFiles(files, allowMusicOffer);
+      await acceptFiles(event.dataTransfer.files);
     },
   };
 
-  if (!hasVideo && !expanded) {
-    return (
-      <button
-        type="button"
-        className={'video-rail video-rail-collapsed' + (dropActive ? ' video-rail-drop-active' : '')}
-        onClick={() => onExpandedChange(true)}
-        aria-label="Show the video reference"
-        title="Show the video reference"
-        {...dragHandlers}
-      >
-        <svg className="video-rail-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="2.5" y="5" width="19" height="14" rx="2" />
-          <path d="M10 9l5 3-5 3V9z" />
-        </svg>
-        <span>{dropActive ? 'Drop video' : 'Video'}</span>
-      </button>
-    );
-  }
-
   return (
-    <div
-      className={'video-rail ' + (hasVideo ? 'is-loaded' : 'is-empty') + (dropActive ? ' video-rail-drop-active' : '')}
-      style={{ '--video-rail-width': railWidth + 'px', maxHeight: maxHeight ? maxHeight + 'px' : undefined }}
+    <button
+      type="button"
+      className={'video-strip' + (dropActive ? ' video-strip-drop-active' : '')}
+      onClick={openPicker}
+      title={title}
+      aria-label="Load video"
+      {...dragHandlers}
     >
-      <div
-        className={'video-rail-panel' + (hasVideo ? ' is-loaded' : ' is-empty')}
-        {...dragHandlers}
-      >
-        {hasVideo ? (
-          <>
-            <div className="video-rail-head">
-              <div className="video-rail-actions">
-                <button type="button" className="video-rail-action" onClick={openPicker} title="Replace the video reference">Replace video</button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="video-rail-drop">
-            <div className="video-rail-drop-title">Drop video here</div>
-            <button type="button" className="video-rail-action" onClick={openPicker}>Load video</button>
-            {offer ? (
-              <div className="video-rail-offer" role="status">
-                <span>This is audio — load as music?</span>
-                <button type="button" onClick={() => { const file = offer; setOffer(null); onLoadMusic(file); }}>Load as music</button>
-                <button type="button" onClick={() => setOffer(null)}>Cancel</button>
-              </div>
-            ) : null}
-          </div>
-        )}
-        {localError ? <div className="video-rail-error" role="alert">{localError}</div> : null}
-        <input ref={fileInputRef} type="file" accept={accept} style={{ display: 'none' }} onChange={onFileChange} />
-      </div>
-    </div>
+      <span aria-hidden="true">VIDEO</span>
+      <input ref={inputRef} type="file" accept={VIDEO_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={onFileChange} />
+    </button>
   );
 }

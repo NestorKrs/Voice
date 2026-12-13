@@ -10,6 +10,7 @@ import {
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const boundary = readFileSync(new URL('../src/VideoPanelBoundary.jsx', import.meta.url), 'utf8');
 const mixVideo = readFileSync(new URL('../src/mixVideo.js', import.meta.url), 'utf8');
 
@@ -51,7 +52,7 @@ test('the picture is set from the object URL before any file read, and the split
 });
 
 test('the dock content is wrapped in the error boundary with a Remove video fallback', () => {
-  const dockAt = panel.indexOf("mixer-video-dock mixer-video-dock-'");
+  const dockAt = panel.indexOf("className={'mixer-video-dock'");
   assert.ok(dockAt > -1, 'the dock must exist');
   const wrapAt = panel.indexOf('<VideoPanelBoundary', dockAt);
   assert.ok(wrapAt > dockAt && wrapAt - dockAt < 400, 'the boundary must wrap the dock content');
@@ -68,10 +69,10 @@ test('an unplayable format shows the exact message plus the media error code', (
   assert.ok(video.includes('media error code'), 'the code must be shown');
 });
 
-test('the load event never calls full screen; only the button does', () => {
+test('the load event never calls full screen; only the app button does', () => {
   assert.equal(/requestFullscreen/.test(video), false, 'MixerVideo must never request full screen');
   assert.equal(/requestFullscreen/.test(css), false, 'CSS must not request full screen');
-  const metaAt = panel.indexOf('onMetadata={(duration, width, height)');
+  const metaAt = panel.indexOf('onMetadata={(duration)');
   const metaEnd = panel.indexOf('onPlayError=', metaAt);
   assert.ok(metaAt > -1 && metaEnd > metaAt, 'the metadata handler must exist');
   assert.equal(/requestFullscreen/.test(panel.slice(metaAt, metaEnd)), false, 'loading metadata must not request full screen');
@@ -79,16 +80,19 @@ test('the load event never calls full screen; only the button does', () => {
   const applyEnd = panel.indexOf('const splitVideoAudio', applyAt);
   assert.ok(applyAt > -1 && applyEnd > applyAt, 'applyVideoFile must exist');
   assert.equal(/requestFullscreen/.test(panel.slice(applyAt, applyEnd)), false, 'applying a video must not request full screen');
-  assert.ok(panel.includes('element.requestFullscreen()'), 'the full screen button must request it');
+  assert.ok(app.includes('element.requestFullscreen()'), 'the full screen button must request it on the app root');
+  assert.equal(/requestFullscreen/.test(panel), false, 'the MixerPanel must not request full screen');
 });
 
-test('the full screen button requests the video element and Escape is swallowed while full screen', () => {
-  assert.ok(panel.includes('fullscreenRef={videoFullscreenRef}'), 'the panel must pass the video element ref');
-  assert.ok(panel.includes('element.requestFullscreen()'), 'the click handler must call requestFullscreen');
-  assert.ok(panel.includes("event.key === 'Escape'") && panel.includes('event.stopPropagation()'), 'Escape must be stopped while full screen');
-  assert.ok(panel.includes('fullscreenchange'), 'the label must follow the browser fullscreen state');
-  assert.ok(panel.includes("'Exit full screen'"), 'the button must offer Exit full screen');
-  assert.ok(panel.includes('Full screen was refused by the browser'), 'a refused request must show its exact message');
+test('the full screen is requested on the app root and Escape exits it', () => {
+  assert.ok(app.includes('document.fullscreenElement === appRef.current'), 'the app root must own the full-screen state');
+  assert.ok(app.includes('fullscreenchange'), 'the label must follow the browser fullscreen state');
+  assert.ok(app.includes("event.key === 'Escape'") && app.includes('document.exitFullscreen'), 'Esc must exit full screen');
+  assert.ok(app.includes('mixerFullscreen'), 'the app must pass the full-screen state to the MixerPanel');
+  assert.ok(!panel.includes('fullscreenRef'), 'the panel must not pass a video-element fullscreen ref');
+  assert.equal(/requestFullscreen/.test(panel), false, 'the panel must not request full screen');
+  assert.ok(panel.includes('mixerFullscreen ? \'Exit full screen\' : \'Full screen\''), 'the dock button must offer Full screen');
+  assert.ok(app.includes('Full screen was refused by the browser'), 'a refused request must show its exact message');
 });
 
 test('the video holds the last frame past the end and uses the 0.15 s resync', () => {

@@ -35,9 +35,12 @@ test('the Mixer timeline rows take the remaining width beside the folder panel',
   assert.ok(css.includes('width: 300px'), 'folder column is 300px');
 });
 
-test('the Duck row sits 8px below the last lane', () => {
-  const rule = css.split('\n').find((l) => l.includes('.mixer-mix-row {'));
-  assert.ok(rule.includes('margin-top: 8px;'), 'the mix row must carry the 8px spacing: ' + rule.trim());
+test('the Duck row is untouched under the lanes', () => {
+  const rule = css.split('\n').find((l) => l.startsWith('.mixer-mix-row {'));
+  assert.ok(rule, '.mixer-mix-row rule exists');
+  assert.ok(!/position: absolute/.test(rule), 'the mix row must be untouched and in flow under the lanes, not absolute: ' + rule.trim());
+  assert.ok(!/height: 36px/.test(rule), 'the mix row must not use the old 36px bar: ' + rule.trim());
+  assert.ok(rule.includes('margin-top: 8px'), 'the mix row must stay under the lanes with its normal 8px gap: ' + rule.trim());
 });
 
 test('the music name truncates in its track head and keeps the full name in the title', () => {

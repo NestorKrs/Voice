@@ -469,6 +469,7 @@ export default function App() {
   const mixerOpenerRef = useRef(null);
   const mixerCtlRef = useRef(null);
   const mixerSessionRef = useRef(null);
+  const appRef = useRef(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [headSlot, setHeadSlot] = useState(null);
   const [studioTextOpen, setStudioTextOpen] = useState(true);
@@ -481,6 +482,8 @@ export default function App() {
   const [pushedVoices, setPushedVoices] = useState([]);
   const [pushedClips, setPushedClips] = useState(null);
   const [pushedVoiceId, setPushedVoiceId] = useState(null);
+  const [mixerFullscreen, setMixerFullscreen] = useState(false);
+  const [mixerFullscreenError, setMixerFullscreenError] = useState('');
   const editorActionsRef = useRef(null);
   const editorLoadId = useRef(0);
   const statusIsError = jobError !== '' || schedState.state === 'error' || Object.keys(chunkNotes).length > 0;
@@ -504,6 +507,56 @@ export default function App() {
   useEffect(() => {
     logEvent('Text fullscreen ' + (textFullscreen ? 'on' : 'off'));
   }, [textFullscreen]);
+
+  const toggleMixerFullscreen = () => {
+    const element = appRef.current;
+    if (!element) return;
+    if (document.fullscreenElement === element) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      return;
+    }
+    let request;
+    try {
+      request = element.requestFullscreen();
+    } catch (e) {
+      const message = 'Full screen was refused by the browser: ' + (e && e.message ? e.message : 'unknown error');
+      setMixerFullscreenError(message);
+      setNotice(message);
+      logEvent('Mixer full screen refused: ' + message);
+      return;
+    }
+    if (request && typeof request.catch === 'function') {
+      request.catch(() => {
+        const message = 'Full screen was refused by the browser.';
+        setMixerFullscreenError(message);
+        setNotice(message);
+        logEvent('Mixer full screen refused: ' + message);
+      });
+    }
+  };
+
+  useEffect(() => {
+    const update = () => {
+      const active = document.fullscreenElement === appRef.current;
+      setMixerFullscreen(active);
+      if (active) setMixerFullscreenError('');
+    };
+    document.addEventListener('fullscreenchange', update);
+    update();
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
+
+  useEffect(() => {
+    if (!mixerFullscreen) return;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [mixerFullscreen]);
 
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -2472,7 +2525,7 @@ export default function App() {
   );
 
   return (
-    <div className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
+    <div ref={appRef} className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerFullscreen ? "mixer-fullscreen" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
         <span className="title">Voice</span>
         <span className="version">v{APP_VERSION}</span>
@@ -2650,7 +2703,7 @@ export default function App() {
                   </div>
                   {mixerOpen ? (
                     <MixerErrorBoundary onClose={closeMixer} onError={(error) => logEvent('Mixer error: ' + (error && error.message ? error.message : String(error)))}>
-                      <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} />
+                      <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} mixerFullscreen={mixerFullscreen} mixerFullscreenError={mixerFullscreenError} onToggleMixerFullscreen={toggleMixerFullscreen} />
                     </MixerErrorBoundary>
                   ) : ! (libraryOpen && !editorOpen) ? (
                     <>
@@ -2738,6 +2791,7 @@ export default function App() {
           </div>
         )}
 
+        {mixerFullscreenError ? <span className="notice" role="alert">{mixerFullscreenError}</span> : null}
         <span style={{flex:1,textAlign:'center'}}>{notice}</span>
       </footer>
         <aside className={drawerOpen ? 'drawer open' : 'drawer'}>

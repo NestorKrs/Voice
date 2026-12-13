@@ -135,10 +135,12 @@ test('secondary buttons stay after Download in ClipEditor', () => {
   assert.ok(srtIdx >= 0 && sendIdx > srtIdx, 'Send to Mixer must be after SRT');
 });
 
-test('the mixer head has no Load video and the rail owns Load video/Replace', () => {
+test('the mixer head has no Load video and the strip owns loading while the dock owns Replace', () => {
   const mpGroup = mixerPanel.slice(mixerPanel.indexOf('studio-head-group'), mixerPanel.indexOf('studio-head-group') + 1500);
   assert.ok(mpGroup.includes('>Download</button>'), 'the mixer head must keep Download');
   assert.equal(mpGroup.includes('>Load video</button>'), false, 'the mixer head must not contain Load video');
-  assert.ok(videoRail.includes('>Load video</button>'), 'the empty rail must have Load video');
-  assert.ok(videoRail.includes('>Replace video</button>'), 'the loaded rail must have Replace video');
+  assert.equal(videoRail.includes('>Load video</button>'), false, 'the strip must not show a Load video button');
+  assert.ok(videoRail.includes('aria-label="Load video"'), 'the strip must be the load control');
+  assert.equal(mixerPanel.includes('>Replace video</button>'), false, 'the mixer head must not hold Replace video');
+  assert.ok(mixerPanel.includes('aria-label="Replace video"'), 'the dock must own Replace video');
 });

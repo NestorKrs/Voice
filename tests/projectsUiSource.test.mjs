@@ -18,7 +18,8 @@ const resetBody = between('  const resetForNewText = () => {', '  const cancelPr
 const confirmBody = between('  const cancelProjectConfirm = () => {', '  const recallReason = (record) => {');
 const recallBody = between('  const recallProject = async (record) => {', '  const forgetProject = async (record) => {');
 const card = between('          <section className="settings-card projects-card">\n            <div className="settings-row">\n              <div className="row-text"><span className="row-label">Projects</span></div>', '          <div className="settings-footer">');
-const rootLine = src.slice(src.indexOf('    <div className={`app '), src.indexOf('      <header className="topbar">'));
+const rootStart = src.indexOf('<div ref={appRef} className={`app ');
+const rootLine = src.slice(rootStart, src.indexOf('      <header className="topbar">'));
 
 test('the projects card reuses the settings-card markup with one text-button family', () => {
   assert.ok(card.includes('<section className="settings-card projects-card">'));

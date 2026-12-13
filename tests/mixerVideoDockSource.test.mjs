@@ -31,8 +31,9 @@ const mediaBlock = (text, at) => {
   assert.fail('unterminated media block at ' + at);
 };
 
-const dockAt = panel.indexOf("mixer-video-dock mixer-video-dock-'");
+const dockAt = panel.indexOf("className={'mixer-video-dock'");
 const dockEnd = panel.lastIndexOf(': null}', panel.indexOf('mixer-message'));
+const dock = panel.slice(dockAt, dockEnd);
 
 test('the rows area lays the lanes and the dock/rail side by side', () => {
   const body = cssRule('.mixer-body');
@@ -89,30 +90,29 @@ test('one MixerVideo is rendered and the single video element sits inside mixer-
   assert.equal((code.match(/<video/g) || []).length, 1, 'exactly one video element in MixerVideo');
 });
 
-test('the caption row has S, M and L buttons with aria-pressed and the three titles', () => {
-  const rowEnd = panel.indexOf('mixer-video-dock-controls', dockAt);
-  assert.ok(rowEnd > dockAt, 'the caption row must come before the controls row');
-  const row = panel.slice(dockAt, rowEnd);
-  for (const [size, title] of [['s', 'Small preview'], ['m', 'Medium preview'], ['l', 'Large preview']]) {
-    assert.ok(row.includes(`title="${title}"`), 'the ' + size + ' button must have the title ' + title);
-    assert.ok(row.includes(`aria-pressed={videoDockSize === '${size}'}`), 'the ' + size + ' button must reflect the size state');
-    assert.ok(row.includes(`>${size.toUpperCase()}<`), 'the ' + size + ' button must show its letter');
-  }
-  assert.ok(row.includes('mixer-video-dock-name'), 'the caption row must show the file name');
+test('the dock has one size slider from the old S width to the old L width and no S/M/L buttons', () => {
+  const rowEnd = dock.indexOf('mixer-video-dock-actions');
+  assert.ok(rowEnd > 0, 'the size row must come before the buttons row');
+  const row = dock.slice(0, rowEnd);
+  assert.ok(row.includes('mixer-video-dock-size-slider'), 'the size row must render the slider');
+  assert.ok(row.includes('min="320"') && row.includes('max="560"'), 'the slider must span the old S and L widths');
+  assert.ok(row.includes('aria-label="Video size"'), 'the slider must be labelled');
+  assert.ok(row.includes('slider-bubble'), 'the slider must use the app bubble markup');
+  assert.ok(row.includes('--val'), 'the slider must use the pill slider value');
+  assert.equal(row.includes('mixer-video-dock-sizes'), false, 'the old S/M/L button row must be gone');
+  assert.equal((row.match(/title="Small preview"|title="Medium preview"|title="Large preview"/g) || []).length, 0, 'no S/M/L titles');
 });
 
 test('videoDockSize is declared once with default m and set only by the three buttons', () => {
-  const declarations = panel.match(/const \[videoDockSize, setVideoDockSize\] = useState\('m'\)/g) || [];
-  assert.equal(declarations.length, 1, 'videoDockSize must be declared once with default m');
-  const setters = panel.match(/setVideoDockSize\('/g) || [];
-  assert.equal(setters.length, 3, 'only the three size buttons may set the dock size');
-  for (const size of ['s', 'm', 'l']) assert.ok(panel.includes(`setVideoDockSize('${size}')`), 'the ' + size + ' button must set the size');
+  assert.equal((panel.match(/const \[videoDockSize, setVideoDockSize\]/g) || []).length, 0, 'the old size state must be gone');
+  assert.equal((panel.match(/setVideoDockSize\('/g) || []).length, 0, 'no size button may set the dock size');
+  assert.ok(panel.includes('const [videoDockWidth, setVideoDockWidth] = useState(420)'), 'the dock has one width state with the old M width as default');
 });
 
-test('the three width classes are 320px, 420px and 560px', () => {
-  assert.match(cssRule('.mixer-video-dock-s'), /width: 320px/);
-  assert.match(cssRule('.mixer-video-dock-m'), /width: 420px/);
-  assert.match(cssRule('.mixer-video-dock-l'), /width: 560px/);
+test('the old width classes are gone and the width is inline from 320 to 560', () => {
+  assert.equal((panel.match(/mixer-video-dock-[sml]\b/g) || []).length, 0, 'the dock must not render a size class');
+  assert.equal((css.match(/\.mixer-video-dock-[sml]\s*\{/g) || []).length, 0, 'App.css must not define a size class');
+  assert.ok(dock.includes("style={{ width: videoDockWidth + 'px' }}"), 'the dock width comes from the slider');
 });
 
 test('the frame is 16:9 and the video fills it with object-fit contain', () => {
@@ -139,8 +139,13 @@ test('the dock uses every moved handler and wires it to the right control', () =
     assert.ok(panel.includes(name), 'the handler ' + name + ' must still exist');
   }
   const dock = panel.slice(dockAt, dockEnd);
-  assert.ok(dock.includes('onClick={toggleVideoMute}'), 'the dock mute must call the panel toggle');
-  assert.ok(dock.includes('setVideoAudioVolume(Number(e.target.value))'), 'the dock slider must call the panel volume handler');
+  const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
+  const header = panel.slice(headerAt, headerEnd);
+  assert.ok(header.includes('onClick={toggleVideoMute}'), 'the header mute must call the panel toggle');
+  assert.ok(header.includes('setVideoAudioVolume(Number(e.target.value))'), 'the header slider must call the panel volume handler');
+  assert.equal(dock.includes('onClick={toggleVideoMute}'), false, 'the dock must not hold the mute after the move');
+  assert.equal(dock.includes('setVideoAudioVolume(Number(e.target.value))'), false, 'the dock must not hold the volume slider after the move');
   assert.ok(dock.includes('onClick={handleRemoveVideo}'), 'the dock remove must call the panel handler');
   assert.ok(dock.includes('onClick={openVideoDockPicker}'), 'the dock replace must open the picker');
   assert.ok(dock.includes('onClick={onExportVideoSrt}'), 'the dock export must call the panel handler');
@@ -148,13 +153,13 @@ test('the dock uses every moved handler and wires it to the right control', () =
   assert.ok(panel.includes('applyVideoFile(file)'), 'the dock picker and drop must route through the replace handler');
 });
 
-test('the rail load handlers are untouched and the rail is hidden once a video exists', () => {
-  assert.ok(rail.includes('const handleFiles = async'), 'the rail picker handler must remain');
-  assert.ok(rail.includes('const dragHandlers = {'), 'the rail drop handlers must remain');
-  const railAt = panel.indexOf('<VideoRail');
-  assert.ok(railAt > -1, 'the rail must still exist for loading when no video is present');
-  const condAt = panel.lastIndexOf('{!videoUrl ? (', railAt);
-  assert.ok(condAt > -1 && railAt - condAt < 120, 'the rail must render only when no video is loaded');
+test('the strip load handlers are intact and it renders only when no video exists', () => {
+  assert.ok(rail.includes('const acceptFiles = async'), 'the strip picker handler must remain');
+  assert.ok(rail.includes('const dragHandlers = {'), 'the strip drop handlers must remain');
+  const stripAt = panel.indexOf('<VideoStrip');
+  assert.ok(stripAt > -1, 'the strip must exist for loading when no video is present');
+  const condAt = panel.lastIndexOf('{!videoUrl ? (', stripAt);
+  assert.ok(condAt > -1 && stripAt - condAt < 120, 'the strip must render only when no video is loaded');
 });
 
 test('the 1100px media query stacks the rows area and docks static above it', () => {

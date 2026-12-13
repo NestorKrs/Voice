@@ -134,7 +134,7 @@ test('download slices only when a range is set, suffix in name, save before firs
 test('tint and band use secToX; no clipView helper receives seconds', () => {
   assert.ok(panel.includes('secToX(range.inSec, 100)'), 'band positioned with secToX');
   assert.ok(panel.includes('secToX(range.outSec, 100)'), 'band end positioned with secToX');
-  assert.ok(panel.includes('xToSec(x, drag.width)'), 'drag converts with xToSec');
+  assert.ok(panel.includes('timeFromX(event.clientX, drag.left, drag.width'), 'range drag converts with the lane box and timeFromX');
   for (const call of ['fullView(', 'zoomAt(', 'panByPixels(']) {
     const lines = panel.split('\n').filter((l) => l.includes(call));
     for (const line of lines) {

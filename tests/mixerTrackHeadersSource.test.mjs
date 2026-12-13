@@ -29,7 +29,7 @@ test('every old lane control appears exactly once and its handler is unchanged',
     'aria-label="Loop the music until the end of the voice"',
     'aria-label="Remove video"',
     'aria-label={videoMuted ? \'Unmute video audio\' : \'Mute video audio\'}',
-    'aria-label="Video audio volume"',
+    'aria-label="Video volume"',
   ];
   for (const needle of expected) assert.equal(count(needle), 1, `expected one occurrence: ${needle}`);
 });

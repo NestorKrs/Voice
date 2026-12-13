@@ -42,9 +42,9 @@ export function MixerVideo({
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    video.muted = muted;
+    video.muted = muted || audioRemoved;
     video.volume = volume;
-  }, [muted, volume]);
+  }, [muted, volume, audioRemoved]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -112,7 +112,7 @@ export function MixerVideo({
         ) : (
           <div className="mixer-video-empty">No video loaded.</div>
         )}
-        {url && audioRemoved ? (
+        {url && stripActive ? (
           <div
             className={'mixer-video-strip' + (stripActive ? ' mixer-video-strip-dragging' : '')}
             title="Drag to move the video start. Double-click to reset."
@@ -133,7 +133,7 @@ export function MixerVideo({
 }
 
 export function VideoAudioLane({
-  name, peaks, durationSec, offsetSec, muted, viewStartSec, viewSpanSec, dragActive,
+  peaks, durationSec, offsetSec, muted, reason, viewStartSec, viewSpanSec, dragActive,
   onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick,
 }) {
   const canvasRef = useRef(null);
@@ -185,8 +185,7 @@ export function VideoAudioLane({
       onDoubleClick={onDoubleClick}
     >
       <canvas className="mixer-lane-canvas mixer-video-canvas" ref={canvasRef} />
-      <span className="mixer-video-lane-name">{name}</span>
-      <span className="mixer-video-lane-offset">{offsetSec > 0 ? '+' : ''}{offsetSec.toFixed(2)} s</span>
+      {!peaks && reason ? <div className="mixer-video-lane-reason" role="alert" title={reason}>{reason}</div> : null}
     </div>
   );
 }

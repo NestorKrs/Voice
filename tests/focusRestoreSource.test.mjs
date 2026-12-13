@@ -37,7 +37,7 @@ test('focusIfConnected is called at least three times', () => {
 });
 
 test('the click-away handlers do not restore focus', () => {
-  const rootStart = src.indexOf('<div className={`app ');
+  const rootStart = src.indexOf('<div ref={appRef} className={`app ');
   assert.notEqual(rootStart, -1, 'app root div not found');
   const rootOpen = src.slice(rootStart, src.indexOf('<header', rootStart));
   const clickAway = rootOpen.slice(rootOpen.indexOf('onClick='), rootOpen.indexOf('onMouseDown='));

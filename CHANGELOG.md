@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.288-beta - 2026-12-13
+- Batch 20261213-2 Task 2 (subtitles and playhead): pure captionCueAt/mixerTime helpers, the dock passes the cue at the transport position, pointer-to-time uses the lane box (left 208, width W-208) for plain drag, Shift+drag and the handles; tests/mixerSubtitleScrub.test.mjs; stale assertions in mixerRangeSource/mixerViewWiringSource retargeted.
+- Batch 20261213-2 Task 3 (video loading and panel): one 32px dashed VIDEO strip, no Load video button, click/Enter/Space/drop loads at once, dock title above the picture, one 320-560 size slider with the pill markup, round Replace/Full screen buttons, Remove video moved into the button row, failVideoAudio for the split gates, VideoRail.jsx exports VideoStrip; tests/mixerVideoPanelSource.test.mjs; dock/rail/layout/mute/split/studio/sfx tests retargeted.
+- Batch 20261213-2 Task 4 (video audio and captions): video waveform lane, header mute/volume/Remove audio with No video audio., remove audio silences and clears the waveform and leaves the picture, captions under the VIDEO and MUSIC lanes, MUSIC header name/length kept; tests/mixerVideoLane.test.mjs; lane/readability/layout-header tests retargeted.
+- Batch 20261213-2 Task 5 (full screen with app controls): full screen on the app root with mixer-fullscreen, a corner Exit full screen button, Esc, fullscreenchange cleanup, refusal in the status bar, no native controls; tests/mixerFullscreenSource.test.mjs; split/focus/projects full-screen tests retargeted. Full npm test 2171/0.
+
+## 0.2.287-beta - 2026-12-13
+- Mixer corral bar icons (0.2.287-beta): the icon row is untouched/original in-flow under the lanes (.mixer-mix-row is a normal flex row with margin-top 8, no absolute positioning and no 36px bar); the corral bar is the lanes area (.mixer-lanes-wrap/.mixer-lanes); the lane-height/bottom rule is reverted; the two source tests updated to the untouched/under-lanes rule; full npm test 2148/0.
+
+## 0.2.286-beta - 2026-12-13
+- Mixer corral bar: .mixer-mix-row is now absolute in .mixer-lanes, filling the lane height and ending at the last lane bottom (MUSIC without a video, VIDEO with one); the 0.2.285 player-bar/current-time readout height was a misread and is reverted (readout and .mixer-num back to auto, --mixer-mixbar-height removed); source test renamed to mixerMixRowLaneHeightSource.test.mjs.
+
 ## 0.2.285-beta - 2026-12-13
 - Mixer chrome height: the transport readout, the mix row and the (unused) .mixer-num share one height (36px, --mixer-mixbar-height on .mixer-panel) so they match the main player bar's 8px padding + 20px content; source test added.
 

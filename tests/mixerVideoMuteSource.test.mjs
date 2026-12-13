@@ -15,7 +15,7 @@ const slice = (text, start, end) => {
 };
 
 const rowBlock = () => {
-  const at = panel.indexOf("mixer-video-dock mixer-video-dock-'");
+  const at = panel.indexOf("className={'mixer-video-dock'");
   assert.ok(at > -1, 'the video dock must exist');
   const end = panel.lastIndexOf(': null}', panel.indexOf('mixer-message'));
   assert.ok(end > at, 'the dock must close');
@@ -44,25 +44,25 @@ test('the video dock MixerVideo receives muted and volume from the panel', () =>
 test('MixerVideo writes muted and volume on the element on mount and on change', () => {
   const effect = slice(
     video,
-    'useEffect(() => {\n    const video = videoRef.current;\n    if (!video) return;\n    video.muted = muted;',
-    '}, [muted, volume]'
+    'useEffect(() => {\n    const video = videoRef.current;\n    if (!video) return;\n    video.muted = muted || audioRemoved;',
+    '}, [muted, volume, audioRemoved]'
   );
-  assert.ok(effect.includes('video.muted = muted;'), 'the effect must write video.muted');
+  assert.ok(effect.includes('video.muted = muted || audioRemoved;'), 'the effect must mute the element when audio is removed');
   assert.ok(effect.includes('video.volume = volume;'), 'the effect must write video.volume');
   assert.equal(effect.includes('revokeObjectURL'), false, 'the effect must not revoke the object URL');
   assert.equal(video.includes('revokeObjectURL'), false, 'MixerVideo must not revoke the URL on unmount');
 });
 
-test('the video audio controls keep exactly one Remove video X', () => {
+test('the dock keeps exactly one Remove video X in its buttons row', () => {
   const block = rowBlock();
-  const actionsAt = block.indexOf('mixer-video-dock-controls');
-  assert.ok(actionsAt > -1, 'the dock controls must exist');
-  assert.equal((block.slice(actionsAt).match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'exactly one remove X');
-  assert.ok(block.slice(actionsAt).includes('aria-label="Remove video"'), 'the kept X must be Remove video');
+  const actionsAt = block.indexOf('mixer-video-dock-actions');
+  assert.ok(actionsAt > -1, 'the dock buttons row must exist');
+  const actions = block.slice(actionsAt);
+  assert.equal((actions.match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'exactly one remove X');
+  assert.ok(actions.includes('aria-label="Remove video"'), 'the kept X must be Remove video');
   assert.equal(block.includes('aria-label="Remove video audio"'), false, 'the audio-only X must be gone');
   assert.equal(panel.includes('const removeVideoAudio'), false, 'there is no audio-only remove handler');
   assert.equal(panel.includes('Remove video audio'), false, 'the removed label must not remain');
-  assert.ok(block.includes('toggleVideoMute'), 'the footer mute must use the panel toggle handler');
-  assert.ok(block.includes('aria-label="Video audio volume"'), 'the footer must keep the volume slider');
-  assert.ok(block.includes('onClick={handleRemoveVideo}'), 'the Remove video button must call the handler');
+  assert.equal(block.includes('mixer-video-dock-controls'), false, 'the dock controls row must be gone');
+  assert.ok(actions.includes('onClick={handleRemoveVideo}'), 'the Remove video button must call the handler');
 });

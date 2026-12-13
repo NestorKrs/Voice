@@ -51,7 +51,7 @@ test('playhead is conditional on being inside the view', () => {
 test('view conversions replace the old duration based maths', () => {
   assert.equal(panel.includes('getMusicLanePxPerSec'), false);
   assert.equal(panel.includes('(dx / drag.width) * durationSec'), false);
-  assert.ok(panel.includes('const at = xToSec(x, rect.width);'));
+  assert.ok(panel.includes('const at = timeFromX(event.clientX, rect.left, rect.width'), 'seek converts with the lane box and timeFromX');
   assert.ok(panel.includes('offsetSec: musicOffsetNow() - viewSec().startSec'));
   assert.ok(panel.includes('rulerTicks({ viewStartSec: viewSec().startSec'));
 });
