@@ -26,8 +26,8 @@ const between = (text, start, end) => {
 const rowBlock = () => {
   const at = panel.indexOf('className="mixer-video-row"');
   assert.ok(at > -1, 'the full-width picture row must exist');
-  const end = panel.indexOf('className="mixer-track-heads"', at);
-  assert.ok(end > at, 'the row must end before the track heads');
+  const end = panel.indexOf('mixer-track-row', at);
+  assert.ok(end > at, 'the row must end before the track rows');
   return panel.slice(at, end);
 };
 
@@ -55,12 +55,12 @@ test('the VIDEO track head is labeled VIDEO', () => {
   assert.equal(head, '<span className="mixer-track-head-name">VIDEO</span>');
 });
 
-test('the full-width picture row sits above the track heads and lanes', () => {
+test('the full-width picture row sits above the track rows and lanes', () => {
   const rowAt = panel.indexOf('className="mixer-video-row"');
-  const trackAt = panel.indexOf('className="mixer-track-heads"');
+  const trackAt = panel.indexOf('mixer-track-row');
   const railAt = panel.indexOf('<VideoRail');
   assert.ok(rowAt > -1, 'the full-width picture row must exist');
-  assert.ok(trackAt > rowAt, 'the row must be before the track heads');
+  assert.ok(trackAt > rowAt, 'the row must be before the track rows');
   assert.ok(railAt > rowAt, 'the rail must be after the row');
   const block = rowBlock();
   assert.ok(panel.includes('{videoUrl ? ('), 'the row must be conditional on a loaded video');
@@ -86,35 +86,32 @@ test('the row footer holds the controls under the picture', () => {
   assert.ok(block.includes('onClick={handleRemoveVideo}'), 'the Remove video button must call the handler');
 });
 
-test('heads and timeline share the two-row 208px grid and the rail owns the third column', () => {
-  assert.match(rule('mixer-timeline-headers'), /grid-template-columns: 208px minmax\(0, 1fr\) var\(--video-rail-width, 280px\)/);
-  assert.match(rule('mixer-timeline-headers'), /grid-template-rows: auto minmax\(0, 1fr\)/);
-  assert.match(rule('mixer-video-row'), /grid-column: 1 \/ -1/);
-  assert.match(rule('mixer-video-row'), /grid-row: 1/);
-  assert.match(rule('mixer-track-heads'), /grid-column: 1/);
-  assert.match(rule('mixer-track-heads'), /grid-row: 2/);
-  assert.match(rule('mixer-timeline'), /grid-column: 2/);
-  assert.match(rule('mixer-timeline'), /grid-row: 2/);
-  assert.match(rule('mixer-timeline'), /grid-template-columns: minmax\(0, 1fr\)/);
-  assert.match(rule('video-rail'), /grid-column: 3/);
-  assert.match(rule('video-rail'), /grid-row: 2 \/ -1/);
+test('the track rows are 208px grids and the rail is a flex child', () => {
+  assert.match(rule('mixer-track-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/);
+  assert.match(rule('mixer-track-head'), /align-self: stretch/);
+  assert.match(rule('mixer-timeline-rows'), /width: 100%/);
+  assert.match(rule('mixer-timeline-rows'), /min-width: 0/);
+  assert.match(rule('mixer-timeline-headers'), /display: flex/);
+  assert.match(rule('mixer-timeline-headers'), /flex-direction: column/);
+  assert.match(rule('video-rail'), /flex: 0 0 auto/);
+  assert.match(rule('video-rail'), /width: var\(--video-rail-width, 32px\)/);
 });
 
 test('the phone layout keeps the row full width and the rail a 32px tab', () => {
   const at = css.indexOf('@media (max-width: 900px)');
   assert.ok(at > -1, 'expected the 900px media query');
   const block = css.slice(at, css.indexOf('@media (max-width: 768px)', at));
-  assert.match(block, /\.mixer-video-row \{ grid-column: 1; grid-row: 1; \}/);
-  assert.match(block, /\.mixer-track-heads \{ grid-column: 1; grid-row: 2; \}/);
-  assert.match(block, /\.mixer-timeline \{ grid-column: 1; grid-row: 3;/);
-  assert.match(block, /\.video-rail \{ grid-column: 1; grid-row: 4; justify-self: start; width: 32px; \}/);
+  assert.match(block, /\.mixer-chip-row, \.mixer-timeline-rows \{ width: 100%; \}/);
+  assert.match(block, /\.video-rail \{ width: 32px; justify-self: start; \}/);
+  assert.equal(block.includes('.mixer-track-heads'), false, 'the old header column is gone');
+  assert.equal(block.includes('.mixer-timeline '), false, 'the old timeline grid is gone');
 });
 
 test('the VIDEO lane is last and conditional on a loaded video', () => {
-  const voiceTrack = panel.indexOf("className={'mixer-track' + (params.voiceGain");
-  const sfxTrack = panel.indexOf("className={'mixer-track mixer-sfx-track'");
-  const musicTrack = panel.indexOf("className={'mixer-track' + (params.musicGain");
-  const videoTrack = panel.indexOf('className="mixer-track mixer-video-track"');
+  const voiceTrack = panel.indexOf("className={'mixer-track-row' + (params.voiceGain");
+  const sfxTrack = panel.indexOf("className={'mixer-track-row mixer-sfx-track'");
+  const musicTrack = panel.indexOf("className={'mixer-track-row' + (params.musicGain");
+  const videoTrack = panel.indexOf("className={'mixer-track-row mixer-video-track'");
   assert.ok(voiceTrack > 0 && sfxTrack > 0 && musicTrack > 0 && videoTrack > 0, 'all four lanes must exist');
   assert.ok(voiceTrack < sfxTrack, 'VOICE lane must be first');
   assert.ok(sfxTrack < musicTrack, 'SFX lane must come after VOICE');
@@ -122,7 +119,7 @@ test('the VIDEO lane is last and conditional on a loaded video', () => {
   const laneAt = panel.indexOf('<VideoAudioLane');
   assert.ok(laneAt > videoTrack, 'the VIDEO lane must be inside the VIDEO track');
   const laneCond = panel.lastIndexOf('{videoUrl ? (', laneAt);
-  assert.ok(laneCond > -1 && laneAt - laneCond < 400, 'the VIDEO lane must be conditional on videoUrl');
+  assert.ok(laneCond > -1 && laneAt - laneCond < 900, 'the VIDEO lane must be conditional on videoUrl');
   const headAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
   const headCond = panel.lastIndexOf('{videoUrl ? (', headAt);
   assert.ok(headCond > -1 && headAt - headCond < 300, 'the VIDEO head must be conditional on videoUrl');

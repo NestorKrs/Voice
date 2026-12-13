@@ -10,10 +10,10 @@ const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 
 const count = (needle) => panel.split(needle).length - 1;
 
-test('the 208px track header column is the grid', () => {
-  assert.match(css, /\.mixer-timeline-headers \{[^}]*grid-template-columns: 208px/);
-  assert.match(css, /\.mixer-track-heads \{[^}]*width: 208px/);
-  assert.match(css, /\.mixer-track-head \{[^}]*height: 140px/);
+test('the 208px track row column is the grid and the head stretches', () => {
+  assert.match(css, /\.mixer-track-row \{[^}]*grid-template-columns: 208px minmax\(0, 1fr\)/);
+  assert.match(css, /\.mixer-track-head \{[^}]*align-self: stretch/);
+  assert.match(css, /\.mixer-track-head \{[^}]*height: auto/);
 });
 
 test('every old lane control appears exactly once and its handler is unchanged', () => {
@@ -50,11 +50,12 @@ test('the toolbar row follows the lanes and all seven buttons are unchanged', ()
   }
 });
 
-test('the playhead is one element and the empty strip shares the short head height', () => {
+test('the playhead is one element and the short head stretches to the collapsed lane height', () => {
   assert.equal((panel.match(/className="mixer-playhead"/g) || []).length, 1, 'one playhead element');
   assert.ok(panel.includes('mixer-lane-collapsed'), 'collapsed class applied');
   assert.match(css, /\.mixer-lane-collapsed \{[^}]*height: var\(--mixer-collapsed-height\)/);
-  assert.match(css, /\.mixer-track-head\.is-short \{[^}]*height: var\(--mixer-collapsed-height\)/);
+  assert.match(css, /\.mixer-track-head \{[^}]*align-self: stretch/);
+  assert.match(css, /\.mixer-track-head\.is-short \{[^}]*height: auto/);
   assert.equal(css.includes('.mixer-track-head.is-short .mixer-head-row'), false, 'the short head must keep its volume row visible');
   assert.match(css, /\.mixer-lane-collapsed \{[^}]*border-style: dashed/);
   assert.match(css, /\.mixer-lane-collapsed \{[^}]*border-radius: 6px/);

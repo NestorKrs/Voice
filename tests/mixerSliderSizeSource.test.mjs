@@ -14,18 +14,17 @@ test('voice, music, SFX and video-audio sliders stop at 1.5 and no slider stops 
   assert.ok(panel.includes("'--val': videoVolume / 1.5"), 'the video audio fill must scale by 1.5');
 });
 
-test('a rule scoped to the Mixer track controls widens the sliders to 540px', () => {
-  const match = css.match(/\.mixer-track-controls \.pill-slider \{([^}]*)\}/);
-  assert.ok(match, 'a scoped .mixer-track-controls .pill-slider rule must exist');
+test('the track head row scopes the volume sliders to 140px', () => {
+  const match = css.match(/\.mixer-head-row \.mixer-volume \{([^}]*)\}/);
+  assert.ok(match, 'a scoped .mixer-head-row .mixer-volume rule must exist');
   const rule = match[1];
-  assert.ok(rule.includes('width: 540px'), 'the scoped rule must set width 540px');
-  assert.ok(rule.includes('flex: none'), 'the scoped rule must not shrink');
-  assert.ok(rule.includes('min-width: 240px'), 'the scoped rule must keep a 240px minimum');
+  assert.ok(rule.includes('width: 140px'), 'the head row must set width 140px');
+  assert.ok(rule.includes('flex: none'), 'the head row must not shrink');
 });
 
 test('no unscoped pill-slider width declaration exists', () => {
   const base = css.match(/^\.pill-slider \{([^}]*)\}/m);
   assert.ok(base, 'the base .pill-slider rule must exist');
   assert.equal(base[1].includes('width:'), false, 'the unscoped base rule must not set a width');
-  assert.equal((css.match(/540px/g) || []).length, 1, '540px must appear only in the scoped rule');
+  assert.equal((css.match(/540px/g) || []).length, 0, 'the old 540px rule is gone');
 });

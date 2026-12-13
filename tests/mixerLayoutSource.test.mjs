@@ -54,12 +54,12 @@ test('MixerPanel.jsx has no Close button and no onClose prop', () => {
 });
 
 test('MixerPanel.jsx has the timeline blocks and the mixer-panel class', () => {
-  const tracks = panel.match(/className=\{?'mixer-track'/g) || [];
+  const tracks = panel.match(/className=\{?'mixer-track-row/g) || [];
   assert.ok(tracks.length >= 2, 'two track rows');
   assert.ok(panel.includes('className="mixer-panel"'), 'mixer-panel class');
 });
 
 test('App.css defines .mixer-panel and the timeline classes', () => {
   assert.ok(css.includes('.mixer-panel {'), '.mixer-panel rule');
-  assert.ok(css.includes('.mixer-timeline {'), '.mixer-timeline rule');
+  assert.ok(css.includes('.mixer-timeline-rows {'), '.mixer-timeline-rows rule');
 });

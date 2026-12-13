@@ -90,6 +90,6 @@ test('the app CSS has the rail rules, the 900/560 layout and the restyle gaps', 
   }
   assert.ok(css.includes('gap: 16px; flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px;'), 'the panel padding and gap must restyle');
   assert.ok(css.includes('.mixer-lanes { position: relative; flex: none; display: flex; flex-direction: column; gap: 16px; }'), 'the lanes gap must be 16px');
-  assert.ok(css.includes('.mixer-track { display: flex; flex-direction: column; gap: 16px; flex: none; }'), 'the track gap must be 16px');
+  assert.ok(css.includes('.mixer-track-row { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 0; align-items: stretch; }'), 'the track rows are 208px grids');
   assert.ok(css.includes('.mixer-head-group { display: inline-flex; align-items: center; gap: 16px;'), 'the head group gap must be 16px');
 });

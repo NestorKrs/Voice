@@ -91,12 +91,15 @@ test('the range tint and its zoom stop at the music lane bottom, outside the rul
   assert.ok(tintStyle.includes('bottom: rangeArea ? rangeArea.bottom'), 'tint bottom is the music lane bottom');
 });
 
-test('the playhead stops at the music lane bottom too', () => {
+test('the playhead is one layer covering the timeline rows', () => {
+  const layerAt = panel.indexOf('className="mixer-playhead-layer"');
+  assert.ok(layerAt > -1, 'playhead layer exists');
+  assert.ok(panel.includes("left: '208px'"), 'the layer starts at the 208px head column');
   const at = panel.indexOf('className="mixer-playhead"');
-  assert.ok(at > -1, 'playhead rendered');
+  assert.ok(at > layerAt, 'playhead line is inside the layer');
   const style = panel.slice(at, panel.indexOf('/>', at));
-  assert.ok(style.includes('top: rangeArea ? rangeArea.top'), 'playhead top is the lanes top');
-  assert.ok(style.includes('bottom: rangeArea ? rangeArea.bottom'), 'playhead bottom is the music lane bottom');
+  assert.ok(style.includes('top: 0'), 'playhead top is the layer top');
+  assert.ok(style.includes('bottom: 0'), 'playhead bottom is the layer bottom');
 });
 
 test('download slices only when a range is set, suffix in name, save before first await, old titles kept', () => {

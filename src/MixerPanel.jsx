@@ -3570,9 +3570,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       , headSlot) : null}
       <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
       <input ref={sfxFileRef} type="file" multiple accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => { applyEffectFiles(e.target.files); e.target.value = ''; }} />
-      <div className="mixer-body">
+      <div className="mixer-body" style={{ '--video-rail-width': videoUrl || railExpanded ? '280px' : '32px' }}>
         {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onUseAsVideo={applyVideoFile} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} musicName={musicInfo ? musicInfo.name : ''} effectNames={sfxClips.map((c) => c.name)} /> : null}
-      <div className="mixer-timeline-headers" style={{ '--video-rail-width': videoUrl || railExpanded ? '280px' : '32px' }}>
+      <div className="mixer-timeline-headers">
         {videoUrl ? (
           <div className="mixer-video-row">
             <MixerVideo
@@ -3620,370 +3620,370 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             </div>
           </div>
         ) : null}
-        <div className="mixer-track-heads">
-          <div className="mixer-head-spacer" />
-          <div className="mixer-track-head">
-            <span className="mixer-track-head-name">VOICE</span>
-            <div className="mixer-head-row">
-              <button
-                type="button"
-                className={'icon-btn' + (params.voiceGain === 0 ? ' play-active' : '')}
-                aria-label={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}
-                aria-pressed={params.voiceGain === 0}
-                title={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}
-                onClick={() => { if (params.voiceGain === 0) setParams((prev) => normalizeParams({ ...prev, voiceGain: voiceLastGainRef.current })); else { voiceLastGainRef.current = params.voiceGain; setParams((prev) => normalizeParams({ ...prev, voiceGain: 0 })); } }}
-              >{params.voiceGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-              <div className={'pill-slider mixer-volume' + (params.voiceGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain) / 1.5 }}>
-                <input type="range" min="0" max="1.5" step="0.01" value={params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain} disabled={params.voiceGain === 0} onChange={(e) => { const value = Number(e.target.value); if (value > 0) voiceLastGainRef.current = value; setParams((prev) => normalizeParams({ ...prev, voiceGain: value })); }} aria-label="Voice volume" />
-                <span className="slider-bubble">{pct(params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain)}</span>
-              </div>
-            </div>
-            {voiceText ? <span className="mixer-voice-length" title="Voice length">{voiceText}</span> : null}
-          </div>
-          <div className={'mixer-track-head' + (sfxClips.length === 0 ? ' is-short' : '')}>
-            <span className="mixer-track-head-name">SFX</span>
-            <div className="mixer-head-row">
-              <button
-                type="button"
-                className={'icon-btn' + (sfxMasterGain === 0 ? ' play-active' : '')}
-                aria-label={sfxMasterGain === 0 ? 'Unmute SFX' : 'Mute SFX'}
-                aria-pressed={sfxMasterGain === 0}
-                title={sfxMasterGain === 0 ? 'Unmute SFX' : 'Mute SFX'}
-                onClick={() => { if (sfxMasterGain === 0) setSfxMasterGain(sfxLastGainRef.current || 1); else { sfxLastGainRef.current = sfxMasterGain; setSfxMasterGain(0); } }}
-              >{sfxMasterGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-              <div className={'pill-slider mixer-volume' + (sfxMasterGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain) / 1.5 }}>
-                <input type="range" min="0" max="1.5" step="0.01" value={sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain} disabled={sfxMasterGain === 0} onChange={(e) => { const v = Number(e.target.value); if (v > 0) sfxLastGainRef.current = v; setSfxMasterGain(v); }} aria-label="SFX volume" />
-                <span className="slider-bubble">{pct(sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain)}</span>
-              </div>
-            </div>
-            <div className="mixer-head-actions">
-              <button type="button" className="icon-btn mixer-remove mixer-sfx-remove" aria-label="Remove effects" title={sfxClips.length > 0 ? 'Remove effects' : 'No effects loaded.'} disabled={sfxClips.length === 0} onClick={removeAllSfx}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-              <button
-                type="button"
-                className={'icon-btn' + (sfxDuck ? ' play-active' : '')}
-                aria-label="Duck the effects under the voice"
-                aria-pressed={Boolean(sfxDuck)}
-                title="Duck the effects under the voice"
-                onClick={() => setSfxDuck(!sfxDuck)}
-              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></button>
-            </div>
-          </div>
-          <div className={'mixer-track-head' + (musicInfo ? '' : ' is-short')}>
-            <span className="mixer-track-head-name">MUSIC</span>
-            <div className="mixer-head-row">
-              <button
-                type="button"
-                className={'icon-btn' + (params.musicGain === 0 ? ' play-active' : '')}
-                aria-label={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
-                aria-pressed={params.musicGain === 0}
-                title={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
-                onClick={() => { if (params.musicGain === 0) setParams((prev) => normalizeParams({ ...prev, musicGain: musicLastGainRef.current })); else { musicLastGainRef.current = params.musicGain; setParams((prev) => normalizeParams({ ...prev, musicGain: 0 })); } }}
-              >{params.musicGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-              <div className={'pill-slider mixer-volume' + (params.musicGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (params.musicGain === 0 ? musicLastGainRef.current : params.musicGain) / 1.5 }}>
-                <input type="range" min="0" max="1.5" step="0.01" value={params.musicGain === 0 ? musicLastGainRef.current : params.musicGain} disabled={params.musicGain === 0} onChange={(e) => { const value = Number(e.target.value); if (value > 0) musicLastGainRef.current = value; setParams((prev) => normalizeParams({ ...prev, musicGain: value })); }} aria-label="Music volume" />
-                <span className="slider-bubble">{pct(params.musicGain === 0 ? musicLastGainRef.current : params.musicGain)}</span>
-              </div>
-            </div>
-            <div className="mixer-head-actions">
-              <button type="button" className="icon-btn mixer-remove" aria-label="Remove music" title={musicInfo ? 'Remove music' : 'No music loaded.'} disabled={!musicInfo} onClick={removeMusic}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-              <button
-                type="button"
-                className={'icon-btn' + (params.duck ? ' play-active' : '')}
-                aria-label="Duck the music under the voice"
-                aria-pressed={Boolean(params.duck)}
-                title="Duck the music under the voice"
-                onClick={() => setParams((prev) => normalizeParams({ ...prev, duck: !prev.duck }))}
-              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11" /><path d="M7.5 10.5L12 15l4.5-4.5" /><path d="M5 19h14" /></svg></button>
-              <button
-                type="button"
-                className={'icon-btn' + (params.loop ? ' play-active' : '')}
-                aria-label="Loop the music until the end of the voice"
-                aria-pressed={Boolean(params.loop)}
-                title="Loop the music until the end of the voice"
-                onClick={() => setParams((prev) => normalizeParams({ ...prev, loop: !prev.loop }))}
-              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3" /></svg></button>
-            </div>
-            {musicInfo ? <span className="mixer-music-name" title={musicInfo.name}>{musicInfo.name}</span> : null}
-            {musicInfo ? <span className="mixer-music-length" title="Music length">{formatTime(musicInfo.total, musicInfo.rate)}</span> : null}
-          </div>
-          {videoUrl ? (
-            <div className="mixer-track-head">
-              <span className="mixer-track-head-name">VIDEO</span>
-              <span className="mixer-music-name" title={videoName}>{videoName}</span>
-              <span className="mixer-music-length">Offset {signedOffsetText(videoOffset)}</span>
-              <span className="mixer-music-length">Duration {formatTime(videoDuration, 1)}</span>
-            </div>
-          ) : null}
-        </div>
-        <div className="mixer-timeline" ref={timelineRef}>
-          <div className="mixer-lanes-wrap" ref={lanesWrapRef} onPointerDownCapture={onMidPanDown} onPointerMove={onMidPanMove} onPointerUp={onMidPanUp} onPointerCancel={onMidPanCancel} onMouseDown={onMidMouseDown} onAuxClick={onMidAuxClick}>
-          {playheadVisible ? <div className="mixer-playhead" ref={playheadRef} style={{ left: playheadLeft, top: rangeArea ? rangeArea.top + 'px' : undefined, bottom: rangeArea ? rangeArea.bottom + 'px' : undefined }} aria-hidden="true" /> : null}
-          <div className="clip-time-row">
-            {rangeBand ? <span className="mixer-range-times">{rangeTimeText}</span> : null}
-            <span className="clip-time" ref={readoutRef}>{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
-          </div>
-          <div className="mixer-ruler" data-no-box onClick={seekAt} onPointerDown={onRulerDown} onPointerMove={onRulerMove} onPointerUp={onRulerUp} onPointerCancel={onRulerCancel} onDoubleClick={showFullView}>
-            <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
-            {rangeBand ? <div className="mixer-range-band" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true" /> : null}
-            {rangeBand ? <span className="mixer-range-handle mixer-range-handle-in" style={{ left: rangeBand.left + '%' }} title="Drag to move the range start" onPointerDown={onRangeHandleDown('in')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
-            {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Drag to move the range end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
-            {playheadVisible ? <div className="mixer-playhead-handle" ref={playheadHandleRef} style={{ left: playheadLeft }} aria-hidden="true" /> : null}
-          </div>
-          <div className="mixer-lanes" ref={lanesRef}>
-            <div className={'mixer-track' + (params.voiceGain === 0 ? ' mixer-track-muted' : '')}>
-              <div className="mixer-lane" onClick={seekAt} onDoubleClick={showFullView}>
-                <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
-                {pushedClips.length > 0 ? <MixerBlocks blocks={blockBlocks} mixSec={mixSec} onMove={(id, offset) => commitBlockMove(Number(id), offset)} onReset={(id) => commitBlockMove(Number(id), clipsDefaultRef[Number(id)] || 0)} /> : null}
-                {blockBlocks.some((block) => block.overlap) ? <div className="mixer-blocks-message">Blocks overlap: they are summed.</div> : null}
-                {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
-              </div>
-              </div>
-            <div className={'mixer-track mixer-sfx-track' + (sfxMasterGain === 0 ? ' mixer-track-muted' : '')}>
-              <div ref={sfxLaneRef} className={'mixer-lane mixer-sfx-lane mixer-lane-choose' + (sfxDropActive ? ' mixer-drop-active' : '') + (sfxClips.length === 0 ? ' mixer-lane-collapsed' : '')} onDragEnter={onSfxDragEnter} onDragOver={onSfxDragOver} onDragLeave={onSfxDragLeave} onDrop={onSfxDrop} onClick={openSfxPicker}>
-                <div className="mixer-sfx-content" style={{ height: SFX_MAX_ROWS * SFX_ROW_HEIGHT + 'px' }}>
-                  {sfxClips.map((record, index) => {
-                    const eff = sfxRecordNow(record);
-                    const block = getSfxBlock(eff);
-                    if (!block) return null;
-                    const selected = sfxSelectedIds.includes(record.id);
-                    const fadeInPct = block.clipSec > 0 ? (eff.fadeInSec / block.clipSec) * 100 : 0;
-                    const fadeOutPct = block.clipSec > 0 ? (eff.fadeOutSec / block.clipSec) * 100 : 0;
-                    const sfxDragKind = sfxDragRef.current && sfxDragRef.current.id === record.id ? sfxDragRef.current.kind : null;
-                    const blockWidthPx = block.width / 100 * (sfxLaneRef.current?.clientWidth || 0);
-                    const showTrimHandles = blockWidthPx > 24;
-                    const isPreview = sfxPreview && sfxPreview.id === record.id;
-                    const previewDelta = sfxPreview && sfxPreview.kind === 'block' ? sfxPreview.deltas?.[record.id] : 0;
-                    const danger = isPreview && sfxPreview.danger;
-                    return (
-                      <div key={record.id} data-id={record.id} className={'mixer-sfx-block' + (selected ? ' mixer-sfx-block-selected' : '') + (eff.loop ? ' mixer-sfx-block-loop' : '') + (danger ? ' mixer-sfx-block-danger' : '')} style={{ left: block.left + '%', width: block.width + '%', top: getSfxRowTop(sfxRows.rows[index]) + 'px', transform: previewDelta ? `translateX(${previewDelta}px)` : undefined }} title={record.name} onClick={(event) => { event.stopPropagation(); if (suppressBlockClickRef.current) { suppressBlockClickRef.current = false; return; } if (event.target.closest('.mixer-trim-handle, .mixer-fade-handle')) return; setSfxSelectedIds([record.id]); setMusicSelected(false); }} onPointerDown={(event) => onSfxBlockDown(event, record)} onPointerMove={onSfxBlockMove} onPointerUp={onSfxBlockUp} onPointerCancel={onSfxBlockCancel} onLostPointerCapture={onSfxBlockCancel}>
-                        <canvas className="mixer-sfx-canvas" ref={(el) => { if (el) sfxCanvasRefs.current.set(record.id, el); else sfxCanvasRefs.current.delete(record.id); }} />
-                        <span className="mixer-sfx-name">{record.name}</span>
-                        <svg className="mixer-fade-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-                          {eff.fadeInSec > 0 && block.clipSec > 0 ? (
-                            <>
-                              <polygon className="mixer-fade-fill" points={'0,0 ' + fadeInPct + ',0 0,100'} />
-                              <line className="mixer-fade-line" x1="0" y1="100" x2={fadeInPct} y2="0" />
-                            </>
-                          ) : null}
-                          {eff.fadeOutSec > 0 && block.clipSec > 0 ? (
-                            <>
-                              <polygon className="mixer-fade-fill" points={(100 - fadeOutPct) + ',0 100,0 100,100'} />
-                              <line className="mixer-fade-line" x1={100 - fadeOutPct} y1="0" x2="100" y2="100" />
-                            </>
-                          ) : null}
-                        </svg>
-                        {showTrimHandles ? (
-                          <>
-                            <span className="mixer-trim-handle mixer-trim-start mixer-sfx-trim-handle" title="Drag to crop the effect" onPointerDown={onSfxTrimDown('left', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('left', record.id)} />
-                            <span className="mixer-trim-handle mixer-trim-end mixer-sfx-trim-handle" title="Drag to crop the effect" onPointerDown={onSfxTrimDown('right', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('right', record.id)} />
-                          </>
-                        ) : null}
-                        <span className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle" style={{ left: fadeInPct + '%' }} title="Drag to set the fade in" onPointerDown={onSfxFadeDown('in', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('in', record.id)} />
-                        <span className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle" style={{ left: (100 - fadeOutPct) + '%' }} title="Drag to set the fade out" onPointerDown={onSfxFadeDown('out', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('out', record.id)} />
-                        {sfxDragKind === 'fade-in' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + fadeInPct + '% + 14px)' }}>{'in ' + Math.round(eff.fadeInSec * 10000) / 10 + ' ms'}</span> : null}
-                        {sfxDragKind === 'fade-out' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + (100 - fadeOutPct) + '% + 14px)' }}>{'out ' + Math.round(eff.fadeOutSec * 10000) / 10 + ' ms'}</span> : null}
-                        {sfxDragKind === 'block' ? <span className="mixer-offset-readout mixer-sfx-offset-readout">{signedOffsetText(eff.offsetSec)}</span> : null}
+        <div className="mixer-chip-row">
+                  <span className="mixer-chip-spacer" aria-hidden="true" />
+                  <div className="clip-time-row">
+                    {rangeBand ? <span className="mixer-range-times">{rangeTimeText}</span> : null}
+                    <span className="clip-time" ref={readoutRef}>{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
+                  </div>
+                </div>
+                <div className="mixer-timeline-rows" ref={timelineRef}>
+                  <div className="mixer-lanes-wrap" ref={lanesWrapRef} onPointerDownCapture={onMidPanDown} onPointerMove={onMidPanMove} onPointerUp={onMidPanUp} onPointerCancel={onMidPanCancel} onMouseDown={onMidMouseDown} onAuxClick={onMidAuxClick}>
+                    <div className="mixer-ruler-row">
+                      <span className="mixer-ruler-spacer" aria-hidden="true" />
+                      <div className="mixer-ruler" data-no-box onClick={seekAt} onPointerDown={onRulerDown} onPointerMove={onRulerMove} onPointerUp={onRulerUp} onPointerCancel={onRulerCancel} onDoubleClick={showFullView}>
+                        <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
+                        {rangeBand ? <div className="mixer-range-band" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true" /> : null}
+                        {rangeBand ? <span className="mixer-range-handle mixer-range-handle-in" style={{ left: rangeBand.left + '%' }} title="Drag to move the range start" onPointerDown={onRangeHandleDown('in')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
+                        {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Drag to move the range end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
                       </div>
-                    );
-                  })}
-                  {sfxDragRef.current && sfxDragRef.current.kind === 'dup' && sfxPreview ? sfxDragRef.current.ids.map((id) => {
-                    const source = sfxClips.find((record) => record.id === id);
-                    if (!source) return null;
-                    const ghostRecord = { ...source, offsetSec: Math.max(0, sfxPreview.offsetSec) };
-                    const ghostBlock = getSfxBlock(ghostRecord);
-                    if (!ghostBlock) return null;
-                    const rowIndex = sfxClips.findIndex((record) => record.id === id);
-                    return <div key={id} className="mixer-sfx-block-dup-preview" style={{ left: ghostBlock.left + '%', width: ghostBlock.width + '%', top: getSfxRowTop(sfxRows.rows[rowIndex]) + 'px' }} />;
-                  }) : null}
-                  {sfxClips.length === 0 ? <div className="mixer-lane-empty">{sfxHint}</div> : null}
-                  <div className="mixer-sfx-divider" style={{ top: SFX_ROW_HEIGHT + 'px' }} />
-                  <div className="mixer-sfx-hint" aria-hidden="true">CLICK OR DROP FILES HERE TO ADD SOUND EFFECTS</div>
-                </div>
-              </div>
-              {sfxWarning ? <div className="mixer-warning mixer-sfx-warning" role="alert">{sfxWarning}</div> : null}
-            </div>
-            <div className={'mixer-track' + (params.musicGain === 0 ? ' mixer-track-muted' : '')}>
-              <div
-                ref={musicLaneRef}
-                className={'mixer-lane mixer-lane-music' + (dropActive && !sfxDropActive ? ' mixer-drop-active' : '') + (musicInfo ? ' mixer-lane-draggable' : ' mixer-lane-choose') + (dragOffset !== null ? ' mixer-lane-dragging' : '') + (snapping ? ' mixer-snapping' : '') + (!musicInfo ? ' mixer-lane-collapsed' : '')}
-                title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
-                onClick={musicInfo ? undefined : openMusicPicker}
-                onDoubleClick={onMusicDoubleClick}
-                onPointerDown={(event) => onMusicPointerDown(event)}
-                onPointerMove={(event) => onMusicPointerMove(event)}
-                onPointerUp={(event) => onMusicPointerUp(event)}
-                onPointerCancel={(event) => onMusicPointerCancel(event)}
-                onLostPointerCapture={(event) => onMusicPointerCancel(event)}
-              >
-                <div className="mixer-fade-strip">
-                  {musicBlockNow && fadeInHandlePct >= 0 && fadeInHandlePct <= 100 ? (
-                    <span
-                      className="mixer-fade-handle mixer-fade-in"
-                      style={{ left: fadeInHandlePct + '%' }}
-                      title="Drag to set the fade in"
-                      onPointerDown={onFadeHandleDown('in')}
-                      onPointerMove={onFadeHandleMove}
-                      onPointerUp={onFadeHandleUp}
-                      onPointerCancel={onFadeHandleCancel}
-                      onLostPointerCapture={onFadeHandleCancel}
-                      onDoubleClick={onFadeHandleDoubleClick('in')}
-                    />
-                  ) : null}
-                  {fadeDragSide === 'in' && fadePreview ? <span className="mixer-fade-label" style={{ left: 'calc(' + fadeInHandlePct + '% + 14px)' }}>{'in ' + fadeInLabelMs + ' ms'}</span> : null}
-                  {musicBlockNow && fadeOutHandlePct >= 0 && fadeOutHandlePct <= 100 ? (
-                    <span
-                      className="mixer-fade-handle mixer-fade-out"
-                      style={{ left: fadeOutHandlePct + '%' }}
-                      title="Drag to set the fade out"
-                      onPointerDown={onFadeHandleDown('out')}
-                      onPointerMove={onFadeHandleMove}
-                      onPointerUp={onFadeHandleUp}
-                      onPointerCancel={onFadeHandleCancel}
-                      onLostPointerCapture={onFadeHandleCancel}
-                      onDoubleClick={onFadeHandleDoubleClick('out')}
-                    />
-                  ) : null}
-                  {fadeDragSide === 'out' && fadePreview ? <span className="mixer-fade-label" style={{ left: 'calc(' + fadeOutHandlePct + '% + 14px)' }}>{'out ' + fadeOutLabelMs + ' ms'}</span> : null}
-                </div>
-                <div className="mixer-wave-box">
-                  <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
-                  {musicInfo ? null : <div className="mixer-lane-empty">{musicHint}</div>}
-                  {musicBlockNow ? (
-                    <>
-                      <div
-                        className={'mixer-music-block' + (musicSelected ? ' mixer-music-block-selected' : '')}
-                        style={{ left: musicBlockNow.left + '%', width: musicBlockNow.width + '%' }}
-                        title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
-                      >
-                        <span
-                          className="mixer-trim-handle mixer-trim-start"
-                          title="Drag to crop the music"
-                          onPointerDown={onTrimHandleDown('left')}
-                          onPointerMove={onTrimHandleMove}
-                          onPointerUp={onTrimHandleUp}
-                          onPointerCancel={onTrimHandleCancel}
-                          onLostPointerCapture={onTrimHandleCancel}
-                          onDoubleClick={onTrimHandleDoubleClick('left')}
-                        />
-                        <span
-                          className="mixer-trim-handle mixer-trim-end"
-                          title="Drag to crop the music"
-                          onPointerDown={onTrimHandleDown('right')}
-                          onPointerMove={onTrimHandleMove}
-                          onPointerUp={onTrimHandleUp}
-                          onPointerCancel={onTrimHandleCancel}
-                          onLostPointerCapture={onTrimHandleCancel}
-                          onDoubleClick={onTrimHandleDoubleClick('right')}
-                        />
+                    </div>
+                    <div className="mixer-lanes" ref={lanesRef}>
+                      <div className={'mixer-track-row' + (params.voiceGain === 0 ? ' mixer-track-muted' : '')}>
+                        <div className="mixer-track-head">
+                          <span className="mixer-track-head-name">VOICE</span>
+                          <div className="mixer-head-row">
+                            <button
+                              type="button"
+                              className={'icon-btn' + (params.voiceGain === 0 ? ' play-active' : '')}
+                              aria-label={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}
+                              aria-pressed={params.voiceGain === 0}
+                              title={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}
+                              onClick={() => { if (params.voiceGain === 0) setParams((prev) => normalizeParams({ ...prev, voiceGain: voiceLastGainRef.current })); else { voiceLastGainRef.current = params.voiceGain; setParams((prev) => normalizeParams({ ...prev, voiceGain: 0 })); } }}
+                            >{params.voiceGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
+                            <div className={'pill-slider mixer-volume' + (params.voiceGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain) / 1.5 }}>
+                              <input type="range" min="0" max="1.5" step="0.01" value={params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain} disabled={params.voiceGain === 0} onChange={(e) => { const value = Number(e.target.value); if (value > 0) voiceLastGainRef.current = value; setParams((prev) => normalizeParams({ ...prev, voiceGain: value })); }} aria-label="Voice volume" />
+                              <span className="slider-bubble">{pct(params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain)}</span>
+                            </div>
+                          </div>
+                          {voiceText ? <span className="mixer-voice-length" title="Voice length">{voiceText}</span> : null}
+                        </div>
+                        <div className="mixer-lane" onClick={seekAt} onDoubleClick={showFullView}>
+                          <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
+                          {pushedClips.length > 0 ? <MixerBlocks blocks={blockBlocks} mixSec={mixSec} onMove={(id, offset) => commitBlockMove(Number(id), offset)} onReset={(id) => commitBlockMove(Number(id), clipsDefaultRef[Number(id)] || 0)} /> : null}
+                          {blockBlocks.some((block) => block.overlap) ? <div className="mixer-blocks-message">Blocks overlap: they are summed.</div> : null}
+                          {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
+                        </div>
                       </div>
-                      <svg className="mixer-fade-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-                        {musicBlockNow.fadeIn > 0 ? (
-                          <>
-                            <polygon className="mixer-fade-fill" points={musicBlockNow.left + ',0 ' + fadeInHandlePct + ',0 ' + musicBlockNow.left + ',100'} />
-                            <line className="mixer-fade-line" x1={musicBlockNow.left} y1="100" x2={fadeInHandlePct} y2="0" />
-                          </>
-                        ) : null}
-                        {musicBlockNow.fadeOut > 0 ? (
-                          <>
-                            <polygon className="mixer-fade-fill" points={fadeOutHandlePct + ',0 ' + (musicBlockNow.left + musicBlockNow.width) + ',0 ' + (musicBlockNow.left + musicBlockNow.width) + ',100'} />
-                            <line className="mixer-fade-line" x1={fadeOutHandlePct} y1="0" x2={musicBlockNow.left + musicBlockNow.width} y2="100" />
-                          </>
-                        ) : null}
-                      </svg>
-                    </>
-                  ) : null}
-                  {dragOffset !== null ? <span className="mixer-offset-readout">{signedOffsetText(dragOffset)}</span> : null}
+                      <div className={'mixer-track-row mixer-sfx-track' + (sfxMasterGain === 0 ? ' mixer-track-muted' : '')}>
+                        <div className={'mixer-track-head' + (sfxClips.length === 0 ? ' is-short' : '')}>
+                          <span className="mixer-track-head-name">SFX</span>
+                          <div className="mixer-head-row">
+                            <button
+                              type="button"
+                              className={'icon-btn' + (sfxMasterGain === 0 ? ' play-active' : '')}
+                              aria-label={sfxMasterGain === 0 ? 'Unmute SFX' : 'Mute SFX'}
+                              aria-pressed={sfxMasterGain === 0}
+                              title={sfxMasterGain === 0 ? 'Unmute SFX' : 'Mute SFX'}
+                              onClick={() => { if (sfxMasterGain === 0) setSfxMasterGain(sfxLastGainRef.current || 1); else { sfxLastGainRef.current = sfxMasterGain; setSfxMasterGain(0); } }}
+                            >{sfxMasterGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
+                            <div className={'pill-slider mixer-volume' + (sfxMasterGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain) / 1.5 }}>
+                              <input type="range" min="0" max="1.5" step="0.01" value={sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain} disabled={sfxMasterGain === 0} onChange={(e) => { const v = Number(e.target.value); if (v > 0) sfxLastGainRef.current = v; setSfxMasterGain(v); }} aria-label="SFX volume" />
+                              <span className="slider-bubble">{pct(sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain)}</span>
+                            </div>
+                          </div>
+                          <div className="mixer-head-actions">
+                            <button type="button" className="icon-btn mixer-remove mixer-sfx-remove" aria-label="Remove effects" title={sfxClips.length > 0 ? 'Remove effects' : 'No effects loaded.'} disabled={sfxClips.length === 0} onClick={removeAllSfx}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+                            <button
+                              type="button"
+                              className={'icon-btn' + (sfxDuck ? ' play-active' : '')}
+                              aria-label="Duck the effects under the voice"
+                              aria-pressed={Boolean(sfxDuck)}
+                              title="Duck the effects under the voice"
+                              onClick={() => setSfxDuck(!sfxDuck)}
+                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></button>
+                          </div>
+                        </div>
+                        <div ref={sfxLaneRef} className={'mixer-lane mixer-sfx-lane mixer-lane-choose' + (sfxDropActive ? ' mixer-drop-active' : '') + (sfxClips.length === 0 ? ' mixer-lane-collapsed' : '')} onDragEnter={onSfxDragEnter} onDragOver={onSfxDragOver} onDragLeave={onSfxDragLeave} onDrop={onSfxDrop} onClick={openSfxPicker}>
+                          <div className="mixer-sfx-content" style={{ height: SFX_MAX_ROWS * SFX_ROW_HEIGHT + 'px' }}>
+                            {sfxClips.map((record, index) => {
+                              const eff = sfxRecordNow(record);
+                              const block = getSfxBlock(eff);
+                              if (!block) return null;
+                              const selected = sfxSelectedIds.includes(record.id);
+                              const fadeInPct = block.clipSec > 0 ? (eff.fadeInSec / block.clipSec) * 100 : 0;
+                              const fadeOutPct = block.clipSec > 0 ? (eff.fadeOutSec / block.clipSec) * 100 : 0;
+                              const sfxDragKind = sfxDragRef.current && sfxDragRef.current.id === record.id ? sfxDragRef.current.kind : null;
+                              const blockWidthPx = block.width / 100 * (sfxLaneRef.current?.clientWidth || 0);
+                              const showTrimHandles = blockWidthPx > 24;
+                              const isPreview = sfxPreview && sfxPreview.id === record.id;
+                              const previewDelta = sfxPreview && sfxPreview.kind === 'block' ? sfxPreview.deltas?.[record.id] : 0;
+                              const danger = isPreview && sfxPreview.danger;
+                              return (
+                                <div key={record.id} data-id={record.id} className={'mixer-sfx-block' + (selected ? ' mixer-sfx-block-selected' : '') + (eff.loop ? ' mixer-sfx-block-loop' : '') + (danger ? ' mixer-sfx-block-danger' : '')} style={{ left: block.left + '%', width: block.width + '%', top: getSfxRowTop(sfxRows.rows[index]) + 'px', transform: previewDelta ? `translateX(${previewDelta}px)` : undefined }} title={record.name} onClick={(event) => { event.stopPropagation(); if (suppressBlockClickRef.current) { suppressBlockClickRef.current = false; return; } if (event.target.closest('.mixer-trim-handle, .mixer-fade-handle')) return; setSfxSelectedIds([record.id]); setMusicSelected(false); }} onPointerDown={(event) => onSfxBlockDown(event, record)} onPointerMove={onSfxBlockMove} onPointerUp={onSfxBlockUp} onPointerCancel={onSfxBlockCancel} onLostPointerCapture={onSfxBlockCancel}>
+                                  <canvas className="mixer-sfx-canvas" ref={(el) => { if (el) sfxCanvasRefs.current.set(record.id, el); else sfxCanvasRefs.current.delete(record.id); }} />
+                                  <span className="mixer-sfx-name">{record.name}</span>
+                                  <svg className="mixer-fade-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                                    {eff.fadeInSec > 0 && block.clipSec > 0 ? (
+                                      <>
+                                        <polygon className="mixer-fade-fill" points={'0,0 ' + fadeInPct + ',0 0,100'} />
+                                        <line className="mixer-fade-line" x1="0" y1="100" x2={fadeInPct} y2="0" />
+                                      </>
+                                    ) : null}
+                                    {eff.fadeOutSec > 0 && block.clipSec > 0 ? (
+                                      <>
+                                        <polygon className="mixer-fade-fill" points={(100 - fadeOutPct) + ',0 100,0 100,100'} />
+                                        <line className="mixer-fade-line" x1={100 - fadeOutPct} y1="0" x2="100" y2="100" />
+                                      </>
+                                    ) : null}
+                                  </svg>
+                                  {showTrimHandles ? (
+                                    <>
+                                      <span className="mixer-trim-handle mixer-trim-start mixer-sfx-trim-handle" title="Drag to crop the effect" onPointerDown={onSfxTrimDown('left', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('left', record.id)} />
+                                      <span className="mixer-trim-handle mixer-trim-end mixer-sfx-trim-handle" title="Drag to crop the effect" onPointerDown={onSfxTrimDown('right', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('right', record.id)} />
+                                    </>
+                                  ) : null}
+                                  <span className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle" style={{ left: fadeInPct + '%' }} title="Drag to set the fade in" onPointerDown={onSfxFadeDown('in', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('in', record.id)} />
+                                  <span className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle" style={{ left: (100 - fadeOutPct) + '%' }} title="Drag to set the fade out" onPointerDown={onSfxFadeDown('out', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('out', record.id)} />
+                                  {sfxDragKind === 'fade-in' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + fadeInPct + '% + 14px)' }}>{'in ' + Math.round(eff.fadeInSec * 10000) / 10 + ' ms'}</span> : null}
+                                  {sfxDragKind === 'fade-out' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + (100 - fadeOutPct) + '% + 14px)' }}>{'out ' + Math.round(eff.fadeOutSec * 10000) / 10 + ' ms'}</span> : null}
+                                  {sfxDragKind === 'block' ? <span className="mixer-offset-readout mixer-sfx-offset-readout">{signedOffsetText(eff.offsetSec)}</span> : null}
+                                </div>
+                              );
+                            })}
+                            {sfxDragRef.current && sfxDragRef.current.kind === 'dup' && sfxPreview ? sfxDragRef.current.ids.map((id) => {
+                              const source = sfxClips.find((record) => record.id === id);
+                              if (!source) return null;
+                              const ghostRecord = { ...source, offsetSec: Math.max(0, sfxPreview.offsetSec) };
+                              const ghostBlock = getSfxBlock(ghostRecord);
+                              if (!ghostBlock) return null;
+                              const rowIndex = sfxClips.findIndex((record) => record.id === id);
+                              return <div key={id} className="mixer-sfx-block-dup-preview" style={{ left: ghostBlock.left + '%', width: ghostBlock.width + '%', top: getSfxRowTop(sfxRows.rows[rowIndex]) + 'px' }} />;
+                            }) : null}
+                            {sfxClips.length === 0 ? <div className="mixer-lane-empty">{sfxHint}</div> : null}
+                          </div>
+                        </div>
+                      </div>
+                      {sfxWarning ? <div className="mixer-warning mixer-sfx-warning" role="alert">{sfxWarning}</div> : null}
+                      <div className={'mixer-track-row' + (params.musicGain === 0 ? ' mixer-track-muted' : '')}>
+                        <div className={'mixer-track-head' + (musicInfo ? '' : ' is-short')}>
+                          <span className="mixer-track-head-name">MUSIC</span>
+                          <div className="mixer-head-row">
+                            <button
+                              type="button"
+                              className={'icon-btn' + (params.musicGain === 0 ? ' play-active' : '')}
+                              aria-label={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
+                              aria-pressed={params.musicGain === 0}
+                              title={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
+                              onClick={() => { if (params.musicGain === 0) setParams((prev) => normalizeParams({ ...prev, musicGain: musicLastGainRef.current })); else { musicLastGainRef.current = params.musicGain; setParams((prev) => normalizeParams({ ...prev, musicGain: 0 })); } }}
+                            >{params.musicGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
+                            <div className={'pill-slider mixer-volume' + (params.musicGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (params.musicGain === 0 ? musicLastGainRef.current : params.musicGain) / 1.5 }}>
+                              <input type="range" min="0" max="1.5" step="0.01" value={params.musicGain === 0 ? musicLastGainRef.current : params.musicGain} disabled={params.musicGain === 0} onChange={(e) => { const value = Number(e.target.value); if (value > 0) musicLastGainRef.current = value; setParams((prev) => normalizeParams({ ...prev, musicGain: value })); }} aria-label="Music volume" />
+                              <span className="slider-bubble">{pct(params.musicGain === 0 ? musicLastGainRef.current : params.musicGain)}</span>
+                            </div>
+                          </div>
+                          <div className="mixer-head-actions">
+                            <button type="button" className="icon-btn mixer-remove" aria-label="Remove music" title={musicInfo ? 'Remove music' : 'No music loaded.'} disabled={!musicInfo} onClick={removeMusic}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+                            <button
+                              type="button"
+                              className={'icon-btn' + (params.duck ? ' play-active' : '')}
+                              aria-label="Duck the music under the voice"
+                              aria-pressed={Boolean(params.duck)}
+                              title="Duck the music under the voice"
+                              onClick={() => setParams((prev) => normalizeParams({ ...prev, duck: !prev.duck }))}
+                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11" /><path d="M7.5 10.5L12 15l4.5-4.5" /><path d="M5 19h14" /></svg></button>
+                            <button
+                              type="button"
+                              className={'icon-btn' + (params.loop ? ' play-active' : '')}
+                              aria-label="Loop the music until the end of the voice"
+                              aria-pressed={Boolean(params.loop)}
+                              title="Loop the music until the end of the voice"
+                              onClick={() => setParams((prev) => normalizeParams({ ...prev, loop: !prev.loop }))}
+                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 014-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
+                          </div>
+                          {musicInfo ? <span className="mixer-music-name" title={musicInfo.name}>{musicInfo.name}</span> : null}
+                          {musicInfo ? <span className="mixer-music-length" title="Music length">{formatTime(musicInfo.total, musicInfo.rate)}</span> : null}
+                        </div>
+                        <div
+                          ref={musicLaneRef}
+                          className={'mixer-lane mixer-lane-music' + (dropActive && !sfxDropActive ? ' mixer-drop-active' : '') + (musicInfo ? ' mixer-lane-draggable' : ' mixer-lane-choose') + (dragOffset !== null ? ' mixer-lane-dragging' : '') + (snapping ? ' mixer-snapping' : '') + (!musicInfo ? ' mixer-lane-collapsed' : '')}
+                          title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
+                          onClick={musicInfo ? undefined : openMusicPicker}
+                          onDoubleClick={onMusicDoubleClick}
+                          onPointerDown={(event) => onMusicPointerDown(event)}
+                          onPointerMove={(event) => onMusicPointerMove(event)}
+                          onPointerUp={(event) => onMusicPointerUp(event)}
+                          onPointerCancel={(event) => onMusicPointerCancel(event)}
+                          onLostPointerCapture={(event) => onMusicPointerCancel(event)}
+                        >
+                          <div className="mixer-fade-strip">
+                            {musicBlockNow && fadeInHandlePct >= 0 && fadeInHandlePct <= 100 ? (
+                              <span
+                                className="mixer-fade-handle mixer-fade-in"
+                                style={{ left: fadeInHandlePct + '%' }}
+                                title="Drag to set the fade in"
+                                onPointerDown={onFadeHandleDown('in')}
+                                onPointerMove={onFadeHandleMove}
+                                onPointerUp={onFadeHandleUp}
+                                onPointerCancel={onFadeHandleCancel}
+                                onLostPointerCapture={onFadeHandleCancel}
+                                onDoubleClick={onFadeHandleDoubleClick('in')}
+                              />
+                            ) : null}
+                            {fadeDragSide === 'in' && fadePreview ? <span className="mixer-fade-label" style={{ left: 'calc(' + fadeInHandlePct + '% + 14px)' }}>{'in ' + fadeInLabelMs + ' ms'}</span> : null}
+                            {musicBlockNow && fadeOutHandlePct >= 0 && fadeOutHandlePct <= 100 ? (
+                              <span
+                                className="mixer-fade-handle mixer-fade-out"
+                                style={{ left: fadeOutHandlePct + '%' }}
+                                title="Drag to set the fade out"
+                                onPointerDown={onFadeHandleDown('out')}
+                                onPointerMove={onFadeHandleMove}
+                                onPointerUp={onFadeHandleUp}
+                                onPointerCancel={onFadeHandleCancel}
+                                onLostPointerCapture={onFadeHandleCancel}
+                                onDoubleClick={onFadeHandleDoubleClick('out')}
+                              />
+                            ) : null}
+                            {fadeDragSide === 'out' && fadePreview ? <span className="mixer-fade-label" style={{ left: 'calc(' + fadeOutHandlePct + '% + 14px)' }}>{'out ' + fadeOutLabelMs + ' ms'}</span> : null}
+                          </div>
+                          <div className="mixer-wave-box">
+                            <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
+                            {musicInfo ? null : <div className="mixer-lane-empty">{musicHint}</div>}
+                            {musicBlockNow ? (
+                              <>
+                                <div
+                                  className={'mixer-music-block' + (musicSelected ? ' mixer-music-block-selected' : '')}
+                                  style={{ left: musicBlockNow.left + '%', width: musicBlockNow.width + '%' }}
+                                  title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
+                                >
+                                  <span
+                                    className="mixer-trim-handle mixer-trim-start"
+                                    title="Drag to crop the music"
+                                    onPointerDown={onTrimHandleDown('left')}
+                                    onPointerMove={onTrimHandleMove}
+                                    onPointerUp={onTrimHandleUp}
+                                    onPointerCancel={onTrimHandleCancel}
+                                    onLostPointerCapture={onTrimHandleCancel}
+                                    onDoubleClick={onTrimHandleDoubleClick('left')}
+                                  />
+                                  <span
+                                    className="mixer-trim-handle mixer-trim-end"
+                                    title="Drag to crop the music"
+                                    onPointerDown={onTrimHandleDown('right')}
+                                    onPointerMove={onTrimHandleMove}
+                                    onPointerUp={onTrimHandleUp}
+                                    onPointerCancel={onTrimHandleCancel}
+                                    onLostPointerCapture={onTrimHandleCancel}
+                                    onDoubleClick={onTrimHandleDoubleClick('right')}
+                                  />
+                                </div>
+                                <svg className="mixer-fade-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                                  {musicBlockNow.fadeIn > 0 ? (
+                                    <>
+                                      <polygon className="mixer-fade-fill" points={musicBlockNow.left + ',0 ' + fadeInHandlePct + ',0 ' + musicBlockNow.left + ',100'} />
+                                      <line className="mixer-fade-line" x1={musicBlockNow.left} y1="100" x2={fadeInHandlePct} y2="0" />
+                                    </>
+                                  ) : null}
+                                  {musicBlockNow.fadeOut > 0 ? (
+                                    <>
+                                      <polygon className="mixer-fade-fill" points={fadeOutHandlePct + ',0 ' + (musicBlockNow.left + musicBlockNow.width) + ',0 ' + (musicBlockNow.left + musicBlockNow.width) + ',100'} />
+                                      <line className="mixer-fade-line" x1={fadeOutHandlePct} y1="0" x2={musicBlockNow.left + musicBlockNow.width} y2="100" />
+                                    </>
+                                  ) : null}
+                                </svg>
+                              </>
+                            ) : null}
+                            {dragOffset !== null ? <span className="mixer-offset-readout">{signedOffsetText(dragOffset)}</span> : null}
+                          </div>
+                        </div>
+                      </div>
+                      {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
+                      {videoUrl ? (
+                        <div className={'mixer-track-row mixer-video-track' + (videoMuted ? ' mixer-track-muted' : '')}>
+                          <div className="mixer-track-head">
+                            <span className="mixer-track-head-name">VIDEO</span>
+                            <span className="mixer-music-name" title={videoName}>{videoName}</span>
+                            <span className="mixer-music-length">Offset {signedOffsetText(videoOffset)}</span>
+                            <span className="mixer-music-length">Duration {formatTime(videoDuration, 1)}</span>
+                          </div>
+                          <VideoAudioLane
+                            name={videoName}
+                            peaks={videoAudioInfo ? videoAudioInfo.peaks : null}
+                            durationSec={videoDuration}
+                            offsetSec={videoOffset}
+                            muted={videoMuted}
+                            viewStartSec={viewSec().startSec}
+                            viewSpanSec={viewSec().spanSec}
+                            dragActive={videoDragRef.current !== null}
+                            onPointerDown={beginVideoDrag}
+                            onPointerMove={moveVideoDrag}
+                            onPointerUp={endVideoDrag}
+                            onPointerCancel={endVideoDrag}
+                            onDoubleClick={resetVideoOffset}
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                    {rangeBand ? <div className="mixer-range-tint" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%', top: rangeArea ? rangeArea.top + 'px' : undefined, bottom: rangeArea ? rangeArea.bottom + 'px' : undefined }} aria-hidden="true" /> : null}
+                    {rangeBand ? <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', bottom: rangeArea ? rangeArea.bottom + 'px' : undefined, transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button> : null}
+                  </div>
+                  <div className="mixer-playhead-layer" style={{ left: '208px', right: 0, top: 0, bottom: 0, pointerEvents: 'none' }}>
+                    {playheadVisible ? <div className="mixer-playhead" ref={playheadRef} style={{ left: playheadLeft, top: 0, bottom: 0 }} aria-hidden="true" /> : null}
+                  </div>
+                  <div className="mixer-mix-row">
+                  <button
+                    type="button"
+                    className={'icon-btn' + (browserOpen ? ' active' : '')}
+                    aria-label="Folder panel"
+                    aria-pressed={browserOpen}
+                    title={browserOpen ? 'Hide the folder panel' : 'Show the folder panel'}
+                    onClick={() => setBrowserOpen(!browserOpen)}
+                  ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
+                  <button
+                    type="button"
+                    className={'icon-btn' + (loopPlay ? ' play-active' : '')}
+                    aria-label="Loop playback"
+                    aria-pressed={loopPlay}
+                    title={range ? 'Loop the range' : 'Loop the whole mix'}
+                    onClick={() => setLoopPlay(!loopPlay)}
+                  ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label="Undo"
+                    title={!musicInfo || !canUndo(historyRef.current) ? 'Nothing to undo.' : 'Undo'}
+                    disabled={!musicInfo || !canUndo(historyRef.current)}
+                    onClick={onMixerUndo}
+                  ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label="Redo"
+                    title={!musicInfo || !canRedo(historyRef.current) ? 'Nothing to redo.' : 'Redo'}
+                    disabled={!musicInfo || !canRedo(historyRef.current)}
+                    onClick={onMixerRedo}
+                  ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+                  <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(currentMixView, mixSamples) ? 'Already showing everything.' : 'Zoom out'} disabled={isFullView(currentMixView, mixSamples)} onClick={onZoomOutClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14" /></svg></button>
+                  <button type="button" className="icon-btn" aria-label="Zoom in" title={currentMixView.span <= MIN_SPAN ? 'Maximum zoom.' : 'Zoom in'} disabled={currentMixView.span <= MIN_SPAN} onClick={onZoomInClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14" /></svg></button>
+                  <button
+                    type="button"
+                    className={'icon-btn' + (range ? ' play-active' : '')}
+                    aria-label="Toggle the range"
+                    aria-pressed={Boolean(range)}
+                    title={!voiceInfo ? 'Load a voice first.' : (range ? 'Turn the range off' : 'Turn the range on')}
+                    disabled={!voiceInfo}
+                    onClick={() => {
+                      if (range) commitRange(clearRange());
+                      else commitRange(normalizeRange({ inSec: 0, outSec: mixSecRef.current }, mixSecRef.current));
+                    }}
+                  ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4H4v16h4M16 4h4v16h-4" /></svg></button>
+                  </div>
+                  {(() => {
+                    const style = boxStyle(boxRect);
+                    return style ? createPortal(<div className="mixer-box-select" style={style} aria-hidden="true" />, document.body) : null;
+                  })()}
                 </div>
-              </div>
-              {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
-            </div>
-            {videoUrl ? (
-              <div className="mixer-track mixer-video-track">
-                <VideoAudioLane
-                  name={videoName}
-                  peaks={videoAudioInfo ? videoAudioInfo.peaks : null}
-                  durationSec={videoDuration}
-                  offsetSec={videoOffset}
-                  muted={videoMuted}
-                  viewStartSec={viewSec().startSec}
-                  viewSpanSec={viewSec().spanSec}
-                  dragActive={videoDragRef.current !== null}
-                  onPointerDown={beginVideoDrag}
-                  onPointerMove={moveVideoDrag}
-                  onPointerUp={endVideoDrag}
-                  onPointerCancel={endVideoDrag}
-                  onDoubleClick={resetVideoOffset}
+                </div>
+                <VideoRail
+                  url={videoUrl}
+                  aspect={videoAspect}
+                  expanded={railExpanded}
+                  onExpandedChange={setRailExpanded}
+                  maxHeight={railMaxHeight}
+                  onReplace={applyVideoFile}
+                  onLoadMusic={applyMusicFile}
+                  dragRef={browserDragRef}
                 />
-              </div>
-            ) : null}
-          </div>
-          <div className="mixer-mix-row">
-          <button
-            type="button"
-            className={'icon-btn' + (browserOpen ? ' active' : '')}
-            aria-label="Folder panel"
-            aria-pressed={browserOpen}
-            title={browserOpen ? 'Hide the folder panel' : 'Show the folder panel'}
-            onClick={() => setBrowserOpen(!browserOpen)}
-          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
-          <button
-            type="button"
-            className={'icon-btn' + (loopPlay ? ' play-active' : '')}
-            aria-label="Loop playback"
-            aria-pressed={loopPlay}
-            title={range ? 'Loop the range' : 'Loop the whole mix'}
-            onClick={() => setLoopPlay(!loopPlay)}
-          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Undo"
-            title={!musicInfo || !canUndo(historyRef.current) ? 'Nothing to undo.' : 'Undo'}
-            disabled={!musicInfo || !canUndo(historyRef.current)}
-            onClick={onMixerUndo}
-          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Redo"
-            title={!musicInfo || !canRedo(historyRef.current) ? 'Nothing to redo.' : 'Redo'}
-            disabled={!musicInfo || !canRedo(historyRef.current)}
-            onClick={onMixerRedo}
-          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
-          <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(currentMixView, mixSamples) ? 'Already showing everything.' : 'Zoom out'} disabled={isFullView(currentMixView, mixSamples)} onClick={onZoomOutClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14" /></svg></button>
-          <button type="button" className="icon-btn" aria-label="Zoom in" title={currentMixView.span <= MIN_SPAN ? 'Maximum zoom.' : 'Zoom in'} disabled={currentMixView.span <= MIN_SPAN} onClick={onZoomInClick}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14" /></svg></button>
-          <button
-            type="button"
-            className={'icon-btn' + (range ? ' play-active' : '')}
-            aria-label="Toggle the range"
-            aria-pressed={Boolean(range)}
-            title={!voiceInfo ? 'Load a voice first.' : (range ? 'Turn the range off' : 'Turn the range on')}
-            disabled={!voiceInfo}
-            onClick={() => {
-              if (range) commitRange(clearRange());
-              else commitRange(normalizeRange({ inSec: 0, outSec: mixSecRef.current }, mixSecRef.current));
-            }}
-          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4H4v16h4M16 4h4v16h-4"/></svg></button>
-          </div>
-          {rangeBand ? <div className="mixer-range-tint" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%', top: rangeArea ? rangeArea.top + 'px' : undefined, bottom: rangeArea ? rangeArea.bottom + 'px' : undefined }} aria-hidden="true" /> : null}
-          {rangeBand ? <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', bottom: rangeArea ? rangeArea.bottom + 'px' : undefined, transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button> : null}
-          {(() => {
-            const style = boxStyle(boxRect);
-            return style ? createPortal(<div className="mixer-box-select" style={style} aria-hidden="true" />, document.body) : null;
-          })()}
-        </div>
-        <VideoRail
-          url={videoUrl}
-          aspect={videoAspect}
-          expanded={railExpanded}
-          onExpandedChange={setRailExpanded}
-          maxHeight={railMaxHeight}
-          onReplace={applyVideoFile}
-          onLoadMusic={applyMusicFile}
-          dragRef={browserDragRef}
-        />
-      </div>
-      </div>
       </div>
       <div className="mixer-message" role="status">
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>

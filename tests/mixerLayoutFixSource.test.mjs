@@ -8,16 +8,16 @@ const appCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 test('MixerPanel renders musicWarning in exactly one JSX place', () => {
   const warningRenders = [...mixerPanel.matchAll(/musicWarning\s*\?/g)];
   assert.equal(warningRenders.length, 1, 'musicWarning must be rendered in exactly one place');
-  // Verify it's under the music track controls (after mixer-track-controls for music)
-  const musicControlsIdx = mixerPanel.indexOf('<div className="mixer-track-controls">', mixerPanel.indexOf('MUSIC'));
+  // Verify it's after the MUSIC track row
+  const musicRowIdx = mixerPanel.indexOf('mixer-track-row', mixerPanel.indexOf('MUSIC'));
   const warningIdx = mixerPanel.indexOf('musicWarning ?');
-  assert.ok(warningIdx > musicControlsIdx, 'warning must be after music track controls');
+  assert.ok(warningIdx > musicRowIdx, 'warning must be after the music track row');
 });
 
-test('App.css .mixer-track has no margin:auto and gap is 16px', () => {
-  const trackRule = appCss.match(/\.mixer-track\s*\{[^}]*\}/);
-  assert.ok(trackRule, '.mixer-track rule must exist');
-  const rule = trackRule[0];
+test('App.css .mixer-lanes has no margin:auto and gap is 16px', () => {
+  const lanesRule = appCss.match(/\.mixer-lanes\s*\{[^}]*\}/);
+  assert.ok(lanesRule, '.mixer-lanes rule must exist');
+  const rule = lanesRule[0];
   assert.ok(!rule.includes('margin: auto'), 'must not have margin: auto');
   assert.ok(rule.includes('gap: 16px'), 'must have gap: 16px');
 });

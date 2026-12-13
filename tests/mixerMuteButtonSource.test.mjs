@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-const headerColumn = panel.slice(panel.indexOf('className="mixer-track-heads"'), panel.indexOf('className="mixer-timeline"'));
+const headerColumn = panel.slice(panel.indexOf('mixer-track-head-name">VOICE</span>'));
 
 test('both tracks render a mute button with aria-pressed', () => {
   assert.ok(headerColumn.includes('aria-pressed={params.voiceGain === 0}'), 'voice button aria-pressed');
@@ -24,7 +24,7 @@ test('the Settings switch markup is gone from the track headers', () => {
 });
 
 test('the muted class sets an opacity in the CSS', () => {
-  const rule = css.split('\n').find((l) => l.includes('.mixer-track-muted .mixer-lane {'));
+  const rule = css.split('\n').find((l) => l.includes('.mixer-track-row.mixer-track-muted .mixer-lane {'));
   assert.ok(rule, 'expected the .mixer-track-muted rule');
   assert.match(rule, /opacity:\s*0\.45/);
 });

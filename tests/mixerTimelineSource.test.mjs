@@ -24,8 +24,8 @@ test('the scope is auto-selected and loaded in an effect, once', () => {
 });
 
 test('the new mixer classes exist in MixerPanel.jsx and App.css', () => {
-  for (const name of ['mixer-timeline', 'mixer-ruler', 'mixer-track', 'mixer-track-head', 'mixer-lane', 'mixer-lane-empty', 'mixer-playhead']) {
-    assert.ok(panel.includes('className="' + name) || panel.includes('className={' + name), name + ' must be used in MixerPanel.jsx');
+  for (const name of ['mixer-timeline-rows', 'mixer-ruler', 'mixer-track-row', 'mixer-track-head', 'mixer-lane', 'mixer-lane-empty', 'mixer-playhead']) {
+    assert.ok(panel.includes(name), name + ' must be used in MixerPanel.jsx');
     assert.ok(css.includes('.' + name + ' {'), name + ' must be defined in App.css');
   }
 });
@@ -41,16 +41,16 @@ test('MixerPanel.jsx still has no fetch, speak or requestSpeech', () => {
   assert.ok(!panel.includes('requestSpeech'), 'no requestSpeech');
 });
 
-test('exactly one mixer-timeline container holds the ruler and both wave boxes, and the toolbar follows the lanes', () => {
-  const hits = panel.match(/className="mixer-timeline"/g) || [];
-  assert.equal(hits.length, 1, 'expected one mixer-timeline container');
-  const timeline = panel.indexOf('className="mixer-timeline"');
+test('exactly one mixer-timeline-rows container holds the ruler and both wave boxes, and the toolbar follows the lanes', () => {
+  const hits = panel.match(/className="mixer-timeline-rows"/g) || [];
+  assert.equal(hits.length, 1, 'expected one mixer-timeline-rows container');
+  const rows = panel.indexOf('className="mixer-timeline-rows"');
   const ruler = panel.indexOf('className="mixer-ruler"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const voice = panel.indexOf('ref={voiceCanvasRef}');
   const music = panel.indexOf('ref={musicCanvasRef}');
   const mixRow = panel.indexOf('className="mixer-mix-row"');
-  assert.ok(timeline < ruler && timeline < voice && timeline < music, 'ruler and waves must be inside the timeline');
+  assert.ok(rows < ruler && rows < voice && rows < music, 'ruler and waves must be inside the timeline rows');
   assert.ok(clipTimeRow < ruler && ruler < voice && clipTimeRow < music, 'clip-time-row must be before ruler and before lanes');
   assert.ok(mixRow > -1 && voice < mixRow && music < mixRow, 'the toolbar row must come after the lanes');
 });
@@ -66,6 +66,6 @@ test('the playhead position comes from secToX over the view', () => {
 
 test('no hard-coded gutter pixel constant remains', () => {
   assert.equal(/laneWidth|GUTTER|gutterPx/.test(panel), false, 'no gutter constant');
-  assert.ok(css.includes('.mixer-timeline { position: relative;'), 'the timeline is the positioned container');
+  assert.ok(css.includes('.mixer-timeline-rows { position: relative;'), 'the timeline rows are the positioned container');
   assert.ok(css.includes('grid-template-columns: 208px'), 'the header column uses the design 208px');
 });

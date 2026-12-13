@@ -8,47 +8,46 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
 const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 
-test('clip-time-row is inside mixer-lanes-wrap, before mixer-ruler, before mixer-lanes', () => {
-  const lanesWrapStart = panel.indexOf('className="mixer-lanes-wrap"');
+test('the timer chip is before mixer-timeline-rows and the ruler sits above the lanes', () => {
+  const timelineRows = panel.indexOf('className="mixer-timeline-rows"');
+  const lanesWrap = panel.indexOf('className="mixer-lanes-wrap"');
   const ruler = panel.indexOf('className="mixer-ruler"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const lanes = panel.indexOf('className="mixer-lanes"');
-  const lanesWrapEnd = panel.indexOf('</div>', lanes) + 6; // rough end of lanes-wrap
 
-  assert.ok(lanesWrapStart > -1, 'mixer-lanes-wrap must exist');
+  assert.ok(timelineRows > -1, 'mixer-timeline-rows must exist');
+  assert.ok(lanesWrap > -1, 'mixer-lanes-wrap must exist');
   assert.ok(ruler > -1, 'mixer-ruler must exist');
   assert.ok(clipTimeRow > -1, 'clip-time-row must exist');
   assert.ok(lanes > -1, 'mixer-lanes must exist');
 
-  assert.ok(ruler > lanesWrapStart && clipTimeRow > lanesWrapStart, 'ruler and clip-time-row must be inside mixer-lanes-wrap');
-  assert.ok(lanes > lanesWrapStart && lanes < lanesWrapEnd, 'mixer-lanes must be inside mixer-lanes-wrap');
-
-  assert.ok(clipTimeRow < ruler && ruler < lanes, 'order must be clip-time-row < ruler < lanes');
+  assert.ok(clipTimeRow < timelineRows, 'the timer chip is above mixer-timeline-rows');
+  assert.ok(lanesWrap > timelineRows, 'the lanes wrap is inside mixer-timeline-rows');
+  assert.ok(ruler > lanesWrap && lanes > ruler, 'ruler is above lanes inside the lanes wrap');
 });
 
-test('mixer-mix-row is inside mixer-lanes-wrap, after mixer-lanes', () => {
-  const lanesWrapStart = panel.indexOf('className="mixer-lanes-wrap"');
+test('mixer-mix-row is inside mixer-timeline-rows, after mixer-lanes', () => {
+  const timelineRows = panel.indexOf('className="mixer-timeline-rows"');
   const lanes = panel.indexOf('className="mixer-lanes"');
   const mixRow = panel.indexOf('className="mixer-mix-row"');
-  const lanesWrapEnd = panel.indexOf('</div>', lanes) + 6; // rough end of lanes-wrap
 
+  assert.ok(timelineRows > -1, 'mixer-timeline-rows must exist');
   assert.ok(mixRow > -1, 'mixer-mix-row must exist');
-  assert.ok(mixRow > lanesWrapStart, 'mixer-mix-row must be inside mixer-lanes-wrap');
-  assert.ok(lanes < mixRow, 'mixer-mix-row must come after mixer-lanes');
+  assert.ok(mixRow > lanes, 'mixer-mix-row must come after mixer-lanes');
+  assert.ok(mixRow > timelineRows, 'mixer-mix-row is inside mixer-timeline-rows');
 });
 
-test('mixer-range-times sits in the readout row, not absolutely positioned', () => {
+test('mixer-range-times sits in the chip row, before the ruler, not absolutely positioned', () => {
   const ruler = panel.indexOf('className="mixer-ruler"');
-  const rulerEnd = panel.indexOf('</div>', ruler) + 6;
-  const rangeTimesInRuler = panel.slice(ruler, rulerEnd).includes('mixer-range-times');
+  const rangeTimesInRuler = panel.slice(ruler, panel.indexOf('</div>', ruler) + 6).includes('mixer-range-times');
   assert.equal(rangeTimesInRuler, false, 'mixer-range-times must not be inside mixer-ruler');
 
-  const lanesWrapStart = panel.indexOf('className="mixer-lanes-wrap"');
+  const chipRowStart = panel.indexOf('className="mixer-chip-row"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const rangeTimes = panel.indexOf('className="mixer-range-times"');
 
   assert.ok(rangeTimes > -1, 'mixer-range-times must exist');
-  assert.ok(rangeTimes > lanesWrapStart, 'mixer-range-times must be inside mixer-lanes-wrap');
+  assert.ok(rangeTimes > chipRowStart, 'mixer-range-times must be inside the chip row');
   assert.ok(rangeTimes > clipTimeRow, 'mixer-range-times must be inside clip-time-row (above the ruler)');
   assert.ok(rangeTimes < ruler, 'mixer-range-times must come before the ruler');
 
@@ -62,9 +61,9 @@ test('mixer-lanes-wrap gap is 0', () => {
   assert.match(css, /\.mixer-lanes-wrap\s*\{[^}]*gap:\s*0\b/);
 });
 
-test('mixer-head-spacer height accounts for readout (VOICE head aligns with voice lane)', () => {
-  assert.match(css, /\.mixer-head-spacer\s*\{[^}]*height:\s*calc\(var\(--mixer-readout-height\) \+ var\(--mixer-ruler-height\)\)/);
-  assert.match(css, /\.mixer-head-spacer\s*\{[^}]*margin-bottom:\s*0\b/);
-  assert.match(css, /\.mixer-lanes-wrap \.clip-time-row\s*\{[^}]*height:\s*var\(--mixer-readout-height\)/);
-  assert.match(css, /\.mixer-ruler\s*\{[^}]*height:\s*var\(--mixer-ruler-height\)/);
+test('the VOICE head stretches and the chip row keeps the readout height', () => {
+  assert.match(css, /\.mixer-track-head \{[^}]*align-self: stretch/);
+  assert.match(css, /\.mixer-track-head\.is-short \{[^}]*height: auto/);
+  assert.match(css, /\.mixer-chip-row \.clip-time-row \{[^}]*height: var\(--mixer-readout-height\)/);
+  assert.match(css, /\.mixer-ruler \{[^}]*height: var\(--mixer-ruler-height\)/);
 });

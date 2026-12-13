@@ -17,8 +17,8 @@ const slice = (text, start, end) => {
 const rowBlock = () => {
   const at = panel.indexOf('className="mixer-video-row"');
   assert.ok(at > -1, 'the full-width picture row must exist');
-  const end = panel.indexOf('className="mixer-track-heads"', at);
-  assert.ok(end > at, 'the row must end before the track heads');
+  const end = panel.indexOf('mixer-track-row', at);
+  assert.ok(end > at, 'the row must end before the track rows');
   return panel.slice(at, end);
 };
 

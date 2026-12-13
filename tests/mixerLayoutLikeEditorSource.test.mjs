@@ -13,15 +13,19 @@ test('the Mixer renders the clip editor timer class before the ruler', () => {
   assert.ok(timer < ruler, 'the timer must sit above the ruler');
 });
 
-test('the Mixer timeline takes the remaining width beside the folder panel', () => {
-  // Retargeted 2026-12-09 (batch 20261209-2 task 5): the timeline now sits in
-  // the .mixer-body row and grows horizontally (flex 1 1 auto, min-width 0)
-  // beside the 300px folder panel; it must not grow vertically.
-  const rule = css.split('\n').find((l) => l.includes('.mixer-timeline {'));
-  assert.ok(rule, 'expected the .mixer-timeline rule');
-  assert.ok(rule.includes('flex: 1 1 auto'), 'timeline takes the remaining row width: ' + rule.trim());
-  assert.ok(rule.includes('min-width: 0'), 'timeline can shrink beside the panel');
-  assert.ok(!/flex-grow|min-height/.test(rule), 'the timeline must not grow vertically: ' + rule.trim());
+test('the Mixer timeline rows take the remaining width beside the folder panel', () => {
+  // Retargeted 2026-12-13 (batch 20261213-1 task 2): the flex child of
+  // .mixer-body is .mixer-timeline-headers; it contains .mixer-timeline-rows
+  // at width 100%. The timeline must not grow vertically.
+  const headers = css.split('\n').find((l) => l.includes('.mixer-timeline-headers {'));
+  assert.ok(headers, 'expected the .mixer-timeline-headers rule');
+  assert.ok(headers.includes('flex: 1 1 auto'), 'headers take the remaining row width: ' + headers.trim());
+  assert.ok(headers.includes('min-width: 0'), 'headers can shrink beside the panel');
+  const rows = css.split('\n').find((l) => l.includes('.mixer-timeline-rows {'));
+  assert.ok(rows, 'expected the .mixer-timeline-rows rule');
+  assert.ok(rows.includes('width: 100%'), 'rows fill the headers width');
+  assert.ok(rows.includes('min-width: 0'), 'rows can shrink beside the panel');
+  assert.ok(!/flex-grow|min-height/.test(rows), 'the timeline must not grow vertically: ' + rows.trim());
   assert.ok(css.includes('.mixer-body {'), 'body row exists');
   assert.ok(css.includes('width: 300px'), 'folder column is 300px');
 });
@@ -31,12 +35,14 @@ test('the Duck row sits 8px below the last lane', () => {
   assert.ok(rule.includes('margin-top: 8px;'), 'the mix row must carry the 8px spacing: ' + rule.trim());
 });
 
-test('the music name truncates under its lane and keeps the full name in the title', () => {
-  const nameRule = css.split('\n').find((l) => l.includes('.mixer-track-name {') && l.includes('text-overflow'));
-  assert.ok(nameRule.includes('text-overflow: ellipsis;'), 'the name must ellipsize');
+test('the music name truncates in its track head and keeps the full name in the title', () => {
   const line = panel.split('\n').find((l) => l.includes('mixer-music-name'));
-  assert.ok(line, 'expected the under-lane music name line');
-  assert.ok(line.includes('title={musicInfo.name}'), 'the full name must stay in the title attribute');
+  assert.ok(line, 'expected the music name line in the track head');
+  assert.match(line, /title=\{musicInfo\.name\}/);
+  const rule = css.split('\n').find((l) => l.includes('.mixer-track-head .mixer-music-name') && l.includes('text-overflow'));
+  assert.ok(rule, 'expected the track-head music name rule');
+  assert.match(rule, /text-overflow:\s*ellipsis/);
+  assert.equal(css.includes('.mixer-track-name'), false, 'the old lane name rule is gone');
 });
 
 test('slider-bubble appears only where the Mixer defines the markup', () => {

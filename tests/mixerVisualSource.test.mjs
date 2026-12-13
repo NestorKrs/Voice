@@ -7,11 +7,11 @@ const source = readFileSync(fileURLToPath(new URL('../src/MixerPanel.jsx', impor
 const css = readFileSync(fileURLToPath(new URL('../src/App.css', import.meta.url)), 'utf8');
 
 // The playhead lives inside the shared timeline box, not at the panel edge.
-test('playhead lives inside the lanes wrapper', () => {
-  const wrap = source.indexOf('className="mixer-timeline"');
+test('playhead lives inside the timeline rows', () => {
+  const wrap = source.indexOf('className="mixer-timeline-rows"');
   assert.ok(wrap > -1, 'timeline wrapper exists');
   const head = source.indexOf('className="mixer-playhead"');
-  assert.ok(head > wrap, 'playhead is inside the timeline wrapper');
+  assert.ok(head > wrap, 'playhead is inside the timeline rows');
   assert.ok(source.indexOf('</div>', head) > head, 'playhead closes after the wrapper opens');
 });
 

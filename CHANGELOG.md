@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.278-beta - 2026-12-13
+- Mixer layout: each track is one 208px grid row with the head stretched to the lane, the timer chip has its own row, the ruler is a row, and the timeline fills the panel width; the playhead is one element in a 208px layer; the second SFX hint, the centre line and the ruler handle are gone. tests/mixerTrackRowsSource.test.mjs added and the layout/source tests retargeted. Full npm test 2110 pass, 0 fail. Alignment, widths, playhead position and drag behavior unproven here.
+
 ## 0.2.277-beta - 2026-12-11
 - Mixer video drop zone now sits beside the lanes at full lane height with drag highlighting; mute keeps each volume slider value, Ctrl+wheel text scaling is smooth on both text surfaces, range markers sit below ruler labels, and Studio mode transitions respect reduced motion.
 

@@ -144,7 +144,6 @@ test('CSS has mixer-sfx rules and no new colour literal', () => {
   }
   assert.ok(css.includes('.mixer-sfx-lane {'));
   assert.ok(css.includes('.mixer-sfx-block {'));
-  assert.ok(css.includes('.mixer-sfx-divider {'));
   assert.ok(css.includes('.mixer-sfx-block-danger {'));
   const block = css.split('\n').find((l) => l.includes('.mixer-sfx-block {'));
   assert.ok(block.includes('touch-action: none'));
@@ -198,7 +197,7 @@ test('lane Duck is wired through master gain and the duck envelope; the SFX loop
 });
 
 test('music Duck and Loop sit next to the music Remove X in the MUSIC header', () => {
-  const headerAt = panel.indexOf('className="mixer-track-heads"');
+  const headerAt = panel.indexOf('mixer-track-row', panel.indexOf('MUSIC'));
   const removeAt = panel.indexOf('aria-label="Remove music"', headerAt);
   const duckAt = panel.indexOf('aria-label="Duck the music under the voice"', removeAt);
   const loopAt = panel.indexOf('aria-label="Loop the music until the end of the voice"', duckAt);

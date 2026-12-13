@@ -36,10 +36,10 @@ test('lane and ruler rules carry the copied clip editor values', () => {
   assert.ok(css.includes('--mixer-ruler-height: 20px'), 'the ruler height token keeps the clip editor 20px value');
   assert.ok(ruler.includes('background: rgba(0, 0, 0, 0.35)'), ruler);
   assert.ok(panel.includes('className="clip-time"'), 'timer chip reuses clip-time');
-  assert.ok(panel.includes('className="mixer-playhead-handle"'), 'ruler playhead handle rendered');
-  const handle = rule('.mixer-playhead-handle');
-  assert.ok(handle.includes('border-left: 5px solid transparent'), handle);
-  assert.ok(handle.includes('border-top: 8px solid var(--coral)'), handle);
+  assert.equal(panel.includes('mixer-playhead-handle'), false, 'the old ruler handle is gone');
+  assert.equal(css.includes('.mixer-playhead-handle'), false, 'the old ruler handle CSS is gone');
+  assert.ok(panel.includes('className="mixer-playhead"'), 'the playhead line is rendered');
+  assert.equal((panel.match(/className="mixer-playhead"/g) || []).length, 1, 'one playhead line');
 });
 
 test('clip editor playhead and wave rules are unchanged', () => {
