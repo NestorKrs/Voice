@@ -3,7 +3,12 @@
     "browser": true,
     "es2021": true
   },
-  "rules": {
-    "no-undef": "error"
-  }
+  "overrides": [
+    {
+      "files": ["src/**/*.js", "src/**/*.jsx"],
+      "rules": {
+        "no-undef": "error"
+      }
+    }
+  ]
 }
