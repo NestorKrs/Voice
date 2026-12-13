@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 
-const body = (from, to) => {
-  const at = panel.indexOf(from);
+const body = (from, to, source = panel) => {
+  const at = source.indexOf(from);
   assert.ok(at > -1, 'missing ' + from);
-  return panel.slice(at, panel.indexOf(to, at));
+  return source.slice(at, source.indexOf(to, at));
 };
 
 test('a press near the playhead scrubs before it pans or draws a range', () => {
@@ -29,13 +30,13 @@ test('move, up and cancel route the pointer to the scrub handler', () => {
 });
 
 test('a drag paints the playhead directly, pauses on the first move and seeks without a state update', () => {
-  const move = body('const onPlayheadPointerMove', 'const onPlayheadPointerUp');
+  const move = body('const onPlayheadPointerMove', 'const onPlayheadPointerUp', gestures);
   assert.ok(move.includes('drag.moved = true'), 'first move starts the scrub');
   assert.ok(move.includes('engineRef.current?.pause()'), 'pauses while scrubbing');
   assert.ok(move.includes('paintPlayhead(at)'), 'paints the playhead and readout directly');
   assert.ok(move.includes('seekEngineAt(at, false)'), 'seeks the engine without committing state');
   assert.ok(!move.includes('setPosition'), 'move does not re-render the playhead');
-  const up = body('const onPlayheadPointerUp', 'const onPlayheadPointerCancel');
+  const up = body('const onPlayheadPointerUp', 'const onPlayheadPointerCancel', gestures);
   assert.ok(up.includes('drag.wasPlaying'), 'remembers whether it was playing');
   assert.ok(up.includes('seekEngineAt(at, true)'), 'commits the final position once');
   assert.ok(up.includes('engineRef.current?.play()'), 'resumes on release');
@@ -48,12 +49,12 @@ test('the click after a scrub is skipped instead of seeking twice', () => {
 });
 
 test('a scrub paints and seeks once per frame and the follow loops wait for it', () => {
-  const move = body('const onPlayheadPointerMove', 'const onPlayheadPointerUp');
+  const move = body('const onPlayheadPointerMove', 'const onPlayheadPointerUp', gestures);
   assert.ok(move.includes('drag.pendingX = event.clientX'), 'coalesces pointer moves into one pending position');
   assert.ok(move.includes('drag.raf = requestAnimationFrame'), 'one paint and seek per frame');
   assert.ok(move.includes('playheadTimeAt(drag.pendingX, rect)'), 'maps from the rect read for that frame');
   assert.ok(!move.includes('event.currentTarget.getBoundingClientRect()'), 'does not read the rect per event');
-  const up = body('const onPlayheadPointerUp', 'const onPlayheadPointerCancel');
+  const up = body('const onPlayheadPointerUp', 'const onPlayheadPointerCancel', gestures);
   assert.ok(up.includes('cancelAnimationFrame(drag.raf)'), 'cancels the pending frame on release');
   assert.ok(up.includes('engineRef.current?.pause()'), 'pauses before the final seek so the seek does not restart audio');
   const guards = panel.match(/playheadDragRef\.current && !playheadDragRef\.current\.settled/g) || [];
@@ -61,12 +62,12 @@ test('a scrub paints and seeks once per frame and the follow loops wait for it',
 });
 
 test('the scrub paint positions the playhead as a percentage, not a pixel count', () => {
-  const paint = body('const paintPlayhead', 'const onPlayheadPointerDown');
+  const paint = body('const paintPlayhead', 'const onRulerDown');
   assert.ok(paint.includes('secToX(at, 100)'), 'paint converts seconds to a timeline percentage');
   assert.ok(paint.includes("+ '%'"), 'paint appends a percent sign');
   assert.ok(!paint.includes('secToX(at, widthPx)'), 'does not use the pixel width as the percentage');
-  const move = body('const onPlayheadPointerMove', 'const onPlayheadPointerUp');
+  const move = body('const onPlayheadPointerMove', 'const onPlayheadPointerUp', gestures);
   assert.ok(!move.includes('paintPlayhead(at, rect.width)'), 'does not pass the pixel width into the paint');
-  const up = body('const onPlayheadPointerUp', 'const onPlayheadPointerCancel');
+  const up = body('const onPlayheadPointerUp', 'const onPlayheadPointerCancel', gestures);
   assert.ok(!up.includes('paintPlayhead(at, rect.width)'), 'does not pass the pixel width on release');
 });

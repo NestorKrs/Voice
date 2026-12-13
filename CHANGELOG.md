@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.304-beta - 2026-12-13
+- Fix: Mixer box-select cancellation (cancelBox) now clears the visible marquee, so starting a scrub during a box-select cannot leave a stale rectangle; the 0.2.303 selection/scrub items re-checked.
+
+## 0.2.303-beta - 2026-12-13
+- Fix: the Mixer SFX block click now toggles a single selection (clicking the only selected block deselects it, clicking another selects it), shift-scrub no longer starts on an SFX or music block, and starting a scrub cancels the document box-select gesture so a scrub cannot leave it armed. New tests/mixerSfxSelectSource.test.mjs pins all three.
+
+## 0.2.302-beta - 2026-12-13
+- Refactor: the Mixer playhead drag moved unchanged into src/mixerGestures.js (createPlayheadDrag, no React, no hooks); paintPlayhead and laneBox stay in MixerPanel.jsx and are passed in because the playback loop and the other drags use them. tests/mixerGestures.test.mjs (10 behaviour tests) and the mixerPlayheadDragSource retarget cover it.
+
 ## 0.2.301-beta - 2026-12-13
 - Fix: the clip editor mouse-wheel zoom passed `base.span / wheelFactor(event.deltaY)` as the zoomAt factor, so every wheel tick collapsed the view to the 256-sample minimum; it now passes `wheelFactor(event.deltaY)` like the Mixer wheel, and the frame-queue source test pins the correct form.
 

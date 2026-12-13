@@ -36,6 +36,7 @@ import { charWeights, sentenceRanges } from './highlight.js';
 import { alignTimeMap } from './alignMap.js';
 import { buildMixerCues, buildMixerSrt, srtUnavailableReason } from './srt.js';
 import { timeFromX } from './mixerTime.js';
+import { createPlayheadDrag } from './mixerGestures.js';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
 import { arrangeClips, arrangedSeconds, defaultLayout, MAX_ARRANGED_SECONDS } from './mixArrange.js';
@@ -167,6 +168,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const musicLastGainRef = useRef(params.musicGain || 0.5);
   const sfxDragRef = useRef(null);
   const boxGestureRef = useRef(null);
+  const boxCancelRef = useRef(null);
   const suppressBlockClickRef = useRef(false);
   const suppressNextClickRef = useRef(false);
   const clickHandlerRef = useRef(null);
@@ -544,6 +546,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     document.addEventListener('pointerdown', onDocumentPointerDown, true);
     document.addEventListener('mousedown', onDocumentMouseDown, true);
     document.addEventListener('selectstart', onDocumentSelectStart, true);
+    const cancelBox = () => {
+      setBoxRect(null);
+      if (!boxGestureRef.current) return;
+      window.removeEventListener('pointermove', onWindowPointerMove, true);
+      window.removeEventListener('pointerup', onWindowPointerUp, true);
+      window.removeEventListener('pointercancel', onWindowPointerCancel, true);
+      boxGestureRef.current = null;
+      document.body.classList.remove('mixer-box-dragging');
+    };
+    boxCancelRef.current = cancelBox;
     logEvent('box: listener on');
     return () => {
       document.removeEventListener('pointerdown', onDocumentPointerDown, true);
@@ -559,6 +571,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       }
       suppressNextClickRef.current = false;
       document.body.classList.remove('mixer-box-dragging');
+      boxCancelRef.current = null;
       boxGestureRef.current = null;
       setBoxRect(null);
     };
@@ -2875,23 +2888,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return rect.width > 0 ? { left: rect.left, width: rect.width } : null;
   };
 
-  const playheadTimeAt = (clientX, rect = laneBox()) => {
-    if (!rect || rect.width <= 0) return null;
-    return timeFromX(clientX, rect.left, rect.width, viewSec().startSec, viewSec().spanSec);
-  };
-
-  const seekEngineAt = (at, commit) => {
-    const engine = engineRef.current;
-    if (!engine) return;
-    try {
-      engine.seek(at);
-      if (commit) setPosition(at);
-    } catch (e) {
-      showStatus(e.message, true);
-      logEvent('Mixer scrub failed: ' + e.message);
-    }
-  };
-
   // Paint the playhead and the time readout straight to the DOM during a drag.
   // A setPosition per pointermove re-renders the whole Mixer and the playhead
   // trails the pointer; the DOM write cannot lag.
@@ -2905,92 +2901,32 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
   };
 
-  const onPlayheadPointerDown = (event, fromLane = false) => {
-    if (event.button !== 0 || !voiceInfo || mixSec <= 0 || !engineRef.current) return;
-    event.stopPropagation();
-    event.preventDefault();
-    const box = event.currentTarget;
-    if (box.setPointerCapture) box.setPointerCapture(event.pointerId);
-    playheadDragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      pendingX: event.clientX,
-      raf: 0,
-      wasPlaying: playing,
-      moved: false,
-      settled: false,
-      fromLane,
-    };
-  };
-
-  const onPlayheadPointerMove = (event) => {
-    const drag = playheadDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId || !voiceInfo) return;
-    drag.pendingX = event.clientX;
-    if (drag.raf) return;
-    drag.raf = requestAnimationFrame(() => {
-      drag.raf = 0;
-      if (drag.settled) return;
-      const rect = timelineRef.current?.getBoundingClientRect();
-      if (!rect || rect.width <= 0) return;
-      const at = playheadTimeAt(drag.pendingX, rect);
-      if (at === null) return;
-      paintPlayhead(at);
-      if (!drag.moved && Math.abs(drag.pendingX - drag.startX) < PLAYHEAD_MOVE_PX) return;
-      if (!drag.moved) {
-        drag.moved = true;
-        if (drag.wasPlaying) {
-          try { engineRef.current?.pause(); setPlaying(false); } catch (e) { showStatus(e.message, true); }
-        }
-      }
-      seekEngineAt(at, false);
-    });
-  };
-
-  const onPlayheadPointerUp = (event) => {
-    const drag = playheadDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (drag.raf) { cancelAnimationFrame(drag.raf); drag.raf = 0; }
-    const box = event.currentTarget;
-    if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-    const rect = timelineRef.current?.getBoundingClientRect();
-    const at = playheadTimeAt(event.clientX, rect);
-    const moved = drag.moved || (at !== null && Math.abs(event.clientX - drag.startX) >= PLAYHEAD_MOVE_PX);
-    if (at !== null) {
-      paintPlayhead(at);
-      if (moved && drag.wasPlaying) {
-        try { engineRef.current?.pause(); } catch (e) { showStatus(e.message, true); }
-        seekEngineAt(at, true);
-        try { if (engineRef.current?.play()) setPlaying(true); } catch (e) { showStatus(e.message, true); logEvent('Mixer resume failed: ' + e.message); }
-      } else {
-        seekEngineAt(at, true);
-      }
-    }
-    drag.settled = true;
-    if (drag.fromLane) suppressNextClick();
-  };
-
-  const onPlayheadPointerCancel = (event) => {
-    const drag = playheadDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (drag.raf) { cancelAnimationFrame(drag.raf); drag.raf = 0; }
-    const box = event.currentTarget;
-    if (box.hasPointerCapture && box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-    const rect = timelineRef.current?.getBoundingClientRect();
-    const at = playheadTimeAt(event.clientX, rect);
-    const moved = drag.moved || (at !== null && Math.abs(event.clientX - drag.startX) >= PLAYHEAD_MOVE_PX);
-    if (at !== null) {
-      paintPlayhead(at);
-      if (moved && drag.wasPlaying) {
-        try { engineRef.current?.pause(); } catch (e) { showStatus(e.message, true); }
-        seekEngineAt(at, true);
-        try { if (engineRef.current?.play()) setPlaying(true); } catch (e) { showStatus(e.message, true); }
-      } else {
-        seekEngineAt(at, true);
-      }
-    }
-    drag.settled = true;
-  };
+  // Playhead scrub lives in src/mixerGestures.js so the drag can be tested
+  // without the component. paintPlayhead, laneBox and the playback loop stay
+  // here: the loop paints every frame and the other drags share laneBox.
+  const playheadDrag = createPlayheadDrag({
+    playheadDragRef,
+    timelineRef,
+    laneBox,
+    viewSec,
+    voiceInfo,
+    mixSec,
+    engineRef,
+    playing,
+    setPlaying,
+    setPosition,
+    showStatus,
+    logEvent,
+    suppressNextClick,
+    paintPlayhead,
+    movePx: PLAYHEAD_MOVE_PX,
+  });
+  const {
+    onPlayheadPointerDown,
+    onPlayheadPointerMove,
+    onPlayheadPointerUp,
+    onPlayheadPointerCancel,
+  } = playheadDrag;
 
   const onRulerDown = (event) => {
     if (playheadDragRef.current && playheadDragRef.current.settled) playheadDragRef.current = null;
@@ -3169,7 +3105,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const isScrubTarget = (target) => {
     if (!(target instanceof Element)) return false;
     if (target.closest('.mixer-ruler')) return false;
-    if (target.closest('.mixer-track-controls, .mixer-range-handle, .mixer-trim-handle, .mixer-fade-handle, .mixer-fade-strip, button, input, select, textarea, [role="slider"]')) return false;
+    if (target.closest('.mixer-track-controls, .mixer-range-handle, .mixer-trim-handle, .mixer-fade-handle, .mixer-fade-strip, .mixer-sfx-block, .mixer-music-block, button, input, select, textarea, [role="slider"]')) return false;
     return true;
   };
 
@@ -3180,6 +3116,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (playheadDragRef.current && playheadDragRef.current.settled) playheadDragRef.current = null;
     if (hasActiveMixerDrag() || !isScrubTarget(event.target)) return false;
     if (!voiceInfo || mixSec <= 0 || !engineRef.current) return false;
+    boxCancelRef.current?.();
     event.preventDefault();
     event.stopPropagation();
     setScrubShowingPlayhead(true);
@@ -3889,7 +3826,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               const previewDelta = sfxPreview && sfxPreview.kind === 'block' ? sfxPreview.deltas?.[record.id] : 0;
                               const danger = isPreview && sfxPreview.danger;
                               return (
-                                <div key={record.id} data-id={record.id} className={'mixer-sfx-block' + (selected ? ' mixer-sfx-block-selected' : '') + (eff.loop ? ' mixer-sfx-block-loop' : '') + (danger ? ' mixer-sfx-block-danger' : '')} style={{ left: block.left + '%', width: block.width + '%', top: getSfxRowTop(sfxRows.rows[index]) + 'px', transform: previewDelta ? `translateX(${previewDelta}px)` : undefined }} title={record.name} onClick={(event) => { event.stopPropagation(); if (suppressBlockClickRef.current) { suppressBlockClickRef.current = false; return; } if (event.target.closest('.mixer-trim-handle, .mixer-fade-handle')) return; setSfxSelectedIds([record.id]); setMusicSelected(false); }} onPointerDown={(event) => onSfxBlockDown(event, record)} onPointerMove={onSfxBlockMove} onPointerUp={onSfxBlockUp} onPointerCancel={onSfxBlockCancel} onLostPointerCapture={onSfxBlockCancel}>
+                                <div key={record.id} data-id={record.id} className={'mixer-sfx-block' + (selected ? ' mixer-sfx-block-selected' : '') + (eff.loop ? ' mixer-sfx-block-loop' : '') + (danger ? ' mixer-sfx-block-danger' : '')} style={{ left: block.left + '%', width: block.width + '%', top: getSfxRowTop(sfxRows.rows[index]) + 'px', transform: previewDelta ? `translateX(${previewDelta}px)` : undefined }} title={record.name} onClick={(event) => { event.stopPropagation(); if (suppressBlockClickRef.current) { suppressBlockClickRef.current = false; return; } if (event.target.closest('.mixer-trim-handle, .mixer-fade-handle')) return; setSfxSelectedIds((current) => current.length === 1 && current[0] === record.id ? [] : [record.id]); setMusicSelected(false); }} onPointerDown={(event) => onSfxBlockDown(event, record)} onPointerMove={onSfxBlockMove} onPointerUp={onSfxBlockUp} onPointerCancel={onSfxBlockCancel} onLostPointerCapture={onSfxBlockCancel}>
                                   <canvas className="mixer-sfx-canvas" ref={(el) => { if (el) sfxCanvasRefs.current.set(record.id, el); else sfxCanvasRefs.current.delete(record.id); }} />
                                   <span className="mixer-sfx-name">{record.name}</span>
                                   <svg className="mixer-fade-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
