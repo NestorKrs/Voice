@@ -1,6 +1,6 @@
 # Handoff
 
-Version: 0.2.285-beta (2026-12-13). Backup counter: 2 in docs/backup-log.md. Batch 20261213-1 Tasks 2, 3 and 4 DONE (Task 1 diagnosis DONE, Task 5 handoff DONE); review fixes DONE (load/split step fields, SRT disabled reasons); 20261213 crash fix DONE (VIDEO_EXTENSIONS import, MixerErrorBoundary around MixerPanel, fallback CSS, source tests); 20261213 range fix DONE (mixer-range-area positioned against .mixer-lanes-wrap so the tint/zoom stop at the last lane bottom, VIDEO with a video or MUSIC without; source test added); 20261213 chrome height fix DONE (transport readout, mix row and .mixer-num share 36px --mixer-mixbar-height matching the main player bar; source test added); docs/mixer-handoff.md updated.
+Version: 0.2.287-beta (2026-12-13). Backup counter: 4 in docs/backup-log.md. Batch 20261213-1 Tasks 2, 3 and 4 DONE (Task 1 diagnosis DONE, Task 5 handoff DONE); review fixes DONE (load/split step fields, SRT disabled reasons); 20261213 crash fix DONE (VIDEO_EXTENSIONS import, MixerErrorBoundary around MixerPanel, fallback CSS, source tests); 20261213 range fix DONE (mixer-range-area positioned against .mixer-lanes-wrap so the tint/zoom stop at the last lane bottom, VIDEO with a video or MUSIC without; source test added); 20261213 corral bar fix DONE (0.2.285 misread reverted: .mixer-mix-row is the lane-height bar below the ruler (absolute, left/right 0, top var(--mixer-ruler-height), bottom 0) with the icons bottom-aligned (align-items: flex-end), ending at the last lane bottom (MUSIC without a video, VIDEO with one); readout/.mixer-num back to auto, --mixer-mixbar-height removed; test renamed to mixerMixRowLaneHeightSource.test.mjs); docs/mixer-handoff.md updated.
 
 ## State
 
@@ -26,11 +26,11 @@ Version: 0.2.285-beta (2026-12-13). Backup counter: 2 in docs/backup-log.md. Bat
   ℹ cancelled 0
   ℹ skipped 0
   ℹ todo 0
-  ℹ duration_ms 16889.175998
-- New: tests/mixerVideoSplitSource.test.mjs (10: split limits/messages, URL-only picture, boundary, media error code, load path never full screen, full-screen button/Escape, last frame/0.15 s, four-field step logging), tests/mixerSrtCues.test.mjs (8: wrapping, hard split, 1 h timestamps, 1/7 s clamping, no overlap, tag removal, numbering, separate absent-audio/absent-text reasons), tests/mixerCrashBoundary.test.mjs (2: VIDEO_EXTENSIONS import and App/MixerPanel boundary), tests/mixerRangeWrapperSource.test.mjs (1: the lane-area containing block so the last lane bottom stops the tint and zoom), tests/mixerMixBarHeightSource.test.mjs (1: the transport readout, mix row and .mixer-num share 36px with the main player bar).
+  ℹ duration_ms 17078.554383
+- New: tests/mixerVideoSplitSource.test.mjs (10: split limits/messages, URL-only picture, boundary, media error code, load path never full screen, full-screen button/Escape, last frame/0.15 s, four-field step logging), tests/mixerSrtCues.test.mjs (8: wrapping, hard split, 1 h timestamps, 1/7 s clamping, no overlap, tag removal, numbering, separate absent-audio/absent-text reasons), tests/mixerCrashBoundary.test.mjs (2: VIDEO_EXTENSIONS import and App/MixerPanel boundary), tests/mixerRangeWrapperSource.test.mjs (1: the lane-area containing block so the last lane bottom stops the tint and zoom), tests/mixerMixRowLaneHeightSource.test.mjs (1: .mixer-mix-row is the lane-height bar below the ruler with the icons bottom-aligned, ending at the last lane bottom; the readout/num back to auto).
 - Retargeted to this batch: tests/mixVideo.test.mjs (0.15 s tolerance), tests/mixerVideoSource.test.mjs (split audio has its own remove), tests/mixerVideoDockSource.test.mjs (ref callback and height auto/max-height), tests/srtExportSource.test.mjs (mixer cue builder, disabled reason, save before await).
 - Diagnosis detail: docs/mixer-video-diagnosis.md (76 lines).
-- Not tested here: JSX/CSS compilation, browser behavior (video decode, fullscreen, codecs, memory), alignment, widths, playhead, drag, video playback, the reported full-screen/crash, and the live SRT save dialog. The owner's build/live check is required.
+- Not tested here: JSX/CSS compilation, browser behavior (video decode, fullscreen, codecs, memory), alignment, widths, playhead, drag, video playback, the reported full-screen/crash, the live SRT save dialog, and the mix row absolute over the lanes (icons bottom-aligned, last lane bottom, lanes behind). The owner's build/live check is required.
 
 ## Owner live check (Brave)
 
@@ -63,7 +63,7 @@ Owner: run the live checks above, paste any stack or SRT problem, then commit. I
 
 ## Files not yet committed
 
-src/MixerPanel.jsx, src/MixerVideo.jsx, src/VideoPanelBoundary.jsx, src/mixVideo.js, src/srt.js, src/App.css, tests/mixerVideoSplitSource.test.mjs, tests/mixerSrtCues.test.mjs, tests/mixerVideoSource.test.mjs, tests/mixerVideoDockSource.test.mjs, tests/mixVideo.test.mjs, tests/srtExportSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/mixer-handoff.md, docs/batch.md, docs/mixer-video-diagnosis.md, src/App.jsx, src/MixerErrorBoundary.jsx, tests/mixerCrashBoundary.test.mjs, tests/mixerRangeWrapperSource.test.mjs, tests/mixerMixBarHeightSource.test.mjs
+src/MixerPanel.jsx, src/MixerVideo.jsx, src/VideoPanelBoundary.jsx, src/mixVideo.js, src/srt.js, src/App.css, tests/mixerVideoSplitSource.test.mjs, tests/mixerSrtCues.test.mjs, tests/mixerVideoSource.test.mjs, tests/mixerVideoDockSource.test.mjs, tests/mixVideo.test.mjs, tests/srtExportSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/mixer-handoff.md, docs/batch.md, docs/mixer-video-diagnosis.md, src/App.jsx, src/MixerErrorBoundary.jsx, tests/mixerCrashBoundary.test.mjs, tests/mixerRangeWrapperSource.test.mjs, tests/mixerMixRowLaneHeightSource.test.mjs, tests/mixerLayoutLikeEditorSource.test.mjs
 
 ## Task log (latest)
 
@@ -74,3 +74,5 @@ src/MixerPanel.jsx, src/MixerVideo.jsx, src/VideoPanelBoundary.jsx, src/mixVideo
 - 20261213 Range marker: lane-area start at the lane 0 point, last-lane bottom (VIDEO if video, else MUSIC), test retargeted, 0.2.279-beta (full npm test 2110/0)
 - 20261213 range marker lane bottom (0.2.284-beta): .mixer-lanes-wrap position relative so the mixer-range-area contains the measured last lane bottom (VIDEO with a video, MUSIC without); source test tests/mixerRangeWrapperSource.test.mjs; full npm test 2147/0.
 - 20261213 chrome height (0.2.285-beta): .mixer-readout, .mixer-mix-row and .mixer-num share 36px --mixer-mixbar-height on .mixer-panel so they match the main player bar's 8px padding + 20px content; source test tests/mixerMixBarHeightSource.test.mjs; full npm test 2148/0.
+- 20261213 corral bar (0.2.286-beta): 0.2.285 misread reverted - .mixer-mix-row is absolute in .mixer-lanes, filling the lane height and ending at the last lane bottom (MUSIC without a video, VIDEO with one); readout/.mixer-num back to auto, --mixer-mixbar-height removed; test renamed to tests/mixerMixRowLaneHeightSource.test.mjs; the Duck row test updated to the lane-height rule; full npm test 2148/0.
+20261213 corral bar icons (0.2.287-beta): the icon row is untouched/original in-flow under the lanes (.mixer-mix-row is a normal flex row with margin-top 8, no absolute positioning and no 36px bar); the corral bar is the lanes area (.mixer-lanes-wrap/.mixer-lanes); the lane-height/bottom rule is reverted; source tests updated to the untouched/under-lanes rule; full npm test 2148/0.

@@ -1,69 +1,57 @@
-Batch ID: 20261213-1
-Status: DONE 0.2.281-beta 2026-12-13
+Batch ID: 20261213-1 Status: READY
 
-Mixer video: stop the crash on Load video, keep the video in the right side panel, add full screen, bring back SRT. Five tasks in order. Tasks 2, 3 and 4 depend on 1. Every design decision is made below. Do not ask.
+Mixer video follow-up: subtitles, playhead scrub offset, video loading, video panel controls, video audio in its lane, captions under the lanes, full screen. Six tasks in order. Halt on the first failure. Every design decision is made below. Do not ask. Read package.json first (expected 0.2.284-beta; package.json wins, report a difference). One PATCH bump at the end if any code task finished, one CHANGELOG entry with one "- " line per finished code task. Line numbers are stale: find code with grep, using the UI texts and names below. An anchor that does not match exactly once: halt and paste the raw output. .jsx and .css cannot be compiled here: print 6 context lines before and after each edit. No browser, video or audio here: say "unproven here" for every layout, pointer, playback, full screen and sound claim. No new dependency. Zero speech requests. Never log subtitle or chunk text, and never paste document text into a doc or report. Do not edit src/ClipEditor.jsx or clip editor modules, playerEngine.js, mixDuck.js, clipView.js or waveformPeaks.js (reuse them only). Reuse existing buttons, icons and sliders: same class names and markup, no lookalike copies. Existing tests may be retargeted only where they break because of a change named here; name each one. Any other new test failure halts the batch. At the start of Task 2, before editing, run npm test once and record the failing names as the baseline.
 
-OWNER OBSERVATION (v0.2.280-beta, Brave, Linux): in the Mixer, loading a video through the right side panel makes it go full screen and the app crashes. The app must be restarted. Wanted: the video loads and plays inside that panel, full screen only when the owner asks, and an SRT for the video (the owner says there was one and it is now missing).
-OWNER EVIDENCE (console errors, video format, size, length; may be empty):
+Task 1: video lane diagnosis (read-only)
 
-uncaught ReferenceError: VIDEO_EXTENSIONS is not defined
-    at MixerPanel (MixerPanel.jsx:4068:65)
+Creates only docs/mixer-video-diagnosis.md (max 100 lines). Change nothing else. Do not run tests. Paste raw grep output and code. Answer each question in one line with file:line; write "Not found in code" or UNPROVEN where needed. Step 0: paste the version and the first "## " line of CHANGELOG.md. grep -rn for: "Full screen", "Replace video", "Export SRT", "Remove audio", "Duration", "requestFullscreen", "not-sfx", and the video element. a) Under "## Files": every source and test file that makes up the video panel, video lane, video load, subtitles and SRT export. b) Subtitles: where the cue text under the video is built and rendered, which state or prop feeds it, and why it no longer shows during playback. If git log is readable, name the change that broke it. c) Does Export SRT use the same cue source as the on-screen subtitle? d) Why does clicking S, M or L stop video and audio? (remount, changing key, effect dependency, object URL recreated, or other) e) How is the video's audio played (video element or mix engine), is it in the Download mix, and why does Remove audio do nothing while mute works? f) Playhead scrub: for Shift+drag (and plain drag), which element's rect turns the pointer X into time, and which element's width draws the playhead? Name the difference in px. Hint: in the owner's screenshot the drawn line agrees with the time readout, so check the pointer-to-time side first. g) How are full screen, the bottom player bar and the video element's controls wired now? h) Is the S/M/L choice saved, and where? Is there a size limit on video files? End with "## Root causes" (subtitle, size buttons, remove audio, playhead: each PROVEN or UNPROVEN with the exact line) and "## Proposal" (max 12 lines).
 
-react-dom-client.development.js:9748 An error occurred in the <MixerPanel> component.
+Task 2: subtitles and playhead offset. Depends on: 1
 
+Files: the files Task 1 names for these two causes, src/MixerPanel.jsx, one new tests/mixerSubtitleScrub.test.mjs. Halt if more than 80 added lines in any source file. Fix only PROVEN causes. An UNPROVEN one: change nothing for it, write SKIPPED with the reason, and continue.
 
+Subtitles: during playback the current cue shows directly under the video again, follows seek and pause, and is empty between cues. Fix the cause; do not build a second subtitle system.
+Playhead: pointer to time uses the same box, origin and width that draw the playhead, for plain drag and Shift+drag, at any zoom and scroll. Keep what Shift does today.
+Tests: cue lookup (before, inside, between, after cues) and pointer-to-time round trip (x to time to x, with a lane origin that is not 0 and a zoomed view), using a small pure helper if one is needed. Each test must be able to fail.
+Task 3: video loading and video panel. Depends on: 1
 
-RULES FOR ALL TASKS
-- The docs may be older than the code. Trust src and package.json. Find code with grep, never by remembered line numbers.
-- Zero speech requests. No new dependency. Never log pasted text, chunk text or subtitle text.
-- Everything that works now keeps working. With no video loaded, behaviour and exported audio are identical.
-- Browser behaviour (video, full screen, memory, codecs, layout) cannot be proven in the sandbox. Say so in every report line about it.
-- "Video files" below means the files that task 1 answer V1 names.
-- For every .jsx and .css edit, print 6 lines before and after and re-read the braces.
+Files: the video panel and load files Task 1 names, src/MixerPanel.jsx, src/App.css, one new tests/mixerVideoPanelSource.test.mjs. Halt if more than 150 added lines in any source file.
 
-## Task 1: diagnosis (read-only)
-Only file created: docs/mixer-video-diagnosis.md (max 100 lines). Change nothing else. Run npm test once and record the baseline. Answer each with file:line and raw evidence; write UNPROVEN where the code does not prove it.
-V1) Every file and function that touches video: the Load video button, file input, drop target, panel, player element, collapse tab, and audio split.
-V2) Every requestFullscreen, fullscreen CSS rule, fullscreen key handler, autoPlay and playsInline. Can any of them run on load?
-V3) The video element markup and CSS. Can its natural size (for example 1920x1080) cover the app?
-V4) The load path step by step: object URL, arrayBuffer, decodeAudioData, OfflineAudioContext, waveform peaks. What holds the whole file or decoded audio in memory, how many copies, and is there a size or length limit?
-V5) Can a dropped or picked video also reach the music, effects or text file handlers (event bubbling)?
-V6) What could throw during render or in an effect once video state is set (undefined name, effect dependency declared below the effect, null ref)? Is there an error boundary?
-V7) Is the video or its audio saved with the Mixer state or project, and restored on startup?
-V8) grep -rniE "srt|subtitle|caption" src tests docs CHANGELOG.md. Did an SRT export exist, where is it now, and why is it not visible?
-End with "## Root causes" (each PROVEN or UNPROVEN) and "## Proposal" (max 10 lines).
+Loading: remove the video button beside the lanes and the second step with its Load video button. With no video, show one narrow dashed strip (about 32px wide) to the right of the lanes, as tall as the whole lane stack, holding only the word VIDEO written vertically. No icon, no other text in it. One click opens the file browser at once; dropping a file on it loads it at once. Keyboard: Enter or Space opens the browser. Accept the same types and show the same rejection reasons as today (reason in the status bar log and the strip's title). Once a video loads, the video panel takes the strip's place.
+Title: the file name sits above the video, spanning the video's width, one line with ellipsis and the full name in title. Remove the file name row from below the video.
+Size: replace S, M, L with one slider using the app's pill slider markup, continuous from the current S width to the current L width. It resizes while dragging and must not pause, restart or remount the video or audio (use the Task 1 cause). Save it where S/M/L was saved, if it was; map an old S/M/L value to its width.
+Replace video: a round icon button with the double-arrow icon already used by the loop button, copied exactly, title and aria-label "Replace video". It is not a toggle and never looks active.
+Full screen: a round icon button with the same class and SVG as the Text panel's full screen button, title and aria-label "Full screen".
+Export SRT stays as it is.
+Source tests: no S/M/L buttons, no Load video button, the strip's click and drop handlers, the slider, the two icon buttons' labels.
+Task 4: video audio in the video lane, captions under lanes. Depends on: 3
 
-## Task 2: crash safety (Depends on: 1)
-Files: the video files, src/MixerPanel.jsx, src/App.css, one new error boundary component, new tests.
-a) Fix every cause task 1 marked PROVEN. Do not fix UNPROVEN ones by guessing.
-b) The picture plays from URL.createObjectURL(file) only. Never read the whole file just to show it. Revoke the URL on remove, replace and close.
-c) Audio split runs only for files up to 200 MB and 660 s. Over either limit the video still loads and the panel shows the exact reason the audio was not split. A failed split shows its exact error and keeps the picture.
-d) A format the browser cannot play shows "This browser cannot play this video format." plus the media error code. No crash.
-e) Wrap only the video panel in an error boundary that shows the error message and a "Remove video" button, so a render error there cannot take down the app.
-f) Log each load step (name of step, size, duration, result) to the status log, so a crash names its last step.
-g) The load event never calls requestFullscreen.
-h) Never auto-restore a video file on startup.
-Tests: pure helper for the limits and messages with exact cases; source checks for b, e, g. Each assertion must be able to fail.
+Files: the video lane and audio files Task 1 names, src/MixerPanel.jsx, src/App.css, one new tests/mixerVideoLane.test.mjs. Halt if more than 180 added lines in any source file.
 
-## Task 3: video in the side panel, full screen on demand (Depends on: 1, 2)
-Files: the video files, src/MixerPanel.jsx, src/App.css, new tests.
-a) The video stays inside the right side panel: width 100%, height auto, max-height limited to the panel, object-fit contain, playsInline, no autoPlay. Loading it opens the panel. The timeline keeps drawing correctly when the panel opens, collapses or closes.
-b) A "Full screen" button under the video calls requestFullscreen directly in its click handler. "Exit full screen" and Esc leave it. A refused request shows its exact message.
-c) While document.fullscreenElement is set, the Mixer's Escape handler must not close the Mixer.
-d) Keep the existing play, pause and seek sync with the Mixer transport. If none exists, the video follows the transport: play, pause, stop, seek, and re-sync when drift is over 0.15 s. Seeking past the video end holds the last frame.
-e) When the split audio is on the timeline the video element is muted, so nothing plays twice.
-f) "Remove video" removes picture and split audio together. The split audio can also still be removed on its own.
+Waveform: the video lane draws the video's audio waveform, made the same way as the other lanes, placed at the video offset and following zoom and scroll. Decode once per loaded file. Files over 200 MB, or a decode failure, or no audio track: no waveform, the exact reason as text in the lane and in the status log; playback is unaffected.
+Header: the VIDEO header gets the same mute button and volume slider as VOICE, SFX and MUSIC, plus the same X button as MUSIC, titled "Remove audio". Move the mute and slider state there; remove the volume row and the "Remove audio" text button from the video panel. The panel's remove-video control stays, moved into the button row with Replace and Full screen.
+Remove audio: the video's audio is silent in preview, its waveform is cleared, and it is left out of Download mix if it was included there. The picture keeps playing. Loading or replacing a video brings audio back. Disabled with "No video audio." when there is none.
+Captions under the VIDEO lane and under the MUSIC lane, outside the lane box: file name centred, one line with ellipsis; duration at the right edge (full file length, same time format as the video's Duration today). Nothing when the lane is empty. Remove the name and Duration from the VIDEO header and the name drawn inside the video lane. Offset stays in the header. VOICE and SFX are unchanged.
+The playhead and Task 2's pointer mapping still line up after the new rows.
+Tests: source checks for the header controls and captions; a pure or fake test that removed audio is silent and excluded from the mix.
+Task 5: full screen with the app's own controls. Depends on: 3
 
-## Task 4: SRT download (Depends on: 1)
-Files: src/srt.js (new, or the existing SRT module), src/MixerPanel.jsx, src/App.jsx only if the cue data must be passed in, src/App.css, new tests.
-a) If V8 found an existing SRT export, make that one reachable again and reuse it. Do not write a second one.
-b) Otherwise build it. A "Download SRT" button next to the Mixer's Download button. Cues come from the spoken text of the current source (delivery tags and break tags removed), timed to the voice track: chunk start from the joined audio, sentence times from the existing alignment map, and proportional by character count when a chunk has no map. Cues: max 2 lines of 42 characters, 1 to 7 s, never overlapping. Time format HH:MM:SS,mmm. UTF-8. File name: same base name as the mix, .srt.
-c) The status log says how many cues were saved and how many chunks used estimated timing.
-d) Disabled with the exact reason when there is no voice audio or text. The save dialog opens before the first await.
-Tests: hand-derived fixtures for timestamps (including past 1 hour), line wrapping, tag removal, no overlap, empty text.
+Files: the video panel files Task 1 names, src/MixerPanel.jsx, src/App.jsx (only the class and wiring this needs), src/App.css, one new tests/mixerFullscreenSource.test.mjs. Halt if more than 90 added lines in any source file.
 
-## Task 5: handoff [ALWAYS] (docs only)
-Update docs/handoff.md (max 80 lines) and docs/mixer-handoff.md (max 40 lines). Prove with wc -l. List UNPROVEN items and this live test list: load a small MP4; load a large one; load a MOV; video stays in the side panel; Full screen and Esc leave the Mixer open; play, pause and seek stay in sync; no doubled audio; Remove video; Download SRT and open it in a video editor; restart the app after loading a video.
+Do not build a second player bar. Request browser full screen on the app's root and add a class that shows only the video (as large as fits, aspect kept), the current subtitle under it, and the existing bottom player bar with its real buttons, seek and volume sliders. No native video controls.
+A round full screen icon button (same as Task 3 step 5, title "Exit full screen") sits in a corner of the view. Esc also exits. Listen for fullscreenchange so the class is removed however full screen ends.
+Space and Left/Right work as in the Mixer. Disabled bar buttons keep their reasons. Entering and leaving does not stop or restart playback.
+If full screen is refused, show the reason in the status bar log and leave the layout unchanged.
+Source tests: the root class, the fullscreenchange cleanup, no controls attribute on the video.
+Task 6: handoff [ALWAYS] (docs only)
 
-Bookkeeping once at the end: one PATCH bump, one CHANGELOG entry with one line per finished code task, backup counter +1, set the Status line of this file.
-End with the vship line "Mixer video: crash fix, side panel player, full screen, SRT".
+Files: docs/handoff.md (max 80 lines), docs/mixer-handoff.md (max 40 lines), edited in place; merge older lines if needed. Record Tasks 1 to 5 as DONE, SKIPPED, HALTED or NOT RUN, the real npm test summary, and this owner live-test list:
+
+No video: the thin VIDEO strip is as tall as the lanes; one click opens the file browser; drag and drop loads with no second step.
+Subtitles show under the video while playing, follow seeking; then check Export SRT against them.
+Click, drag and Shift+drag put the playhead exactly under the mouse, also zoomed and scrolled.
+Title above the video; the size slider resizes live without stopping sound or picture.
+Replace and Full screen are round icons.
+Video waveform shows in its lane; mute and volume work there; X silences it and clears the waveform; Download mix matches what you hear.
+Video and music names are centred under their lanes, durations bottom right.
+Full screen shows the app's own buttons and sliders and the subtitle; Esc and the icon both exit.

@@ -1,10 +1,12 @@
 # Backup log
 
-Counter: 2 (merged behavior changes since the last backup)
+Counter: 4 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
-| 2026-12-13 | 0.2.285-beta | v0.2.285-beta | chrome height: transport readout, mix row and .mixer-num share 36px --mixer-mixbar-height matching the main player bar; source test added |
+| 2026-12-13 | 0.2.287-beta | v0.2.287-beta | Mixer corral bar icons: .mixer-mix-row is untouched/original in-flow under the lanes (a normal flex row with margin-top 8, no absolute positioning and no 36px bar); the corral bar is the lanes area (.mixer-lanes-wrap/.mixer-lanes); the lane-height/bottom rule is reverted; source tests updated to the untouched/under-lanes rule |
+| 2026-12-13 | 0.2.286-beta | v0.2.286-beta | corral bar: .mixer-mix-row absolute in .mixer-lanes, filling the lane height and ending at the last lane bottom (MUSIC without a video, VIDEO with one); 0.2.285 misread reverted, test renamed, Duck row test updated (superseded by 0.2.287) |
+| 2026-12-13 | 0.2.285-beta | v0.2.285-beta | chrome height: transport readout, mix row and .mixer-num share 36px --mixer-mixbar-height matching the main player bar; source test added (superseded by 0.2.286) |
 | 2026-12-13 | 0.2.284-beta | v0.2.284-beta | lane-area wrapper position relative so the mixer-range-area contains the measured last lane bottom; source test added |
 | 2026-12-13 | 0.2.283-beta | v0.2.283-beta | backup made |
 | 2026-12-13 | 0.2.279-beta | v0.2.279-beta | range marker lane-area start at the lane 0 point, last-lane bottom (VIDEO if video, else MUSIC), test retargeted |
