@@ -460,6 +460,13 @@ export const SHORTCUT_GROUPS = [
         file: 'src/MixerBrowser.jsx',
         token: 'onDoubleClick={() => runPreviewToggle(row)}',
       },
+      {
+        id: 'mixer-video-fullscreen',
+        keys: ['Ctrl', 'Shift', 'Space'],
+        text: 'Toggle the video full screen (only with a video loaded)',
+        file: 'src/MixerPanel.jsx',
+        token: 'onToggleMixerFullscreen',
+      },
     ],
   },
 ];

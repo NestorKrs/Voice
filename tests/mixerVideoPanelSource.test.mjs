@@ -30,7 +30,7 @@ test('the dock has one size slider from the old S width to the old L width and n
   assert.ok(dock.includes('mixer-video-dock-size-slider'), 'the dock must render the size slider');
   assert.ok(dock.includes('min="320"') && dock.includes('max="560"'), 'the slider must span the old S and L widths');
   assert.ok(dock.includes('aria-label="Video size"'), 'the slider must be labelled');
-  assert.ok(dock.includes('slider-bubble'), 'the slider must use the app bubble markup');
+  assert.equal(dock.includes('slider-bubble'), false, 'the size number element is gone');
   assert.ok(dock.includes('--val'), 'the slider must use the pill slider value');
 });
 
@@ -73,23 +73,35 @@ test('the title is above the video and the controls and buttons sit in their row
   const actionsAt = dock.indexOf('mixer-video-dock-actions');
   assert.ok(sizeAt > -1 && actionsAt > sizeAt, 'the size and buttons rows must exist');
   assert.equal(dock.includes('mixer-video-dock-controls'), false, 'the dock controls row must be gone');
-  assert.equal(dock.includes('aria-label="Remove video"'), true, 'Remove video must stay in the dock');
+  assert.equal(dock.includes('aria-label="Remove video"'), false, 'Remove video moved to the video header');
   const actions = dock.slice(actionsAt);
-  assert.equal((actions.match(/icon-btn mixer-remove/g) || []).length, 1, 'exactly one remove X');
+  assert.equal((actions.match(/icon-btn mixer-remove/g) || []).length, 0, 'the dock buttons row has no remove X');
   assert.equal(dock.slice(sizeAt, actionsAt).includes('mixer-remove'), false, 'Remove video must move out of the size row');
+  const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  assert.ok(headerAt > -1, 'the VIDEO header exists');
+  const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
+  const header = panel.slice(headerAt, headerEnd);
+  assert.equal((header.match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'exactly one remove X in the header');
   assert.ok(dock.includes('Export SRT'), 'Export SRT stays');
   assert.ok(dock.includes('onClick={onExportVideoSrt}'), 'Export SRT must keep its handler');
 });
 
-test('Replace and Full screen are round icon buttons with the shared icons and titles', () => {
-  assert.equal((dock.match(/className="icon-btn"/g) || []).length, 2, 'the dock must have exactly two round icon buttons');
-  assert.equal((dock.match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'the dock must have one Remove video X');
-  assert.ok(dock.includes('aria-label="Replace video"') && dock.includes('title="Replace video"'), 'Replace video needs its title and label');
+test('the video header carries Replace/Remove and the video box corner carries Full screen', () => {
+  assert.equal((dock.match(/className="icon-btn"/g) || []).length, 0, 'the dock has no plain round icon button');
+  assert.equal((dock.match(/className="icon-btn mixer-remove"/g) || []).length, 0, 'the dock has no Remove video X');
+  assert.equal((dock.match(/mixer-video-fullscreen-btn/g) || []).length, 1, 'Full screen is in the video box corner');
   assert.ok(dock.includes("aria-label={mixerFullscreen ? 'Exit full screen' : 'Full screen'}"), 'the full screen button toggles its label');
-  assert.ok(dock.includes('M17 1l4 4-4 4'), 'Replace must copy the loop double-arrow icon');
   assert.ok(dock.includes('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'), 'Full screen must copy the Text panel icon');
   assert.ok(dock.includes('mixer-video-fullscreen-error'), 'the full screen error stays next to the button');
   assert.equal(dock.includes('mixer-video-dock-fullscreen'), false, 'the old full screen wrapper is gone');
+  const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  assert.ok(headerAt > -1, 'the VIDEO header exists');
+  const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
+  const header = panel.slice(headerAt, headerEnd);
+  assert.ok(header.includes('aria-label="Replace video"') && header.includes('title="Replace video"'), 'Replace video needs its title and label in the header');
+  assert.ok(header.includes('aria-label="Remove video"') && header.includes('title="Remove video"'), 'Remove video needs its title and label in the header');
+  assert.equal((header.match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'the header has one Remove video X');
+  assert.ok(header.includes('M17 1l4 4-4 4'), 'Replace must copy the loop double-arrow icon');
 });
 
 test('the dock width is inline 320-560 and the old size classes and rail markup are gone from CSS', () => {

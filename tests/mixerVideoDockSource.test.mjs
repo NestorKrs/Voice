@@ -97,7 +97,7 @@ test('the dock has one size slider from the old S width to the old L width and n
   assert.ok(row.includes('mixer-video-dock-size-slider'), 'the size row must render the slider');
   assert.ok(row.includes('min="320"') && row.includes('max="560"'), 'the slider must span the old S and L widths');
   assert.ok(row.includes('aria-label="Video size"'), 'the slider must be labelled');
-  assert.ok(row.includes('slider-bubble'), 'the slider must use the app bubble markup');
+  assert.equal(row.includes('slider-bubble'), false, 'the size number element is gone');
   assert.ok(row.includes('--val'), 'the slider must use the pill slider value');
   assert.equal(row.includes('mixer-video-dock-sizes'), false, 'the old S/M/L button row must be gone');
   assert.equal((row.match(/title="Small preview"|title="Medium preview"|title="Large preview"/g) || []).length, 0, 'no S/M/L titles');
@@ -146,10 +146,12 @@ test('the dock uses every moved handler and wires it to the right control', () =
   assert.ok(header.includes('setVideoAudioVolume(Number(e.target.value))'), 'the header slider must call the panel volume handler');
   assert.equal(dock.includes('onClick={toggleVideoMute}'), false, 'the dock must not hold the mute after the move');
   assert.equal(dock.includes('setVideoAudioVolume(Number(e.target.value))'), false, 'the dock must not hold the volume slider after the move');
-  assert.ok(dock.includes('onClick={handleRemoveVideo}'), 'the dock remove must call the panel handler');
-  assert.ok(dock.includes('onClick={openVideoDockPicker}'), 'the dock replace must open the picker');
+  assert.equal(dock.includes('onClick={handleRemoveVideo}'), false, 'the dock remove moved to the video header');
+  assert.equal(dock.includes('onClick={openVideoDockPicker}'), false, 'the dock replace moved to the video header');
   assert.ok(dock.includes('onClick={onExportVideoSrt}'), 'the dock export must call the panel handler');
   assert.ok(dock.includes('onDrop={onDockDrop}'), 'the dock must be the drop target');
+  assert.ok(header.includes('onClick={handleRemoveVideo}'), 'the header remove must call the panel handler');
+  assert.ok(header.includes('onClick={openVideoDockPicker}'), 'the header replace must open the picker');
   assert.ok(panel.includes('applyVideoFile(file)'), 'the dock picker and drop must route through the replace handler');
 });
 

@@ -1,90 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
-const rail = readFileSync(new URL('../src/VideoRail.jsx', import.meta.url), 'utf8');
-const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'utf8');
-const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
+const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 
 const rule = (selector) => {
   const at = css.indexOf('.' + selector + ' {');
-  assert.ok(at > -1, 'missing CSS rule .' + selector);
-  const end = css.indexOf('}', at);
-  assert.ok(end > at, 'unterminated CSS rule .' + selector);
-  return css.slice(at, end + 1);
+  assert.ok(at > -1, '.' + selector + ' rule must exist');
+  return css.slice(at, css.indexOf('}', at));
 };
 
-const between = (text, start, end) => {
-  const at = text.indexOf(start);
-  assert.ok(at > -1, 'missing: ' + start);
-  const to = text.indexOf(end, at);
-  assert.ok(to > at, 'missing end for: ' + start);
-  return text.slice(at, to);
-};
-
-test('the VIDEO track head is last after MUSIC', () => {
-  const voiceAt = panel.indexOf('<span className="mixer-track-head-name">VOICE</span>');
-  const sfxAt = panel.indexOf('<span className="mixer-track-head-name">SFX</span>');
-  const musicAt = panel.indexOf('<span className="mixer-track-head-name">MUSIC</span>');
-  const videoAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
-  assert.ok(voiceAt > 0, 'VOICE track head must exist');
-  assert.ok(sfxAt > 0, 'SFX track head must exist');
-  assert.ok(musicAt > 0, 'MUSIC track head must exist');
-  assert.ok(videoAt > 0, 'VIDEO track head must exist');
-  assert.ok(sfxAt > voiceAt, 'SFX must come after VOICE');
-  assert.ok(musicAt > sfxAt, 'MUSIC must come after SFX');
-  assert.ok(videoAt > musicAt, 'VIDEO must come after MUSIC');
-  assert.equal((panel.match(/mixer-track-head-name">VIDEO</g) || []).length, 1, 'exactly one VIDEO track head');
-});
-
-test('the VIDEO track head is labeled VIDEO', () => {
-  const headAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
-  assert.ok(headAt > -1, 'VIDEO track head must exist');
-  const headEnd = panel.indexOf('</span>', headAt);
-  assert.ok(headEnd > headAt, 'track head must close');
-  const head = panel.slice(headAt, headEnd + 7);
-  assert.equal(head, '<span className="mixer-track-head-name">VIDEO</span>');
-});
-
-test('the dock sits after the track rows and lanes and renders under videoUrl', () => {
-  const trackAt = panel.indexOf('mixer-track-row');
-  const dockAt = panel.indexOf("className={'mixer-video-dock'");
-  const railAt = panel.indexOf('<VideoStrip');
-  assert.ok(trackAt > -1, 'the track rows must exist');
-  assert.ok(dockAt > trackAt, 'the dock must come after the track rows');
-  assert.ok(railAt > trackAt, 'the strip must come after the track rows');
-  assert.ok(dockAt > railAt, 'the dock must come after the strip in the markup');
-  const block = panel.slice(dockAt, panel.lastIndexOf(': null}', panel.indexOf('mixer-message')));
-  assert.ok(panel.includes('{videoUrl ? ('), 'the dock must be conditional on a loaded video');
-  assert.ok(block.includes('<MixerVideo'), 'the dock must render MixerVideo');
-  assert.equal((panel.match(/<MixerVideo/g) || []).length, 1, 'the picture must be rendered exactly once');
-  assert.equal(panel.includes('mixer-video-row'), false, 'the old picture row must be gone');
-  assert.equal(rail.includes('<MixerVideo'), false, 'the rail must not render the picture');
-  assert.equal(panel.includes('videoNode='), false, 'the panel must not pass the picture to the rail');
-  assert.equal(rail.includes('videoNode'), false, 'VideoRail must not take a picture node');
-});
-
-test('the header holds the controls and the dock buttons row holds Remove video', () => {
-  const dockAt = panel.indexOf("className={'mixer-video-dock'");
+test('the VIDEO header keeps mute and volume, has no Remove audio and no Offset, and the dock row keeps Export SRT, Replace and Remove video', () => {
+  const dockAt = panel.indexOf('mixer-video-dock');
+  assert.ok(dockAt > -1, 'the dock exists');
   const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  assert.ok(headerAt > -1, 'the VIDEO header exists');
   const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
-  assert.ok(headerAt > -1 && headerEnd > headerAt, 'the VIDEO header must exist');
   const header = panel.slice(headerAt, headerEnd);
   assert.ok(header.includes('aria-label="Video volume"'), 'the header must keep the volume slider');
   assert.ok(header.includes('toggleVideoMute'), 'the header must have the mute');
   assert.equal(header.includes('Remove audio'), false, 'the header must not have Remove audio (removed by owner request)');
-  assert.ok(header.includes('Offset {signedOffsetText(videoOffset)}'), 'Offset stays in the header');
+  assert.equal(header.includes('Offset {signedOffsetText(videoOffset)}'), false, 'Offset is gone from the header');
   assert.equal(header.includes('mixer-music-name'), false, 'the video name must not be in the header');
   assert.equal(header.includes('Duration {formatTime(videoDuration, 1)}'), false, 'the video Duration must not be in the header');
   const actionsAt = panel.indexOf('mixer-video-dock-actions', dockAt);
   assert.ok(actionsAt > dockAt, 'the dock buttons row must exist');
-  const actions = panel.slice(actionsAt, panel.lastIndexOf(': null}', panel.indexOf('mixer-message')));
+  const actions = panel.slice(actionsAt, panel.indexOf('mixer-message', actionsAt));
   assert.ok(actions.includes('Export SRT'), 'the buttons row must keep Export SRT');
   assert.ok(actions.includes('onClick={onExportVideoSrt}'), 'the SRT export must call the panel handler');
-  assert.ok(actions.includes('Replace video'), 'the buttons row must keep Replace video');
-  assert.equal((actions.match(/icon-btn mixer-remove/g) || []).length, 1, 'the buttons row must hold exactly one Remove video X');
-  assert.ok(actions.includes('onClick={handleRemoveVideo}'), 'the Remove video button must call the handler');
+  assert.equal(actions.includes('Replace video'), false, 'Replace video moved to the video header controls');
+  assert.equal(actions.includes('Remove video'), false, 'Remove video moved to the video header controls');
+  assert.equal((actions.match(/icon-btn mixer-remove/g) || []).length, 0, 'the buttons row must hold no Remove video X');
+  const videoHeaderAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  assert.ok(videoHeaderAt > -1, 'the VIDEO header exists');
+  const videoHeaderEnd = panel.indexOf('<VideoAudioLane', videoHeaderAt);
+  const videoHeader = panel.slice(videoHeaderAt, videoHeaderEnd);
+  const labels = ['Remove video', 'Duck the video audio under the voice', 'Loop the video until the end of the mix', 'Replace video'];
+  const order = labels.map((label) => videoHeader.indexOf(label));
+  for (let i = 0; i < labels.length; i += 1) assert.ok(order[i] > -1, 'the header must have ' + labels[i]);
+  for (let i = 1; i < order.length; i += 1) assert.ok(order[i] > order[i - 1], 'the four buttons must be in order Remove, Duck, Loop, Replace');
+  assert.ok(videoHeader.includes('onClick={handleRemoveVideo}'), 'the header Remove must call the handler');
+  assert.ok(videoHeader.includes('onClick={openVideoDockPicker}'), 'the header Replace must call the handler');
+  assert.ok(videoHeader.includes('aria-pressed={videoLoop}'), 'the header Loop must be toggleable');
+  assert.ok(videoHeader.includes('title="Video duck is not available yet."') && videoHeader.includes('disabled'), 'Duck must carry the exact disabled title');
 });
 
 test('the track rows are 208px grids and the rail is a flex child', () => {
@@ -95,47 +57,89 @@ test('the track rows are 208px grids and the rail is a flex child', () => {
   assert.match(rule('mixer-timeline-rows'), /min-width: 0/);
   assert.match(rule('mixer-rows-area'), /display: flex/);
   assert.match(rule('mixer-rows-area'), /flex-direction: row/);
-  assert.match(rule('mixer-timeline-headers'), /display: flex/);
-  assert.match(rule('mixer-timeline-headers'), /flex-direction: column/);
-  assert.match(rule('mixer-timeline-column'), /display: flex/);
-  assert.match(rule('video-strip'), /flex: 0 0 auto/);
-  assert.match(rule('video-strip'), /width: 32px/);
-  assert.match(rule('video-strip'), /align-self: stretch/);
-});
-
-test('the phone layout keeps the row full width and the rail a 32px tab', () => {
-  const at = css.indexOf('@media (max-width: 900px)');
-  assert.ok(at > -1, 'expected the 900px media query');
-  const block = css.slice(at, css.indexOf('@media (max-width: 768px)', at));
-  assert.match(block, /\.mixer-chip-row, \.mixer-timeline-rows \{ width: 100%; \}/);
-  assert.match(block, /\.video-strip \{ width: 32px; justify-self: start; \}/);
-  assert.equal(block.includes('.mixer-track-heads'), false, 'the old header column is gone');
-  assert.equal(block.includes('.mixer-timeline '), false, 'the old timeline grid is gone');
-});
-
-test('the VIDEO lane is last and conditional on a loaded video', () => {
-  const voiceTrack = panel.indexOf("className={'mixer-track-row' + (params.voiceGain");
-  const sfxTrack = panel.indexOf("className={'mixer-track-row mixer-sfx-track'");
-  const musicTrack = panel.indexOf("className={'mixer-track-row' + (params.musicGain");
-  const videoTrack = panel.indexOf("className={'mixer-track-row mixer-video-track'");
-  assert.ok(voiceTrack > 0 && sfxTrack > 0 && musicTrack > 0 && videoTrack > 0, 'all four lanes must exist');
-  assert.ok(voiceTrack < sfxTrack, 'VOICE lane must be first');
-  assert.ok(sfxTrack < musicTrack, 'SFX lane must come after VOICE');
-  assert.ok(musicTrack < videoTrack, 'MUSIC lane must come before VIDEO');
-  const laneAt = panel.indexOf('<VideoAudioLane');
-  assert.ok(laneAt > videoTrack, 'the VIDEO lane must be inside the VIDEO track');
-  const trackCond = panel.lastIndexOf('{videoUrl ? (', videoTrack);
-  assert.ok(trackCond > -1 && laneAt - trackCond < 3000, 'the VIDEO lane must be conditional on videoUrl');
-  const headAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
-  const headCond = panel.lastIndexOf('{videoUrl ? (', headAt);
-  assert.ok(headCond > -1 && headAt - headCond < 300, 'the VIDEO head must be conditional on videoUrl');
-});
-
-test('the empty state is the 32px strip and the loaded state is the dock', () => {
+  const rail = readFileSync(join(root, 'src/VideoRail.jsx'), 'utf8');
   assert.ok(rail.includes('video-strip'), 'the strip must have the strip class');
+  assert.match(css, /\.video-strip \{[^}]*flex: 0 0 auto/);
   assert.match(css, /\.video-strip \{[^}]*width: 32px/);
-  assert.ok(panel.includes('mixer-video-dock'), 'MixerPanel must render the picture in the dock');
-  assert.equal(rail.includes('<MixerVideo'), false, 'the strip must not render the picture');
-  assert.equal(panel.includes('mixer-video-row'), false, 'MixerPanel must not render the old full-width picture row');
-  assert.equal((panel.match(/<MixerVideo/g) || []).length, 1, 'the picture must be rendered exactly once');
+  assert.match(css, /\.video-strip \{[^}]*align-self: stretch/);
+});
+
+test('the video strip has a visible left dashed border and a 6px inset, with no colour literals', () => {
+  const strip = rule('video-strip');
+  assert.match(strip, /border-left:\s*1px dashed var\(--line\)/, 'the left edge is dashed');
+  assert.match(strip, /margin-left:\s*6px/, 'the strip is inset 6px from the lane column');
+  assert.equal(/#/.test(strip), false, 'no literal colour in the strip rule');
+  assert.match(rule('mixer-head-group .editor-scope-select'), /var\(--accent\)/);
+  assert.equal(/#/.test(rule('mixer-head-group .editor-scope-select')), false, 'no literal colour in the select rule');
+});
+
+test('the icon row keeps folder, loop and the range toggle and lost Undo, Redo and the zoom buttons', () => {
+  const rowAt = panel.indexOf('className="mixer-mix-row"');
+  const row = panel.slice(rowAt, panel.indexOf('className="mixer-message"', rowAt));
+  for (const label of ['Folder panel', 'Loop playback', 'Toggle the range']) {
+    assert.equal((row.match(new RegExp('aria-label="' + label + '"', 'g')) || []).length, 1, label + ' must be in the icon row');
+  }
+  for (const label of ['Undo', 'Redo', 'Zoom out', 'Zoom in']) {
+    assert.equal((row.match(new RegExp('aria-label="' + label + '"', 'g')) || []).length, 0, label + ' must be gone from the icon row');
+  }
+});
+
+test('undo, redo and zoom are still on the controlRef handle', () => {
+  assert.ok(panel.includes('undo: onMixerUndo'), 'controlRef undo');
+  assert.ok(panel.includes('redo: onMixerRedo'), 'controlRef redo');
+  assert.ok(panel.includes('zoomIn:'), 'controlRef zoomIn');
+  assert.ok(panel.includes('zoomOut:'), 'controlRef zoomOut');
+  assert.ok(panel.includes('zoomInRef.current = onZoomInClick'), 'zoomIn points at the live handler');
+  assert.ok(panel.includes('zoomOutRef.current = onZoomOutClick'), 'zoomOut points at the live handler');
+});
+
+test('the video header no longer shows Offset and the music header lost its name and length', () => {
+  assert.equal(panel.includes('Offset {signedOffsetText(videoOffset)}'), false, 'no Offset text for the video');
+  assert.equal(panel.includes('mixer-music-name" title={musicInfo.name}'), false, 'no music name in the MUSIC header');
+  assert.equal(panel.includes('mixer-music-length" title="Music length"'), false, 'no music length in the MUSIC header');
+  assert.ok(panel.includes('mixer-lane-caption-name" title={videoName}'), 'the video name is under the lane');
+  assert.ok(panel.includes("title={musicInfo ? musicInfo.name : ''}"), 'the music name is under the lane');
+});
+
+test('the four lane titles and the chunk dropdown use var(--accent)', () => {
+  const titles = ['VOICE', 'SFX', 'MUSIC', 'VIDEO'];
+  for (const title of titles) {
+    assert.ok(panel.includes('<span className="mixer-track-head-name">' + title + '</span>'), title + ' label');
+  }
+  const titleRule = rule('mixer-track-head-name');
+  assert.match(titleRule, /color:\s*var\(--accent\)/, 'lane titles use the accent');
+  assert.match(rule('mixer-head-group .editor-scope-select'), /color:\s*var\(--accent\)/, 'the chunk dropdown uses the accent');
+});
+
+test('the playhead layer sits inside the lanes wrap and ends at the measured lane box', () => {
+  const lanesAt = panel.indexOf('className="mixer-lanes-wrap"');
+  const layerAt = panel.indexOf('className="mixer-playhead-layer"');
+  const rangeAt = panel.indexOf('className="mixer-range-area"');
+  const mixRowAt = panel.indexOf('className="mixer-mix-row"');
+  assert.ok(lanesAt > -1, 'lanes wrap exists');
+  assert.ok(layerAt > lanesAt, 'the playhead layer is inside the lanes wrap');
+  assert.ok(layerAt < rangeAt, 'the layer comes before the range area');
+  assert.ok(layerAt < mixRowAt, 'the layer is before the icon row');
+  assert.ok(panel.includes("bottom: playheadBottom === null ? undefined : playheadBottom + 'px'"), 'the layer bottom is the measured lane box');
+  assert.equal(/mixer-playhead-layer[^}]*bottom:\s*0/.test(panel), false, 'the layer must not span to the icon row with a hardcoded bottom');
+  const playheadAt = panel.indexOf('className="mixer-playhead"');
+  assert.ok(playheadAt > layerAt, 'the playhead line is inside the layer');
+  const lineStyle = panel.slice(playheadAt, panel.indexOf('/>', playheadAt));
+  assert.match(lineStyle, /top: 0/);
+  assert.match(lineStyle, /bottom: 0/);
+});
+
+test('the timer chip sits in the wave-area grid, above the lanes', () => {
+  const rowsAt = panel.indexOf('className="mixer-timeline-rows"');
+  const chipAt = panel.indexOf('className="mixer-chip-row"');
+  const lanesAt = panel.indexOf('className="mixer-lanes-wrap"');
+  const rulerRowAt = panel.indexOf('className="mixer-ruler-row"');
+  const rulerAt = panel.indexOf('className="mixer-ruler"');
+  assert.ok(chipAt > rowsAt, 'the chip row is inside the timeline rows');
+  assert.ok(chipAt < lanesAt, 'the chip row is above the lanes wrap');
+  assert.ok(rulerRowAt > lanesAt, 'the ruler row is inside the lanes wrap');
+  assert.ok(rulerAt > rulerRowAt, 'the ruler is in the ruler row');
+  assert.match(rule('mixer-chip-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/, 'the chip grid matches the lane grid');
+  assert.match(rule('mixer-ruler-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/, 'the ruler grid matches the chip grid');
+  assert.ok(rule('mixer-chip-row').includes('margin-bottom: 20px'), 'the chip gap is raised by 12px');
 });

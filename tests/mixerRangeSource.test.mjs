@@ -77,7 +77,8 @@ test('loopTarget runs in the position loop; startPosition on play', () => {
 test('the range tint and its zoom stop at the last lane bottom inside the lane area', () => {
   assert.ok(panel.includes('const lanesRef = useRef(null)'), 'lanes ref');
   assert.ok(panel.includes('const [rangeArea, setRangeArea] = useState(null)'), 'measured range area state');
-  assert.ok(panel.includes('videoUrl ? lanes.lastElementChild : musicLaneRef.current'), 'measures the last lane');
+  assert.ok(panel.includes('laneTrack && laneTrack.children[1]'), 'measures the lane box for the playhead');
+  assert.ok(panel.includes('const rangeLaneRect'), 'the range still uses the track row bottom');
   assert.ok(panel.includes('mixer-range-area'), 'tint and zoom have a lane-area wrapper');
   const areaAt = panel.indexOf('className="mixer-range-area"');
   assert.ok(areaAt > -1, 'lane-area wrapper exists');

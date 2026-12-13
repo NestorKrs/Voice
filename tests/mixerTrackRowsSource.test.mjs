@@ -94,14 +94,16 @@ test('the playhead is one element inside the 208px layer with the same percent c
   assert.ok(playheadStyle.includes('top: 0') && playheadStyle.includes('bottom: 0'), 'the playhead is full height');
 });
 
-test('the timer chip has its own row before the timeline rows', () => {
+test('the timer chip sits inside the timeline rows above the lanes', () => {
   const chipAt = panel.indexOf('className="mixer-chip-row"');
   const rowsAt = panel.indexOf('className="mixer-timeline-rows"');
+  const lanesAt = panel.indexOf('className="mixer-lanes-wrap"');
   assert.ok(chipAt > -1, 'the chip row exists');
   assert.ok(rowsAt > -1, 'the timeline rows exist');
-  assert.ok(chipAt < rowsAt, 'the chip row is before the timeline rows');
+  assert.ok(chipAt > rowsAt, 'the chip row is inside the timeline rows');
+  assert.ok(chipAt < lanesAt, 'the chip row is above the lanes wrap');
   assert.match(rule('mixer-chip-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/);
-  assert.ok(rule('mixer-chip-row').includes('margin-bottom: 8px'), 'the chip row keeps the 8px gap');
+  assert.ok(rule('mixer-chip-row').includes('margin-bottom: 20px'), 'the chip row keeps the raised 20px gap');
 });
 
 test('the timeline fills the rows area and the 1060px limit is gone', () => {

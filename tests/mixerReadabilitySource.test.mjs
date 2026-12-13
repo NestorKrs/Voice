@@ -12,13 +12,14 @@ test('the music strip drag readout uses two decimals and a sign', () => {
   assert.ok(fn.includes('Number.isFinite'), 'expected finite check in signedOffsetText');
 });
 
-test('the music name truncates in the track head and carries a title', () => {
-  const line = panel.split('\n').find((l) => l.includes('mixer-music-name'));
-  assert.ok(line, 'expected the music name line in the track head');
-  assert.match(line, /title=\{musicInfo\.name\}/);
-  const rule = css.split('\n').find((l) => l.includes('.mixer-track-head .mixer-music-name') && l.includes('text-overflow'));
-  assert.ok(rule, 'expected the track-head music name rule');
+test('the music name truncates under the lane and carries a title', () => {
+  const line = panel.split('\n').find((l) => l.includes('mixer-lane-caption-name'));
+  assert.ok(line, 'expected the music name line under the lane');
+  assert.match(line, /title=\{musicInfo \? musicInfo\.name : ''\}/);
+  const rule = css.split('\n').find((l) => l.includes('.mixer-lane-caption-name') && l.includes('text-overflow'));
+  assert.ok(rule, 'expected the lane caption music name rule');
   assert.match(rule, /text-overflow:\s*ellipsis/);
+  assert.equal(css.includes('.mixer-track-head .mixer-music-name'), false, 'the removed track-head music name rule is gone');
   assert.equal(css.includes('.mixer-track-name'), false, 'the old lane name rule is gone');
   assert.equal(css.includes('.mixer-track-name-accent'), false, 'the old accent rule is gone');
   assert.equal(css.includes('.mixer-head-name'), false, 'no head name rule may remain');

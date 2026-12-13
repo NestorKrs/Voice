@@ -22,7 +22,7 @@ test('the VIDEO header has the mute and volume controls, no Remove audio button,
   assert.equal(head.includes('Remove audio'), false, 'the Remove audio button must be gone from the lane header');
   assert.ok(panel.includes('const handleSplitAudioRemove'), 'the remove-audio function must stay');
   assert.ok(panel.includes('currently not in use'), 'the kept function must be marked currently not in use');
-  assert.ok(head.includes('Offset {signedOffsetText(videoOffset)}'), 'Offset must stay in the header');
+  assert.equal(head.includes('Offset {signedOffsetText(videoOffset)}'), false, 'Offset is gone from the header');
   assert.equal(head.includes('mixer-music-name'), false, 'the video name must not be in the header');
   assert.equal(head.includes('Duration {formatTime(videoDuration, 1)}'), false, 'the video Duration must not be in the header');
 });
@@ -53,22 +53,41 @@ test('the VIDEO and MUSIC captions sit under their lanes with the name centred a
   assert.ok(videoCaptionBlock.includes('formatTime(videoDuration, 1)'), 'the VIDEO caption must use the video Duration format');
   assert.ok(panel.includes("title={musicInfo ? musicInfo.name : ''}"), 'the MUSIC caption must show the music name');
   assert.ok(panel.includes('formatTime(musicInfo.total, musicInfo.rate)'), 'the MUSIC caption must use the music length');
-  assert.ok(panel.includes('mixer-music-name" title={musicInfo.name}'), 'the MUSIC header name stays (only the VIDEO header is cleared)');
-  assert.ok(panel.includes('mixer-music-length" title="Music length"'), 'the MUSIC header length stays');
+  assert.equal(panel.includes('mixer-music-name" title={musicInfo.name}'), false, 'the MUSIC header name is gone; the caption carries it');
+  assert.equal(panel.includes('mixer-music-length" title="Music length"'), false, 'the MUSIC header length is gone; the caption carries it');
   assert.ok(css.includes('.mixer-lane-caption'), 'App.css must style the caption row');
   assert.ok(css.includes('grid-column: 2; grid-row: 2;'), 'the caption must sit under the lane, not in the header');
 });
 
-test('the dock lost its controls row and Remove audio text, and keeps Replace/Remove video/Export SRT', () => {
+test('the dock keeps Export SRT and the hidden picker, while Replace/Remove move to the video header controls', () => {
   assert.equal(panel.includes('mixer-video-dock-controls'), false, 'the dock controls row must be gone');
   assert.equal(panel.includes('>Remove audio</button>'), false, 'the dock Remove audio text button must be gone');
   const dockAt = panel.indexOf("className={'mixer-video-dock'");
   const dockEnd = panel.lastIndexOf(': null}', panel.indexOf('mixer-message'));
   const dock = panel.slice(dockAt, dockEnd);
-  assert.ok(dock.includes('aria-label="Replace video"'), 'the dock must keep Replace video');
-  assert.ok(dock.includes('aria-label="Remove video"'), 'the dock must keep Remove video');
   assert.ok(dock.includes('Export SRT'), 'the dock must keep Export SRT');
-  assert.ok(dock.includes("aria-label={mixerFullscreen ? 'Exit full screen' : 'Full screen'}"), 'the dock must keep Full screen');
+  assert.ok(dock.includes('onClick={onExportVideoSrt}'), 'the dock Export SRT must call the handler');
+  assert.equal(dock.includes('aria-label="Replace video"'), false, 'Replace video moved out of the dock');
+  assert.equal(dock.includes('aria-label="Remove video"'), false, 'Remove video moved out of the dock');
+  const actionsAt = dock.indexOf('mixer-video-dock-actions');
+  assert.ok(actionsAt > -1, 'the dock buttons row must exist');
+  const actionsRow = dock.slice(actionsAt);
+  assert.equal(actionsRow.includes('aria-label={mixerFullscreen ? \'Exit full screen\' : \'Full screen\'}'), false, 'Full screen is not in the dock actions row');
+  assert.equal(actionsRow.includes('mixer-video-fullscreen-btn'), false, 'the fullscreen button is not in the dock actions row');
+  assert.equal(actionsRow.includes('Replace video'), false, 'Replace is not in the dock actions row');
+  assert.equal(actionsRow.includes('Remove video'), false, 'Remove is not in the dock actions row');
+  const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  assert.ok(headerAt > -1, 'the VIDEO header exists');
+  const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
+  const header = panel.slice(headerAt, headerEnd);
+  const labels = ['Remove video', 'Duck the video audio under the voice', 'Loop the video until the end of the mix', 'Replace video'];
+  const order = labels.map((label) => header.indexOf(label));
+  for (let i = 0; i < labels.length; i += 1) assert.ok(order[i] > -1, 'the header must have ' + labels[i]);
+  for (let i = 1; i < order.length; i += 1) assert.ok(order[i] > order[i - 1], 'the four buttons must be in order Remove, Duck, Loop, Replace');
+  assert.ok(header.includes('onClick={handleRemoveVideo}'), 'the header Remove must call the handler');
+  assert.ok(header.includes('onClick={openVideoDockPicker}'), 'the header Replace must call the handler');
+  assert.ok(header.includes('aria-pressed={videoLoop}'), 'the video Loop must be toggleable');
+  assert.ok(header.includes('title="Video duck is not available yet."') && header.includes('disabled'), 'Duck must carry the exact disabled title');
 });
 
 test('split failures show the exact reason in the lane and the status log', () => {

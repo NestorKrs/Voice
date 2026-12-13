@@ -53,16 +53,21 @@ test('MixerVideo writes muted and volume on the element on mount and on change',
   assert.equal(video.includes('revokeObjectURL'), false, 'MixerVideo must not revoke the URL on unmount');
 });
 
-test('the dock keeps exactly one Remove video X in its buttons row', () => {
+test('the video header carries the Remove video X and the dock carries none', () => {
+  const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  assert.ok(headerAt > -1, 'the VIDEO header exists');
+  const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
+  const header = panel.slice(headerAt, headerEnd);
+  assert.equal((header.match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'the header must have the Remove video X');
+  assert.ok(header.includes('aria-label="Remove video"'), 'the kept X must be Remove video');
+  assert.ok(header.includes('onClick={handleRemoveVideo}'), 'the header X must call the handler');
   const block = rowBlock();
   const actionsAt = block.indexOf('mixer-video-dock-actions');
   assert.ok(actionsAt > -1, 'the dock buttons row must exist');
   const actions = block.slice(actionsAt);
-  assert.equal((actions.match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'exactly one remove X');
-  assert.ok(actions.includes('aria-label="Remove video"'), 'the kept X must be Remove video');
-  assert.equal(block.includes('aria-label="Remove video audio"'), false, 'the audio-only X must be gone');
+  assert.equal((actions.match(/className="icon-btn mixer-remove"/g) || []).length, 0, 'the dock must carry no Remove video X');
+  assert.equal(panel.includes('aria-label="Remove video audio"'), false, 'the audio-only X must be gone');
   assert.equal(panel.includes('const removeVideoAudio'), false, 'there is no audio-only remove handler');
   assert.equal(panel.includes('Remove video audio'), false, 'the removed label must not remain');
   assert.equal(block.includes('mixer-video-dock-controls'), false, 'the dock controls row must be gone');
-  assert.ok(actions.includes('onClick={handleRemoveVideo}'), 'the Remove video button must call the handler');
 });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.290-beta - 2026-12-13
+- Batch 20261213-4 Task 2 (layout): playhead ends at the last lane bottom, Undo/Redo/Zoom out/in removed from the icon row with controlRef zoomIn/zoomOut kept, timer centred on the wave area with +12px gap, dashed load box inset 6px, VOICE/SFX/MUSIC/VIDEO and the chunk dropdown teal, music name/length only under the lane, Offset text removed; mixerVideoLayoutSource/mixerVideoLane/mixerVideoMuteSource/mixerVideoDockSource/mixerVideoPanelSource retargeted.
+- Batch 20261213-4 Task 3 (SRT): buildMixerCues reads the mixer's start/end segments so the handler exports the same captionSegmentsRef the strip shows; empty-text message and format unchanged; tests/mixerSrtSource.test.mjs.
+- Batch 20261213-4 Task 4 (video box): subtitle clamp(9px, 3.4cqw, 22px) max 2 lines, plain round size thumb, fullscreen button bottom-right of the box, Ctrl+Shift+Space video fullscreen with App skipping the text toggle only while the Mixer has a video, fullscreen bottom gap removed, shortcuts entry and README line; tests/mixerVideoBoxSource.test.mjs.
+- Batch 20261213-4 Task 5 (video header): Remove/Duck(disabled exact title)/Loop/Replace in the video controls, loop modulo playback and lane repeats, Duck unavailable title, Export SRT stays in the dock; tests/mixerVideoHeaderSource.test.mjs. Full npm test 2187/0.
+
 ## 0.2.289-beta - 2026-12-13
 - Mixer video section fixes: fixed-height 88px subtitle box (36px teal centred text on the deep-dark app background, always rendered so layout no longer jumps), video centred in the 16:9 frame, centred dock title, size-slider bubble without px, size row hidden in full screen, video-lane waveform fixed by drawing the buildPeaks level mins/maxs (the flat-array index flattened every peak to 0), Remove audio button removed from the VIDEO header (handler kept, marked currently not in use); tests/mixerVideoLane, mixerVideoLayoutSource and mixerVideoSource retargeted.
 

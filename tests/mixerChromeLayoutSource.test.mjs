@@ -8,7 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
 const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 
-test('the timer chip is before mixer-timeline-rows and the ruler sits above the lanes', () => {
+test('the timer chip is inside mixer-timeline-rows, above the lanes, and the ruler sits above the lanes', () => {
   const timelineRows = panel.indexOf('className="mixer-timeline-rows"');
   const lanesWrap = panel.indexOf('className="mixer-lanes-wrap"');
   const ruler = panel.indexOf('className="mixer-ruler"');
@@ -21,7 +21,8 @@ test('the timer chip is before mixer-timeline-rows and the ruler sits above the 
   assert.ok(clipTimeRow > -1, 'clip-time-row must exist');
   assert.ok(lanes > -1, 'mixer-lanes must exist');
 
-  assert.ok(clipTimeRow < timelineRows, 'the timer chip is above mixer-timeline-rows');
+  assert.ok(clipTimeRow > timelineRows, 'the timer chip is inside mixer-timeline-rows');
+  assert.ok(clipTimeRow < lanesWrap, 'the timer chip is above the lanes wrap');
   assert.ok(lanesWrap > timelineRows, 'the lanes wrap is inside mixer-timeline-rows');
   assert.ok(ruler > lanesWrap && lanes > ruler, 'ruler is above lanes inside the lanes wrap');
 });

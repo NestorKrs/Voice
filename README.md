@@ -111,6 +111,7 @@ The same list is in the app (keyboard button or `?`); the Mixer group comes firs
 - `Double-click` — Play a file preview; toggle a folder
 - `F` — Toggle the folder panel and focus its filter
 - `Ctrl + F` — Focus the text search field
+- `Ctrl + Shift + Space` — Toggle the video full screen (only with a video loaded)
 
 Run: npm install, then npm run dev, then open http://127.0.0.1:5180/. Tests: npm test.
 Web build: npm run build makes dist/, built for the path /voice/app/ (set in vite.config.js).

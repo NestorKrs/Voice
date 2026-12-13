@@ -54,8 +54,11 @@ export function buildMixerCues(segments) {
   if (!Array.isArray(segments)) return [];
   const sorted = segments
     .map((s) => ({
-      startSec: Number(s && s.startSec),
-      endSec: Number(s && s.endSec),
+      // The mixer builds segments with start/end; the clip export and the
+      // pure tests use startSec/endSec. Read both so the same caption
+      // segments feed the subtitle strip and the SRT without a copy.
+      startSec: Number(s && (s.startSec !== undefined ? s.startSec : s.start)),
+      endSec: Number(s && (s.endSec !== undefined ? s.endSec : s.end)),
       text: s && s.text ? stripDirectives(s.text) : '',
     }))
     .filter((s) => Number.isFinite(s.startSec) && Number.isFinite(s.endSec) && s.endSec > s.startSec)

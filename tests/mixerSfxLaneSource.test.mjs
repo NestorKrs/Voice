@@ -167,13 +167,14 @@ test('the SFX header reads SFX, mute, volume slider, Remove X like the other lan
   assert.ok(panel.includes('max="1.5"'));
 });
 
-test('Undo, Redo and Zoom sit in the row under all lanes, exactly once each', () => {
+test('Undo, Redo and Zoom are on the controlRef handle, not in the row under all lanes', () => {
   const rowAt = panel.indexOf('className="mixer-mix-row"');
   const row = panel.slice(rowAt, panel.indexOf('className="mixer-message"', rowAt));
   for (const label of ['aria-label="Undo"', 'aria-label="Redo"', 'aria-label="Zoom out"', 'aria-label="Zoom in"']) {
-    assert.ok(row.includes(label), label + ' must be in the under-lanes row');
-    assert.equal((panel.match(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length, 1, label + ' rendered once');
+    assert.equal(row.includes(label), false, label + ' must be gone from the under-lanes row');
   }
+  assert.ok(panel.includes('undo: onMixerUndo') && panel.includes('redo: onMixerRedo'));
+  assert.ok(panel.includes('zoomIn:') && panel.includes('zoomOut:'));
 });
 
 test('lane Duck is wired through master gain and the duck envelope; the SFX loop button is gone', () => {

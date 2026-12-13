@@ -398,16 +398,18 @@ export default function App() {
     };
   }, []);
 
+  const [mixerHasVideo, setMixerHasVideo] = useState(false);
   useEffect(() => {
     const handleTextFullscreen = (event) => {
       if (event.ctrlKey && event.shiftKey && (event.code === 'Space' || event.key === ' ')) {
+        if (mixerOpen && mixerHasVideo) return;
         event.preventDefault();
         setTextFullscreen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleTextFullscreen, true);
     return () => window.removeEventListener('keydown', handleTextFullscreen, true);
-  }, []);
+  }, [mixerOpen, mixerHasVideo]);
   // The drawer mounts lazily, so the stored weight has to be applied here too.
   useEffect(() => {
     document.body.style.setProperty('--font-weight', String(settings.fontWeight));
@@ -2703,7 +2705,7 @@ export default function App() {
                   </div>
                   {mixerOpen ? (
                     <MixerErrorBoundary onClose={closeMixer} onError={(error) => logEvent('Mixer error: ' + (error && error.message ? error.message : String(error)))}>
-                      <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} mixerFullscreen={mixerFullscreen} mixerFullscreenError={mixerFullscreenError} onToggleMixerFullscreen={toggleMixerFullscreen} />
+                      <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} mixerFullscreen={mixerFullscreen} mixerFullscreenError={mixerFullscreenError} onToggleMixerFullscreen={toggleMixerFullscreen} onVideoAvailabilityChange={setMixerHasVideo} />
                     </MixerErrorBoundary>
                   ) : ! (libraryOpen && !editorOpen) ? (
                     <>

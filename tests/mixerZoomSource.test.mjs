@@ -30,18 +30,16 @@ test('double-click shows full view through setMixView', () => {
   assert.ok(panel.includes('if (insideBlock) {'));
 });
 
-test('zoom buttons exist with the four titles and disabled expressions', () => {
-  assert.ok(panel.includes('aria-label="Zoom out"'));
-  assert.ok(panel.includes('aria-label="Zoom in"'));
-  assert.ok(panel.includes("'Already showing everything.'"));
-  assert.ok(panel.includes("'Maximum zoom.'"));
-  assert.ok(panel.includes("'Zoom out'"));
-  assert.ok(panel.includes("'Zoom in'"));
-  assert.ok(panel.includes('disabled={isFullView(currentMixView, mixSamples)}'));
-  assert.ok(panel.includes('disabled={currentMixView.span <= MIN_SPAN}'));
-  const outAt = panel.indexOf('aria-label="Zoom out"');
-  const rowAt = panel.indexOf('className="mixer-mix-row"');
-  assert.ok(outAt > rowAt, 'zoom buttons sit in the row under all lanes');
+test('zoom stays on the controlRef handle through zoomAt, with no buttons in the row', () => {
+  assert.ok(panel.includes('zoomIn:') && panel.includes('zoomOut:'));
+  assert.ok(panel.includes('zoomInRef.current = onZoomInClick'));
+  assert.ok(panel.includes('zoomOutRef.current = onZoomOutClick'));
+  assert.ok(panel.includes('zoomAt(currentMixView, mixSamples, 1.5,'));
+  assert.ok(panel.includes('zoomAt(currentMixView, mixSamples, 1 / 1.5,'));
+  assert.equal((panel.match(/aria-label="Zoom out"/g) || []).length, 0);
+  assert.equal((panel.match(/aria-label="Zoom in"/g) || []).length, 0);
+  assert.equal(panel.includes("'Already showing everything.'"), false);
+  assert.equal(panel.includes("'Maximum zoom.'"), false);
 });
 
 test('ensureVisible is used only inside a playing branch', () => {

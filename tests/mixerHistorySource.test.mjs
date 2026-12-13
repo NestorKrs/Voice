@@ -28,13 +28,14 @@ test('push is called by the commit helper; music pointermove commits periodicall
   assert.ok(musicMove.includes('commitMusicClip('), 'music pointermove must commit periodically');
 });
 
-test('the two icon buttons and the four titles exist', () => {
-  assert.ok(panel.includes('aria-label="Undo"'));
-  assert.ok(panel.includes('aria-label="Redo"'));
-  assert.ok(panel.includes("'Nothing to undo.'"));
-  assert.ok(panel.includes("'Nothing to redo.'"));
-  assert.ok(panel.includes(": 'Undo'"));
-  assert.ok(panel.includes(": 'Redo'"));
+test('undo, redo and zoom live on the controlRef handle, not in the icon row', () => {
+  assert.ok(panel.includes('undo: onMixerUndo'));
+  assert.ok(panel.includes('redo: onMixerRedo'));
+  assert.ok(panel.includes('zoomIn:') && panel.includes('zoomOut:'));
+  assert.equal((panel.match(/aria-label="Undo"/g) || []).length, 0, 'the Undo button is gone from the row');
+  assert.equal((panel.match(/aria-label="Redo"/g) || []).length, 0, 'the Redo button is gone from the row');
+  assert.equal((panel.match(/aria-label="Zoom out"/g) || []).length, 0, 'the Zoom out button is gone');
+  assert.equal((panel.match(/aria-label="Zoom in"/g) || []).length, 0, 'the Zoom in button is gone');
 });
 
 test('the key combinations appear in the Mixer key handler', () => {

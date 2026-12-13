@@ -38,16 +38,20 @@ test('the under-lane controls row is gone', () => {
   assert.equal((panel.match(/className="mixer-track-controls"/g) || []).length, 0);
 });
 
-test('the toolbar row follows the lanes and all seven buttons are unchanged', () => {
+test('the toolbar row follows the lanes and keeps folder, loop and the range toggle', () => {
   const mixRow = panel.indexOf('className="mixer-mix-row"');
   const ruler = panel.indexOf('className="mixer-ruler"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const lanes = panel.indexOf('className="mixer-lanes"');
   assert.ok(mixRow > -1 && ruler > -1 && clipTimeRow > -1 && lanes > -1, 'expected all elements');
   assert.ok(clipTimeRow < ruler && ruler < lanes && lanes < mixRow, 'the order must be clip-time-row < ruler < lanes < mixRow');
-  for (const label of ['Folder panel', 'Loop playback', 'Undo', 'Redo', 'Zoom out', 'Zoom in', 'Toggle the range']) {
+  for (const label of ['Folder panel', 'Loop playback', 'Toggle the range']) {
     assert.equal(count(`aria-label="${label}"`), 1, `toolbar button: ${label}`);
   }
+  for (const label of ['Undo', 'Redo', 'Zoom out', 'Zoom in']) {
+    assert.equal(count(`aria-label="${label}"`), 0, `toolbar button must be gone: ${label}`);
+  }
+  assert.ok(panel.includes('zoomIn:') && panel.includes('zoomOut:'), 'zoom stays on the controlRef handle');
 });
 
 test('the playhead is one element and the short head stretches to the collapsed lane height', () => {

@@ -24,7 +24,9 @@ test('every clipView total is mixSamples, never mixSec seconds', () => {
   assert.ok(panel.includes('panByPixels(pan.view, mixSamples,'), 'pan total');
   assert.ok(panel.includes('isFullView(pan.view, mixSamples)'), 'pan full check');
   assert.ok(panel.includes('zoomAt(currentMixView, mixSamples,'), 'zoom button total');
-  assert.ok(panel.includes('isFullView(currentMixView, mixSamples)'), 'zoom-out disabled check');
+  assert.ok(panel.includes('zoomAt(currentMixView, mixSamples,'), 'zoom-in total');
+  assert.equal(panel.includes('aria-label="Zoom out"'), false, 'the zoom-out button is gone; the handler is on controlRef');
+  assert.equal(panel.includes('isFullView(currentMixView, mixSamples)'), false, 'the old disabled expression rode with the button');
   assert.equal(panel.includes('zoomAt(base, mixSec,'), false);
   assert.equal(panel.includes('panByPixels(pan.view, mixSec,'), false);
   assert.equal(panel.includes('isFullView(currentMixView, mixSec)'), false);

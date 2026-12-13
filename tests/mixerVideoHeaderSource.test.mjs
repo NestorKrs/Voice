@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
+const video = readFileSync(join(root, 'src/MixerVideo.jsx'), 'utf8');
+
+const videoHeader = () => {
+  const at = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  assert.ok(at > -1, 'the VIDEO header exists');
+  const end = panel.indexOf('<VideoAudioLane', at);
+  assert.ok(end > at, 'the lane follows the header');
+  return panel.slice(at, end);
+};
+
+test('the video controls row has Remove, Duck, Loop, Replace in that order, after the volume slider', () => {
+  const header = videoHeader();
+  const sliderAt = header.indexOf('aria-label="Video volume"');
+  assert.ok(sliderAt > -1, 'the video volume slider must stay first');
+  const labels = [
+    'Remove video',
+    'Duck the video audio under the voice',
+    'Loop the video until the end of the mix',
+    'Replace video',
+  ];
+  const positions = labels.map((label) => header.indexOf(label, sliderAt));
+  for (let i = 0; i < labels.length; i += 1) assert.ok(positions[i] > sliderAt, 'the header must have ' + labels[i]);
+  for (let i = 1; i < positions.length; i += 1) assert.ok(positions[i] > positions[i - 1], 'the four buttons must stay in order after the slider');
+  const remove = header.indexOf('aria-label="Remove video"');
+  assert.ok(header.slice(remove, remove + 220).includes('onClick={handleRemoveVideo}'), 'Remove must call the remove handler');
+  const replace = header.indexOf('aria-label="Replace video"');
+  assert.ok(header.slice(replace, replace + 260).includes('onClick={openVideoDockPicker}'), 'Replace must call the picker handler');
+});
+
+test('the preview box keeps only Export SRT and the fullscreen button; the dock has no round icons', () => {
+  const dockAt = panel.indexOf("className={'mixer-video-dock'");
+  assert.ok(dockAt > -1, 'the dock exists');
+  const dockEnd = panel.indexOf('mixer-message', dockAt);
+  const dock = panel.slice(dockAt, dockEnd);
+  assert.equal((dock.match(/className="icon-btn"/g) || []).length, 0, 'the dock must hold no round icon button');
+  assert.equal((dock.match(/className="icon-btn mixer-remove"/g) || []).length, 0, 'the dock must hold no Remove video X');
+  assert.ok(dock.includes('Export SRT'), 'Export SRT stays under the video box');
+  assert.ok(dock.includes('mixer-video-fullscreen-btn'), 'the fullscreen button is the only round icon in the box');
+  const stageAt = panel.indexOf('className="mixer-video-stage"');
+  const stageEnd = panel.indexOf('mixer-video-dock-size-row', stageAt);
+  const stage = panel.slice(stageAt, stageEnd);
+  assert.ok(stage.includes('mixer-video-fullscreen-btn'), 'the fullscreen button sits inside the video box');
+  const stageIcons = stage.match(/className="icon-btn[^"]*"/g) || [];
+  assert.equal(stageIcons.length, 1, 'the box has exactly one round icon');
+  assert.equal((stage.match(/mixer-video-fullscreen-btn/g) || []).length, 1, 'that icon is the fullscreen button');
+  assert.equal((stage.match(/icon-btn mixer-remove/g) || []).length, 0, 'the box has no Remove video X');
+});
+
+test('Loop has aria-pressed, and the modulo and lane repeat code exist', () => {
+  assert.ok(panel.includes('aria-pressed={videoLoop}'), 'the video Loop must be toggleable');
+  assert.ok(panel.includes('setVideoLoop(!videoLoop)'), 'the Loop click must toggle the state');
+  assert.ok(panel.includes('loop={videoLoop}'), 'the panel must pass loop to the video and lane');
+  assert.ok(video.includes('const looped = Boolean(loop) && durationSec > 0'), 'the playback must use the modulo');
+  assert.ok(video.includes('((positionSec - offsetSec) % durationSec + durationSec) % durationSec'), 'the playback must modulo the video time');
+  assert.ok(video.includes('if (loop && mixSec > durationSec)'), 'the lane must repeat to the mix end when looping');
+  assert.ok(video.includes('drawWindow(offsetSec + k * durationSec)'), 'the lane must draw each repeat');
+});
+
+test('Duck exists with the exact disabled title and the video header has no speech or counter calls', () => {
+  const header = videoHeader();
+  assert.ok(header.includes('aria-label="Duck the video audio under the voice"'), 'Duck must keep its aria-label');
+  assert.ok(header.includes('title="Video duck is not available yet."'), 'Duck must carry the exact disabled title');
+  assert.ok(header.includes('disabled'), 'Duck must be disabled while the route is unavailable');
+  assert.equal(header.includes('requestSpeech'), false, 'the header must not call requestSpeech');
+  assert.equal(header.includes('counter'), false, 'the header must not touch the request counter');
+  assert.equal(header.includes('fetch('), false, 'the header must not fetch');
+});

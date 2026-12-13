@@ -71,18 +71,15 @@ test('clip editor head rules unchanged', () => {
   assert.equal(clipHeadActions.includes('grid-template-columns'), false, 'clip editor head must not have grid layout');
 });
 
-test('the music file name and length sit in the MUSIC header', () => {
+test('the MUSIC header keeps its label and icons; the file name and length sit under the lane', () => {
   assert.equal(panel.includes('mixer-head-name'), false, 'no head name may remain');
   assert.equal(panel.includes('mixer-music-title'), false, 'no head music title may remain');
   assert.match(panel, /mixer-track-head-name">MUSIC<\/span>/);
-  assert.match(panel, /className="mixer-music-name" title=\{musicInfo\.name\}/);
-  const nameAt = panel.indexOf('mixer-music-name');
-  const loopAt = panel.indexOf('aria-label="Loop the music');
-  assert.ok(nameAt > loopAt && loopAt > -1, 'the file name sits after the music icons, not at the row start');
+  assert.equal(panel.includes('mixer-music-name" title={musicInfo.name}'), false, 'the header file name is gone; the caption carries it');
+  assert.equal(panel.includes('mixer-music-length" title="Music length"'), false, 'the header length is gone; the caption carries it');
+  const captionAt = panel.indexOf("mixer-lane-caption-name\" title={musicInfo ? musicInfo.name : ''}");
+  assert.ok(captionAt > -1, 'the MUSIC caption carries the file name');
+  assert.ok(panel.includes('formatTime(musicInfo.total, musicInfo.rate)'), 'the caption carries the length');
   assert.equal(panel.includes('mixer-music-duration'), false, 'no duration span may remain in the top row');
   assert.equal(css.includes('.mixer-music-duration'), false, 'the old duration rule must be gone');
-  assert.match(panel, /className="mixer-music-length" title="Music length"/);
-  assert.match(panel, /formatTime\(musicInfo\.total, musicInfo\.rate\)/);
-  const lenAt = panel.indexOf('mixer-music-length');
-  assert.ok(lenAt > loopAt && loopAt > -1, 'the length sits in the MUSIC header after the loop button');
 });

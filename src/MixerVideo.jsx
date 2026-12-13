@@ -14,8 +14,7 @@ export function videoFormatError(code) {
 }
 
 export function MixerVideo({
-  url, name, durationSec, offsetSec, positionSec, playing, visible,
-  caption, audioRemoved, stripActive, error, muted, volume, fullscreenRef,
+  url, name, durationSec, offsetSec, positionSec, playing, visible, loop, caption, audioRemoved, stripActive, error, muted, volume, fullscreenRef,
   onLoadedMetadata, onMetadata, onPlayError,
   onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripPointerCancel, onStripDoubleClick,
 }) {
@@ -49,12 +48,17 @@ export function MixerVideo({
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    const target = videoTargetSec(positionSec, offsetSec, durationSec);
-    const pastEnd = durationSec > 0 && positionSec - offsetSec >= durationSec;
-    if (!playing || !visible) {
+    const looped = Boolean(loop) && durationSec > 0;
+    const visibleNow = looped ? positionSec >= offsetSec : visible;
+    const targetSec = looped
+      ? ((positionSec - offsetSec) % durationSec + durationSec) % durationSec
+      : videoTargetSec(positionSec, offsetSec, durationSec).sec;
+    const target = { sec: targetSec, visible: visibleNow };
+    const pastEnd = durationSec > 0 && positionSec - offsetSec >= durationSec && !looped;
+    if (!playing || !target.visible) {
       if (!video.paused) video.pause();
       lastPlayRef.current = false;
-      if (!visible) {
+      if (!target.visible) {
         // Past the end the last frame stays on screen; before the start the
         // first frame does. A seek that cannot happen yet is ignored.
         const hold = pastEnd ? durationSec : 0;
@@ -68,7 +72,7 @@ export function MixerVideo({
       }
       return;
     }
-    if (!visible) {
+    if (!target.visible) {
       if (!video.paused) video.pause();
       lastPlayRef.current = false;
       return;
@@ -86,7 +90,7 @@ export function MixerVideo({
         });
       }
     }
-  }, [playing, positionSec, offsetSec, durationSec, visible, url, onPlayError]);
+  }, [playing, positionSec, offsetSec, durationSec, visible, loop, url, onPlayError]);
 
   return (
     <div className="mixer-video-block">
@@ -133,7 +137,7 @@ export function MixerVideo({
 }
 
 export function VideoAudioLane({
-  peaks, durationSec, offsetSec, muted, reason, viewStartSec, viewSpanSec, dragActive,
+  peaks, durationSec, offsetSec, muted, reason, viewStartSec, viewSpanSec, dragActive, loop, mixSec,
   onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick,
 }) {
   const canvasRef = useRef(null);
@@ -155,8 +159,6 @@ export function VideoAudioLane({
     const x0 = ((offsetSec - viewStartSec) / viewSpanSec) * canvas.width;
     const x1 = ((offsetSec + durationSec - viewStartSec) / viewSpanSec) * canvas.width;
     if (x1 <= 0 || x0 >= canvas.width) return;
-    const left = Math.max(0, x0);
-    const right = Math.min(canvas.width, x1);
     const centre = canvas.height / 2;
     // buildPeaks returns a {levels:[{mins,maxes}]} pyramid, not a flat
     // array; drawing peaks[i] gave NaN->0 for every column (flat line).
@@ -173,28 +175,41 @@ export function VideoAudioLane({
       mins = peaks.levels[level].mins;
       maxes = peaks.levels[level].maxes;
     }
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let x = Math.round(left); x < right; x += 2) {
-      const frac = (x - left) / Math.max(1, right - left);
-      let low = 0;
-      let high = 0;
-      if (mins) {
-        const idx = Math.min(mins.length - 1, Math.floor(frac * mins.length));
-        low = mins[idx];
-        high = maxes[idx];
+    // Draw one span of the video waveform. A loop repeats the same span at
+    // each period so the lane shows the video to the end of the mix.
+    const drawWindow = (startSec) => {
+      const leftX = ((startSec - viewStartSec) / viewSpanSec) * canvas.width;
+      const rightX = ((startSec + durationSec - viewStartSec) / viewSpanSec) * canvas.width;
+      if (rightX <= 0 || leftX >= canvas.width) return;
+      const left = Math.max(0, leftX);
+      const right = Math.min(canvas.width, rightX);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = Math.round(left); x < right; x += 2) {
+        const frac = (x - left) / Math.max(1, right - left);
+        let low = 0;
+        let high = 0;
+        if (mins) {
+          const idx = Math.min(mins.length - 1, Math.floor(frac * mins.length));
+          low = mins[idx];
+          high = maxes[idx];
+        }
+        ctx.moveTo(x + 0.5, centre - high * centre);
+        ctx.lineTo(x + 0.5, centre - low * centre);
       }
-      ctx.moveTo(x + 0.5, centre - high * centre);
-      ctx.lineTo(x + 0.5, centre - low * centre);
+      ctx.stroke();
+    };
+    drawWindow(offsetSec);
+    if (loop && mixSec > durationSec) {
+      for (let k = 1; offsetSec + k * durationSec < mixSec; k += 1) drawWindow(offsetSec + k * durationSec);
     }
-    ctx.stroke();
     ctx.strokeStyle = line;
     ctx.beginPath();
     ctx.moveTo(0, centre + 0.5);
     ctx.lineTo(canvas.width, centre + 0.5);
     ctx.stroke();
-  }, [peaks, durationSec, offsetSec, viewStartSec, viewSpanSec]);
+  }, [peaks, durationSec, offsetSec, viewStartSec, viewSpanSec, loop, mixSec]);
 
   return (
     <div
