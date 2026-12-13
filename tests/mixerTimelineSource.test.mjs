@@ -4,11 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+const draw = readFileSync(new URL('../src/mixerDraw.js', import.meta.url), 'utf8');
 
 test('MixerPanel imports peaksForRange and buildPeaks from waveformPeaks.js', () => {
-  assert.match(panel, /import \{ buildPeaks, peaksForRange \} from '\.\/waveformPeaks\.js'/);
+  assert.match(panel, /import \{ buildPeaks \} from '\.\/waveformPeaks\.js'/);
+  assert.match(draw, /import \{ peaksForRange \} from '\.\/waveformPeaks\.js'/);
   assert.ok(panel.includes('buildPeaks('), 'buildPeaks must be called');
-  assert.ok(panel.includes('peaksForRange('), 'peaksForRange must be called');
+  assert.ok(draw.includes('peaksForRange('), 'peaksForRange must be called');
 });
 
 test('MixerPanel draws each lane on a canvas', () => {

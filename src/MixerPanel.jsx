@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS, MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS } from './mixLoad.js';
 import { formatTime } from './clipCuts.js';
-import { buildPeaks, peaksForRange } from './waveformPeaks.js';
+import { buildPeaks } from './waveformPeaks.js';
 import { snapToQuiet } from './clipSnap.js';
 import { fullView, clampView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
 import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
@@ -11,9 +11,9 @@ import { createMixEngine } from './mixEngine.js';
 import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTrim.js';
 import { createHistory, push, redo, undo } from './mixHistory.js';
 import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
-import { clipLayout, peakWindow } from './mixLayout.js';
+import { clipLayout } from './mixLayout.js';
 import { SNAP_PX, snapSeconds } from './mixSnap.js';
-import { rulerTicks } from './mixView.js';
+import { drawVoiceLane, drawMusicLane, drawRuler, drawSfxLane } from './mixerDraw.js';
 import { renderMix } from './mixExport.js';
 import { mixSeconds, clipEndSec } from './mixTimeline.js';
 import { MAX_SFX_CLIP_SECONDS, MAX_SFX_CLIPS, packRows } from './mixSfx.js';
@@ -2383,89 +2383,29 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const panel = styles.getPropertyValue('--panel').trim();
     const dpr = window.devicePixelRatio || 1;
 
-    const draw = (canvas, info, viewStart, viewSpan) => {
-      if (!canvas) return;
-      const css = canvas.getBoundingClientRect();
+    const view = mixView || fullView(mixSamples);
+    const voiceCanvas = voiceCanvasRef.current;
+    if (voiceCanvas) {
+      const css = voiceCanvas.getBoundingClientRect();
       const deviceWidth = Math.max(1, Math.round(css.width * dpr));
       const deviceHeight = Math.max(1, Math.round(css.height * dpr));
-      canvas.width = deviceWidth;
-      canvas.height = deviceHeight;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      if (!info) {
-        ctx.clearRect(0, 0, deviceWidth, deviceHeight);
-        return;
-      }
-      const centre = deviceHeight / 2;
-      ctx.fillStyle = panel;
-      ctx.fillRect(0, 0, deviceWidth, deviceHeight);
-      ctx.strokeStyle = line;
-      ctx.beginPath();
-      ctx.moveTo(0, centre);
-      ctx.lineTo(deviceWidth, centre);
-      ctx.stroke();
-      // Voice peaks only in the part of the view they occupy (left fraction
-      // voiceSec/mixSec of a full view), never stretched over the whole lane.
-      const voiceStart = Math.max(viewStart, 0);
-      const voiceEnd = Math.min(viewStart + viewSpan, info.total);
-      if (viewSpan > 0 && voiceEnd > voiceStart) {
-        const x0 = Math.round(((voiceStart - viewStart) / viewSpan) * deviceWidth);
-        const voiceWidth = Math.max(1, Math.round(((voiceEnd - voiceStart) / viewSpan) * deviceWidth));
-        const { min, max } = peaksForRange(info.peaks, info.samples, voiceStart, voiceEnd, voiceWidth);
-        ctx.strokeStyle = accent;
-        ctx.beginPath();
-        for (let x = 0; x < voiceWidth; x += 1) {
-          ctx.moveTo(x0 + x + 0.5, centre - max[x] * centre);
-          ctx.lineTo(x0 + x + 0.5, centre - min[x] * centre);
-        }
-        ctx.stroke();
-      }
-    };
-
-    const view = mixView || fullView(mixSamples);
-    draw(voiceCanvasRef.current, voiceInfo, view.start, view.span);
+      voiceCanvas.width = deviceWidth;
+      voiceCanvas.height = deviceHeight;
+      const ctx = voiceCanvas.getContext('2d');
+      if (ctx) drawVoiceLane(ctx, { deviceWidth, deviceHeight, info: voiceInfo, viewStart: view.start, viewSpan: view.span, accent, line, panel });
+    }
 
     // Music: only the cropped clip's peaks, inside its block on the timeline.
-    const drawMusic = () => {
-      const canvas = musicCanvasRef.current;
-      if (!canvas) return;
-      const css = canvas.getBoundingClientRect();
+    const musicCanvas = musicCanvasRef.current;
+    if (musicCanvas) {
+      const css = musicCanvas.getBoundingClientRect();
       const deviceWidth = Math.max(1, Math.round(css.width * dpr));
       const deviceHeight = Math.max(1, Math.round(css.height * dpr));
-      canvas.width = deviceWidth;
-      canvas.height = deviceHeight;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.clearRect(0, 0, deviceWidth, deviceHeight);
-      if (!musicInfo) return;
-      const centre = deviceHeight / 2;
-      ctx.fillStyle = panel;
-      ctx.fillRect(0, 0, deviceWidth, deviceHeight);
-      ctx.strokeStyle = line;
-      ctx.beginPath();
-      ctx.moveTo(0, centre);
-      ctx.lineTo(deviceWidth, centre);
-      ctx.stroke();
-      const trim = musicTrimNow();
-      const win = peakWindow({
-        offsetSec: musicOffsetNow() - viewSec().startSec,
-        startSec: trim.startSec,
-        endSec: trim.endSec,
-        durationSec: viewSec().spanSec,
-        rate: musicInfo.rate,
-        columns: deviceWidth,
-      });
-      if (!win) return;
-      const { min, max } = peaksForRange(musicInfo.peaks, musicInfo.samples, win.sampleStart, win.sampleEnd, win.width);
-      ctx.strokeStyle = accent;
-      ctx.beginPath();
-      for (let x = 0; x < win.width; x += 1) {
-        ctx.moveTo(win.x + x + 0.5, centre - max[x] * centre);
-        ctx.lineTo(win.x + x + 0.5, centre - min[x] * centre);
-      }
-      ctx.stroke();
-    };
-    drawMusic();
+      musicCanvas.width = deviceWidth;
+      musicCanvas.height = deviceHeight;
+      const ctx = musicCanvas.getContext('2d');
+      if (ctx) drawMusicLane(ctx, { deviceWidth, deviceHeight, info: musicInfo, trim: musicTrimNow(), offsetSec: musicOffsetNow() - viewSec().startSec, viewStartSec: viewSec().startSec, viewSpanSec: viewSec().spanSec, accent, line, panel });
+    }
 
     // Ruler: ticks and m:ss labels across the lane width, like the editor ruler.
     const ruler = rulerCanvasRef.current;
@@ -2476,21 +2416,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       ruler.width = deviceWidth;
       ruler.height = deviceHeight;
       const ctx = ruler.getContext('2d');
-      if (ctx) {
-        ctx.clearRect(0, 0, deviceWidth, deviceHeight);
-        ctx.fillStyle = muted;
-        ctx.strokeStyle = line;
-        ctx.font = '11px monospace';
-        const ticks = rulerTicks({ viewStartSec: viewSec().startSec, viewSpanSec: viewSec().spanSec, widthPx: deviceWidth });
-        for (const tick of ticks) {
-          const x = Math.round(tick.x) + 0.5;
-          ctx.beginPath();
-          ctx.moveTo(x, deviceHeight - 6);
-          ctx.lineTo(x, deviceHeight);
-          ctx.stroke();
-          ctx.fillText(tick.label, x + 3, deviceHeight - 8);
-        }
-      }
+      if (ctx) drawRuler(ctx, { deviceWidth, deviceHeight, viewStartSec: viewSec().startSec, viewSpanSec: viewSec().spanSec, line, muted });
     }
   }, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView, browserOpen]);
 
@@ -2513,26 +2439,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       canvas.height = deviceHeight;
       const ctx = canvas.getContext('2d');
       if (!ctx) continue;
-      ctx.clearRect(0, 0, deviceWidth, deviceHeight);
-      if (!entry) continue;
-      const centre = deviceHeight / 2;
-      ctx.fillStyle = panel;
-      ctx.fillRect(0, 0, deviceWidth, deviceHeight);
-      ctx.strokeStyle = line;
-      ctx.beginPath();
-      ctx.moveTo(0, centre);
-      ctx.lineTo(deviceWidth, centre);
-      ctx.stroke();
-      const startSample = Math.round(record.trimStartSec * entry.rate);
-      const endSample = Math.round(record.trimEndSec * entry.rate);
-      const { min, max } = peaksForRange(entry.peaks, entry.channels[0], startSample, endSample, deviceWidth);
-      ctx.strokeStyle = accent;
-      ctx.beginPath();
-      for (let x = 0; x < deviceWidth; x += 1) {
-        ctx.moveTo(x + 0.5, centre - max[x] * centre);
-        ctx.lineTo(x + 0.5, centre - min[x] * centre);
-      }
-      ctx.stroke();
+      drawSfxLane(ctx, { deviceWidth, deviceHeight, entry, record, accent, line, panel });
     }
   }, [sfxClips, voiceInfo, mixView, mixSamples, redraw, browserOpen]);
 

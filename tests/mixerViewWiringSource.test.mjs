@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const draw = readFileSync(new URL('../src/mixerDraw.js', import.meta.url), 'utf8');
 
 test('mixView rulerTicks and clipView are imported', () => {
-  assert.match(panel, /import \{ rulerTicks \} from '\.\/mixView\.js'/);
+  assert.match(draw, /import \{ rulerTicks \} from '\.\/mixView\.js'/);
+  assert.ok(panel.includes('drawRuler') && panel.includes("from './mixerDraw.js'"));
   assert.match(panel, /from '\.\/clipView\.js'/);
   assert.ok(panel.includes('Math.round(mixSec * voiceInfo.rate)'));
   assert.equal(panel.includes('fullView(voiceInfo.total)'), false);
@@ -53,5 +55,6 @@ test('view conversions replace the old duration based maths', () => {
   assert.equal(panel.includes('(dx / drag.width) * durationSec'), false);
   assert.ok(panel.includes('const at = timeFromX(event.clientX, rect.left, rect.width'), 'seek converts with the lane box and timeFromX');
   assert.ok(panel.includes('offsetSec: musicOffsetNow() - viewSec().startSec'));
-  assert.ok(panel.includes('rulerTicks({ viewStartSec: viewSec().startSec'));
+  assert.ok(draw.includes('rulerTicks({ viewStartSec, viewSpanSec, widthPx: deviceWidth })'), 'rulerTicks called in mixerDraw with the view span');
+  assert.ok(panel.includes('viewStartSec: viewSec().startSec'), 'the panel passes the view start to drawRuler');
 });

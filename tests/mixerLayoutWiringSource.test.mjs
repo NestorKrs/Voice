@@ -4,9 +4,11 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+const draw = readFileSync(new URL('../src/mixerDraw.js', import.meta.url), 'utf8');
 
 test('mixLayout is imported with clipLayout and peakWindow', () => {
-  assert.match(panel, /import \{ clipLayout, peakWindow \} from '\.\/mixLayout\.js'/);
+  assert.match(panel, /import \{ clipLayout \} from '\.\/mixLayout\.js'/);
+  assert.match(draw, /import \{ peakWindow \} from '\.\/mixLayout\.js'/);
 });
 
 test('musicBlock uses clipLayout and no expression adds the trim start to its left edge', () => {
@@ -18,9 +20,9 @@ test('musicBlock uses clipLayout and no expression adds the trim start to its le
 });
 
 test('the music draw uses peakWindow and no longer passes the full music length as its span', () => {
-  assert.ok(panel.includes('peakWindow({'), 'the music draw must call peakWindow');
+  assert.ok(draw.includes('peakWindow({'), 'the music draw must call peakWindow');
   assert.equal(panel.includes('draw(musicCanvasRef.current, musicInfo, 0,'), false, 'the full-buffer music draw must be gone');
-  const drawMusic = panel.slice(panel.indexOf('const drawMusic ='), panel.indexOf('drawMusic();'));
+  const drawMusic = draw.slice(draw.indexOf('export function drawMusicLane'), draw.indexOf('export function drawRuler'));
   assert.ok(drawMusic.includes('win.sampleStart'), 'peaks must come from the peakWindow sample range');
   assert.ok(drawMusic.includes('win.x + x'), 'peaks must be drawn at the window x');
   assert.equal(drawMusic.includes('musicInfo.total'), false, 'the music draw must not span the full music length');

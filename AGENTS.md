@@ -17,6 +17,7 @@ A personal, single-user, browser-only text-to-speech reader. The owner pastes ve
 1. One task per message. Do exactly the numbered steps, in order.
 2. Touch only the files the task names. No extra features, no refactors, no renames, no cleanup nobody asked for.
 3. If a step fails or is unclear: STOP. Paste the RAW error. Wait for the owner. Do not guess and do not work around it.
+3a. Every task that moves, splits or speeds up code must update docs/refactor-handoff.md before its report.
 4. Always paste RAW command output, never a summary. If you did not run a command, write NOT RUN. Never invent output.
 5. Bugs: first do a read-only diagnosis (paste the code and the raw evidence, name the root cause). Fix only after the owner says go.
 6. Do not add dependencies unless the task names them.

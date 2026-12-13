@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+const draw = readFileSync(new URL('../src/mixerDraw.js', import.meta.url), 'utf8');
 
 test('the music strip drag readout uses two decimals and a sign', () => {
   const fn = panel.slice(panel.indexOf('const signedOffsetText ='), panel.indexOf('const signedOffsetText =') + 200);
@@ -27,7 +28,7 @@ test('the music name truncates under the lane and carries a title', () => {
 
 test('the ruler tick labels use the dim variable', () => {
   assert.match(panel, /getPropertyValue\('--muted'\)/);
-  const ruler = panel.slice(panel.indexOf('const ruler = rulerCanvasRef.current'), panel.indexOf('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, durationSec, trimPreview, dragOffset])'));
+  const ruler = draw.slice(draw.indexOf('export function drawRuler'), draw.indexOf('export function drawSfxLane'));
   assert.match(ruler, /ctx\.fillStyle = muted/);
 });
 

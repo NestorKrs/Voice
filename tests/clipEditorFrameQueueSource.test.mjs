@@ -26,6 +26,8 @@ test('clip editor gestures apply one animation frame with the latest value', () 
   assert.ok(!source.includes('setFades(next);\n    const base = next[drag.index]'), 'no immediate setFades per fade step');
   assert.ok(!source.includes('setDragPreview({ index: markerDrag.index, sample: at });'), 'no immediate marker preview per move');
   assert.ok(!source.includes('applySpan(base.span / wheelFactor(event.deltaY), anchorSample);'), 'no immediate wheel applySpan');
+  assert.ok(source.includes('zoomAt(base, total, wheelFactor(event.deltaY), anchorSample)'), 'wheel zoom passes wheelFactor as the factor');
+  assert.ok(!source.includes('zoomAt(base, total, base.span / wheelFactor(event.deltaY), anchorSample)'), 'wheel zoom does not divide by the span');
 
   // Pointer up commits the exact final value itself.
   assert.ok(source.includes('flushFrame(\'scrub\');'), 'pointer up flushes the scrub');

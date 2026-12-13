@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/ClipEditor.jsx', import.meta.url), 'utf8');
 const appSource = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const drawSource = readFileSync(new URL('../src/clipDraw.js', import.meta.url), 'utf8');
 
 test('ClipEditor source has the required declaration, imports and visible strings', () => {
   assert.ok(source.includes('export default function ClipEditor'));
@@ -68,7 +69,8 @@ test('ClipEditor imports cut and snap modules and exposes marker controls', () =
   assert.ok(source.includes('KeyM'));
   assert.ok(source.includes('aria-pressed'));
   assert.ok(source.includes('Nothing to undo'));
-  assert.ok(source.includes('#ff6f6f'));
+  assert.ok(drawSource.includes('#ff6f6f'), 'marker colour moved to clipDraw.js');
+  assert.ok(source.includes("from './clipDraw.js'"));
 });
 
 test('ClipEditor and App wire saved cut markers', () => {
@@ -663,7 +665,8 @@ test('unmount clears fades and pointerup always lands the last drag value', () =
 });
 
 test('the export path still takes the same fades and committed segments', () => {
-  assert.ok(source.includes("import { createFades, setFade, realignFades, toExportFades, hasAnyFade } from './clipFades.js';"));
+  assert.ok(source.includes("import { createFades, setFade, realignFades, toExportFades } from './clipFades.js';"));
+  assert.ok(drawSource.includes("import { hasAnyFade } from './clipFades.js';"), 'hasAnyFade moved to clipDraw.js');
   const exportArgs = source.slice(source.indexOf('const exportArgs ='), source.indexOf('const exportFailed ='));
   assert.ok(exportArgs.includes('fades: toExportFades(fadesRef.current),'));
   assert.ok(exportArgs.includes('segments: cutsRef.current ? segments(cutsRef.current) : [],'), 'export uses committed cuts');

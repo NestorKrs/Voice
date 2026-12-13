@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const draw = readFileSync(new URL('../src/mixerDraw.js', import.meta.url), 'utf8');
 
 test('mixSamples is the mix length in samples at the voice rate', () => {
   assert.ok(panel.includes('Math.round(mixSec * voiceInfo.rate)'), 'mix length converted to samples');
@@ -39,11 +40,11 @@ test('a mixSec change keeps a full view full and clamps a zoomed view', () => {
 });
 
 test('voice peaks draw only inside the voice fraction of the view', () => {
-  assert.ok(panel.includes('Math.min(viewStart + viewSpan, info.total)'), 'voice end clamped to the voice length');
-  assert.ok(panel.includes('const voiceWidth = Math.max(1, Math.round(((voiceEnd - voiceStart) / viewSpan) * deviceWidth));'), 'voice pixel width from the view fraction');
-  assert.ok(panel.includes('peaksForRange(info.peaks, info.samples, voiceStart, voiceEnd, voiceWidth)'), 'peaks over the voice range only');
-  assert.ok(panel.includes('ctx.moveTo(x0 + x + 0.5,'), 'peaks offset by the view start');
-  assert.equal(panel.includes('peaksForRange(info.peaks, info.samples, viewStart, viewStart + viewSpan, deviceWidth)'), false, 'voice peaks are not stretched over the whole lane');
+  assert.ok(draw.includes('Math.min(viewStart + viewSpan, info.total)'), 'voice end clamped to the voice length');
+  assert.ok(draw.includes('const voiceWidth = Math.max(1, Math.round(((voiceEnd - voiceStart) / viewSpan) * deviceWidth));'), 'voice pixel width from the view fraction');
+  assert.ok(draw.includes('peaksForRange(info.peaks, info.samples, voiceStart, voiceEnd, voiceWidth)'), 'peaks over the voice range only');
+  assert.ok(draw.includes('ctx.moveTo(x0 + x + 0.5,'), 'peaks offset by the view start');
+  assert.equal(draw.includes('peaksForRange(info.peaks, info.samples, viewStart, viewStart + viewSpan, deviceWidth)'), false, 'voice peaks are not stretched over the whole lane');
 });
 
 test('draw effect deps include mixSamples and are declared after it', () => {

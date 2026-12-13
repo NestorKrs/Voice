@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.301-beta - 2026-12-13
+- Fix: the clip editor mouse-wheel zoom passed `base.span / wheelFactor(event.deltaY)` as the zoomAt factor, so every wheel tick collapsed the view to the 256-sample minimum; it now passes `wheelFactor(event.deltaY)` like the Mixer wheel, and the frame-queue source test pins the correct form.
+
+## 0.2.300-beta - 2026-12-13
+- Refactor: the Mixer voice, music, ruler and SFX canvas drawing moved unchanged into src/mixerDraw.js (drawVoiceLane/drawMusicLane/drawRuler/drawSfxLane), with the effects, deps and canvas sizing left in MixerPanel.jsx; behaviour tests with a recording fake ctx cover empty, normal and zoomed views.
+- Refactor: the clip editor waveform drawing moved unchanged into src/clipDraw.js (drawWaveform), with the effect and deps left in ClipEditor.jsx; behaviour tests cover the empty state, chunk lines, markers, fades, drag preview and slice hover. AGENTS.md now requires every move, split or speed task to update docs/refactor-handoff.md.
+
 ## 0.2.299-beta - 2026-12-13
 - Fix: the video volume slider reached 1.5 while HTMLMediaElement caps at 1, throwing IndexSizeError in the console; the mixer setter and MixerVideo now clamp to [0, 1]. The reader/editor ctrl+wheel zoom moved from React onWheel to native non-passive listeners, so preventDefault no longer logs the passive-listener warning. The same pass removes the dead component-level headX in ClipEditor (current stays: the fade rows and the Zoom out button read it at lines 1417-1421 and 1569).
 
