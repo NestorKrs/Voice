@@ -1,77 +1,49 @@
 # Mixer video diagnosis (2026-12-13)
 
-Baseline before any edit: `npm test` -> `ℹ tests 2125 / ℹ pass 2125 / ℹ fail 0` (one full run). Read-only so far; no src file changed.
+Baseline: `npm test` 2148 pass / 0 fail before any edit (one full run).
+Read-only diagnosis; no src file changed.
 
-## V1) Every file and function that touches video
+## Files
 
-- `src/mixVideo.js` pure rules: `VIDEO_EXTENSIONS` :3, `MAX_VIDEO_BYTES` 300 MB :4, `MAX_VIDEO_SECONDS` 600 :5, `isVideoName` :7-11, `videoRejection` :16-21 (name, then size, then empty), `videoTargetSec` :26-29, `needsResync` :34-36 (0.1 s), `videoRailWidth` :42-45.
-- `src/MixerPanel.jsx`: state/video URL :121-139 (`videoUrl` starts from `restoredSnapshot.videoFile`); unmount revoke :145-154; `applyVideoFile` :917-964 (createObjectURL :926, revoke old :927, arrayBuffer :938, decodeAudio :939, `setVideoDuration`/: `setVideoAudioInfo` :941-942, error keeps picture :944-949); `removeVideo` :951-964 (revoke :951); `handleRemoveVideo` :966-974; dock picker `openVideoDockPicker` :1041-1045 and `onVideoDockFileChosen` :1047-1050; dock drop `onDockDrop` :1100-1140; panel drop `onDrop` :1161-1197; VIDEO lane render :3900-3930 (`VideoAudioLane` peaks only); rail/dock render :3993-4070 (`VIDEO_EXTENSIONS` used at :4068); caption segments :1937-1970; `onExportVideoSrt` :1974-1993; snapshot fields :2050.
-- `src/MixerVideo.jsx`: `MixerVideo` :10-108. One `<video src={url}>` :73-86 (`controls={false}`, `playsInline` :78, `preload="metadata"` :79, `onError` :81, `onLoadedMetadata` :82-85); play/seek effect :37-67; strip :90-102. `VideoAudioLane` :110-167 is a waveform canvas only.
-- `src/VideoRail.jsx`: collapsed tab / `Load video` / audio offer / drag-drop / hidden input :52-160; `accept` = video only when a video is loaded, video+music otherwise :26-29.
-- `src/MixerBrowser.jsx`: folder panel "use as video" :237 calls `onUseAsVideo(file)`.
-- `src/App.jsx`: passes `applyVideoFile` as `onUseAsVideo` :2651; `mixerSessionRef` :470, cleared :1203 and :2208.
-- `src/mixSession.js`: `SESSION_FIELDS` includes `videoFile`, `videoName`, `videoDuration`, `videoOffset`, `videoMuted`, `videoVolume`, `videoAudioRemoved` :12-27.
-- `src/mixSaveModel.js`: no `video` (grep empty), so the video is not in a saved project. `src/mixPositionStore.js` stores only view/position/rate.
+- `src/mixVideo.js`: `VIDEO_EXTENSIONS`, `MAX_VIDEO_BYTES` 300 MB, `MAX_VIDEO_SECONDS` 600, `MAX_VIDEO_SPLIT_BYTES` 200 MB, `MAX_VIDEO_SPLIT_SECONDS` 660, `isVideoName`, `videoRejection`, `videoSplitRejection`, `videoTargetSec`, `needsResync`, `videoRailWidth`.
+- `src/MixerPanel.jsx`: video state/URL :121-142; `applyVideoFile` :939-966; `splitVideoAudio` :971-1005; split effect :1010-1016; fullscreen :1018-1063; `removeVideo`/`handleRemoveVideo` :1065-1088; `handleSplitAudioRemove` :1095-1100; video drag :1107-1130; caption segments :2064-2100; SRT :2108-2142; VIDEO lane :4050-4074; dock :4151-4255; rail call :4139-4150.
+- `src/MixerVideo.jsx`: `<video>` :95-111; muted/volume effect :42-47; strip :115-127; caption render :130; `VideoAudioLane` :135-192.
+- `src/VideoRail.jsx`: collapsed tab :109-126; drop/Load video/offer :128-160.
+- `src/srt.js`: `buildMixerCues` :53-72 (reads `startSec`/`endSec`); `buildMixerSrt` :74-76; `srtUnavailableReason` :78-85; `buildSrt` :104-124.
+- `src/App.css`: dock :457-477; rail :479-501; video lane :503-509; track heads :373-381; playhead layer :375; track grid :370-372.
+- Tests: `tests/mixerVideoRailSource.test.mjs`, `mixerVideoLayoutSource.test.mjs`, `mixerVideoSource.test.mjs`, `mixerVideoSplitSource.test.mjs`, `mixerVideoDockSource.test.mjs`, `srtExportSource.test.mjs`, `mixVideo.test.mjs`.
 
-## V2) Full screen
+a) The video panel is `MixerPanel.jsx` (dock, lane, load, fullscreen, captions, SRT) plus `MixerVideo.jsx` (the one `<video>` and the lane waveform), `VideoRail.jsx` (empty rail), `mixVideo.js` (rules/limits), `srt.js` (SRT), `App.css` (dock/rail/lane), and the source tests listed above. `MixerBrowser.jsx` can feed a video through `onUseAsVideo`; `mixSession.js` carries the video fields; `mixSaveModel.js`/`mixExport.js` carry no video.
 
-- `grep -rn "requestFullscreen\|fullscreenElement" src tests` -> no output. No fullscreen CSS rule (the only "fullscreen" text in App.css is the Text panel's text-fullscreen mode :250-285), no fullscreen key handler; the Mixer Escape handler just closes the Mixer (`src/App.jsx:2474`, the `onKeyDown` on the app root).
-- `autoPlay`: no `autoPlay` anywhere in `src`; the element has `playsInline` (`MixerVideo.jsx:78`) and no autoPlay.
-- Can any run on load? Nothing exists to run. The full-screen therefore cannot come from app code. UNPROVEN (browser behaviour or a mis-attribution).
+b) The cue text is built once per voice load in `MixerPanel.jsx` :2064-2100 (silences plus the shared clip-text mapper, stored in `captionSegments`). The dock passes `caption={null}` at :4172, so the current cue is never derived or rendered; `MixerVideo` would render it at :130 under the frame. It stopped because the hardcoded null replaced the old position lookup, and no current-cue helper exists.
 
-## V3) Video element and CSS
+c) Export SRT uses the same `captionSegments` (:2118) but `buildMixerCues` reads `s.startSec`/`s.endSec` (`src/srt.js` :57-58) while the segments are built with `start`/`end` (`MixerPanel.jsx` :2096), so every segment is filtered out and the export yields no cues; the button is enabled by `captionSegments.length > 0` at :2110. The subtitle and SRT do not share a working cue path: the subtitle is hardcoded null and the SRT drops the fields.
 
-- Markup: one `<video>` only (`grep -rn "<video" src` -> `MixerVideo.jsx:73`), inside `.mixer-video-frame` :444 (`width:100%; aspect-ratio:16/9; overflow:hidden`) and `.mixer-video` :445 (`width:100%; height:100%; object-fit:contain; background:#000`).
-- The frame sits in `.mixer-video-stage` :454 inside `.mixer-video-dock` :458 (`max-width:100%`) and the S/M/L dock widths :459-461 (320/420/560 px), so the picture is at most the dock width, scaled by contain.
-- A 1920x1080 natural size cannot cover the app through this path: CSS constrains it. No other element renders the video at natural size. PROVEN for the dock/rail path; UNPROVEN for any path that ignores these rules (none found).
+d) Not found in code: S/M/L only call `setVideoDockSize` (`MixerPanel.jsx` :4211-4213), which changes the dock class (:4153). `MixerVideo` is not remounted (one instance, no key, same URL) and no effect or handler depends on `videoDockSize`. There is no remount, key change, object-URL recreation or effect dependency that stops video/audio; the reported stop is not reproducible in this code.
 
-## V4) Load path, memory, limits
+e) The `<video>` is the only playback path (`MixerVideo.jsx` :95-111); the mix engine/export carry no video, so it is not in the Download mix. Mute works: `videoMuted` reaches `MixerVideo` :42-47, which sets `video.muted`. Remove audio (dock :4242-4250 -> :1095-1100) only clears `videoAudioInfo`; it never mutes the element and never changes the mix (it was never there). `audioRemoved` also renders the strip overlay (:4173 -> `MixerVideo.jsx` :115-127), which covers the picture with the name, so it looks like nothing happened.
 
-- Picture: `URL.createObjectURL(file)` :926 only; the URL is served to `<video src>` and revoked on replace :927, remove :951 and unmount :147-152.
-- Audio: immediately after, `file.arrayBuffer()` :938 (whole file copy) -> `decodeAudioData` :4089 (whole-file decode) -> `channels[0]` -> `buildPeaks` :941 -> `videoAudioInfo` holds only `{peaks, seconds, rate}` :942. The decoded PCM is local and not retained; the File/URL/blob is the persistent source.
-- No size or length guard before the read/decode: `MAX_VIDEO_BYTES`/`MAX_VIDEO_SECONDS` are defined in `mixVideo.js` but `MixerPanel` never uses them (grep: only the module and its test). A 500 MB or 2 h video is read and decoded whole. No limit anywhere in the panel.
-- The picture state is set before the first `await`, so the picture appears while the decode runs; a failed decode keeps the picture and shows the reason :944-949.
+f) Scrub: `playheadTimeAt` (:2868-2872) and the range drag (:2815-2843) use `timelineRef`, the `.mixer-timeline-rows` rect, with origin 0 and width W. The playhead layer (:4083, CSS :375) starts at 208px and is W-208 wide; `paintPlayhead` (:2889-2897) draws `secToX(at,100)%` of that layer. The lane area starts at 208 (CSS :370-372). Difference: the scrub box is 208px too wide and 208px too far left; the drawn line uses W-208, so at the lane start the line sits `208*(L-px)/W` px right of the pointer (L=W-208).
 
-## V5) Drop routing (bubbling)
+g) Full screen: the dock text button (:4197-4205) calls `toggleVideoFullscreen` (:1040-1063), which requests fullscreen on the video element (`fullscreenRef` set in `MixerVideo.jsx` :33-36). Escape :1031-1038 stops propagation so the app root does not close the Mixer; the browser exits. The video has `controls={false}` (`MixerVideo.jsx` :99), so no native controls. The bottom player bar is the app footer (`App.jsx` :2724) driven by `mixerCtlRef`. There is no app-root fullscreen class/layout yet (the old V2 "no fullscreen API" is stale).
 
-- Panel drop :1161-1197: browser handles and file drops both route by `isVideoName` -> `applyVideoFile` else `applyMusicFile`; >1 file is refused.
-- Dock drop :1100-1140: any single file (no extension check) -> `applyVideoFile`; an audio file there is refused with the video reason. It never reaches the music.
-- Rail `handleFiles` :62-78: video -> `onReplace`; audio with no video -> offer "Load as music"; otherwise the exact rejection. Rail handlers call `stopPropagation` :100-110, the dock too :1100-1140, so one drop is handled once.
-- A video with a non-video extension (.avi, .mkv) reaches the music branch and is refused with the music message; it is never mixed into the music. PROVEN.
-
-## V6) What can throw / error boundary
-
-- PROVEN: `MixerPanel.jsx:30` imports `videoTargetSec, isVideoName, videoRejection` from `./mixVideo.js`; `VIDEO_EXTENSIONS` is not imported. `:4068` uses it in the dock actions row. The dock renders whenever `videoUrl` is set (:4005), so the first render after a load throws `ReferenceError: VIDEO_EXTENSIONS is not defined` during render. With no error boundary (grep `ErrorBoundary|componentDidCatch` in `src` -> empty), React unmounts the root: the app is dead until restarted.
-- The owner's evidence matches this exactly (`uncaught ReferenceError ... MixerPanel.jsx:4068:65`, then "An error occurred in the <MixerPanel> component").
-- Effect dependency declared below the effect: not found for any video effect (the mute/volume effect :30-35 and playback effect :37-67 depend on props and state declared above). Null ref: `videoRef` is guarded everywhere. Other throw sources: UNPROVEN (not enumerable by reading).
-
-## V7) Saving and restoring
-
-- In-memory session only: `mixSession.js` carries the video fields; `MixerPanel` restores them at :121-131 from `sessionRef`; `mixerSessionRef` is a ref in `App.jsx` :470 and is cleared on text change/new text :1203, :2208. It dies with the page.
-- Not saved: `mixSaveModel.js` has no video; `mixPositionStore.js` only view/position/rate. So the video is restored on a panel open/close in the same page, never on app startup. "Never auto-restore on startup" is already true; the restore at :121 is a panel session restore, and a page reload starts with no video.
-
-## V8) SRT
-
-- `src/srt.js`: `formatSrtTime` :4-15 (HH:MM:SS,mmm, past 1 h works: 3661.0075 -> 01:01:01,008), `buildSrt` :20-44 (skips empty/zero spans, renumbers, trailing newline).
-- Clip editor SRT: `ClipEditor.jsx:1170-1210` builds and saves `.srt` from cuts.
-- Mixer SRT: `MixerPanel.jsx:1937-1993` builds `captionSegmentsRef` from the voice (silences + clip-text mapper, needs `voiceOffsets`/`voiceIndexes`/`chunkTexts` :1943-1946) and `onExportVideoSrt` :1974-1993 builds `buildSrt(...)` and saves `base + '.srt'` with `saveFile` before any await. The button is at :4067 in the dock actions row.
-- Reachability: the button is inside the same dock that throws at :4068, so after a video load it never renders. That is why the SRT looks missing.
-- Content gap: `captionSegmentsRef` stays empty when the voice has no offsets/indexes. A clip pushed to the Mixer returns only `{samples, rate, scopeId}` (`App.jsx:2384-2385` and `pushClipToMixer` :2101-2133), so its SRT would be empty ("No voice caption to export yet."). PROVEN.
+h) S/M/L is not saved: `SESSION_FIELDS` (`mixSession.js` :9-36) has no dock size and `mixSaveModel.js` has no video, so the size resets to M on a panel round trip. Limits: accept 300 MB (`mixVideo.js` :4, :24), split 200 MB/660 s (:10-11, :32-36); a 250 MB file loads and its audio is not split with the exact reason.
 
 ## Root causes
 
-1. PROVEN: missing import of `VIDEO_EXTENSIONS` at `MixerPanel.jsx:30`, used at :4068 inside the dock that renders on every video load. Render error, no error boundary, app unmounts. The reported crash.
-2. PROVEN: `applyVideoFile` reads and decodes the whole file for the audio at :938-942 with no size/length guard; the 300 MB/600 s constants are unused.
-3. PROVEN (SRT): the Export SRT button is in the crashing dock, so it is unreachable after a video load.
-4. PROVEN (SRT content): clip-pushed voices have no offsets/indexes, so no caption segments can be built for them.
-5. UNPROVEN: the full-screen. No fullscreen API, CSS or key handler exists; nothing runs on load.
-6. UNPROVEN: any other render/effect throw. The only proven throw is the missing name.
+1. Subtitle: PROVEN — the dock passes `caption={null}` (`MixerPanel.jsx` :4172) and no current-cue lookup exists; the built segments are only used by SRT.
+2. Size buttons: NOT FOUND IN CODE — S/M/L only set `videoDockSize` (:4211-4213) and change the dock class (:4153); no remount/key/URL/effect. The reported stop cannot be reproduced.
+3. Remove audio: PROVEN — `handleSplitAudioRemove` (:1095-1100) clears `videoAudioInfo` only; the element stays unmuted (`MixerVideo.jsx` :42-47) and `audioRemoved` adds the strip overlay (:115-127).
+4. Playhead: PROVEN — scrub uses the full timeline-rows box with origin 0 (:2868-2872, :2815-2843) while the layer is 208px in and W-208 wide (:4083, CSS :375, :370-372); paint uses the layer (:2889-2897). 208px box mismatch.
 
 ## Proposal
 
-1. `MixerPanel.jsx:30`: import `VIDEO_EXTENSIONS` with the other `mixVideo` names; the crash ends at the render.
-2. Picture from the URL only: set URL/name first, then read/decode the audio separately, only up to 200 MB and 660 s; over the limit keep the picture and show the exact reason; revoke on replace/remove/unmount (already at :927/:951/:147-152).
-3. Error boundary around the video panel only (error message + "Remove video"); log each load step (name, size, duration, result) to the status log; no requestFullscreen on load; no auto-restore of a file on startup (:121).
-4. Side panel: 100% width, height auto, max-height to the panel, contain, playsInline, no autoPlay; Full screen button calls `requestFullscreen` in the click handler; Escape does not close the Mixer while fullscreen; play/pause/seek follow the transport, resync past 0.15 s, hold the last frame; mute the element when the split audio is on the timeline; Remove video removes picture and split audio, the split audio can be removed alone.
-5. SRT: reuse `onExportVideoSrt`/:1974 and `buildSrt`; add "Download SRT" next to the Mixer Download, disabled with the exact reason without voice audio or text; cues from the spoken text, chunk start from the joined audio, sentence times from the alignment map, proportional by character count without a map; max 2 lines of 42 chars, 1-7 s, no overlap; HH:MM:SS,mmm; UTF-8; `<base>.srt`; log cues and estimated-chunk count; the save dialog opens before the first await.
-6. Tests: pure helpers for the limits and messages (200 MB, 660 s, exact text) and source checks for URL-only picture, error boundary, no fullscreen on load; every assertion must be able to fail.
+1. Add a pure cue lookup (start/end or startSec/endSec) and pass the cue at the transport position to `MixerVideo`; keep the existing segments as the only source.
+2. Use the lane box (left 208, width W-208) for pointer-to-time and for painting, for plain drag, Shift+drag and the range handles, at any zoom/scroll.
+3. Replace the rail with the 32px dashed vertical strip; click/Enter/Space/drop loads at once; the rejection reason goes to the status log and the strip title.
+4. Dock: title above the video, a size slider 320-560 with the pill markup, round Replace/Full screen icons, Remove video in the button row, Export SRT unchanged.
+5. VIDEO header: mute/slider/X (Remove audio) from the dock; remove name/Duration and the in-lane name; keep Offset; add name/duration captions under the VIDEO and MUSIC lanes.
+6. Remove audio mutes the element, clears the waveform and leaves the picture; loading/replacing restores audio.
+7. Full screen on the app root with a class, the video large, the caption under it, the existing bottom bar, a corner exit button, Esc and fullscreenchange cleanup; no native controls.
+8. Add the source tests and retarget the rail/layout/dock/split tests that name the removed markup.
+9. Bump PATCH, one CHANGELOG line, the backup-log counter and the handoffs.
