@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 1 (merged behavior changes since the last backup)
+Counter: 2 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-13 | 0.2.279-beta | v0.2.279-beta | range marker lane-area start at the lane 0 point, last-lane bottom (VIDEO if video, else MUSIC), test retargeted |
 | 2026-12-13 | 0.2.278-beta | v0.2.278-beta | track rows, timer row, full-width lanes, single playhead layer; second SFX hint, centre line and ruler handle removed |
 | 2026-12-13 | 0.2.277-beta | v0.2.277-beta | backup made |
 | 2026-12-11 | 0.2.264-beta | v0.2.264-beta | backup made; Mixer range controls and playhead lane bottom (0.2.263-0.2.264) |

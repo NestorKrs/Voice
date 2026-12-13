@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.279-beta - 2026-12-13
+- Mixer range marker: the tint and zoom sit in a lane-area overlay after the 208px head so the start is at the lane's 0 point, and the effect measures the last lane (VIDEO when a video exists, otherwise MUSIC) so the marker covers all lanes. tests/mixerRangeSource.test.mjs retargeted. Full npm test 2110 pass, 0 fail. JSX/CSS not compiled here; the owner's vship build and live checks are the real check.
+
 ## 0.2.278-beta - 2026-12-13
 - Mixer layout: each track is one 208px grid row with the head stretched to the lane, the timer chip has its own row, the ruler is a row, and the timeline fills the panel width; the playhead is one element in a 208px layer; the second SFX hint, the centre line and the ruler handle are gone. tests/mixerTrackRowsSource.test.mjs added and the layout/source tests retargeted. Full npm test 2110 pass, 0 fail. Alignment, widths, playhead position and drag behavior unproven here.
 

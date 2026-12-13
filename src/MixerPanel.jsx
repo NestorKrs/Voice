@@ -218,13 +218,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const playheadHandleRef = useRef(null);
   const readoutRef = useRef(null);
   const lanesWrapRef = useRef(null);
-  // The range tint and its zoom button stop at the bottom edge of the music
-  // lane, not under its controls row. Measured against the lanes wrap so a
-  // taller warning row or a resized panel cannot push the range lower.
+  // The range tint and its zoom button stop at the bottom edge of the last lane
+  // (VIDEO when a video exists, otherwise MUSIC), not under its controls
+  // row. Measured against the lanes wrap so a taller warning row or a
+  // resized panel cannot push the range lower.
   useLayoutEffect(() => {
     const wrap = lanesWrapRef.current;
     const lanes = lanesRef.current;
-    const lane = musicLaneRef.current;
+    const lane = videoUrl ? lanes.lastElementChild : musicLaneRef.current;
     if (!wrap || !lanes || !lane) return undefined;
     const wrapRect = wrap.getBoundingClientRect();
     const lanesRect = lanes.getBoundingClientRect();
@@ -233,7 +234,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const bottom = wrapRect.bottom - laneRect.bottom;
     setRangeArea((prev) => (prev && prev.top === top && prev.bottom === bottom ? prev : { top, bottom }));
     return undefined;
-  }, [redraw, musicWarning, sfxWarning]);
+  }, [redraw, musicWarning, sfxWarning, videoUrl]);
 
   // The rail is full height of the lanes; cap it there so a very tall picture
   // scrolls inside the rail instead of growing the timeline.
@@ -3914,8 +3915,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                         </div>
                       ) : null}
                     </div>
-                    {rangeBand ? <div className="mixer-range-tint" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%', top: rangeArea ? rangeArea.top + 'px' : undefined, bottom: rangeArea ? rangeArea.bottom + 'px' : undefined }} aria-hidden="true" /> : null}
-                    {rangeBand ? <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', bottom: rangeArea ? rangeArea.bottom + 'px' : undefined, transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button> : null}
+                    {rangeBand ? (
+                      <div className="mixer-range-area">
+                        <div className="mixer-range-tint" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%', top: rangeArea ? rangeArea.top + 'px' : undefined, bottom: rangeArea ? rangeArea.bottom + 'px' : undefined }} aria-hidden="true" />
+                        <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', bottom: rangeArea ? rangeArea.bottom + 'px' : undefined, transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button>
+                      </div>
+                    ) : null}
                   </div>
                   <div className="mixer-playhead-layer" style={{ left: '208px', right: 0, top: 0, bottom: 0, pointerEvents: 'none' }}>
                     {playheadVisible ? <div className="mixer-playhead" ref={playheadRef} style={{ left: playheadLeft, top: 0, bottom: 0 }} aria-hidden="true" /> : null}
