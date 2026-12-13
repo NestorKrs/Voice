@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, memo, useSyncExternalStore } from 'react';
 import { APP_VERSION } from './version.js';
 import { loadSettings, saveSettings, loadText, saveText, hasKey, saveKey, clearKey, clearKeyOutcome } from './settingsStore.js';
 import { computeStats } from './textStats.js';
@@ -16,6 +16,7 @@ import { createScheduler } from './scheduler.js';
 import { stripWithMap, stripDirectives } from './directives.js';
 import { createServices } from './wiring.js';
 import { createPlayerEngine } from './playerEngine.js';
+import { createProgressStore } from './progressStore.js';
 import { newlyReady, readyFlags, playheadToSend } from './followPlayback.js';
 import { readyRun, editorScopeOptions } from './editorScopes.js';
 import { RATES, activeRowIndex } from './playerCore.js';
@@ -99,6 +100,34 @@ function selectionTopRight(ta) {
     y: rect.top + (parseFloat(css.borderTopWidth) || 0) + (parseFloat(css.paddingTop) || 0) + y,
   };
 }
+
+// The seek bar and its elapsed label subscribe to the progress store so a
+// position tick re-renders this small component, not all of App. While the
+// Mixer or clip editor is open the panel transport supplies the position.
+const PlayerSeekBar = memo(function PlayerSeekBar({ store, panelActive, panelPosition, panelDuration, onSeek }) {
+  const snapshot = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const seekPosition = panelActive ? panelPosition : snapshot.position;
+  const seekDuration = panelActive ? panelDuration : snapshot.duration;
+  const seekDisabled = panelActive ? panelDuration === 0 : !snapshot.duration;
+  return (
+    <div className="slider pill-slider slider-seek" style={{ '--val': seekDuration ? Math.min(1, Math.max(0, seekPosition / seekDuration)) : 0 }}>
+      <input className="seek" type="range" min="0" max={seekDuration || 0} step="any" value={Math.min(seekPosition, seekDuration || 0)} onChange={(e) => onSeek(Number(e.target.value))} disabled={seekDisabled} aria-label="Seek" />
+      <span className="slider-bubble">{formatClock(seekPosition)}</span>
+    </div>
+  );
+});
+
+// Only the active chunk row gets a live progress value; it reads the store
+// itself and forwards the other (primitive, stable) props to ChunkRow.
+const ActiveChunkRow = memo(function ActiveChunkRow({ store, status, isActive, ...rest }) {
+  const live = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const progress = status === 'queued' || status === 'generating'
+    ? 0
+    : (status === 'playing' && isActive
+      ? Math.min(100, Math.max(0, live.duration ? live.position / live.duration * 100 : 0))
+      : 100);
+  return <ChunkRow {...rest} status={status} isActive={isActive} progress={progress} />;
+});
 
 // Local state keeps the chunk list from re-rendering on every slider move.
 function FontWeightControl({ initial, onCommit }) {
@@ -467,6 +496,9 @@ export default function App() {
   const columnsRef = useRef(null);
   const resizeRef = useRef(null);
   const [playerState, setPlayerState] = useState({ total: 0, index: 0, status: 'stopped', rate: 1, volume: 0.8, buffering: false, position: 0, duration: 0 });
+  const playerStateRef = useRef(null);
+  const progressStoreRef = useRef(null);
+  if (progressStoreRef.current === null) progressStoreRef.current = createProgressStore();
   const audioRef = useRef(null);
   const playerEngineRef = useRef(null);
   const spaceRef = useRef(null);
@@ -702,6 +734,10 @@ export default function App() {
     ? 'Daily limit reached.'
     : '';
 
+  const resetSchedToIdle = () => {
+    setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
+  };
+
   const handleProviderChange = (id) => {
     if (id === provider.id) return;
     const next = getProvider(providers, id);
@@ -718,7 +754,7 @@ export default function App() {
       setVoiceInput(loaded.voice);
       setVoiceCustom(false);
       cancelScheduler();
-      setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
+      resetSchedToIdle();
       if (playerEngineRef.current) playerEngineRef.current.stop();
       mapRef.current.clear();
       setPauseNotes({});
@@ -1060,12 +1096,13 @@ export default function App() {
       if (target.closest('.slash-menu')) return;
     }
     if (playerState.status !== 'playing' && playerState.status !== 'paused') return;
-    if (!playerState.duration) return;
+    const snapshot = progressStoreRef.current.get();
+    if (!snapshot.duration) return;
     event.preventDefault();
     const step = event.shiftKey ? 10 : 5;
     const delta = event.key === 'ArrowLeft' ? -step : step;
-    const from = playerState.position;
-    const next = nudgeTarget(from, playerState.duration, delta);
+    const from = snapshot.position;
+    const next = nudgeTarget(from, snapshot.duration, delta);
     if (next === from) {
       logEvent('Seek ' + (delta > 0 ? '+' : '') + delta + ' s: clamped to ' + (delta > 0 ? 'the end' : '0'));
       return;
@@ -1164,7 +1201,7 @@ export default function App() {
         setNotice('Settings saved. They apply on the next Start Reading.');
       } else {
         cancelScheduler();
-        setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
+        resetSchedToIdle();
         setPauseNotes({});
         setJobError('');
         setNotice('Settings saved. Press Start Reading to use them.');
@@ -1274,7 +1311,7 @@ export default function App() {
       cancelScheduler();
       lastRunChunksRef.current = null;
       lastPlayheadRef.current = null;
-      setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
+      resetSchedToIdle();
       setJobError('');
       if (playerEngineRef.current) playerEngineRef.current.reset();
       mapRef.current.clear();
@@ -1504,7 +1541,26 @@ export default function App() {
         const key = await services.makeKey({ text: chunk, voice: data.settings.voice, provider: data.provider });
         return services.cache.get(key);
       },
-      onChange: (next) => setPlayerState(next),
+      onChange: (next) => {
+        // Every report reaches the progress store (Stop and reset report
+        // position 0 there too). A report that changed only the position
+        // must not re-render App: the seek bar and active row subscribe to
+        // the store, and playerState keeps its last boundary values.
+        progressStoreRef.current.set({ position: next.position, duration: next.duration });
+        const prev = playerStateRef.current;
+        const positionOnly = prev !== null
+          && prev.total === next.total
+          && prev.index === next.index
+          && prev.status === next.status
+          && prev.rate === next.rate
+          && prev.volume === next.volume
+          && prev.buffering === next.buffering
+          && prev.duration === next.duration;
+        if (!positionOnly) {
+          playerStateRef.current = next;
+          setPlayerState(next);
+        }
+      },
       onEvent: (message) => logEvent(message),
     });
     playerEngineRef.current = engine;
@@ -1524,7 +1580,7 @@ export default function App() {
     stopSelectionAudio();
     setChunkNotes({});
     cancelScheduler();
-    setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
+    resetSchedToIdle();
   }, [provider.id, settings.voice, settings.chunkSize]);
   useEffect(() => {
     const panel = textPanelRef.current;
@@ -2297,7 +2353,7 @@ export default function App() {
       lastPlayheadRef.current = null;
       lastRunChunksRef.current = null;
     }
-    setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
+    resetSchedToIdle();
     setJobError('');
     if (playerEngineRef.current) playerEngineRef.current.reset();
     mapRef.current.clear();
@@ -2512,14 +2568,11 @@ export default function App() {
   };
   const transportPlaying = (mixerOpen || editorOpen) ? panelTransport.playing : playerState.status === 'playing';
   const transportDisabled = (mixerOpen || editorOpen) ? panelTransport.total === 0 : !playerState.total;
-  const seekPosition = (mixerOpen || editorOpen) ? panelTransport.position : playerState.position;
-  const seekDuration = (mixerOpen || editorOpen) ? panelTransport.total : playerState.duration;
-  const seekDisabled = (mixerOpen || editorOpen) ? panelTransport.total === 0 : !playerState.duration;
-  const handleSeekChange = (value) => {
+  const handleSeekChange = useCallback((value) => {
     if (mixerOpen) { mixerCtlRef.current?.seekTo(value); return; }
     if (editorOpen) { editorActionsRef.current?.seekTo(value); return; }
     if (playerEngineRef.current) playerEngineRef.current.seek(value);
-  };
+  }, [mixerOpen, editorOpen]);
 
   const playerControls = (
     <>
@@ -2760,10 +2813,34 @@ export default function App() {
                           const active = i === activeRowIndex(playerState);
                           const progress = status === 'queued' || status === 'generating'
                             ? 0
-                            : (status === 'playing' && active
-                              ? Math.min(100, Math.max(0, playerState.duration ? playerState.position / playerState.duration * 100 : 0))
-                              : 100);
-                          return (
+                            : 100;
+                          return active ? (
+                            <ActiveChunkRow
+                              key={i}
+                              store={progressStoreRef.current}
+                              index={i}
+                              text={c}
+                              status={status}
+                              errorStatus={entryError && typeof entryError.status === 'number' ? entryError.status : null}
+                              errorMessage={entryError ? entryError.message : null}
+                              isActive={active}
+                              showTransport={active && (reading || schedState.state === 'generating' || schedState.state === 'paused')}
+                              canPause={canPause}
+                              canResume={canResume}
+                              canCancel={canCancel}
+                              pauseReason={pauseReason}
+                              resumeReason={resumeReason}
+                              cancelReason={cancelReason}
+                              note={chunkNotes[i]}
+                              pauseNote={pauseNotes[i]}
+                              onJump={rowJump}
+                              onRetry={rowRetry}
+                              onResume={rowResume}
+                              onPause={rowPause}
+                              onCancel={rowCancel}
+                              onDownload={rowDownload}
+                            />
+                          ) : (
                             <ChunkRow
                               key={i}
                               index={i}
@@ -2822,10 +2899,7 @@ export default function App() {
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.prev(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index === 0} title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'Not used in the clip editor.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h2v12H6zM9.5 12l8.5 6V6z'/></svg></button>
         {playerControls}
         <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index >= playerState.total - 1} title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'Not used in the clip editor.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
-        <div className="slider pill-slider slider-seek" style={{ '--val': seekDuration ? Math.min(1, Math.max(0, seekPosition / seekDuration)) : 0 }}>
-          <input className="seek" type="range" min="0" max={seekDuration || 0} step="any" value={Math.min(seekPosition, seekDuration || 0)} onChange={(e) => handleSeekChange(Number(e.target.value))} disabled={seekDisabled} aria-label="Seek" />
-          <span className="slider-bubble">{formatClock(seekPosition)}</span>
-        </div>
+        <PlayerSeekBar store={progressStoreRef.current} panelActive={mixerOpen || editorOpen} panelPosition={panelTransport.position} panelDuration={panelTransport.total} onSeek={handleSeekChange} />
         {volumeControl}
         {(mixerOpen || editorOpen) ? null : (
           <div className="slider pill-slider slider-speed" style={{ '--val': RATES.length > 1 ? Math.max(0, RATES.indexOf(playerState.rate)) / (RATES.length - 1) : 0 }}>

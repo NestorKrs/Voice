@@ -30,8 +30,8 @@ test('the chunk row is a memoized component fed by primitives and stable handler
 
   // Only the active row gets a changing progress value; the rest pass a constant.
   assert.ok(appSource.includes('const progress = status === \'queued\' || status === \'generating\''), 'queued and generating bars are empty');
-  assert.ok(appSource.includes("status === 'playing' && active"), 'the live progress belongs to the active row only');
-  assert.ok(appSource.includes('playerState.position / playerState.duration * 100'), 'the active row shows the live fraction');
+  assert.ok(appSource.includes("status === 'playing' && isActive"), 'the live progress belongs to the active row only');
+  assert.ok(appSource.includes('live.position / live.duration * 100'), 'the active row shows the live fraction');
   assert.ok(appSource.includes(': 100);'), 'every other row passes a constant width');
 
   // The old inline row markup is gone from App.jsx.

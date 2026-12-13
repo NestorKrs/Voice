@@ -94,3 +94,13 @@ test('resetForNewText definition plus its call sites (wiring proof)', () => {
   const calls = [...src.matchAll(/resetForNewText\(\)/g)];
   assert.ok(calls.length >= 4, 'resetForNewText should be called at least 4 times (recall, newProject, handleLoadFile, handleClearText)');
 });
+
+test('resetSchedToIdle is defined once, called at every former site, and no inlined idle literal remains outside it', () => {
+  const definitions = [...src.matchAll(/const resetSchedToIdle = \(\) => \{/g)];
+  assert.equal(definitions.length, 1, 'the idle-reset helper is defined exactly once');
+  const calls = [...src.matchAll(/resetSchedToIdle\(\);/g)];
+  assert.equal(calls.length, 5, 'the helper is called at all five former inlined sites');
+  const inlined = [...src.matchAll(/setSchedState\(\{ state: 'idle'/g)];
+  assert.equal(inlined.length, 1, 'only the helper body keeps the inlined idle literal');
+  assert.ok(src.includes("  const resetSchedToIdle = () => {\n    setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });\n  };"), 'the helper body is the copied statement');
+});

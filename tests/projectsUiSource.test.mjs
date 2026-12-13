@@ -161,7 +161,7 @@ test('the reset drops loaded audio, notes, maps and the scheduler', () => {
   assert.ok(resetBody.includes('schedulerRef.current = null;'));
   assert.ok(resetBody.includes('readySeenRef.current = [];'));
   assert.ok(resetBody.includes('lastPlayheadRef.current = null;'));
-  assert.ok(resetBody.includes("setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] })"));
+  assert.ok(resetBody.includes("resetSchedToIdle();"));
   assert.ok(resetBody.includes("setJobError('');"));
   assert.ok(resetBody.includes('playerEngineRef.current.reset();'));
   assert.equal(resetBody.includes('playerEngineRef.current.stop()'), false);
@@ -310,7 +310,7 @@ test('the Left/Right seek handler shares the Space guards and calls nudgeTarget'
   assert.ok(nudge.includes("if (tag === 'INPUT') return;"));
   assert.ok(nudge.includes("if (tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;"));
   assert.ok(nudge.includes("if (target.closest('.slash-menu')) return;"));
-  assert.ok(nudge.includes('const next = nudgeTarget(from, playerState.duration, delta);'));
+  assert.ok(nudge.includes('const next = nudgeTarget(from, snapshot.duration, delta);'));
   assert.ok(nudge.includes('playerEngineRef.current?.seek(next);'));
   assert.ok(nudge.includes('event.preventDefault();'));
   assert.ok(src.includes("import { nudgeTarget } from './seekNudge.js';"));
