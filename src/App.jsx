@@ -469,6 +469,8 @@ export default function App() {
   const shortcutsOpenerRef = useRef(null);
   const editorOpenerRef = useRef(null);
   const mixerOpenerRef = useRef(null);
+  const mixerTabRef = useRef(null);
+  const editorTabRef = useRef(null);
   const mixerCtlRef = useRef(null);
   const mixerSessionRef = useRef(null);
   const appRef = useRef(null);
@@ -2121,7 +2123,7 @@ export default function App() {
   };
 
   const openClipEditor = () => {
-    editorOpenerRef.current = document.activeElement;
+    editorOpenerRef.current = editorTabRef.current;
     const scope = editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel)[0]?.value || 'all';
     if (playerEngineRef.current) try { playerEngineRef.current.pause(); } catch {}
     if (libraryOpen) setLibraryOpen(false);
@@ -2178,7 +2180,7 @@ export default function App() {
 
   const openMixer = (force) => {
     if (!force && (libraryOpen || editorOpen)) return;
-    mixerOpenerRef.current = document.activeElement;
+    mixerOpenerRef.current = mixerTabRef.current;
     if (playerEngineRef.current) try { playerEngineRef.current.pause(); } catch {}
     setMixerOpen(true);
     logEvent('Mixer opened');
@@ -2535,32 +2537,32 @@ export default function App() {
           {providers.map((p) => (<option key={p.id} value={p.id}>{providerLabel(p)}</option>))}
         </select>
         {switchLocked ? <span className="provider-reason">Wait for the request or press Cancel.</span> : null}
-        {mixerOpen || editorOpen ? (
-          <div className="studio-tabs" role="tablist" aria-label="Studio view">
+        <div className="studio-tabs" role="tablist" aria-label="Studio view">
             <button
+              ref={mixerTabRef}
               type="button"
               role="tab"
               aria-selected={mixerOpen}
               className="studio-tab"
               disabled={!mixerOpen && (playerState.status === 'playing' || editorScopes.length === 0)}
               title={!mixerOpen ? (playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice') : undefined}
-              onClick={mixerOpen ? () => {} : () => { setStudioTextOpen(false); closeClipEditor(); openMixer(true); }}
+              onClick={mixerOpen ? () => {} : () => { setStudioTextOpen(false); if (editorOpen) closeClipEditor(); if (libraryOpen) setLibraryOpen(false); openMixer(true); }}
             >
               Mixer
             </button>
             <button
+              ref={editorTabRef}
               type="button"
               role="tab"
               aria-selected={editorOpen}
               className="studio-tab"
-              disabled={!editorOpen && (zipRunning || joinedRunning || editorScopes.length === 0)}
-              title={!editorOpen ? (zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips') : undefined}
-              onClick={editorOpen ? () => {} : () => { setStudioTextOpen(true); closeMixer(); openClipEditor(); }}
+              disabled={!editorOpen && (zipRunning || joinedRunning || editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0 || window.matchMedia('(max-width: 768px)').matches)}
+              title={!editorOpen ? (window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips') : undefined}
+              onClick={editorOpen ? () => {} : () => { setStudioTextOpen(true); if (mixerOpen) closeMixer(); openClipEditor(); }}
             >
               Clip editor
             </button>
           </div>
-        ) : null}
         <span className="req-pill" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
           Requests: {usedToday} / {settings.dailyLimit}
         </span>
@@ -2762,13 +2764,6 @@ export default function App() {
                         <div className="reader-actions">
                           <button onClick={handleDownloadZip} disabled={zipRunning || joinedRunning || readyCount === 0} title={zipRunning || joinedRunning ? 'A download is being prepared.' : readyCount === 0 ? 'No chunk has audio in the cache yet.' : 'Download the ready chunks as one ZIP.'}>All chunks</button>
                           <button onClick={handleDownloadJoined} disabled={zipRunning || joinedRunning || !allChunksReady} title={zipRunning || joinedRunning ? 'A download is being prepared.' : allChunksReady ? 'Download the whole text as one joined audio file.' : notReadyTitle}>All joined</button>
-                        </div>
-                      </div>
-                      <div className="reader-card reader-card-edit">
-                        <div className="card-label">Editor</div>
-                        <div className="reader-actions">
-                          <button onClick={openClipEditor} disabled={zipRunning || joinedRunning || editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0 || window.matchMedia('(max-width: 768px)').matches} title={window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips'}>Edit clips</button>
-                          <button onClick={openMixer} disabled={editorOpen || libraryOpen || playerState.status === 'playing' || editorScopes.length === 0} title={editorOpen ? 'Close the clip editor first.' : libraryOpen ? 'Close the Tag library first.' : playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice'}>Mixer</button>
                         </div>
                       </div>
                     </>

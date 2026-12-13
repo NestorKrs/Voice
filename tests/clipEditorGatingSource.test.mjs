@@ -4,12 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const lines = app.split('\n');
-const editLine = lines.find((line) => line.includes('onClick={openClipEditor}'));
+const editLine = lines.find((line) => line.includes('editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0'));
+const editTitleLine = lines.find((line) => line.includes("'Open the clip editor to cut the audio into separate clips'") && line.includes('title={'));
 const zeroReason = 'No chunk is ready yet. The editor opens as soon as the first chunk has audio.';
 const partialNote = 'Generation continues. Cuts on a partial scope are saved for that scope only.';
 
-test('Edit clips is disabled by the pure ready-scope list', () => {
-  assert.ok(editLine, 'the Edit clips button is present');
+test('the Clip editor switch half is disabled by the pure ready-scope list', () => {
+  assert.ok(editLine, 'the Clip editor switch half is present');
   assert.match(editLine, /disabled=\{[^}]*editorScopeOptions\(readyFlags\(schedState\.chunks\), editorChunkLabel\)\.length === 0/, 'the disabled expression calls editorScopeOptions');
   assert.equal(editLine.includes('!allChunksReady'), false, 'the old all-chunks gate is gone');
   assert.ok(editLine.includes('zipRunning || joinedRunning'), 'download reasons stay');
@@ -19,7 +20,7 @@ test('Edit clips is disabled by the pure ready-scope list', () => {
 test('the zero-ready reason is exact and used once', () => {
   assert.equal(app.split(zeroReason).length - 1, 1, 'the exact reason appears once');
   assert.ok(app.includes("const noReadyReason = '" + zeroReason + "';"), 'the title reads from that reason');
-  assert.ok(editLine.includes('editorScopes.length === 0 ? noReadyReason'), 'the title uses it when no scope is ready');
+  assert.ok(editTitleLine.includes('editorScopes.length === 0 ? noReadyReason'), 'the title uses it when no scope is ready');
 });
 
 test('the load handler joins the leading ready chunks for the ready scope', () => {
@@ -53,21 +54,15 @@ test('the partial-scope note is shown only while generating', () => {
   assert.ok(noteLine.includes("editorScope.startsWith('chunk-')"), 'a single chunk shows it');
 });
 
-test('Edit clips has its own Editor card below the Download card, which holds only the two downloads', () => {
+test('the Download card remains with only the two downloads and the Editor card is gone', () => {
   const card = app.indexOf('<div className="reader-card">');
-  const editCard = app.indexOf('<div className="reader-card reader-card-edit">');
   assert.ok(card !== -1, 'the Download card exists');
-  assert.ok(editCard !== -1, 'the Editor card exists');
-  assert.ok(card < editCard, 'the Editor card is below the Download card');
-  const cardSlice = app.slice(card, editCard);
+  assert.equal(app.includes('<div className="reader-card reader-card-edit">'), false, 'the Editor card is gone');
+  assert.equal(app.includes('>Edit clips</button>'), false, 'the Edit clips button is gone');
+  const cardSlice = app.slice(card, app.indexOf('</section>', card));
   assert.ok(cardSlice.includes('<div className="card-label">Download</div>'), 'the card is labelled Download');
   assert.ok(cardSlice.includes('>All chunks</button>'), 'the card holds All chunks');
   assert.ok(cardSlice.includes('>All joined</button>'), 'the card holds All joined');
   assert.equal(cardSlice.includes('Edit clips'), false, 'Edit clips is not inside the Download card');
-  const editSlice = app.slice(editCard, app.indexOf('</section>', editCard));
-  assert.ok(editSlice.includes('<div className="card-label">Editor</div>'), 'the card is labelled Editor');
-  assert.ok(editSlice.includes('>Edit clips</button>'), 'Edit clips is in its own card');
-  assert.ok(editSlice.includes('onClick={openClipEditor}'), 'Edit clips keeps its handler');
-  assert.ok(editSlice.includes('editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0'), 'Edit clips keeps its disabled expression');
-  assert.ok(editSlice.includes("'Open the clip editor to cut the audio into separate clips'"), 'Edit clips keeps its title');
+  assert.equal(cardSlice.includes('reader-card-edit'), false, 'no Editor card follows the Download card');
 });

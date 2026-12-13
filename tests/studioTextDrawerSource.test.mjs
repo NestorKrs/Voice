@@ -26,8 +26,8 @@ test('both text surfaces scale smoothly with Ctrl+wheel delta instead of fixed j
 test('studioTextOpen is declared once and set only by the two tab branches and the toggle', () => {
   assert.equal((app.match(/const \[studioTextOpen, setStudioTextOpen\] = useState\(/g) || []).length, 1, 'state must be declared once');
   assert.equal((app.match(/setStudioTextOpen\(/g) || []).length, 3, 'expected two tab resets and one toggle, found a different count');
-  assert.ok(app.includes('setStudioTextOpen(true); closeMixer(); openClipEditor();'), 'Mix-to-Clips branch does not reset to on');
-  assert.ok(app.includes('setStudioTextOpen(false); closeClipEditor(); openMixer(true);'), 'Clips-to-Mix branch does not reset to off');
+  assert.ok(app.includes('setStudioTextOpen(true); if (mixerOpen) closeMixer(); openClipEditor();'), 'Mix-to-Clips branch does not reset to on');
+  assert.ok(app.includes('setStudioTextOpen(false); if (editorOpen) closeClipEditor(); if (libraryOpen) setLibraryOpen(false); openMixer(true);'), 'Clips-to-Mix branch does not reset to off');
   assert.ok(app.includes('onClick={() => setStudioTextOpen((open) => !open)}'), 'chevron handler missing');
 });
 

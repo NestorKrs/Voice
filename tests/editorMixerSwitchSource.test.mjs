@@ -28,24 +28,12 @@ test('the tab strip is in the top bar, before panel actions', () => {
 });
 
 test('each tab calls the existing close and open handlers', () => {
-  // Clips tab in mixerOpen branch calls closeMixer(); openClipEditor()
-  const mixerOpenStart = panel.indexOf('{mixerOpen ? (');
-  const mixerOpenEnd = panel.indexOf(') : editorOpen ? (', mixerOpenStart);
-  const mixerOpenBlock = panel.slice(mixerOpenStart, mixerOpenEnd);
-  const clipsTabIdx = mixerOpenBlock.indexOf('Clip editor');
-  // Handler is before the label in the button element
-  const clipsTabSection = mixerOpenBlock.slice(Math.max(0, clipsTabIdx - 500), clipsTabIdx + 200);
-  assert.ok(clipsTabSection.includes('closeMixer()'), 'Clip editor tab must call closeMixer');
-  assert.ok(clipsTabSection.includes('openClipEditor()'), 'Clip editor tab must call openClipEditor');
-
-  // Mixer tab in editorOpen branch calls closeClipEditor(); openMixer(true)
-  const editorOpenStart = panel.indexOf('editorOpen ? (', mixerOpenEnd);
-  const editorOpenEnd = panel.indexOf(') : (', editorOpenStart);
-  const editorOpenBlock = panel.slice(editorOpenStart, editorOpenEnd);
-  const mixTabIdx = editorOpenBlock.indexOf('Mixer');
-  const mixTabSection = editorOpenBlock.slice(Math.max(0, mixTabIdx - 500), mixTabIdx + 200);
-  assert.ok(mixTabSection.includes('closeClipEditor()'), 'Mixer tab must call closeClipEditor');
-  assert.ok(mixTabSection.includes('openMixer(true)'), 'Mixer tab must call openMixer(true)');
+  const mixerHalf = panel.slice(panel.indexOf('ref={mixerTabRef}'), panel.indexOf('ref={editorTabRef}'));
+  const editorHalf = panel.slice(panel.indexOf('ref={editorTabRef}'), panel.indexOf('</header>'));
+  assert.ok(mixerHalf.includes('closeClipEditor()'), 'Mixer tab must call closeClipEditor');
+  assert.ok(mixerHalf.includes('openMixer(true)'), 'Mixer tab must call openMixer(true)');
+  assert.ok(editorHalf.includes('closeMixer()'), 'Clip editor tab must call closeMixer');
+  assert.ok(editorHalf.includes('openClipEditor()'), 'Clip editor tab must call openClipEditor');
 });
 
 test('openMixer takes a force argument that skips only the open-state check', () => {
@@ -59,26 +47,23 @@ test('the tab copies the target disabled condition and exact reason', () => {
   assert.ok(tabsAt > 0 && actionsAt > tabsAt, 'the single tab strip exists');
 
   const strip = panel.slice(tabsAt, actionsAt).replace(/\s+/g, ' ');
-  // Clip editor tab: the switch target when in the Mixer
-  assert.match(strip, /disabled=\{\!editorOpen && \(zipRunning \|\| joinedRunning \|\| editorScopes\.length === 0\)\}/);
-  assert.match(strip, /title=\{\!editorOpen \? \(zipRunning \|\| joinedRunning \? 'A download is being prepared\.' : editorScopes\.length === 0 \? noReadyReason : 'Open the clip editor to cut the audio into separate clips'\) : undefined\}/);
+  // Clip editor tab: the switch target when in the Mixer (the old Edit clips disabled/title)
+  assert.match(strip, /disabled=\{\!editorOpen && \(zipRunning \|\| joinedRunning \|\| editorScopeOptions\(readyFlags\(schedState\.chunks\), editorChunkLabel\)\.length === 0 \|\| window\.matchMedia\('\(max-width: 768px\)'\)\.matches\)\}/);
+  assert.match(strip, /title=\{\!editorOpen \? \(window\.matchMedia\('\(max-width: 768px\)'\)\.matches \? 'The clip editor works on desktop only \(window wider than 768px\)\.' : zipRunning \|\| joinedRunning \? 'A download is being prepared\.' : editorScopes\.length === 0 \? noReadyReason : 'Open the clip editor to cut the audio into separate clips'\) : undefined\}/);
   // Mixer tab: the switch target when in the Clip editor
   assert.match(strip, /disabled=\{\!mixerOpen && \(playerState\.status === 'playing' \|\| editorScopes\.length === 0\)\}/);
   assert.match(strip, /title=\{\!mixerOpen \? \(playerState\.status === 'playing' \? 'Stop playback first\.' : editorScopes\.length === 0 \? noReadyReason : 'Open the Mixer to put music under the voice'\) : undefined\}/);
 });
 
-test('the tabs are desktop only and hidden from the normal reader', () => {
+test('the tabs are desktop only and render with no view open', () => {
   const mediaLine = css.indexOf('@media (max-width: 768px)');
   assert.ok(css.indexOf('.studio-tabs { display: none; }') > mediaLine, 'studio-tabs phone hide rule must sit inside the media block');
 
-  // One fixed strip, rendered only in a studio mode (mixerOpen || editorOpen), not per-mode
-  assert.ok(panel.includes('{mixerOpen || editorOpen ? ('), 'the single strip is conditioned on mixerOpen || editorOpen');
+  // One fixed strip, rendered unconditionally in the top bar (also on the front page)
+  const tabsAt = panel.indexOf('className="studio-tabs"');
+  assert.ok(tabsAt > 0, 'the single tab strip exists');
+  assert.equal(panel.slice(Math.max(0, tabsAt - 40), tabsAt).includes('mixerOpen || editorOpen ?'), false, 'the strip is not gated on a view being open');
   assert.equal((panel.match(/className="studio-tabs"/g) || []).length, 1, 'exactly one tab strip, not one per mode');
-
-  // Normal reader (the final else fragment) has no tab strip
-  const elseAt = panel.indexOf(') : (\n                      <></>\n                    )');
-  assert.ok(elseAt > 0, 'the normal reader else branch exists');
-  assert.ok(!panel.slice(elseAt).includes('className="studio-tabs"'), 'the normal reader has no tab strip');
 });
 
 test('new tab labels present and old switch-view-btn class absent', () => {
@@ -87,12 +72,9 @@ test('new tab labels present and old switch-view-btn class absent', () => {
   assert.ok(panel.includes('Mixer'), 'Mixer tab label missing');
   // The old switch buttons had class switch-view-btn - gone
   assert.equal(panel.includes('className="close-editor-btn switch-view-btn"'), false, 'old switch-view-btn class still present');
-  // The normal reader still has a "Mixer" button (line 2733) but it's not a switch-view-btn
-  const mixerBtnIdx = panel.indexOf('>Mixer</button>');
-  assert.ok(mixerBtnIdx > 0, 'normal reader Mixer button should remain');
-  // Verify it's not the old switch-view-btn
-  const switchBtnContext = panel.slice(Math.max(0, mixerBtnIdx - 200), mixerBtnIdx);
-  assert.ok(!switchBtnContext.includes('switch-view-btn'), 'normal reader Mixer button must not have switch-view-btn class');
+  // The old Editor card Mixer button is gone; the front-page opener is the header tab
+  assert.equal(panel.includes('reader-card-edit'), false, 'the Editor card is gone');
+  assert.equal(panel.includes('>Mixer</button>'), false, 'the old card Mixer button is gone');
 });
 
 test('tabs have role attributes with aria-selected bound to the mode', () => {

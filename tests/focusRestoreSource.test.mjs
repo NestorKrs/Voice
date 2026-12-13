@@ -21,13 +21,22 @@ test('focusIfConnected guards on set, body and isConnected', () => {
   assert.ok(body.includes('el.focus()'), 'must call focus');
 });
 
-test('each opener ref is assigned from document.activeElement', () => {
-  for (const ref of ['drawerOpenerRef', 'shortcutsOpenerRef', 'editorOpenerRef']) {
+test('each opener ref is assigned at its open site', () => {
+  for (const ref of ['drawerOpenerRef', 'shortcutsOpenerRef']) {
     assert.equal(count(`const ${ref} = useRef(null);`), 1, `${ref} must be declared once`);
     assert.ok(
       src.includes(`${ref}.current = document.activeElement`),
       `${ref} must be assigned from document.activeElement`,
     );
+  }
+  // The Mixer and Clip editor open only from the header switch, so their opener
+  // refs take the matching tab element, declared above the open handlers.
+  for (const [ref, tabRef] of [['editorOpenerRef', 'editorTabRef'], ['mixerOpenerRef', 'mixerTabRef']]) {
+    assert.equal(count(`const ${ref} = useRef(null);`), 1, `${ref} must be declared once`);
+    assert.equal(count(`const ${tabRef} = useRef(null);`), 1, `${tabRef} must be declared once`);
+    assert.ok(src.includes(`${ref}.current = ${tabRef}.current`), `${ref} must take ${tabRef}`);
+    assert.ok(src.includes(`ref={${tabRef}}`), `${tabRef} must be attached to its switch half`);
+    assert.ok(src.indexOf(`const ${tabRef} = useRef(null);`) < src.indexOf('const openClipEditor ='), `${tabRef} must be declared above openClipEditor`);
   }
 });
 

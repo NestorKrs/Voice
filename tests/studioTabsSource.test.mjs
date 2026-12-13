@@ -40,23 +40,12 @@ test('tabs have role="tablist" and role="tab" with aria-selected bound to the mo
 });
 
 test('each tab handler calls existing open/close handlers (no new copy)', () => {
-  // Clips tab in mixerOpen branch
-  const mixerOpenStart = app.indexOf('{mixerOpen ? (');
-  const mixerOpenEnd = app.indexOf(') : editorOpen ? (', mixerOpenStart);
-  const mixerOpenBlock = app.slice(mixerOpenStart, mixerOpenEnd);
-  const clipsTabIdx = mixerOpenBlock.indexOf('Clip editor');
-  const clipsTabSection = mixerOpenBlock.slice(Math.max(0, clipsTabIdx - 500), clipsTabIdx + 200);
-  assert.ok(clipsTabSection.includes('closeMixer()'), 'Clip editor tab must call closeMixer');
-  assert.ok(clipsTabSection.includes('openClipEditor()'), 'Clip editor tab must call openClipEditor');
-
-  // Mixer tab in editorOpen branch
-  const editorOpenStart = app.indexOf('editorOpen ? (', mixerOpenEnd);
-  const editorOpenEnd = app.indexOf(') : (', editorOpenStart);
-  const editorOpenBlock = app.slice(editorOpenStart, editorOpenEnd);
-  const mixTabIdx = editorOpenBlock.indexOf('Mixer');
-  const mixTabSection = editorOpenBlock.slice(Math.max(0, mixTabIdx - 500), mixTabIdx + 200);
-  assert.ok(mixTabSection.includes('closeClipEditor()'), 'Mixer tab must call closeClipEditor');
-  assert.ok(mixTabSection.includes('openMixer(true)'), 'Mixer tab must call openMixer(true)');
+  const mixerHalf = app.slice(app.indexOf('ref={mixerTabRef}'), app.indexOf('ref={editorTabRef}'));
+  const editorHalf = app.slice(app.indexOf('ref={editorTabRef}'), app.indexOf('</header>'));
+  assert.ok(mixerHalf.includes('closeClipEditor()'), 'Mixer tab must call closeClipEditor');
+  assert.ok(mixerHalf.includes('openMixer(true)'), 'Mixer tab must call openMixer(true)');
+  assert.ok(editorHalf.includes('closeMixer()'), 'Clip editor tab must call closeMixer');
+  assert.ok(editorHalf.includes('openClipEditor()'), 'Clip editor tab must call openClipEditor');
 });
 
 test('new tab labels present and old switch-view-btn class absent', () => {
@@ -64,11 +53,9 @@ test('new tab labels present and old switch-view-btn class absent', () => {
   assert.equal(app.includes('className="close-editor-btn switch-view-btn"'), false, 'old switch-view-btn class still present');
   assert.ok(app.includes('Clip editor'), 'new Clip editor tab label missing');
   assert.ok(app.includes('Mixer'), 'Mixer tab label missing');
-  // The normal reader still has a "Mixer" button but it's not a switch-view-btn
-  const mixerBtnIdx = app.indexOf('>Mixer</button>');
-  assert.ok(mixerBtnIdx > 0, 'normal reader Mixer button should remain');
-  const switchBtnContext = app.slice(Math.max(0, mixerBtnIdx - 200), mixerBtnIdx);
-  assert.ok(!switchBtnContext.includes('switch-view-btn'), 'normal reader Mixer button must not have switch-view-btn class');
+  // The old Editor card Mixer button is gone; the front-page opener is the header tab
+  assert.equal(app.includes('reader-card-edit'), false, 'the Editor card is gone');
+  assert.equal(app.includes('>Mixer</button>'), false, 'the old card Mixer button is gone');
 });
 
 test('tabState and studioDownload imported and used', () => {

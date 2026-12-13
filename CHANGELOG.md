@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.292-beta - 2026-12-13
+- Header Mixer / Clip editor switch opens both views from the front page and replaces the front-page Editor card (removed with its CSS); Download card unchanged; focus return retargeted to the switch halves (mixerTabRef/editorTabRef); tests/headerSwitchFrontPageSource.test.mjs new, clipEditorGatingSource/editorMixerSwitchSource/studioTabsSource/focusRestoreSource/libraryReaderSource retargeted.
+
 ## 0.2.291-beta - 2026-12-13
 - ClipEditor unmount flush fix: the cleanup called the timer-local `store`; now uses `storeRef.current.save`, so unmounting with pending cuts/names/fades no longer throws ReferenceError; test added; 2188/0.
 

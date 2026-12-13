@@ -8,7 +8,6 @@ const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 const REASONS = [
   'Close the clip editor first.',
-  'Close the Tag library first.',
   'Close the Mixer first.',
   'Stop playback first.',
 ];
@@ -23,7 +22,8 @@ test('mixerOpen is declared exactly once', () => {
   assert.equal(declarations.length, 1);
 });
 
-test('all four disabled reasons appear in App.jsx', () => {
+test('all remaining disabled reasons appear in App.jsx', () => {
+  // 'Close the Tag library first.' is gone: the header switch closes the library itself before opening a view.
   for (const reason of REASONS) {
     assert.ok(app.includes(reason), 'missing reason: ' + reason);
   }

@@ -21,8 +21,9 @@ test('LibraryPanel renders inside the Reader section only when libraryOpen and n
   assert.ok(/libraryOpen\s*&&\s*!editorOpen/.test(app), 'App.jsx must conditionally render LibraryPanel when libraryOpen and not editorOpen');
 });
 
-test('the chunk list, Download card and Editor card are not rendered while library is open', () => {
-  // When libraryOpen && !editorOpen, the chunk-list, reader-card (Download), reader-card-edit (Editor) should not render
+test('the chunk list and Download card are not rendered while library is open', () => {
+  // When libraryOpen && !editorOpen, the chunk-list and reader-card (Download) should not render
+  // (the Editor card was removed; the header switch is the only opener)
   // This is a conditional render, not CSS hiding
   assert.ok(/libraryOpen\s*&&\s*!editorOpen/.test(app), 'Conditional render for library open state');
 });

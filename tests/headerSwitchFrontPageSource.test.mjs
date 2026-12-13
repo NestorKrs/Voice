@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+
+const topbar = app.slice(app.indexOf('className="topbar"'), app.indexOf('</header>'));
+const mixerTabAt = topbar.indexOf('ref={mixerTabRef}');
+const editorTabAt = topbar.indexOf('ref={editorTabRef}');
+const mixerHalf = topbar.slice(mixerTabAt, editorTabAt);
+const editorHalf = topbar.slice(editorTabAt);
+
+test('the Editor card is gone from the front page', () => {
+  assert.equal(app.includes('reader-card-edit'), false, 'no reader-card-edit markup remains');
+  assert.equal(css.includes('reader-card-edit'), false, 'no reader-card-edit CSS remains');
+  assert.equal(app.includes('>Edit clips</button>'), false, 'the Edit clips button is gone');
+  assert.equal(app.includes('<div className="card-label">Editor</div>'), false, 'the Editor card label is gone');
+});
+
+test('the Download card remains with All chunks and All joined', () => {
+  const cardAt = app.indexOf('<div className="reader-card">');
+  assert.ok(cardAt !== -1, 'the Download card exists');
+  const card = app.slice(cardAt, app.indexOf('</section>', cardAt));
+  assert.ok(card.includes('<div className="card-label">Download</div>'), 'the card is labelled Download');
+  assert.ok(card.includes('>All chunks</button>'), 'the card holds All chunks');
+  assert.ok(card.includes('>All joined</button>'), 'the card holds All joined');
+});
+
+test('the header switch renders with no view open', () => {
+  assert.ok(topbar.includes('className="studio-tabs"'), 'the switch is in the top bar');
+  assert.equal(topbar.slice(0, topbar.indexOf('className="studio-tabs"')).includes('mixerOpen || editorOpen ?'), false, 'the switch is not gated on mixerOpen || editorOpen');
+  assert.ok(topbar.includes('aria-selected={mixerOpen}'), 'Mixer half binds aria-selected to mixerOpen');
+  assert.ok(topbar.includes('aria-selected={editorOpen}'), 'Clip editor half binds aria-selected to editorOpen');
+  assert.equal((app.match(/className="studio-tabs"/g) || []).length, 1, 'exactly one switch strip');
+});
+
+test('the Mixer half uses the old Mixer button handler, disabled condition and title', () => {
+  assert.ok(mixerHalf.includes('openMixer(true)'), 'the Mixer half opens through openMixer');
+  assert.ok(mixerHalf.includes('closeClipEditor()'), 'switching from the editor closes it first');
+  assert.ok(mixerHalf.includes("disabled={!mixerOpen && (playerState.status === 'playing' || editorScopes.length === 0)}"), 'the Mixer half keeps its disabled condition');
+  assert.ok(mixerHalf.includes("'Stop playback first.'"), 'the Mixer half keeps the playing title');
+  assert.ok(mixerHalf.includes('editorScopes.length === 0 ? noReadyReason'), 'the Mixer half keeps the no-ready title');
+  assert.ok(mixerHalf.includes("'Open the Mixer to put music under the voice'"), 'the Mixer half keeps its open title');
+});
+
+test('the Clip editor half uses the old Edit clips handler, disabled condition and title', () => {
+  assert.ok(editorHalf.includes('openClipEditor()'), 'the Clip editor half opens through openClipEditor');
+  assert.ok(editorHalf.includes('closeMixer()'), 'switching from the Mixer closes it first');
+  assert.ok(editorHalf.includes('editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0'), 'the Clip editor half keeps its disabled condition');
+  assert.ok(editorHalf.includes('zipRunning || joinedRunning'), 'the download reason stays on the Clip editor half');
+  assert.ok(editorHalf.includes("'The clip editor works on desktop only (window wider than 768px).'"), 'the Clip editor half keeps the phone title');
+  assert.ok(editorHalf.includes("'A download is being prepared.'"), 'the Clip editor half keeps the download title');
+  assert.ok(editorHalf.includes("'Open the clip editor to cut the audio into separate clips'"), 'the Clip editor half keeps its open title');
+});
+
+test('clicking either half with the Tag library open closes it first', () => {
+  assert.ok(mixerHalf.includes('if (libraryOpen) setLibraryOpen(false); openMixer(true)'), 'the Mixer half closes the library before opening');
+  const openEditor = app.slice(app.indexOf('const openClipEditor = () => {'), app.indexOf('const loadMixerVoice ='));
+  assert.ok(openEditor.includes('if (libraryOpen) setLibraryOpen(false)'), 'openClipEditor closes the library before opening');
+});
+
+test('focus return targets the matching switch half', () => {
+  assert.ok(app.includes('editorOpenerRef.current = editorTabRef.current'), 'openClipEditor records the Clip editor half');
+  assert.ok(app.includes('mixerOpenerRef.current = mixerTabRef.current'), 'openMixer records the Mixer half');
+  assert.ok(app.includes('ref={mixerTabRef}'), 'the Mixer half carries mixerTabRef');
+  assert.ok(app.includes('ref={editorTabRef}'), 'the Clip editor half carries editorTabRef');
+  const closeMixer = app.slice(app.indexOf('const closeMixer = () => {'), app.indexOf('const saveClipFile ='));
+  assert.ok(closeMixer.includes('focusIfConnected(mixerOpenerRef.current)'), 'closing the Mixer refocuses its switch half');
+  assert.ok(app.includes('closeClipEditor(); focusIfConnected(editorOpenerRef.current)'), 'closing the editor refocuses its switch half');
+  assert.ok(app.indexOf('const mixerTabRef = useRef(null);') < app.indexOf('const openMixer ='), 'mixerTabRef is declared above openMixer');
+  assert.ok(app.indexOf('const editorTabRef = useRef(null);') < app.indexOf('const openClipEditor ='), 'editorTabRef is declared above openClipEditor');
+});
+
+test('the phone layout still hides the switch and has no Editor card rule', () => {
+  const phone = css.slice(css.indexOf('@media (max-width: 768px)'));
+  assert.ok(phone.includes('.studio-tabs { display: none; }'), 'the phone block still hides the switch');
+  assert.equal(phone.includes('reader-card-edit'), false, 'the phone block has no Editor card rule left');
+});
