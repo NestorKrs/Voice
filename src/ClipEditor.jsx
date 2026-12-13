@@ -288,7 +288,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       if (saveTimerRef.current === timer) saveTimerRef.current = null;
       // Unmount: the debounce never fires, so flush the pending cut, name and fade save now.
       if (!mountedRef.current && storeRef.current && cuts && audioKey && audio) {
-        store.save(audioKey, total, rate, cuts.markers, namesRef.current, fadesRef.current);
+        storeRef.current.save(audioKey, total, rate, cuts.markers, namesRef.current, fadesRef.current);
       }
     };
   }, [cuts, audioKey, audio, names, fades]);

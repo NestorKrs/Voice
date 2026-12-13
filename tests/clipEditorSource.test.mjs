@@ -676,6 +676,14 @@ test('the debounced save stores names and fades alongside the markers', () => {
   assert.ok(source.indexOf('const [fades, setFades]') < start, 'fades is declared above the save effect');
 });
 
+test('the unmount flush uses the store ref, not the timer local store', () => {
+  const start = source.indexOf('      // Unmount: the debounce never fires');
+  assert.ok(start > -1, 'the unmount flush exists');
+  const flush = source.slice(start, source.indexOf('    };', start));
+  assert.ok(flush.includes('storeRef.current.save(audioKey, total, rate, cuts.markers, namesRef.current, fadesRef.current)'), 'the flush must use the store ref');
+  assert.equal(flush.includes('store.save('), false, 'the block-scoped timer store must not be used in the cleanup');
+});
+
 test('restore-on-open feeds saved names and fades into the editor', () => {
   const restoreStart = source.indexOf('const next = audio ? fullView');
   const restoreEnd = source.indexOf('\n  useEffect(() => {', restoreStart);

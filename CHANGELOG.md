@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.291-beta - 2026-12-13
+- ClipEditor unmount flush fix: the cleanup called the timer-local `store`; now uses `storeRef.current.save`, so unmounting with pending cuts/names/fades no longer throws ReferenceError; test added; 2188/0.
+
 ## 0.2.290-beta - 2026-12-13
 - Batch 20261213-4 Task 2 (layout): playhead ends at the last lane bottom, Undo/Redo/Zoom out/in removed from the icon row with controlRef zoomIn/zoomOut kept, timer centred on the wave area with +12px gap, dashed load box inset 6px, VOICE/SFX/MUSIC/VIDEO and the chunk dropdown teal, music name/length only under the lane, Offset text removed; mixerVideoLayoutSource/mixerVideoLane/mixerVideoMuteSource/mixerVideoDockSource/mixerVideoPanelSource retargeted.
 - Batch 20261213-4 Task 3 (SRT): buildMixerCues reads the mixer's start/end segments so the handler exports the same captionSegmentsRef the strip shows; empty-text message and format unchanged; tests/mixerSrtSource.test.mjs.
