@@ -1,38 +1,21 @@
-Batch ID: 20261213-6
-Status: DONE 0.2.294-beta 2026-12-13
+Batch ID: 20261213-7
+Status: DONE 0.2.296-beta 2026-12-13
 
-Prepare for refactoring: a lint guard, the audit's real bugs, then a read-only speed and structure plan. Five tasks in order. Every decision is made below. Do not ask. No file splitting, moving or cleanup in this batch.
+Speed only: the Mixer during playback, zoom and drag. Three tasks in order. Read docs/refactor-plan.md first and verify each claim in the code. Do not ask. No file splitting, moving or cleanup. Behaviour and looks stay identical.
 
-RULES: trust the code over the docs and over docs/audit-20261213.md; verify each audit claim with grep before acting on it. No new dependency. No speech requests.
+## Task 1: Mixer playback without per-frame React renders
+Files: src/MixerPanel.jsx, src/MixerVideo.jsx, a new pure helper if needed, tests.
+a) While playing, the animation frame updates the playhead line, handle and timer directly through refs (reuse the existing playhead-drag painting). React position state updates at most every 250 ms, and at once on play, pause, stop and seek.
+b) Loop, range end and follow-when-zoomed still check the engine position every frame.
+c) Video sync and subtitles must not slow to 250 ms: MixerVideo reads the live position itself and sets state only when the subtitle cue changes.
+d) The animation frame stops on pause and unmount.
 
-## Task 1: undefined-name guard
-Files: .oxlintrc.json (new, or extend the existing one without dropping settings).
-Turn on browser and ES globals and set no-undef to error, for src. Change no source file. The sandbox cannot run lint: say so. The owner runs npm run lint and it may show real hits.
+## Task 2: one update per frame for zoom and music drag (Depends on: 1)
+Files: src/MixerPanel.jsx, tests.
+Wheel zoom and music drag apply at most one state update per animation frame, keeping the latest value. No wheel movement is lost. Pointer up commits the final position exactly. Pending frames are cancelled on unmount.
 
-## Task 2: the two P1 fixes
-Files: src/MixerPanel.jsx, src/main.jsx, one new ErrorBoundary component, tests.
-a) Remove the two undefined setMixWarning calls. Keep showStatus and logEvent.
-b) Wrap <App /> in a top-level error boundary that shows the error message and a Reload button, and logs the error to the console. It must not clear any storage.
-Tests must fail on the current code.
+## Task 3: handoff [ALWAYS] (docs only)
+Update docs/handoff.md (max 80 lines). Live list: smooth playhead, timer, loop and range, video in sync, subtitles on time, full screen, zoom, zoomed follow, music drag and undo.
 
-## Task 3: the P2 bugs
-Files: src/App.jsx, src/scheduler.js, src/settingsStore.js, tests.
-a) A file drop also resets lastRunChunksRef and lastPlayheadRef.
-b) A throwing pause report is logged with chunk number and error message only. The chunk stays ready.
-c) clearKey returns true or false. On false show "Key could not be cleared." and keep the key shown as set. Never log the key.
-Behaviour tests for b and c.
-
-## Task 4: speed and refactor plan (read-only)
-Only file created: docs/refactor-plan.md (max 200 lines). file:line and raw evidence; UNPROVEN where not proven.
-S1) Every state update that happens per animation frame or per timer tick: playback, highlight, playhead, drag, zoom, video sync. For each: which component holds it and how much re-renders.
-S2) Work done during render that could be cached (chunking, stats, peaks, sorting, cues), and every canvas redraw with its trigger.
-S3) What could be lazy-loaded, and what it would save at startup.
-S4) For App.jsx, MixerPanel.jsx and ClipEditor.jsx: a map of responsibilities, shared refs and state, and the clean cut lines.
-S5) Every source-text test that would break on a move. Say which can become behaviour tests of a pure module.
-PLAN: speed tasks first, ranked by expected gain, each with how the owner measures it. Then extractions, one per task, moves without behaviour change, safest first, each with its tests and risk. No big-bang rewrite.
-
-## Task 5: handoff [ALWAYS] (docs only)
-Update docs/handoff.md (max 80 lines); prove with wc -l.
-
-Bookkeeping once: one PATCH bump, one CHANGELOG line per finished code task, backup counter +1, set this file's Status line.
-End with the vship line "Undefined-name guard, audit P1 and P2 fixes, refactor plan".
+RULES: every identifier declared before use; tests retargeted only when they break, each named; say that speed is UNPROVEN in the sandbox. Bookkeeping once: one PATCH bump, CHANGELOG lines, backup counter +1, Status line.
+End with the vship line "Mixer: fewer redraws during playback, zoom and drag".
