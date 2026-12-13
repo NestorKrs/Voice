@@ -1,44 +1,47 @@
 # Handoff
 
-Version: 0.2.291-beta (2026-12-13). Backup counter: 1 in docs/backup-log.md. Batch 20261213-4: Tasks 1-5 DONE, Task 6 handoff DONE (this file and docs/mixer-handoff.md). The batch start version was 0.2.289-beta, so the batch PATCH bump is 0.2.290-beta; the ClipEditor unmount fix after it is 0.2.291-beta. Earlier: 20261213-1 Tasks 2-4 DONE, the 20261213 crash fix DONE, the range marker lane-bottom fix DONE, the corral bar icons DONE; 20261213-2 Tasks 1-6 DONE; the video section fixes DONE.
+Version: 0.2.292-beta (2026-12-13). Backup counter: 2 in docs/backup-log.md.
 
 ## State
 
-- Layout pass (Task 2): the playhead layer is measured to the bottom of the last lane (VIDEO with a video, MUSIC without) through useLayoutEffect and a playheadBottom state; the icon row and lane captions are outside that range. Undo, Redo and Zoom out/Zoom in are gone from the icon row; Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z, wheel zoom and the controlRef undo/redo/zoomIn/zoomOut still work (zoomInRef/zoomOutRef point at the live handlers). The timer chip row is a 208px + 1fr grid with a 20px gap above the lanes (8px + 12px), matching the ruler width; the clip-time text stays centred in the wave-area column. The dashed VIDEO strip has margin-left 6px and a dashed left border so its full edge shows. VOICE/SFX/MUSIC/VIDEO titles and .mixer-head-group .editor-scope-select use var(--accent). The music file name/length are only under the MUSIC lane; the VIDEO header has no Offset text.
-- SRT (Task 3): buildMixerCues now reads start/end OR startSec/endSec, so the handler's captionSegmentsRef (start/end, the same array the strip shows) exports. The button keeps the disabled reason "No voice text to export yet." and the existing save-file-first flow; no new format logic.
-- Video box (Task 4): .mixer-video-stage is a size container; .mixer-video-caption is clamp(9px, 3.4cqw, 22px), 4px 10px, line-height 1.3, max 2 lines, no min-height or 88px box; the size slider has no bubble/number; the fullscreen button is absolutely positioned bottom-right inside the video stage; Ctrl+Shift+Space toggles video fullscreen while the Mixer is open with a video (MixerPanel document listener, App.jsx skips its text toggle only when mixerOpen && mixerHasVideo; otherwise the text fullscreen is unchanged); fullscreen drops the dock bottom margin/padding and lets the stage fill.
-- Video header (Task 5): the VIDEO controls row now has, after the volume slider, Remove X, a disabled Duck with the exact title "Video duck is not available yet.", Loop (videoLoop state, aria-pressed, modulo playback in MixerVideo and repeated lane drawing in VideoAudioLane), and Replace. The dock keeps only the fullscreen error, Export SRT and the hidden file input. The lane draws repeated waveform blocks to the mix end when looping. The video audio is the HTMLVideoElement volume, not the engine, so Duck is unavailable and disabled; the Download mix still excludes video audio.
-- Shortcut/README: the Mixer group has Ctrl+Shift+Space "Toggle the video full screen (only with a video loaded)"; README lists it under Mixer.
+- Header switch task DONE (0.2.292-beta): the top-bar "Mixer | Clip editor" switch (studio-tabs) now renders unconditionally on desktop, including the front page, in the same centred position/size/style as inside either view (same CSS, App.css .studio-tabs/.studio-tab unchanged). Neither half is highlighted on the front page (aria-selected={mixerOpen}/{editorOpen}); the open view's half is highlighted. Clicking a half reuses the existing openMixer(true)/openClipEditor() handlers (and closeClipEditor()/closeMixer() when switching), so there is one open path per view. The Clip editor half carries the old Edit clips disabled condition and titles (pure ready-scope list, download-running, phone-width reason); the Mixer half carries its old disabled condition and titles minus the editor/library branches, because a click now closes the other view or the Tag library itself first. With the Tag library open, the Mixer half calls setLibraryOpen(false) then openMixer(true), and openClipEditor already closed the library. Clicking the highlighted half is a no-op as before.
+- Editor card removed: the front-page reader-card-edit card with its Edit clips and Mixer buttons is deleted from App.jsx, and its two CSS rules (hover rule and the phone display:none rule) are deleted from App.css. grep proves no reader-card-edit or Edit clips remains in src. The Download card (All chunks, All joined) is unchanged and stays at the bottom of the Reader panel (chunk-list flex:1 above the flex:none cards).
+- Focus: new mixerTabRef/editorTabRef (App.jsx, declared with the other opener refs, above the open handlers) are attached to the switch halves; openMixer/openClipEditor record the matching tab element in mixerOpenerRef/editorOpenerRef. Close in the Reader head and Mixer Escape (closeMixer) therefore return focus to the matching switch half, not to the removed card buttons. Editor Escape inside ClipEditor.jsx is unchanged (it cancels confirm/selection; it never closed the editor).
+- Phone layout unchanged: the 768px block still hides .studio-tabs, and the only phone-block change is the removed reader-card-edit rule (the card itself is gone). The switch was not visible on phones before this task and still is not.
+- Identifiers: mixerTabRef/editorTabRef are new useRef declarations beside mixerOpenerRef/editorOpenerRef, above openClipEditor/openMixer and above every effect/handler that reads them; all other names in the switch (editorScopes, noReadyReason, zipRunning, joinedRunning, playerState, readyFlags, editorScopeOptions, editorChunkLabel, setLibraryOpen, setStudioTextOpen) are pre-existing component state/consts declared above the header render.
 
 ## Verified here
 
-- Full npm test: 2187 pass, 0 fail (after bookkeeping). node --check on src/srt.js and the new/retargeted test files passes. JSX/CSS are not compiled here.
-- New: tests/mixerSrtSource.test.mjs (pure start/end cues, SRT blocks, old shape still works, handler source reads captionSegmentsRef/buildMixerSrt and the empty message), tests/mixerVideoBoxSource.test.mjs (cqw/clamp, no thumb number, fullscreen in the box, keydown+App skip, shortcut/README, fullscreen gap), tests/mixerVideoHeaderSource.test.mjs (four buttons in order, dock/box icon counts, loop modulo/repeat, Duck disabled title, no speech/counter/fetch).
-- Retargeted: mixerVideoLayoutSource (dock no Replace/Remove, header four), mixerVideoLane (dock Export SRT only, header four), mixerVideoMuteSource (header Remove, dock none), mixerVideoDockSource (header remove/replace handlers), mixerVideoPanelSource (dock no icon buttons, header Remove/Replace).
-- Playhead end, centring, dashed border, colours, subtitle scaling, fullscreen, the shortcut, loop, Duck and the saved .srt are not proven here; JSX/CSS not compiled.
+- Full npm test: 2196 pass, 0 fail (tee'd log in the review packet). node --check clean on the nine changed test .mjs files. App.jsx duplicate check prints only the two known pre-existing names (chunks, commit). JSX/CSS are not compiled here, so the owner's vship build is the real check.
+- New: tests/headerSwitchFrontPageSource.test.mjs (8 tests: Editor card gone, Download card remains, switch renders with no view open, each half's handler/disabled/title, library closes first, focus targets the switch halves, phone hide rule kept).
+- Retargeted, named: tests/clipEditorGatingSource.test.mjs (Edit clips button tests now pin the Clip editor switch half; Editor-card test now asserts the card is gone and Download remains); tests/editorMixerSwitchSource.test.mjs (tab handler test slices the header halves; disabled/title test pins the old Edit clips expressions; desktop-only test now expects unconditional render; old card Mixer button assertion flipped to its absence); tests/studioTabsSource.test.mjs (same handler-slice and old Mixer button retargets); tests/focusRestoreSource.test.mjs (editor/mixer opener refs now take their tab refs); tests/libraryReaderSource.test.mjs (title/comment only); tests/mixerShellSource.test.mjs ('Close the Tag library first.' reason dropped, the switch closes the library itself); tests/studioTextDrawerSource.test.mjs (guarded close calls in the two tab branches); tests/mixerVideoDockSource.test.mjs (768px block hash updated for the one removed reader-card-edit rule).
+- Not verified here: layout, clicks and focus in a browser (no DOM/browser in the sandbox). Playback, scheduler, text, audio cache and request counter are untouched by this change (no new fetch/speech path; a source test asserts no fetch/requestSpeech/counter in the switch), but that is source evidence only.
 
-## Owner must test live (batch 20261213-4)
+## Owner must test live
 
-1. No video: playhead stops at the music lane bottom; with a video, at the video lane bottom, never over the icon row.
-2. Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z and wheel zoom still work; counter centred on the wave area at narrow and full width, clear of the ruler; dashed Load video box fully visible; music title only under the music lane; no Offset text for video.
-3. Subtitle small on a small video, large at the biggest size, box only as tall as the text; size thumb has no number; fullscreen button bottom-right of the box; Ctrl+Shift+Space toggles it; box reaches the bottom; Esc and the icon exit.
-4. Video header shows X, Duck (disabled with its exact title), Loop, Replace; Loop repeats to the end of the mix; Export SRT saves a file; titles and chunk dropdown teal; Requests counter never changes.
+1. On the front page (desktop), the Mixer | Clip editor switch is visible centred in the top bar with neither half highlighted, with no layout jump when opening/closing views.
+2. Click Mixer from the front page: the Mixer opens and its half is highlighted. Click Clip editor: the editor opens and its half is highlighted. Switch back and forth.
+3. Close button and Escape (Mixer) return to the front page and focus lands on the matching switch half; editor Escape behaviour is unchanged.
+4. A disabled half shows its exact reason (hover): e.g. no ready chunk disables both, a running download disables Clip editor, playing disables Mixer.
+5. With the Tag library open on the front page, clicking either half closes the library first, then opens the view.
+6. The Download card (All chunks, All joined) is still at the bottom of the Reader panel, same margins and width, and the Editor card is gone.
+7. Start reading, then use the switch: playback pauses into the opened view as before, and the Requests counter does not change from using the switch.
+8. Phone width: the switch stays hidden and the layout is unchanged.
 
 ## Known gaps / Unsure
 
-- Duck is disabled because the video audio is the HTMLVideoElement volume and the duck envelope is not reachable there; enabling it would need an engine/media route and would change the exported mix if it joined it.
-- Video loop playback, lane repeat drawing, subtitle scaling, fullscreen behaviour and the SRT save file are unproven here (no browser/video).
-- The icon-row removal is source-verified; no browser check of the resulting layout.
+- The Mixer half cannot keep the old button's exact disabled/title for the editorOpen and libraryOpen cases: the old button was disabled with "Close the clip editor first." / "Close the Tag library first.", but the switch must close that view/library itself and open (task steps e and f). All other old Mixer reasons are unchanged.
+- Editor Escape does not close the editor (unchanged from before); only the Mixer Escape and both Close buttons return to the front page.
+- Layout, clicks and focus are unproven in the sandbox; see the live list above.
 
 ## Next steps
 
-Owner: run the live checks above, paste any issue, then commit. If clean, the batch is done.
+Owner: run the live checks above, paste any issue, then commit (vship, then vdocs).
 
 ## Files not yet committed
 
-src/MixerPanel.jsx, src/App.jsx, src/App.css, src/MixerVideo.jsx, src/shortcuts.js, README.md, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/mixer-handoff.md, docs/mixer-plan.md, docs/mixer-video-diagnosis.md, tests/mixerSrtSource.test.mjs, tests/mixerVideoBoxSource.test.mjs, tests/mixerVideoHeaderSource.test.mjs, and the retargeted mixerVideo* tests.
+src/App.jsx, src/App.css, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/clip-editor-handoff.md, tests/headerSwitchFrontPageSource.test.mjs, tests/clipEditorGatingSource.test.mjs, tests/editorMixerSwitchSource.test.mjs, tests/studioTabsSource.test.mjs, tests/focusRestoreSource.test.mjs, tests/libraryReaderSource.test.mjs, tests/mixerShellSource.test.mjs, tests/studioTextDrawerSource.test.mjs, tests/mixerVideoDockSource.test.mjs.
 
 ## Task log (latest)
 
-- 2026-12-13 ClipEditor unmount flush fix (0.2.291-beta): the unmount cleanup used the timer-local `store`; now `storeRef.current.save`, so unmounting with pending cuts/names/fades no longer throws ReferenceError; test added; full npm test 2188/0; JSX not compiled; browser/live unproven.
-- 20261213 batch 20261213-4 (0.2.290-beta): Tasks 1-5 DONE as above, Task 6 handoff DONE; full npm test 2187/0; JSX/CSS not compiled; browser/live unproven.
+- 2026-12-13 header switch task (0.2.292-beta): switch renders on the front page and is the only opener for Mixer and Clip editor; Editor card and its CSS removed; Download card unchanged; focus returns to the matching switch half; full npm test 2196/0; JSX/CSS not compiled; browser/live unproven.
