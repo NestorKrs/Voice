@@ -28,14 +28,13 @@ import MixerBrowser from './MixerBrowser.jsx';
 import { MixerVideo, VideoAudioLane } from './MixerVideo.jsx';
 import { VideoPanelBoundary } from './VideoPanelBoundary.jsx';
 import { VideoStrip } from './VideoRail.jsx';
-import { videoTargetSec, isVideoName, videoRejection, videoSplitRejection, MAX_VIDEO_SPLIT_SECONDS, VIDEO_EXTENSIONS } from './mixVideo.js';
+import { isVideoName, videoRejection, videoSplitRejection, MAX_VIDEO_SPLIT_SECONDS, VIDEO_EXTENSIONS } from './mixVideo.js';
 import { isPortraitVideo, portraitFillWidthPx, VIDEO_PANEL_MIN_WIDTH_PX } from './videoSizing.js';
 import { createClipTextMapper } from './clipText.js';
 import { findSilences } from './silenceMap.js';
 import { charWeights, sentenceRanges } from './highlight.js';
 import { alignTimeMap } from './alignMap.js';
 import { buildMixerCues, buildMixerSrt, srtUnavailableReason } from './srt.js';
-import { captionCueAt } from './mixerCues.js';
 import { timeFromX } from './mixerTime.js';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
@@ -47,6 +46,7 @@ import { fromSavedMix, toSavedMix } from './mixSaveModel.js';
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_COMMIT_MS = 100;
+const POSITION_COMMIT_MS = 250;
 
 const signedOffsetText = (seconds) => {
   if (!Number.isFinite(seconds)) return '';
@@ -2003,40 +2003,53 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   }, [params, voiceInfo, musicInfo]);
 
   // Playhead and readout follow getPosition on a requestAnimationFrame loop.
+  // The DOM is painted every frame through refs (the playhead-drag painting);
+  // React commits the position state at most every 250 ms so playback does not
+  // re-render the mixer per frame. Loop, range end and the zoomed follow still
+  // read the engine position every frame.
   useEffect(() => {
     if (!playing) return undefined;
     let raf = 0;
-    let last = -1;
+    let lastPainted = -1;
+    let lastCommitted = -1;
     const tick = () => {
       if (playheadDragRef.current && !playheadDragRef.current.settled) {
         raf = requestAnimationFrame(tick);
         return;
       }
       const engine = engineRef.current;
-      if (!engine) return;
-      const at = engine.getPosition();
-      if (at !== last) {
-        last = at;
-        setPosition(at);
+      if (!engine) { raf = requestAnimationFrame(tick); return; }
+      let at = engine.getPosition();
+      if (at !== lastPainted) {
+        lastPainted = at;
+        paintPlayhead(at);
       }
       if (loopPlayRef.current) {
         const target = loopTarget({ positionSec: at, range: rangeRef.current, mixSec: mixSecRef.current, enabled: true });
         if (target !== null) {
           try {
             engine.seek(target);
-            last = target;
-            setPosition(target);
+            at = target;
+            lastPainted = target;
+            paintPlayhead(target);
+            // The loop jump paints at once; the position state catches up on
+            // the next throttle tick, so it still updates at most every 250 ms.
           } catch (e) {
             showStatus(e.message, true);
             logEvent('Mixer loop failed: ' + e.message);
           }
         }
       }
+      const now = Date.now();
+      if (now - lastCommitted >= POSITION_COMMIT_MS) {
+        lastCommitted = now;
+        setPosition(at);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, voiceInfo]);
 
   // The bottom bar reads the Mixer position from here. Throttled to 250 ms while
   // playing; play, pause, stop, seek and the engine rebuild send at once.
@@ -2157,9 +2170,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     setCaptionSegments(segments);
   }, [voiceInfo, voiceOffsets, voiceIndexes, chunkTexts]);
 
-  // The cue under the picture is the segment at the transport position. The
-  // same segments feed the SRT export; between cues the caption is null.
-  const captionCue = captionCueAt(captionSegments, position);
+  // The caption segments are built once per voice load and feed both the video
+  // line and the SRT export. MixerVideo reads them itself and follows the live
+  // engine position, so the line does not wait for the throttled position state.
   const portraitVideo = isPortraitVideo(videoWidthPx, videoHeightPx);
   const videoFrameAspect = portraitVideo ? videoWidthPx + ' / ' + videoHeightPx : null;
   const dockSizeMin = portraitVideo ? VIDEO_PANEL_MIN_WIDTH_PX : 320;
@@ -2288,22 +2301,43 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
 
   // Wheel zoom around the pointer, like the clip editor (native listener so
-  // preventDefault works). Does nothing while a drag is active.
+  // preventDefault works). Does nothing while a drag is active. Each event
+  // composes onto a pending view and the view is applied at most once per
+  // animation frame, so a fast trackpad cannot flood React; composing keeps
+  // every delta, and the pending frame is cancelled on unmount.
   useEffect(() => {
     const wrap = timelineRef.current;
     if (!wrap || !voiceInfo || mixSec <= 0) return undefined;
+    const pendingRef = { view: null, raf: 0 };
+    const flush = () => {
+      pendingRef.raf = 0;
+      const next = pendingRef.view;
+      pendingRef.view = null;
+      if (next) setMixView(next);
+    };
     const onWheel = (event) => {
       if (dragRef.current || panRef.current) return;
       const rect = wrap.getBoundingClientRect();
       if (rect.width <= 0) return;
       event.preventDefault();
-      const base = mixViewRef.current || fullView(mixSamples);
+      const base = pendingRef.view || mixViewRef.current || fullView(mixSamples);
       const anchorSample = Math.round(xToSec(event.clientX - rect.left, rect.width) * voiceInfo.rate);
-      setMixView(zoomAt(base, mixSamples, wheelFactor(event.deltaY), anchorSample));
+      pendingRef.view = zoomAt(base, mixSamples, wheelFactor(event.deltaY), anchorSample);
+      if (!pendingRef.raf) pendingRef.raf = requestAnimationFrame(flush);
     };
     wrap.addEventListener('wheel', onWheel, { passive: false });
-    return () => wrap.removeEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      wrap.removeEventListener('wheel', onWheel, { passive: false });
+      if (pendingRef.raf) cancelAnimationFrame(pendingRef.raf);
+      pendingRef.raf = 0;
+      pendingRef.view = null;
+    };
   }, [voiceInfo, mixSec]);
+
+  // A music-drag frame pending when the panel unmounts must not fire.
+  useEffect(() => () => {
+    if (dragRef.current && dragRef.current.raf) cancelAnimationFrame(dragRef.current.raf);
+  }, []);
 
   // Playhead follow while playing: keep the playhead inside the view.
   useEffect(() => {
@@ -3347,9 +3381,30 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       pxPerSec0: pxPerSec(rect.width),
       moved: false,
       lastCommit: 0,
+      raf: 0,
+      pending: null,
       trimStart0: trimNow.startSec,
       trimEnd0: trimNow.endSec,
     };
+  };
+
+  // Apply the latest music-drag preview in one animation frame: the three
+  // setters batch into one render and the commit uses the newest crop, so a
+  // fast drag loses no movement and React gets one update per frame.
+  const flushMusicDrag = (drag) => {
+    drag.raf = 0;
+    const pending = drag.pending;
+    drag.pending = null;
+    if (!pending) return;
+    setSnapping(pending.snapping);
+    setTrimPreview(pending.trimPreview);
+    setDragOffset(pending.dragOffset);
+    const now = Date.now();
+    if (now - drag.lastCommit >= DRAG_COMMIT_MS) {
+      drag.lastCommit = now;
+      // Commit both offsetSec and trimStartSec in one commit
+      commitMusicClip(pending.commit);
+    }
   };
 
   const onMusicPointerMove = (event) => {
@@ -3386,27 +3441,23 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         snapActive = true;
       }
     }
-    setSnapping(snapActive);
     // Show preview with both offset and trimStart; also show crop readout
     const preview = { offsetSec: Math.round(crop.offsetSec * 1000) / 1000, trimStartSec: Math.round(crop.trimStartSec * 1000) / 1000 };
-    setTrimPreview({ startSec: preview.trimStartSec, endSec: drag.trimEnd0 });
-    setDragOffset(preview.offsetSec);
-    // Crop readout text
-    if (drag.base + dx / drag.pxPerSec0 < 0) {
-      const cropSec = drag.trimStart0 - (drag.base + dx / drag.pxPerSec0);
-      setDragOffset(`crop ${cropSec.toFixed(2)} s`);
-    }
-    const now = Date.now();
-    if (now - drag.lastCommit >= DRAG_COMMIT_MS) {
-      drag.lastCommit = now;
-      // Commit both offsetSec and trimStartSec in one commit
-      commitMusicClip({ musicStartSec: crop.offsetSec, trimStartSec: crop.trimStartSec });
-    }
+    const liveX = drag.base + dx / drag.pxPerSec0;
+    drag.pending = {
+      snapping: snapActive,
+      trimPreview: { startSec: preview.trimStartSec, endSec: drag.trimEnd0 },
+      dragOffset: liveX < 0 ? `crop ${(drag.trimStart0 - liveX).toFixed(2)} s` : preview.offsetSec,
+      commit: { musicStartSec: crop.offsetSec, trimStartSec: crop.trimStartSec },
+    };
+    if (!drag.raf) drag.raf = requestAnimationFrame(() => flushMusicDrag(drag));
   };
 
   const onMusicPointerUp = (event) => {
     const drag = dragRef.current;
     if (!drag || drag.kind !== 'block' || drag.pointerId !== event.pointerId) return;
+    if (drag.raf) { cancelAnimationFrame(drag.raf); drag.raf = 0; }
+    drag.pending = null;
     dragRef.current = null;
     setDragOffset(null);
     setSnapping(false);
@@ -3434,6 +3485,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const onMusicPointerCancel = (event) => {
     const drag = dragRef.current;
     if (!drag || drag.kind !== 'block' || drag.pointerId !== event.pointerId) return;
+    if (drag.raf) { cancelAnimationFrame(drag.raf); drag.raf = 0; }
+    drag.pending = null;
     dragRef.current = null;
     setDragOffset(null);
     setSnapping(false);
@@ -4238,11 +4291,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 name={videoName}
                 durationSec={videoDuration}
                 offsetSec={videoOffset}
+                positionRef={engineRef}
                 positionSec={position}
                 playing={playing}
                 loop={videoLoop}
-                visible={videoTargetSec(position, videoOffset, videoDuration).visible}
-                caption={captionCue ? captionCue.text : null}
+                captionSegments={captionSegments}
                 audioRemoved={videoAudioRemoved}
                 muted={videoMuted}
                 volume={videoVolume}

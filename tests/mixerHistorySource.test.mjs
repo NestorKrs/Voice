@@ -23,9 +23,10 @@ test('push is called by the commit helper; music pointermove commits periodicall
     assert.equal(move.includes('push('), false, name + ' must not push');
     assert.equal(move.includes('commitMusicClip('), false, name + ' must not commit');
   }
-  // Music block pointermove now commits periodically via commitMusicClip
-  const musicMove = body('const onMusicPointerMove =', 'const onMusicPointerUp =');
-  assert.ok(musicMove.includes('commitMusicClip('), 'music pointermove must commit periodically');
+  // Music block pointermove previews through flushMusicDrag, which commits
+  // the newest crop once per animation frame.
+  const musicFlush = body('const flushMusicDrag =', 'const onMusicPointerMove =');
+  assert.ok(musicFlush.includes('commitMusicClip(pending.commit)'), 'music pointermove commits the newest crop in the flush');
 });
 
 test('undo, redo and zoom live on the controlRef handle, not in the icon row', () => {

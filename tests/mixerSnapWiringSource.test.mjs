@@ -23,7 +23,10 @@ test('block move reads ctrlKey, calls snapSeconds via edgeCropMove and uses SNAP
   assert.ok(move.includes('snapSeconds('), 'block move must call snapSeconds for edge snapping');
   assert.ok(move.includes('SNAP_PX / drag.pxPerSec0'), 'block threshold must use SNAP_PX and the lane width');
   assert.ok(move.includes('edgeCropMove({'), 'block move must use edgeCropMove for drag-out crop');
-  assert.ok(move.indexOf('edgeCropMove({') < move.indexOf('setDragOffset('), 'edgeCropMove must happen before the readout is set');
+  assert.ok(move.indexOf('edgeCropMove({') < move.indexOf('drag.pending = {'), 'the crop is computed before the preview is stored');
+  const flushAt = panel.indexOf('const flushMusicDrag');
+  assert.ok(flushAt > -1, 'the animation-frame flush must exist');
+  assert.ok(panel.slice(flushAt, flushAt + 400).includes('setDragOffset(pending.dragOffset)'), 'the readout is applied from the cropped pending');
 });
 
 test('trim move reads ctrlKey, snaps left edge to 0 and right edge to durationSec', () => {

@@ -40,13 +40,15 @@ test('buildMixerCues still reads startSec/endSec and ignores unusable segments',
 
 test('the handler exports the same captionSegmentsRef the subtitle strip reads, with no copy', () => {
   const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+  const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'utf8');
   const handlerAt = panel.indexOf('const onExportVideoSrt');
   assert.ok(handlerAt > -1, 'the Export SRT handler exists');
   const handler = panel.slice(handlerAt, handlerAt + 4000);
   assert.ok(handler.includes('const segments = captionSegmentsRef.current;'), 'the handler must read the caption segments directly');
   assert.ok(handler.includes('buildMixerSrt(segments)'), 'the handler must pass that same array to the SRT builder');
   assert.equal(handler.includes('captionSegments.map'), false, 'the handler must not copy or reshape the segments');
-  assert.ok(panel.includes('const captionCue = captionCueAt(captionSegments, position);'), 'the strip reads the same captionSegments state');
+  assert.ok(panel.includes('captionSegments={captionSegments}'), 'the strip reads the same captionSegments state through the video');
+  assert.ok(video.includes('const syncCaption = (at) => {'), 'MixerVideo reads that same state for the line');
   assert.ok(panel.includes("const noText = 'No voice text to export yet.'"), 'the exact empty-text message stays');
   assert.ok(handler.includes('if (cues.length === 0)'), 'the message appears only when the shared source yields no cues');
 });

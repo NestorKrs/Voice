@@ -51,9 +51,12 @@ test('pointer to time round trips with a non-zero lane origin and a zoomed view'
 
 test('the mixer wires the cue and the lane box', () => {
   const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
-  assert.ok(panel.includes("from './mixerCues.js'"), 'MixerPanel must import captionCueAt');
+  const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'utf8');
   assert.ok(panel.includes("from './mixerTime.js'"), 'MixerPanel must import the pointer helpers');
-  assert.ok(panel.includes('caption={captionCue ? captionCue.text : null}'), 'the dock must pass the current cue');
+  assert.ok(panel.includes('captionSegments={captionSegments}'), 'the panel passes the caption segments to the video');
+  assert.ok(panel.includes('positionRef={engineRef}'), 'the panel passes the live engine ref to the video');
+  assert.ok(video.includes("import { captionCueAt } from './mixerCues.js'"), 'MixerVideo computes the cue from the segments');
+  assert.ok(video.includes('const syncCaption = (at) => {'), 'MixerVideo syncs the caption from the live position');
   assert.ok(panel.includes('const laneBox = () =>'), 'MixerPanel needs the lane box helper');
   assert.ok(panel.includes('timeFromX(event.clientX, rect.left, rect.width'), 'the scrub must use the lane box');
 });

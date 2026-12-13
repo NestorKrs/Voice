@@ -30,9 +30,11 @@ test('effects block drag uses edgeCropMove and fitMove', () => {
 test('music block drag uses edgeCropMove', () => {
   const move = sliceBetween('const onMusicPointerMove =', 'const onMusicPointerUp =');
   assert.ok(move.includes('edgeCropMove({'), 'music block move must call edgeCropMove');
-  assert.ok(move.includes('commitMusicClip({'), 'music block move must commit via commitMusicClip');
-  assert.ok(move.includes('musicStartSec'), 'commitMusicClip must include musicStartSec');
-  assert.ok(move.includes('trimStartSec'), 'commitMusicClip must include trimStartSec');
+  const flushAt = panel.indexOf('const flushMusicDrag');
+  assert.ok(flushAt > -1, 'the animation-frame flush must exist');
+  assert.ok(panel.slice(flushAt, flushAt + 700).includes('commitMusicClip(pending.commit)'), 'music block move commits the newest crop in the flush');
+  assert.ok(move.includes('musicStartSec'), 'the pending commit must include musicStartSec');
+  assert.ok(move.includes('trimStartSec'), 'the pending commit must include trimStartSec');
 
   const up = sliceBetween('const onMusicPointerUp =', 'const onMusicPointerCancel =');
   assert.ok(up.includes('edgeCropMove({'), 'music block up must call edgeCropMove');

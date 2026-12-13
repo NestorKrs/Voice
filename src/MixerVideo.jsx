@@ -1,9 +1,11 @@
 // The Mixer video reference: the picture in the right rail and the video
-// audio lane (waveform only). The <video> element is the only playback path;
-// it follows the transport position the existing loop publishes, and this
-// component never starts its own timer.
+// audio lane (waveform only). The <video> element is the only playback path.
+// While playing it reads the mixer engine position every frame, so the picture
+// and the subtitle do not wait for the panel's throttled position state; the
+// caption state changes only when the subtitle cue changes.
 import { useEffect, useRef, useState } from 'react';
 import { needsResync, videoTargetSec } from './mixVideo.js';
+import { captionCueAt } from './mixerCues.js';
 
 export const VIDEO_ERROR_TEXT = 'This browser cannot play this video format.';
 
@@ -14,13 +16,79 @@ export function videoFormatError(code) {
 }
 
 export function MixerVideo({
-  url, name, durationSec, offsetSec, positionSec, playing, visible, loop, caption, audioRemoved, stripActive, error, muted, volume, fullscreenRef, aspectRatio = null, children,
+  url, name, durationSec, offsetSec, positionRef, positionSec, playing, captionSegments, loop, audioRemoved, stripActive, error, muted, volume, fullscreenRef, aspectRatio = null, children,
   onLoadedMetadata, onMetadata, onPlayError,
   onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripPointerCancel, onStripDoubleClick,
 }) {
   const videoRef = useRef(null);
   const lastPlayRef = useRef(false);
+  const lastPlayAttemptRef = useRef(0);
+  const captionTextRef = useRef('');
   const [elementError, setElementError] = useState('');
+  const [captionText, setCaptionText] = useState('');
+
+  // The live position: the mixer engine when it exists, else the panel's last
+  // committed position. Reading it here (not the throttled state) is what keeps
+  // the picture and the subtitle on time.
+  const livePosition = () => {
+    const engine = positionRef && positionRef.current;
+    if (engine && typeof engine.getPosition === 'function') return engine.getPosition();
+    return positionSec;
+  };
+
+  // The caption is the segment at the transport position; the same segments
+  // feed the SRT export. Between cues the line is empty.
+  const syncCaption = (at) => {
+    const cue = captionCueAt(captionSegments, at);
+    const text = cue ? cue.text : '';
+    if (text === captionTextRef.current) return;
+    captionTextRef.current = text;
+    setCaptionText(text);
+  };
+
+  // Put the element at a mix position and, when shouldPlay, start it if it is
+  // paused. The rules are the ones the panel used, now driven by a position the
+  // caller supplies: the live engine position while playing, the committed one
+  // while paused.
+  const applyPosition = (video, at, shouldPlay) => {
+    const looped = Boolean(loop) && durationSec > 0;
+    const targetInfo = videoTargetSec(at, offsetSec, durationSec);
+    const visibleNow = looped ? at >= offsetSec : targetInfo.visible;
+    const targetSec = looped
+      ? ((at - offsetSec) % durationSec + durationSec) % durationSec
+      : targetInfo.sec;
+    const target = { sec: targetSec, visible: visibleNow };
+    const pastEnd = durationSec > 0 && at - offsetSec >= durationSec && !looped;
+    if (!shouldPlay || !target.visible) {
+      if (!video.paused) video.pause();
+      lastPlayRef.current = false;
+      if (!target.visible) {
+        // Past the end the last frame stays on screen; before the start the
+        // first frame does. A seek that cannot happen yet is ignored.
+        const hold = pastEnd ? durationSec : 0;
+        if (durationSec > 0 && Math.abs(video.currentTime - hold) > 0.05) {
+          try { video.currentTime = hold; } catch { /* not seekable yet */ }
+        }
+      }
+      return;
+    }
+    if (needsResync(video.currentTime, target.sec)) {
+      try { video.currentTime = target.sec; } catch { /* not seekable yet */ }
+    }
+    // The live loop runs every frame; retry a play attempt at most every
+    // 500 ms so a rejected play (autoplay policy) cannot spam the element.
+    if (video.paused && !lastPlayRef.current && Date.now() - lastPlayAttemptRef.current > 500) {
+      lastPlayAttemptRef.current = Date.now();
+      lastPlayRef.current = true;
+      const pending = video.play();
+      if (pending && typeof pending.catch === 'function') {
+        pending.catch((e) => {
+          lastPlayRef.current = false;
+          if (onPlayError) onPlayError(e && e.message ? e.message : 'play');
+        });
+      }
+    }
+  };
 
   // MixerPanel owns the object URL and revokes it on replace, remove and a
   // real panel unmount. This component never revokes: the rail mounts and
@@ -45,52 +113,31 @@ export function MixerVideo({
     video.volume = volume;
   }, [muted, volume, audioRemoved]);
 
+  // Live picture and subtitle: while playing, read the engine position every
+  // frame. The panel's position state is throttled to 250 ms, so feeding the
+  // video and the caption from it would lag both by up to a quarter second.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
-    const looped = Boolean(loop) && durationSec > 0;
-    const visibleNow = looped ? positionSec >= offsetSec : visible;
-    const targetSec = looped
-      ? ((positionSec - offsetSec) % durationSec + durationSec) % durationSec
-      : videoTargetSec(positionSec, offsetSec, durationSec).sec;
-    const target = { sec: targetSec, visible: visibleNow };
-    const pastEnd = durationSec > 0 && positionSec - offsetSec >= durationSec && !looped;
-    if (!playing || !target.visible) {
-      if (!video.paused) video.pause();
-      lastPlayRef.current = false;
-      if (!target.visible) {
-        // Past the end the last frame stays on screen; before the start the
-        // first frame does. A seek that cannot happen yet is ignored.
-        const hold = pastEnd ? durationSec : 0;
-        if (durationSec > 0 && Math.abs(video.currentTime - hold) > 0.05) {
-          try { video.currentTime = hold; } catch { /* not seekable yet */ }
-        }
-        return;
-      }
-      if (needsResync(video.currentTime, target.sec)) {
-        try { video.currentTime = target.sec; } catch { /* not seekable yet */ }
-      }
-      return;
-    }
-    if (!target.visible) {
-      if (!video.paused) video.pause();
-      lastPlayRef.current = false;
-      return;
-    }
-    if (needsResync(video.currentTime, target.sec)) {
-      try { video.currentTime = target.sec; } catch { /* not seekable yet */ }
-    }
-    if (video.paused && !lastPlayRef.current) {
-      lastPlayRef.current = true;
-      const pending = video.play();
-      if (pending && typeof pending.catch === 'function') {
-        pending.catch((e) => {
-          lastPlayRef.current = false;
-          if (onPlayError) onPlayError(e && e.message ? e.message : 'play');
-        });
-      }
-    }
-  }, [playing, positionSec, offsetSec, durationSec, visible, loop, url, onPlayError]);
+    if (!video || !playing) return undefined;
+    let raf = 0;
+    const tick = () => {
+      const at = livePosition();
+      applyPosition(video, at, true);
+      syncCaption(at);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, positionRef, offsetSec, durationSec, loop, url, onPlayError, captionSegments]);
+
+  // Paused: a seek or a position change must land immediately; there is no
+  // live tick while paused, so the committed position drives the element.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || playing) return;
+    applyPosition(video, positionSec, false);
+    syncCaption(positionSec);
+  }, [playing, positionSec, offsetSec, durationSec, loop, url, onPlayError, captionSegments]);
 
   return (
     <div className="mixer-video-block">
@@ -135,7 +182,7 @@ export function MixerVideo({
         {children}
       </div>
       {elementError || error ? <div className="mixer-video-error" role="alert">{elementError || error}</div> : null}
-      <div className="mixer-video-caption">{caption || ''}</div>
+      <div className="mixer-video-caption">{captionText}</div>
     </div>
   );
 }

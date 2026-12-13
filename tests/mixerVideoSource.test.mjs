@@ -67,12 +67,13 @@ test('the video path makes no request, speech call or request counter', () => {
   assert.equal(mixVideo.includes('requestSpeech'), false);
 });
 
-test('the picture is a 16:9 frame with no native controls and no new timer', () => {
+test('the picture is a 16:9 frame with no native controls and no interval, and follows the live position', () => {
   assert.ok(css.includes('.mixer-video-frame {') && css.includes('aspect-ratio: 16 / 9'), 'the frame must be 16:9');
   assert.ok(css.includes('.mixer-video { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; object-fit: contain;'), 'the video must be auto width, capped by the frame, contain');
   assert.ok(video.includes('controls={false}'));
   assert.equal(video.includes('setInterval'), false, 'the video must not start a timer');
-  assert.equal(video.includes('requestAnimationFrame'), false, 'the video must not start its own loop');
+  assert.ok(video.includes('positionRef') && video.includes('livePosition'), 'while playing it reads the live engine position itself');
+  assert.ok(video.includes('if (text === captionTextRef.current) return;'), 'the caption state changes only when the subtitle cue changes');
   assert.ok(video.includes('needsResync') && video.includes('videoTargetSec'), 'sync must use the existing position and the resync rule');
 });
 

@@ -61,7 +61,7 @@ test('Loop has aria-pressed, and the modulo and lane repeat code exist', () => {
   assert.ok(panel.includes('setVideoLoop(!videoLoop)'), 'the Loop click must toggle the state');
   assert.ok(panel.includes('loop={videoLoop}'), 'the panel must pass loop to the video and lane');
   assert.ok(video.includes('const looped = Boolean(loop) && durationSec > 0'), 'the playback must use the modulo');
-  assert.ok(video.includes('((positionSec - offsetSec) % durationSec + durationSec) % durationSec'), 'the playback must modulo the video time');
+  assert.ok(video.includes('((at - offsetSec) % durationSec + durationSec) % durationSec'), 'the playback must modulo the video time');
   assert.ok(video.includes('if (loop && mixSec > durationSec)'), 'the lane must repeat to the mix end when looping');
   assert.ok(video.includes('drawWindow(offsetSec + k * durationSec)'), 'the lane must draw each repeat');
 });

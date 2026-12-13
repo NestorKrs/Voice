@@ -16,7 +16,9 @@ test('the drag offset uses edgeCropMove for left-edge clamp and rounds to 0.01 s
   const move = panel.slice(panel.indexOf('const onMusicPointerMove ='), panel.indexOf('const onMusicPointerUp ='));
   assert.ok(move.includes('edgeCropMove({'), 'the drag uses edgeCropMove for drag-out crop');
   assert.ok(move.includes('Math.round(crop.offsetSec * 1000) / 1000'), 'the offset must round to 0.001 s');
-  assert.ok(move.includes('commitMusicClip({'), 'the drag commits via commitMusicClip');
+  const flushAt = panel.indexOf('const flushMusicDrag');
+  assert.ok(flushAt > -1, 'the animation-frame flush must exist');
+  assert.ok(panel.slice(flushAt, flushAt + 700).includes('commitMusicClip(pending.commit)'), 'the drag commits the newest crop in the flush');
   assert.equal(panel.includes('OFFSET_LIMIT_SEC'), false, 'the old fixed 60 second limit must be gone');
 });
 

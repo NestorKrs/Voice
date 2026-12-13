@@ -96,7 +96,7 @@ test('the full screen is requested on the app root and Escape exits it', () => {
 });
 
 test('the video holds the last frame past the end and uses the 0.15 s resync', () => {
-  assert.ok(video.includes('const pastEnd = durationSec > 0 && positionSec - offsetSec >= durationSec'), 'past the end must be detected');
+  assert.ok(video.includes('const pastEnd = durationSec > 0 && at - offsetSec >= durationSec'), 'past the end must be detected');
   assert.ok(video.includes('const hold = pastEnd ? durationSec : 0'), 'the last frame must be held');
   assert.ok(mixVideo.includes('> 0.15'), 'the resync tolerance must be 0.15 s');
   assert.ok(video.includes('playsInline'), 'the element must keep playsInline');

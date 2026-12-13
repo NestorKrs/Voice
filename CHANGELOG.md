@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.296-beta - 2026-12-13
+- Task 1: the Mixer playback loop paints the playhead, handle and timer through refs every frame and commits the position state at most every 250 ms (POSITION_COMMIT_MS), with the loop and the zoomed follow still reading the engine position every frame; MixerVideo reads the engine position itself per frame and keeps the caption state only when the subtitle cue changes, so video sync and subtitles no longer wait for the throttled state; the loop stops on pause/unmount.
+- Task 2: wheel zoom composes every delta into one pending view and applies one setMixView per animation frame (cancelled on unmount); the music block drag stores the latest preview and commits the newest crop in one flush per frame, with up/cancel cancelling the pending frame and up committing the final position exactly.
+
 ## 0.2.295-beta - 2026-12-13
 - Review follow-up FIX: .oxlintrc.json now scopes no-undef to src/**/*.js and src/**/*.jsx in an override while keeping browser and ES2021 globals; clearKeyOutcome (src/settingsStore.js) is the tested UI outcome and App.handleClearKey applies its keySet/notice, so a failed clear keeps the key shown as set and shows the exact notice. New tests/clearKeyOutcome.test.mjs (3 behavior tests); tests/dropResetAndClearKeySource.test.mjs retargeted to the helper wiring.
 
