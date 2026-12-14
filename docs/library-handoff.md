@@ -5,7 +5,7 @@ Goal: a top-bar "Tag library" button opens a panel to hear a pre-recorded sample
 ## Decisions
 
 - Static inputs live in `public/library/` (not in git): `manifest.json` and `<voiceId>/<slug>.mp3`, served at the library root.
-- The library root is computed by `libraryRoot({ baseUrl, origin, override })` in `libraryModel.js`: default `new URL("../library/", origin + baseUrl)`; override is a path starting with "/" (resolved against origin) or an absolute http(s) URL; trailing slash added; rejects credentials, non-http(s) schemes, and http on an https origin. `libraryRoot()` is the single source of truth; `loadManifest(root)` and `sampleUrl(root, ...)` both take it.
+- The library root is computed by `libraryRoot({ baseUrl, origin, override })` in `libraryModel.js`: default `new URL("library/", origin + baseUrl)`; override is a path starting with "/" (resolved against origin) or an absolute http(s) URL; trailing slash added; rejects credentials, non-http(s) schemes, and http on an https origin. `libraryRoot()` is the single source of truth; `loadManifest(root)` and `sampleUrl(root, ...)` both take it.
 - `manifest.json` category is a category ID from `TAG_CATEGORIES` (e.g. "emotion"), never the display label. The panel maps each id to a short tab label (Emotion, Delivery, Sounds, Scenes, Tone) and falls back to the `TAG_CATEGORIES` label for an id without a short name.
 - `src/libraryModel.js` is pure (parseManifest, voicesFor, tagsFor, sampleUrl, formatInsert, normalizeLibraryPrefs, libraryRoot, resolveVoiceId, rowState, withLibraryRoot). `src/libraryClient.js` is the only network code: one fetch of `<root>manifest.json`, no key, no headers, no credentials, cached by full root URL.
 - `withLibraryRoot(raw, root)` returns the JSON string for `voice.library`: voiceId, gender and category are kept (invalid values become defaults), the root is replaced, and a null/empty root removes it. It never throws on a corrupt raw value, so a Settings read-modify-write cannot lose the panel's prefs.
@@ -27,7 +27,7 @@ Goal: a top-bar "Tag library" button opens a panel to hear a pre-recorded sample
 ```
 node tools/library/build-manifest.mjs --src ~/Work/Voice-library/zips --samples ~/Work/Voice-library/samples.txt --voices ~/Work/Voice-library/voices.json --notes ~/Work/Voice-library/notes.json --out ~/Work/Voice-library/out
 ```
-Then copy `out/` into `public/library/` (manifest.json plus the per-voice folders).
+Then copy `out/` into `public/library/` (manifest.json plus the per-voice folders). Dev serves it at `/library/manifest.json`; a build serves it under the app base at `/voice/app/library/manifest.json`.
 
 ## Task log
 
@@ -38,11 +38,13 @@ Then copy `out/` into `public/library/` (manifest.json plus the per-voice folder
 - 2.94e DONE 0.2.166-beta: layout polish — two-thirds width, right-aligned Close, two-row text-tab toolbar, whole-row play target, folder-icon footer; tests/libraryLayoutSource.test.mjs.
 - 2.94f DONE 0.2.167-beta: shared TabRow (gender + category) reusing the slash tab rules; select + gender on one line, wrapped category row, full-width search, no footer; samples location moved to a last Settings card with withLibraryRoot read-modify-write; tests.
 - 2.94g DONE 0.2.168-beta: Row A swapped (gender tabs left, shorter non-growing select right); Settings Tag library card trimmed to the label, the input and Save/Reset; tests.
+- 2.94h DONE 0.2.317-beta: fixed the built library root to be under the app base (/voice/app/library/) instead of the sibling /voice/library/; dev stays /library/.
 
 ## Known gaps
 
 - Samples are untested live in Brave until the owner copies the library into public/library.
 - The manifest cache is per root URL for one page load; a rebuilt manifest at the same root still needs a reload.
+- The build path fix needs a new build and deploy; the running build still requests /voice/library/ until redeployed.
 - Cross-origin library override requires CORS headers on the remote server.
 - Save with an empty input stores the default root as an explicit override instead of removing it; use Reset to return to the default.
 
@@ -56,7 +58,7 @@ Then copy `out/` into `public/library/` (manifest.json plus the per-voice folder
 
 ## Version when written
 
-0.2.168-beta (2026-12-02)
+0.2.317-beta (2026-12-14)
 
 ## Owner must test live
 
