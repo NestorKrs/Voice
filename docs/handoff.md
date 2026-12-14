@@ -1,51 +1,51 @@
 # Handoff
 
-Date: 2026-12-14. Version: 0.2.307-beta. Backup counter: 6 in docs/backup-log.md. Last backup v0.2.301-beta (2026-12-13). BACKUP DUE.
+Date: 2026-12-14. Version: 0.2.308-beta. Backup counter: 7 in docs/backup-log.md. Last backup v0.2.301-beta (2026-12-13). BACKUP DUE.
 
 ## What was done
 
-Batch 20261213-13 (refactoring part 4: fade drag move + dead-code audit), all 4 tasks DONE:
+Batch 20261213-14 (refactoring part 5: music block drag move + App catch dedupe), all 4 tasks DONE:
 
-- Task 1 (read-only, DONE): docs/mixer-fade-map.md (69 lines) maps the music fade drag (onFadeHandleDown/Move/Up/Cancel in MixerPanel.jsx) and its shared refs/helpers; quirks preserved: capture before the zero-rate early return, and the redundant ternary in the move guard.
-- Task 2 (move, DONE): src/mixerGestures.js 297 -> 401 lines now exports createFadeDrag(deps); bodies byte-identical to the panel originals (slice diff clean), refs pass as objects, pure imports (fadeDrag, pxToSec, trimmedSeconds) live in the new file. MixerPanel.jsx 4058 -> 3972 lines; double-click fade reset and JSX unchanged. 11 new fade behaviour tests in tests/mixerGestures.test.mjs (34 total there). 8 source scans retargeted with the same assertions: mixerFadeDragSource, mixerFadeHandlesSource, mixerEffectsWiringSource, mixerDragKindGuardSource, mixerLayoutWiringSource (musicBlock end anchor), mixerFadeKeepSource (musicBlock end anchor), mixerSnapWiringSource, mixerHistorySource.
-- Task 3 (read-only audit, DONE): docs/hygiene-audit.md (60 lines). No unimported exports in the audited modules; CHANGELOG 0.2.280..306 complete and newest-first; one 8-line catch block duplicated 4x in App.jsx (2414/2432/2452/2471); docs/codebase-map.md stale at 0.2.218; lint count UNPROVEN (handoff names none). Proposal: catch helper, codebase-map stamp/refresh, redundant-ternary cleanup, plus an SFX redraw counter measurement.
-- Task 4 (docs, DONE): docs/refactor-handoff.md and this file updated; E3 now playhead+trim+fade done, music block drag left.
-- Bookkeeping: one PATCH bump 0.2.306-beta -> 0.2.307-beta, one CHANGELOG entry (one line for the one code task), counter 5 -> 6. docs/batch.md Status set to DONE at the end of the run.
+- Task 1 (read-only, DONE): docs/mixer-block-map.md (73 lines) maps the music block drag (onMusicPointerDown/Move/Up/Cancel plus the internal flushMusicDrag) and its shared refs/helpers; quirks preserved: no stopPropagation in the block handlers (unlike trim/fade), the final commit recomputes from startX and ignores the last pending.commit, up cancels the raf and nulls pending before committing, pan.fromMusic is never true.
+- Task 2 (move, DONE): src/mixerGestures.js 401 -> 550 lines now exports createBlockDrag(deps) with the four onMusicPointer* handlers and the internal flushMusicDrag; handler bodies byte-identical to the panel originals (slice diff: only the flush helper moved inside the factory and the factory tail), no React/hooks/module state, refs pass as objects, panel values/helpers/constants (musicInfo, params, musicBlock, musicTrimNow, pxPerSec, setDragOffset, setSnapping, setTrimPreview, commitMusicClip, onMusicSeek, DRAG_THRESHOLD_PX, DRAG_COMMIT_MS) pass in deps, pure imports added: edgeCropMove from mixEdgeCrop.js and MIN_TRIM_SECONDS from mixTrim.js. MixerPanel.jsx 3972 -> 3845 lines: one destructure; the unmount raf effect, the double-click reset and the JSX wiring stay. 11 source-scan tests retargeted with the same assertions (mixerBoxOnlySfxSource, mixerDragKindGuardSource, mixerDragOffsetSource, mixerEdgeCropSource, mixerFadeKeepSource, mixerFrameCoalescingSource, mixerHistorySource, mixerSnapWiringSource, mixerViewWiringSource, mixerLayoutWiringSource, mixerPreviewSource); one file lost its unused sliceBetween helper. No new behaviour tests: the move added no behaviour.
+- Task 3 (cleanup, DONE): App.jsx one reportProjectError helper (2388) and four call sites (2422/2437/2454/2470), same statements in the same order; no other file touched.
+- Task 4 (docs, DONE): docs/refactor-handoff.md and this file updated; E3 now DONE; package.json 0.2.307 -> 0.2.308, one CHANGELOG line, backup counter 6 -> 7, docs/batch.md Status DONE.
 
 ## Verified here
 
-- Baseline before Task 2: 2288 pass, 0 fail. After Task 2: 2299 pass, 0 fail. Final full npm test after bookkeeping: 2299 pass, 0 fail (10 suites), tee'd to the review packet log. node --check clean on src/mixerGestures.js and every changed test file. MixerPanel.jsx duplicate check: no output. createFadeDrag defined (src/mixerGestures.js:301), imported (src/MixerPanel.jsx:39), called (src/MixerPanel.jsx:2500); handler slices in the new file are byte-identical to the /tmp before-copies. The .jsx cannot be compiled here and drag feel cannot be proven here: the owner's vship build and live drag are the real checks.
+- Baseline before Task 2: 2299 pass, 0 fail. After Task 2: 2298 pass, 1 fail (the 16 expected source-scan failures from the move). After retargeting all 11 files: 2299 pass, 0 fail. After Task 3: 2299 pass, 0 fail. Final full npm test: 2299 pass, 0 fail (10 suites). node --check clean on src/mixerGestures.js. Move proof: diff of the panel's original 2976-3106 against the factory's flush+handlers shows only the flush helper moved inside the factory and the factory tail; the four handler bodies are byte-identical. MixerPanel.jsx has no leftover onMusicPointer*/flushMusicDrag declaration (grep: 0 hits outside the destructure and JSX wiring). App.jsx helper is defined at 2388 before all four call sites. The .jsx cannot be compiled here and drag feel cannot be proven here: the owner's vship build and live drag are the real checks.
 
 ## Owner must test live
 
-1. Drag the fade in handle and the fade out handle at full view and zoomed; the grow directions are unchanged (fade in grows right, fade out grows left).
-2. Fades clamp to the clip length minus the other fade; one Undo restores one fade; double-click resets a fade.
-3. Trim, music block drag and playhead drag unchanged.
-4. Console open with no errors.
-5. Carried over from batch 20261213-12: the seek bar, elapsed time and active row progress move smoothly while playing with no other row moving; Stop, Previous, Next, chunk-row click, Space and arrow keys behave as before (arrows nudge from the live position); seeking while paused shows the right time; provider/voice/text changes reset the bar to 0; React DevTools Profiler shows far fewer App commits per second while playing.
-6. Carried over from batch 20261213-11 (trim drag, still unproven live): trim from both ends at full view and zoomed; Ctrl snap at 0 and at the voice end, no snap without Ctrl; trim to the minimum stops there; one Undo restores one trim; double-click trim reset unchanged.
-7. Carried over from batch 20261213-10/11/12 fade items: fade handles, music block drag, playhead drag and double-click trim reset unchanged (see items 1-3 above).
+1. Drag the music block at full view and zoomed, both directions; the block moves and the offset/trim readout follow; dragging left past the lane start crops the left edge (trim start grows) instead of wrapping.
+2. Ctrl+ drag snaps the offset to 0 at the lane start; no snap without Ctrl; one Undo restores one drag; double-click inside the block resets the offset, outside shows full view.
+3. Click inside the block seeks; click outside the block does nothing; cancel (Esc/pointer cancel) drops the preview and commits nothing; a fast drag still commits the pointer position on up, not the last throttled commit.
+4. Trim, fade, playhead, SFX block/trim/fade and the box-select logic unchanged; the unmount effect still cancels a pending block-drag frame.
+5. Console open with no errors; React DevTools Profiler shows the same commit rate while dragging as before the move.
+6. Carried over from batch 20261213-13: fade handles, trim drag, playhead drag and double-click reset unchanged (see items 1-4); the build/lint run and any hits pasted by the owner.
+7. Carried over from batch 20261213-12: the seek bar, elapsed time and active row progress move smoothly while playing with no other row moving; Stop, Previous, Next, chunk-row click, Space and arrow keys behave as before; seeking while paused shows the right time; provider/voice/text changes reset the bar to 0.
+8. Carried over from batch 20261213-11: trim from both ends at full view and zoomed; Ctrl snap at 0 and at the voice end, no snap without Ctrl; trim to the minimum stops there; one Undo restores one trim.
 
 ## Known bugs
 
-- None known in code. Unproven until live: the whole Task 2 wiring in the built app (no build, no browser here) and the carried-over trim/progress items above.
+- None known in code. Unproven until live: the whole Task 2 wiring in the built app (no build, no browser here), the Task 3 helper wiring, and the carried-over trim/progress items above.
 - docs/refactor-plan.md names drawSfx and waveformDraw.js where the batches said drawSfxLane and clipDraw.js; the batch text won, the plan is stale there. docs/plan.md still describes the old Web Audio player and one model. docs/codebase-map.md is stale at 0.2.218 (see docs/hygiene-audit.md section H).
 
 ## Open decisions
 
-None blocking. The E3 remainder (music block drag) is its own batch after the live check. E4 (extract reader panel, last) follows.
+None blocking. E4 (extract the reader panel, last) is the only refactor step left, after the owner's live checks.
 
 ## Next steps
 
-1. Run the vship build/lint and paste any hits; fix any real hit. Live-check items 1-7 above, then commit (vship for code, vdocs for docs).
-2. Then the music block drag as its own batch, then E4 last.
+1. Run the vship build/lint and paste any hits; fix any real hit. Live-check items 1-8 above, then commit (vship for code, vdocs for docs).
+2. Then E4 (reader panel extraction) last.
 
 ## Files not yet committed
 
-src/MixerPanel.jsx, src/mixerGestures.js, tests/mixerGestures.test.mjs, tests/mixerFadeDragSource.test.mjs, tests/mixerFadeHandlesSource.test.mjs, tests/mixerEffectsWiringSource.test.mjs, tests/mixerDragKindGuardSource.test.mjs, tests/mixerLayoutWiringSource.test.mjs, tests/mixerFadeKeepSource.test.mjs, tests/mixerSnapWiringSource.test.mjs, tests/mixerHistorySource.test.mjs, docs/mixer-fade-map.md (new), docs/hygiene-audit.md (new), docs/refactor-handoff.md, docs/handoff.md, package.json, CHANGELOG.md, docs/backup-log.md, docs/batch.md.
+src/MixerPanel.jsx, src/mixerGestures.js, src/App.jsx, tests/mixerBoxOnlySfxSource.test.mjs, tests/mixerDragKindGuardSource.test.mjs, tests/mixerDragOffsetSource.test.mjs, tests/mixerEdgeCropSource.test.mjs, tests/mixerFadeKeepSource.test.mjs, tests/mixerFrameCoalescingSource.test.mjs, tests/mixerHistorySource.test.mjs, tests/mixerSnapWiringSource.test.mjs, tests/mixerViewWiringSource.test.mjs, tests/mixerLayoutWiringSource.test.mjs, tests/mixerPreviewSource.test.mjs, docs/mixer-block-map.md (new), docs/refactor-handoff.md, docs/handoff.md, package.json, CHANGELOG.md, docs/backup-log.md, docs/batch.md.
 
 ## Task log (latest)
 
+- 2026-12-14 batch 20261213-14 (0.2.308-beta): Task 1 docs/mixer-block-map (73 lines), Task 2 createBlockDrag (MixerPanel 3972 -> 3845, mixerGestures 401 -> 550, 11 source scans retargeted, no new behaviour tests), Task 3 reportProjectError helper (App.jsx 3172 -> 3167, 4 call sites), Task 4 handoffs; bookkeeping 0.2.308-beta/counter 7; full npm test 2299 pass, 0 fail. Live drag behaviour UNPROVEN (no build, no browser).
 - 2026-12-14 batch 20261213-13 (0.2.307-beta): Task 1 mixer-fade-map (69 lines), Task 2 createFadeDrag (MixerPanel 4058 -> 3972, mixerGestures 297 -> 401, 11 new behaviour tests, 8 source retargets), Task 3 hygiene-audit (60 lines), Task 4 handoffs; bookkeeping 0.2.307-beta/counter 6; full npm test 2299 pass, 0 fail. Live drag behaviour UNPROVEN (no build, no browser).
 - 2026-12-13 batch 20261213-12 (0.2.306-beta): Task 1 app-progress-map (45 lines), Task 2 resetSchedToIdle (5 sites, App.jsx 3098 -> 3172 with Task 3), Task 3 progressStore subscription, Task 4 handoffs; bookkeeping 0.2.306-beta/counter 5; full npm test 2288 pass, 0 fail. Live behaviour and render counts UNPROVEN (no build, no browser).
-- 2026-12-13 batch 20261213-11 (0.2.305-beta): Task 1 trim map (docs/mixer-trim-map.md, 73 lines), Task 2 trim drag into src/mixerGestures.js createTrimDrag (MixerPanel 4203 -> 4058, 13 new behaviour tests, 7 source retargets), Task 3 handoffs; bookkeeping 0.2.305-beta/counter 4; full npm test 2278 pass, 0 fail. Live trim UNPROVEN (no build, no browser).
