@@ -425,7 +425,6 @@ export default function App() {
     fetchKokoroVoices().then((voices) => {
       if (!cancelled) {
         setKokoroVoices(voices);
-        if (voices.includes('af_bella') && voiceInput === '') setVoiceInput('af_bella');
       }
     }).catch((e) => {
       if (!cancelled) {
@@ -2683,10 +2682,10 @@ export default function App() {
                   onClick={() => handleProviderChange('kokoro')}
                   selected={provider.id === 'kokoro'}
                   disabled={switchLocked}
-                  title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Kokoro'}
-                  ariaLabel="Kokoro"
+                  title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Kokoro - Local'}
+                  ariaLabel="Kokoro - Local"
                 >
-                  Kokoro
+                  Kokoro - Local
                 </TextToggle>
               </div>
             </div>

@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.2.315-beta - 2026-12-14
-- Fix: Kokoro (local) label shortened to "Kokoro" in provider dropdown, voice row, and button; provider buttons widened (wide-lg 68% → wide-xl 82%).
+- Fix: Kokoro (local) label shortened to "Kokoro - Local" in provider dropdown, voice row, and button; provider buttons widened (wide-lg 68% → wide-xl 82%); removed unused catch parameter in kokoro.js.
 
 ## 0.2.314-beta - 2026-12-14
 - Feature: added Kokoro (local) TTS provider at http://127.0.0.1:8880; no API key, voices fetched from GET /v1/audio/voices, default voice af_bella.

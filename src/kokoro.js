@@ -26,7 +26,7 @@ export async function requestKokoroSpeech({ input, voice, fetchImpl, signal } = 
       body,
       signal,
     });
-  } catch (e) {
+  } catch {
     return { ok: false, error: { kind: 'network', message: 'Kokoro is not reachable' }, attempts: 0 };
   }
   if (!res.ok) {
