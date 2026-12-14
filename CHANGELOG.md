@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.309-beta - 2026-12-14
+- Refactor: the reader chunk view moved out of App.jsx into src/TextReadView.jsx as a named export (component body byte-identical, plus the three highlight constants and the renderHighlighted helper it calls); App.jsx imports and renders it, two source scans retargeted to the new file with the same assertions, one move test added.
+
 ## 0.2.308-beta - 2026-12-14
 - Refactor: the Mixer music block drag moved from MixerPanel.jsx into createBlockDrag in src/mixerGestures.js (handler and flush bodies byte-identical, behaviour unchanged), and the four identical project-action catch blocks (recall/forget/new) are one reportProjectError helper in App.jsx; 11 source-scan tests retargeted to the new file with the same assertions.
 

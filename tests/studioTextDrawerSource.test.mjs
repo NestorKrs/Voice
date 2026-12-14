@@ -19,8 +19,10 @@ test('the Text panel chevron collapses from its own panel and replaces the heade
 });
 
 test('both text surfaces scale smoothly with Ctrl+wheel delta instead of fixed jumps', () => {
-  assert.equal((app.match(/e\.deltaY \* 0\.05/g) || []).length, 2, 'both text surfaces must use wheel delta scaling');
-  assert.equal(app.includes('e.deltaY < 0 ? 10 : -10'), false, 'fixed ten-point jumps must be gone');
+  const view = readFileSync(new URL('../src/TextReadView.jsx', import.meta.url), 'utf8');
+  const text = app + '\n' + view;
+  assert.equal((text.match(/e\.deltaY \* 0\.05/g) || []).length, 2, 'both text surfaces must use wheel delta scaling');
+  assert.equal(text.includes('e.deltaY < 0 ? 10 : -10'), false, 'fixed ten-point jumps must be gone');
 });
 
 test('studioTextOpen is declared once and set only by the two tab branches and the toggle', () => {

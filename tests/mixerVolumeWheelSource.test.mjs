@@ -20,9 +20,11 @@ test('mixer video volume is clamped at the element and at the setter', () => {
 
 test('reader and editor ctrl+wheel use native non-passive listeners', () => {
   const app = read('App.jsx');
-  const wheelReads = [...app.matchAll(/addEventListener\('wheel', onWheel, \{ passive: false \}\)/g)];
+  const view = read('TextReadView.jsx');
+  const wheelReads = [...app.matchAll(/addEventListener\('wheel', onWheel, \{ passive: false \}\)/g)]
+    .concat([...view.matchAll(/addEventListener\('wheel', onWheel, \{ passive: false \}\)/g)]);
   assert.ok(wheelReads.length >= 2, 'expected two native non-passive wheel listeners');
   // No React onWheel handler may call preventDefault; the root listener can be passive.
-  const reactHandlers = app.match(/onWheel=\{/g) || [];
-  assert.equal(reactHandlers.length, 0, 'App.jsx still has a React onWheel handler');
+  const reactHandlers = `${app}\n${view}`.match(/onWheel=\{/g) || [];
+  assert.equal(reactHandlers.length, 0, 'the text surfaces still have a React onWheel handler');
 });
