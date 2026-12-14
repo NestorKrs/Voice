@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 5 (merged behavior changes since the last backup)
+Counter: 0 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-14 | 0.2.313-beta | v0.2.313-beta | backup made |
 | 2026-12-14 | 0.2.308-beta | v0.2.308-beta | backup made; since v0.2.301-beta: playhead drag move (302), SFX selection/scrub fixes and box-select cancel marquee fix (303-304), trim drag move (305), shared idle reset and progress store (306), fade drag move and hygiene audit (307), music block drag move and App catch dedupe (308) |
 | 2026-12-13 | 0.2.301-beta | v0.2.301-beta | backup made |
 | 2026-12-13 | 0.2.295-beta | v0.2.295-beta | backup made |
