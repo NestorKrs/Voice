@@ -1,6 +1,6 @@
 # Codebase map
 
-Built from the code as of version 0.2.308-beta (2026-12-14). One line per src module: path, purpose, exports (`grep -n "^export"`), importers (`grep -rln "from './<name>.js'" src`), and the test file (ls tests). "tests only" means no src file imports it.
+Built from the code as of version 0.2.310-beta (2026-12-14). One line per src module: path, purpose, exports (`grep -n "^export"`), importers (`grep -rln "from './<name>.js'" src`), and the test file (ls tests). "tests only" means no src file imports it.
 
 ## src modules
 
@@ -101,6 +101,7 @@ Built from the code as of version 0.2.308-beta (2026-12-14). One line per src mo
 - src/sentenceCuts.js - sentence cuts for the clip editor; exports cutsAtSentences; imported by ClipEditor.jsx; tests/sentenceCuts.test.mjs.
 - src/settingsStore.js - settings, key and text in localStorage; exports DEFAULT_SETTINGS, loadSettings, saveSettings, loadText, saveText, hasKey, saveKey, clearKey, clearKeyOutcome, readKey; imported by wiring.js, App.jsx; tests/settingsStore.test.mjs.
 - src/shortcuts.js - keyboard shortcut catalog grouped by view; exports SHORTCUT_GROUPS, groupsFor, allShortcuts; imported by App.jsx; tests/shortcuts.test.mjs, tests/shortcutsPanelSource.test.mjs.
+- src/ShortcutsPanel.jsx - shortcuts panel component; exports ShortcutsPanel; imported by App.jsx; tests/shortcutsPanelSource.test.mjs.
 - src/silenceMap.js - RMS pause finder; exports SILENCE_FRAME_SECONDS, DEFAULT_MIN_SILENCE, defaultThreshold, findSilences; imported by ClipEditor.jsx, MixerPanel.jsx, App.jsx; tests/silenceMap.test.mjs.
 - src/slashMenu.js - / command menu model; exports BREAK_PRESETS, parseSlashInput, moveHighlight, slashGroupNames, slashEntries, slashContext; imported by App.jsx; tests/slashMenu.test.mjs, tests/slashMenuSource.test.mjs.
 - src/speechClient.js - the only network module; exports MODEL, ENDPOINT, classifyError, requestSpeech; imported by wiring.js; tests/speechClient.test.mjs.
@@ -108,6 +109,7 @@ Built from the code as of version 0.2.308-beta (2026-12-14). One line per src mo
 - src/studioTabs.js - studio tabs and download rules; exports STUDIO_TABS, studioTab, otherTab, tabState, studioDownload; tests only (no src file imports it); tests/studioTabs.test.mjs, tests/studioTabsSource.test.mjs.
 - src/textFind.js - plain-text find helpers; exports findMatches, nextIndex; imported by App.jsx; tests/textFind.test.mjs.
 - src/textPipeline.js - clean and split text; exports cleanText, chunkText; imported by textStats.js, selectionSpeech.js, projectHistory.js, App.jsx; tests/textPipeline.test.mjs.
+- src/TextReadView.jsx - read-only chunk view with the word/sentence highlight; exports TextReadView; imported by App.jsx; tests/textReadViewMoveSource.test.mjs.
 - src/textScroll.js - scrolls a textarea to an index; exports scrollTextareaToIndex; imported by App.jsx; no test file.
 - src/textStats.js - text/chunk/limit stats; exports computeStats; imported by App.jsx; tests/textStats.test.mjs.
 - src/theme.css - theme variables and dark palette; no exports; imported by main.jsx through a side-effect import; tests/themeTokens.test.mjs reads it as text.
@@ -117,9 +119,9 @@ Built from the code as of version 0.2.308-beta (2026-12-14). One line per src mo
 - src/wiring.js - builds services and the speak function; exports makeSpeak, keyArgs, createServices; imported by App.jsx; tests/wiring.test.mjs.
 - src/zipStore.js - stored ZIP writer; exports crc32, createZip, zipChunks; imported by App.jsx; tests/zipStore.test.mjs.
 
-## Component block ranges (as of 0.2.308-beta)
+## Component block ranges (as of 0.2.310-beta)
 
-- src/App.jsx (3167 lines): imports 1-49; module-level storage/services 51-52, plural 54, formatClock 56, selectionTopRight 63, PlayerSeekBar 107, ActiveChunkRow 122, FontWeightControl 133, LeadingControl 150, TextToggle 167, highlight constants 184-193, mixToMono 196, renderHighlighted 213, TextReadView 232, ShortcutsPanel 336, downloadBlob 378; App default export at 389; 73 useState calls; 39 `const handle...` handlers; 34 `useEffect(` calls; main JSX return at 2620, file ends 3167.
+- src/App.jsx (2987 lines): imports 1-50; module-level storage/services 52-53, plural 55, formatClock 57, selectionTopRight 64, PlayerSeekBar 108, ActiveChunkRow 123, FontWeightControl 134, LeadingControl 151, TextToggle 168, MAP_MAX_TRIES 183, mixToMono 186, downloadBlob 198; App default export at 209; 72 `useState(` calls; 49 `const (handle|on)...` handlers; 30 `useEffect(` calls; main JSX return at 2440, file ends 2987.
 - src/MixerPanel.jsx (3845 lines): imports 1-46; constants 48-60 (DRAG_THRESHOLD_PX, DRAG_COMMIT_MS, POSITION_COMMIT_MS, SFX_ROW_HEIGHT, SFX_MAX_ROWS, getSfxRowTop); MixerPanel default export at 62; 56 useState calls; 74 `const (handle|on)...` handlers; 34 `useEffect(` calls; JSX return at 3361, file ends 3845.
 - src/ClipEditor.jsx (1624 lines): imports 1-21; constants 23-24 (SHORT_CLIP_MS, POSITION_COMMIT_MS); ClipEditor default export at 26; 26 useState calls; 5 `const (handle|on)...` handlers; 24 `useEffect(` calls; JSX return at 1330, file ends 1624.
 
