@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { BUILTIN_PROVIDERS, isFreeModel, voiceLabel } from '../src/providers.js';
 import { requestSpeech } from '../src/speechClient.js';
 
-test('every built-in provider model ends in :free', () => {
+test('every non-local built-in provider model ends in :free', () => {
   assert.ok(BUILTIN_PROVIDERS.length > 0);
   for (const p of BUILTIN_PROVIDERS) {
+    if (p.local) continue;
     assert.match(p.model, /:free$/);
     assert.equal(isFreeModel(p.model), true);
   }
@@ -100,8 +101,8 @@ test('built-in provider ids are unique', () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test('built-in provider order is Fish S2.1, Fish S3 Pro, HeyGen', () => {
-  assert.deepEqual(BUILTIN_PROVIDERS.map((p) => p.id), ['fish', 'fish-s3', 'heygen']);
+test('built-in provider order is Fish S2.1, Fish S3 Pro, HeyGen, Kokoro', () => {
+  assert.deepEqual(BUILTIN_PROVIDERS.map((p) => p.id), ['fish', 'fish-s3', 'heygen', 'kokoro']);
 });
 
 const SELENE_ID = 'b347db033a6549378b48d00acb0d06cd';

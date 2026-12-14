@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.315-beta - 2026-12-14
+- Fix: Kokoro (local) label shortened to "Kokoro" in provider dropdown, voice row, and button; provider buttons widened (wide-lg 68% → wide-xl 82%).
+
+## 0.2.314-beta - 2026-12-14
+- Feature: added Kokoro (local) TTS provider at http://127.0.0.1:8880; no API key, voices fetched from GET /v1/audio/voices, default voice af_bella.
+
 ## 0.2.313-beta - 2026-12-14
 - Refactor: chunk list moved out of App.jsx into src/ChunkList.jsx (new 91 lines); App.jsx 2906 -> 2839; body byte-identical, props passed in.
 - Refactor: player bar moved out of App.jsx into src/PlayerBar.jsx (new 40 lines); the fullscreen Play button stays in App.jsx; the volume control stays declared in App.jsx and is passed in.

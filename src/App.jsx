@@ -21,6 +21,7 @@ import { newlyReady, readyFlags, playheadToSend } from './followPlayback.js';
 import { readyRun, editorScopeOptions } from './editorScopes.js';
 import { RATES, activeRowIndex } from './playerCore.js';
 import { allProviders, loadCustomProviders, getProvider, providerLabel, directiveSupport, voiceLabel } from './providers.js';
+import { fetchKokoroVoices } from './kokoro.js';
 import { parseSlashInput, moveHighlight, slashGroupNames, slashEntries, slashContext } from './slashMenu.js';
 import { insertAt } from './directives.js';
 import { PCM_DEFAULT_RATE, PCM_DEFAULT_CHANNELS, audioMime } from './audioFormat.js';
@@ -149,6 +150,7 @@ export default function App() {
   const [keyInput, setKeyInput] = useState('');
   const [voiceInput, setVoiceInput] = useState(settings.voice);
   const [voiceCustom, setVoiceCustom] = useState(false);
+  const [kokoroVoices, setKokoroVoices] = useState([]);
   const [chunkInput, setChunkInput] = useState(settings.chunkSize);
   const [lookInput, setLookInput] = useState(settings.lookahead);
   const [dailyInput, setDailyInput] = useState(settings.dailyLimit);
@@ -394,10 +396,9 @@ export default function App() {
   const provider = getProvider(providers, settings.provider);
   const support = directiveSupport(provider);
   const voiceRowLabel = provider.id === 'heygen' ? 'HeyGen' : provider.id === 'fish-s3' ? 'Fish 3' : provider.id === 'fish' ? 'Fish 2.1' : provider.label;
-  // Two voice shapes: Fish lists {name,id} objects and adds Random + Custom ID,
-  // HeyGen lists plain names and keeps its plain select. The stored value stays
-  // the voice string, so requests and the cache key are unchanged.
-  const voiceList = Array.isArray(provider.voices) ? provider.voices : [];
+  // Kokoro voices are fetched from the local server; Fish and HeyGen are static.
+  const kokoroVoiceList = provider.id === 'kokoro' ? kokoroVoices : provider.voices;
+  const voiceList = Array.isArray(kokoroVoiceList) ? kokoroVoiceList : [];
   const namedVoices = voiceList.filter((v) => v && typeof v === 'object' && typeof v.id === 'string');
   const plainVoices = voiceList.filter((v) => typeof v === 'string');
   const voiceIsNamed = namedVoices.some((v) => v.id === voiceInput) || plainVoices.includes(voiceInput);
@@ -416,6 +417,25 @@ export default function App() {
   const slashEntriesList = slashEntries(slashItems, slashInput.slice(1), slashCategory);
   const slashGridItems = slashEntriesList.filter((item) => item.kind !== 'group');
   const switchLocked = schedState.state === 'generating';
+
+  // Fetch Kokoro voices from the local server when Kokoro is selected.
+  useEffect(() => {
+    if (provider.id !== 'kokoro') return;
+    let cancelled = false;
+    fetchKokoroVoices().then((voices) => {
+      if (!cancelled) {
+        setKokoroVoices(voices);
+        if (voices.includes('af_bella') && voiceInput === '') setVoiceInput('af_bella');
+      }
+    }).catch((e) => {
+      if (!cancelled) {
+        const msg = e && e.message ? e.message : 'Kokoro is not reachable';
+        setJobError(msg);
+        logEvent(msg);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [provider.id]);
 
   // Count cached chunks only while the drawer is open, one project at a time.
   // The token makes an in-flight run stop as soon as the drawer, the list or
@@ -461,7 +481,7 @@ export default function App() {
     return () => { cachedCountTokenRef.current += 1; };
   }, [drawerOpen, projectList, cacheSize]);
 
-  const canStart = !editorOpen && !mixerOpen && text.trim() !== '' && keySet && usedToday < settings.dailyLimit;
+  const canStart = !editorOpen && !mixerOpen && text.trim() !== '' && (provider.id === 'kokoro' || keySet) && usedToday < settings.dailyLimit;
   const editorChunkLabel = (i) => 'Chunk ' + (i + 1);
   const startReason = editorOpen
     ? 'Close the clip editor before starting to read.'
@@ -469,7 +489,7 @@ export default function App() {
     ? 'Close the Mixer first.'
     : !text.trim()
     ? 'Paste some text first.'
-    : !keySet
+    : !keySet && provider.id !== 'kokoro'
     ? 'Set an API key in Settings.'
     : usedToday >= settings.dailyLimit
     ? 'Daily limit reached.'
@@ -493,6 +513,7 @@ export default function App() {
       const loaded = loadSettings(storage);
       setSettings(loaded);
       setVoiceInput(loaded.voice);
+      if (next.id === 'kokoro' && loaded.voice === '') setVoiceInput('af_bella');
       setVoiceCustom(false);
       cancelScheduler();
       resetSchedToIdle();
@@ -2630,7 +2651,7 @@ export default function App() {
           <section className="settings-card">
             <div className="settings-row">
               <div className="row-text"><span className="row-label">Provider</span></div>
-              <div className="segmented-text-picker wide-lg">
+              <div className="segmented-text-picker wide-xl">
                 <TextToggle
                   onClick={() => handleProviderChange('fish')}
                   selected={provider.id === 'fish'}
@@ -2658,6 +2679,15 @@ export default function App() {
                 >
                   HeyGen
                 </TextToggle>
+                <TextToggle
+                  onClick={() => handleProviderChange('kokoro')}
+                  selected={provider.id === 'kokoro'}
+                  disabled={switchLocked}
+                  title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Kokoro'}
+                  ariaLabel="Kokoro"
+                >
+                  Kokoro
+                </TextToggle>
               </div>
             </div>
             {switchLocked ? <span className="provider-reason">Wait for the request or press Cancel.</span> : null}
@@ -2667,7 +2697,7 @@ export default function App() {
                 <>
                   <select value={voiceSelectValue} onChange={(e) => handleVoiceSelect(e.target.value)} aria-label="Voice" className="short-input voice-select">
                     <option value="">Random (chunk)</option>
-                    {namedVoices.map((v) => (<option key={v.id} value={v.id}>{v.name}</option>))}
+                    {namedVoices.map((v) => (<option key={v.id} value={v.id}>{v.name || v.id}</option>))}
                     <option value="__custom__">Custom ID...</option>
                   </select>
                   {voiceIsCustom ? (

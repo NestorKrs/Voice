@@ -1,5 +1,6 @@
 import { isFreeModel } from './providers.js';
 import { pcmToWav, parsePcmFormat } from './audioFormat.js';
+import { requestKokoroSpeech } from './kokoro.js';
 
 export const MODEL = 'fish-audio/s2.1-pro-free:free';
 export const ENDPOINT = 'https://openrouter.ai/api/v1/audio/speech';
@@ -53,6 +54,11 @@ export async function requestSpeech({ apiKey, input, voice, provider, fetchImpl,
   const sl = sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
   const delay = retryDelayMs == null ? 1500 : retryDelayMs;
   const prov = provider && provider.model ? provider : DEFAULT_PROVIDER;
+
+  // Local provider (Kokoro): no API key, no :free check, local endpoint only.
+  if (prov && prov.local) {
+    return requestKokoroSpeech({ input, voice, fetchImpl: f, signal });
+  }
 
   const key = (apiKey || '').trim();
   if (!key) {
