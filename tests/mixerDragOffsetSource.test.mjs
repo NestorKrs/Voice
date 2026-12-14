@@ -3,22 +3,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('the drag uses pointer capture and a 4 pixel threshold', () => {
   assert.ok(panel.includes('setPointerCapture(event.pointerId)'), 'setPointerCapture must be used');
   assert.ok(/const DRAG_THRESHOLD_PX = 4;/.test(panel), 'a 4 pixel threshold constant must exist');
-  assert.ok(panel.includes('Math.abs(dx) < DRAG_THRESHOLD_PX'), 'the threshold must gate the drag');
+  assert.ok(gestures.includes('Math.abs(dx) < DRAG_THRESHOLD_PX'), 'the threshold must gate the drag');
 });
 
 test('the drag offset uses edgeCropMove for left-edge clamp and rounds to 0.01 s', () => {
   assert.ok(/const offsetBounds = \(\) => \(\{ min: -fullMusicSeconds\(\), max: durationSec \}\);/.test(panel), 'offsetBounds must carry the clampStartSec numbers');
-  const move = panel.slice(panel.indexOf('const onMusicPointerMove ='), panel.indexOf('const onMusicPointerUp ='));
+  const move = gestures.slice(gestures.indexOf('const onMusicPointerMove ='), gestures.indexOf('const onMusicPointerUp ='));
   assert.ok(move.includes('edgeCropMove({'), 'the drag uses edgeCropMove for drag-out crop');
   assert.ok(move.includes('Math.round(crop.offsetSec * 1000) / 1000'), 'the offset must round to 0.001 s');
-  const flushAt = panel.indexOf('const flushMusicDrag');
-  assert.ok(flushAt > -1, 'the animation-frame flush must exist');
-  assert.ok(panel.slice(flushAt, flushAt + 700).includes('commitMusicClip(pending.commit)'), 'the drag commits the newest crop in the flush');
+  const flushAt = gestures.indexOf('const flushMusicDrag');
+  assert.ok(flushAt > -1, 'the animation-frame flush must exist in createBlockDrag');
+  assert.ok(gestures.slice(flushAt, flushAt + 700).includes('commitMusicClip(pending.commit)'), 'the drag commits the newest crop in the flush');
   assert.equal(panel.includes('OFFSET_LIMIT_SEC'), false, 'the old fixed 60 second limit must be gone');
 });
 

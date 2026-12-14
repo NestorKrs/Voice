@@ -21,17 +21,17 @@ test('the offset commit writes no fade value', () => {
 });
 
 test('block drag handlers write no fade value', () => {
-  const move = sliceBetween('const onMusicPointerMove =', 'const onMusicPointerUp =');
+  const move = gestures.slice(gestures.indexOf('const onMusicPointerMove ='), gestures.indexOf('const onMusicPointerUp ='));
   assert.equal(move.includes('fadeInSec'), false, 'block move must not write fadeInSec');
   assert.equal(move.includes('fadeOutSec'), false, 'block move must not write fadeOutSec');
   // block move previews through flushMusicDrag, which commits the newest crop
-  const flushAt = panel.indexOf('const flushMusicDrag');
-  assert.ok(flushAt > -1, 'the animation-frame flush must exist');
-  assert.ok(panel.slice(flushAt, flushAt + 700).includes('commitMusicClip(pending.commit)'), 'block move commits the newest crop in the flush');
+  const flushAt = gestures.indexOf('const flushMusicDrag');
+  assert.ok(flushAt > -1, 'the animation-frame flush must exist in createBlockDrag');
+  assert.ok(gestures.slice(flushAt, flushAt + 700).includes('commitMusicClip(pending.commit)'), 'block move commits the newest crop in the flush');
   assert.ok(move.includes('edgeCropMove({'), 'block move must use edgeCropMove');
   assert.ok(move.includes('musicStartSec'), 'commitMusicClip call must include musicStartSec');
   assert.ok(move.includes('trimStartSec'), 'commitMusicClip call must include trimStartSec');
-  const up = sliceBetween('const onMusicPointerUp =', 'const onMusicPointerCancel =');
+  const up = gestures.slice(gestures.indexOf('const onMusicPointerUp ='), gestures.indexOf('const onMusicPointerCancel ='));
   assert.equal(up.includes('fadeInSec'), false, 'block up must not write fadeInSec');
   assert.equal(up.includes('fadeOutSec'), false, 'block up must not write fadeOutSec');
   // block up commits via commitMusicClip with edgeCropMove

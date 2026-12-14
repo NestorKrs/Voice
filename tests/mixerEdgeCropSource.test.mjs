@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 
 const sliceBetween = (start, end) => {
   const a = panel.indexOf(start);
@@ -28,15 +29,15 @@ test('effects block drag uses edgeCropMove and fitMove', () => {
 });
 
 test('music block drag uses edgeCropMove', () => {
-  const move = sliceBetween('const onMusicPointerMove =', 'const onMusicPointerUp =');
+  const move = gestures.slice(gestures.indexOf('const onMusicPointerMove ='), gestures.indexOf('const onMusicPointerUp ='));
   assert.ok(move.includes('edgeCropMove({'), 'music block move must call edgeCropMove');
-  const flushAt = panel.indexOf('const flushMusicDrag');
-  assert.ok(flushAt > -1, 'the animation-frame flush must exist');
-  assert.ok(panel.slice(flushAt, flushAt + 700).includes('commitMusicClip(pending.commit)'), 'music block move commits the newest crop in the flush');
+  const flushAt = gestures.indexOf('const flushMusicDrag');
+  assert.ok(flushAt > -1, 'the animation-frame flush must exist in createBlockDrag');
+  assert.ok(gestures.slice(flushAt, flushAt + 700).includes('commitMusicClip(pending.commit)'), 'music block move commits the newest crop in the flush');
   assert.ok(move.includes('musicStartSec'), 'the pending commit must include musicStartSec');
   assert.ok(move.includes('trimStartSec'), 'the pending commit must include trimStartSec');
 
-  const up = sliceBetween('const onMusicPointerUp =', 'const onMusicPointerCancel =');
+  const up = gestures.slice(gestures.indexOf('const onMusicPointerUp ='), gestures.indexOf('const onMusicPointerCancel ='));
   assert.ok(up.includes('edgeCropMove({'), 'music block up must call edgeCropMove');
   assert.ok(up.includes('commitMusicClip({'), 'music block up must commit via commitMusicClip');
   assert.ok(up.includes('musicStartSec'), 'commitMusicClip must include musicStartSec');

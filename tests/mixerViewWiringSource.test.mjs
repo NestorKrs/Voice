@@ -30,10 +30,10 @@ test('pxPerSec, secToX and xToSec are each defined once', () => {
 });
 
 test('no getBoundingClientRect inside a pointermove handler body', () => {
-  const moveStart = panel.indexOf('const onMusicPointerMove');
-  const moveEnd = panel.indexOf('const onMusicPointerUp');
+  const moveStart = gestures.indexOf('const onMusicPointerMove');
+  const moveEnd = gestures.indexOf('const onMusicPointerUp');
   assert.ok(moveStart > -1 && moveEnd > moveStart);
-  assert.equal(panel.slice(moveStart, moveEnd).includes('getBoundingClientRect'), false);
+  assert.equal(gestures.slice(moveStart, moveEnd).includes('getBoundingClientRect'), false);
   const trimStart = gestures.indexOf('const onTrimHandleMove');
   const trimEnd = gestures.indexOf('const onTrimHandleUp');
   assert.equal(gestures.slice(trimStart, trimEnd).includes('getBoundingClientRect'), false);

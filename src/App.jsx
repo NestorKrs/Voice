@@ -2385,6 +2385,13 @@ export default function App() {
     return recallBlockReason;
   };
 
+  const reportProjectError = (e) => {
+    const m = e && e.message ? e.message : 'error';
+    setNotice(m);
+    setJobError(m);
+    logEvent(m);
+  };
+
   const recallProject = async (record) => {
     try {
       cancelProjectConfirm();
@@ -2412,10 +2419,7 @@ export default function App() {
       logEvent('Recalled project: ' + record.chars + ' characters');
       setNotice('Project recalled. Press Start Reading to continue.');
     } catch (e) {
-      const m = e && e.message ? e.message : 'error';
-      setNotice(m);
-      setJobError(m);
-      logEvent(m);
+      reportProjectError(e);
     }
   };
 
@@ -2430,10 +2434,7 @@ export default function App() {
       refreshProjectList();
       logEvent('Project forgotten: ' + record.chars + ' characters');
     } catch (e) {
-      const m = e && e.message ? e.message : 'error';
-      setNotice(m);
-      setJobError(m);
-      logEvent(m);
+      reportProjectError(e);
     }
   };
 
@@ -2450,10 +2451,7 @@ export default function App() {
       refreshProjectList();
       logEvent('All projects forgotten');
     } catch (e) {
-      const m = e && e.message ? e.message : 'error';
-      setNotice(m);
-      setJobError(m);
-      logEvent(m);
+      reportProjectError(e);
     }
   };
 
@@ -2469,10 +2467,7 @@ export default function App() {
       setNotice('New project started. The previous one is in Settings > Projects.');
       logEvent('New project');
     } catch (e) {
-      const m = e && e.message ? e.message : 'error';
-      setNotice(m);
-      setJobError(m);
-      logEvent(m);
+      reportProjectError(e);
     }
   };
 

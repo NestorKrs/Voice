@@ -27,15 +27,15 @@ test('mixSnap is imported with SNAP_PX and snapSeconds', () => {
 });
 
 test('block move reads ctrlKey, calls snapSeconds via edgeCropMove and uses SNAP_PX over the lane width', () => {
-  const move = sliceBetween('const onMusicPointerMove =', 'const onMusicPointerUp =');
+  const move = sliceGestures('const onMusicPointerMove =', 'const onMusicPointerUp =');
   assert.ok(move.includes('event.ctrlKey'), 'block move must read ctrlKey');
   assert.ok(move.includes('snapSeconds('), 'block move must call snapSeconds for edge snapping');
   assert.ok(move.includes('SNAP_PX / drag.pxPerSec0'), 'block threshold must use SNAP_PX and the lane width');
   assert.ok(move.includes('edgeCropMove({'), 'block move must use edgeCropMove for drag-out crop');
   assert.ok(move.indexOf('edgeCropMove({') < move.indexOf('drag.pending = {'), 'the crop is computed before the preview is stored');
-  const flushAt = panel.indexOf('const flushMusicDrag');
-  assert.ok(flushAt > -1, 'the animation-frame flush must exist');
-  assert.ok(panel.slice(flushAt, flushAt + 400).includes('setDragOffset(pending.dragOffset)'), 'the readout is applied from the cropped pending');
+  const flushAt = gestures.indexOf('const flushMusicDrag');
+  assert.ok(flushAt > -1, 'the animation-frame flush must exist in createBlockDrag');
+  assert.ok(gestures.slice(flushAt, flushAt + 400).includes('setDragOffset(pending.dragOffset)'), 'the readout is applied from the cropped pending');
 });
 
 test('trim move reads ctrlKey, snaps left edge to 0 and right edge to durationSec', () => {
@@ -52,7 +52,7 @@ test('trim down stores the lane width in the snapshot', () => {
 });
 
 test('no snap call appears in any pointerup handler', () => {
-  const upBlock = sliceBetween('const onMusicPointerUp =', 'const onMusicPointerCancel =');
+  const upBlock = sliceGestures('const onMusicPointerUp =', 'const onMusicPointerCancel =');
   assert.equal(upBlock.includes('snapSeconds('), false, 'block up must not call snapSeconds');
   assert.equal(upBlock.includes('snapClipOffset('), false, 'block up must not call snapClipOffset');
   const upTrim = sliceGestures('const onTrimHandleUp =', 'const onTrimHandleCancel =');
@@ -64,9 +64,9 @@ test('no snap call appears in any pointerup handler', () => {
 });
 
 test('the snapping class is removed on up and cancel paths', () => {
-  const upBlock = sliceBetween('const onMusicPointerUp =', 'const onMusicPointerCancel =');
+  const upBlock = sliceGestures('const onMusicPointerUp =', 'const onMusicPointerCancel =');
   assert.ok(upBlock.includes('setSnapping(false)'), 'block up must clear snapping');
-  const cancelBlock = sliceBetween('const onMusicPointerCancel =', 'const onMusicDoubleClick =');
+  const cancelBlock = sliceGestures('const onMusicPointerCancel =', 'return { onMusicPointerDown');
   assert.ok(cancelBlock.includes('setSnapping(false)'), 'block cancel must clear snapping');
   const upTrim = sliceGestures('const onTrimHandleUp =', 'const onTrimHandleCancel =');
   assert.ok(upTrim.includes('setSnapping(false)'), 'trim up must clear snapping');

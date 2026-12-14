@@ -36,7 +36,7 @@ import { charWeights, sentenceRanges } from './highlight.js';
 import { alignTimeMap } from './alignMap.js';
 import { buildMixerCues, buildMixerSrt, srtUnavailableReason } from './srt.js';
 import { timeFromX } from './mixerTime.js';
-import { createPlayheadDrag, createTrimDrag, createFadeDrag } from './mixerGestures.js';
+import { createPlayheadDrag, createTrimDrag, createFadeDrag, createBlockDrag } from './mixerGestures.js';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
 import { arrangeClips, arrangedSeconds, defaultLayout, MAX_ARRANGED_SECONDS } from './mixArrange.js';
@@ -2973,140 +2973,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (voiceInfo) setMixView(fullView(mixSamples));
   };
 
-  const onMusicPointerDown = (event) => {
-    if (event.button !== 0) return;
-    if (dragRef.current) return;
-    const box = event.currentTarget;
-    const rect = box.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const blockNow = musicInfo ? musicBlock() : null;
-    const fx = ((event.clientX - rect.left) / rect.width) * 100;
-    const insideBlock = Boolean(blockNow) && fx >= blockNow.left && fx <= blockNow.left + blockNow.width;
-    if (!insideBlock) return;
-    box.setPointerCapture(event.pointerId);
-    const trimNow = musicTrimNow();
-    dragRef.current = {
-      kind: 'block',
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      base: params.musicStartSec,
-      width: rect.width,
-      pxPerSec0: pxPerSec(rect.width),
-      moved: false,
-      lastCommit: 0,
-      raf: 0,
-      pending: null,
-      trimStart0: trimNow.startSec,
-      trimEnd0: trimNow.endSec,
-    };
-  };
-
-  // Apply the latest music-drag preview in one animation frame: the three
-  // setters batch into one render and the commit uses the newest crop, so a
-  // fast drag loses no movement and React gets one update per frame.
-  const flushMusicDrag = (drag) => {
-    drag.raf = 0;
-    const pending = drag.pending;
-    drag.pending = null;
-    if (!pending) return;
-    setSnapping(pending.snapping);
-    setTrimPreview(pending.trimPreview);
-    setDragOffset(pending.dragOffset);
-    const now = Date.now();
-    if (now - drag.lastCommit >= DRAG_COMMIT_MS) {
-      drag.lastCommit = now;
-      // Commit both offsetSec and trimStartSec in one commit
-      commitMusicClip(pending.commit);
-    }
-  };
-
-  const onMusicPointerMove = (event) => {
-    const drag = dragRef.current;
-    if (!drag || drag.kind !== 'block' || drag.pointerId !== event.pointerId) return;
-    const dx = event.clientX - drag.startX;
-    if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
-    drag.moved = true;
-    const raw = drag.pxPerSec0 > 0 ? drag.base + dx / drag.pxPerSec0 : drag.base;
-    // Use edgeCropMove for drag-out crop (left edge)
-    const crop = edgeCropMove({
-      offset0: drag.base,
-      trimStart0: drag.trimStart0,
-      trimEnd0: drag.trimEnd0,
-      dSec: raw - drag.base,
-      minTrim: MIN_TRIM_SECONDS,
-    });
-    const croppedOffset = crop.offsetSec;
-    let snapActive = false;
-    if (event.ctrlKey && drag.width > 0) {
-      const thresholdSec = drag.pxPerSec0 > 0 ? SNAP_PX / drag.pxPerSec0 : 0;
-      const snappedEdge = snapSeconds(croppedOffset, [0], thresholdSec);
-      if (snappedEdge.snapped) {
-        // Recompute crop with snapped offset
-        const snapCrop = edgeCropMove({
-          offset0: drag.base,
-          trimStart0: drag.trimStart0,
-          trimEnd0: drag.trimEnd0,
-          dSec: snappedEdge.value - drag.base,
-          minTrim: MIN_TRIM_SECONDS,
-        });
-        crop.offsetSec = snapCrop.offsetSec;
-        crop.trimStartSec = snapCrop.trimStartSec;
-        snapActive = true;
-      }
-    }
-    // Show preview with both offset and trimStart; also show crop readout
-    const preview = { offsetSec: Math.round(crop.offsetSec * 1000) / 1000, trimStartSec: Math.round(crop.trimStartSec * 1000) / 1000 };
-    const liveX = drag.base + dx / drag.pxPerSec0;
-    drag.pending = {
-      snapping: snapActive,
-      trimPreview: { startSec: preview.trimStartSec, endSec: drag.trimEnd0 },
-      dragOffset: liveX < 0 ? `crop ${(drag.trimStart0 - liveX).toFixed(2)} s` : preview.offsetSec,
-      commit: { musicStartSec: crop.offsetSec, trimStartSec: crop.trimStartSec },
-    };
-    if (!drag.raf) drag.raf = requestAnimationFrame(() => flushMusicDrag(drag));
-  };
-
-  const onMusicPointerUp = (event) => {
-    const drag = dragRef.current;
-    if (!drag || drag.kind !== 'block' || drag.pointerId !== event.pointerId) return;
-    if (drag.raf) { cancelAnimationFrame(drag.raf); drag.raf = 0; }
-    drag.pending = null;
-    dragRef.current = null;
-    setDragOffset(null);
-    setSnapping(false);
-    setTrimPreview(null);
-    const box = event.currentTarget;
-    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-    if (!drag.moved) {
-      onMusicSeek(event);
-      return;
-    }
-    const dx = event.clientX - drag.startX;
-    const raw = drag.pxPerSec0 > 0 ? drag.base + dx / drag.pxPerSec0 : drag.base;
-    // Use edgeCropMove for final commit
-    const crop = edgeCropMove({
-      offset0: drag.base,
-      trimStart0: drag.trimStart0,
-      trimEnd0: drag.trimEnd0,
-      dSec: raw - drag.base,
-      minTrim: MIN_TRIM_SECONDS,
-    });
-    // Commit both offsetSec and trimStartSec in one commit
-    commitMusicClip({ musicStartSec: crop.offsetSec, trimStartSec: crop.trimStartSec });
-  };
-
-  const onMusicPointerCancel = (event) => {
-    const drag = dragRef.current;
-    if (!drag || drag.kind !== 'block' || drag.pointerId !== event.pointerId) return;
-    if (drag.raf) { cancelAnimationFrame(drag.raf); drag.raf = 0; }
-    drag.pending = null;
-    dragRef.current = null;
-    setDragOffset(null);
-    setSnapping(false);
-    setTrimPreview(null);
-    const box = event.currentTarget;
-    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-  };
+  // Music block drag lives in src/mixerGestures.js so it can be tested
+  // without the component; the double-click reset below stays here.
+  const { onMusicPointerDown, onMusicPointerMove, onMusicPointerUp, onMusicPointerCancel } = createBlockDrag({
+    dragRef, musicInfo, params, musicBlock, musicTrimNow, pxPerSec,
+    setDragOffset, setSnapping, setTrimPreview, commitMusicClip, onMusicSeek,
+    DRAG_THRESHOLD_PX, DRAG_COMMIT_MS,
+  });
 
   const onMusicDoubleClick = (event) => {
     if (dragRef.current) return;

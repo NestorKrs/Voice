@@ -47,7 +47,7 @@ test('offsetBounds is defined once and used for the commit clamp and trimDragLef
   const clamp = panel.slice(panel.indexOf('const clampMusicOffset ='), panel.indexOf('const trimStartOf ='));
   assert.ok(clamp.includes('offsetBounds()'), 'the commit clamp must use offsetBounds');
   // edgeCropMove now handles the left-edge clamp (offset never below 0) internally
-  const move = panel.slice(panel.indexOf('const onMusicPointerMove ='), panel.indexOf('const onMusicPointerUp ='));
+  const move = gestures.slice(gestures.indexOf('const onMusicPointerMove ='), gestures.indexOf('const onMusicPointerUp ='));
   assert.ok(move.includes('edgeCropMove({'), 'the drag uses edgeCropMove for drag-out crop');
   const trimMove = gestures.slice(gestures.indexOf('const onTrimHandleMove ='), gestures.indexOf('const onTrimHandleUp ='));
   // trimDragLeft now uses offsetMin: 0 (not bounds.min) for left trim handle

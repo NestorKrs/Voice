@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 
 test('MixerPanel imports createMixEngine, buildMixPlan, normalizeParams and clampStartSec', () => {
   assert.match(panel, /import \{ DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan \} from '\.\/mixPlan\.js'/);
@@ -32,7 +33,7 @@ test('the engine is created only when a voice is loaded', () => {
 });
 
 test('the drag handler commits via commitMusicClip with edgeCropMove', () => {
-  const drag = panel.slice(panel.indexOf('const onMusicPointerMove ='), panel.indexOf('const onMusicDoubleClick ='));
+  const drag = gestures.slice(gestures.indexOf('const onMusicPointerMove ='), gestures.indexOf('const onMusicPointerCancel ='));
   assert.ok(drag.includes('commitMusicClip({'), 'the drag must commit via commitMusicClip');
   assert.ok(drag.includes('edgeCropMove({'), 'the drag must use edgeCropMove');
   assert.ok(drag.includes('musicStartSec'), 'commitMusicClip call must include musicStartSec');

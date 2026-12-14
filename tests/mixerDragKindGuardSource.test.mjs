@@ -6,14 +6,6 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-const sliceBetween = (start, end) => {
-  const a = panel.indexOf(start);
-  const b = panel.indexOf(end, a + start.length);
-  assert.ok(a !== -1, `missing ${start}`);
-  assert.ok(b !== -1, `missing ${end}`);
-  return panel.slice(a, b);
-};
-
 const sliceGestures = (start, end) => {
   const a = gestures.indexOf(start);
   const b = gestures.indexOf(end, a + start.length);
@@ -23,14 +15,14 @@ const sliceGestures = (start, end) => {
 };
 
 test('lane move returns unless drag kind is block, before any offset maths', () => {
-  const move = sliceBetween('const onMusicPointerMove =', 'const onMusicPointerUp =');
+  const move = sliceGestures('const onMusicPointerMove =', 'const onMusicPointerUp =');
   const guard = move.indexOf("drag.kind !== 'block'");
   assert.ok(guard !== -1, 'onMusicPointerMove must check kind block');
   assert.ok(guard < move.indexOf('edgeCropMove('), 'kind check must come before edgeCropMove');
 });
 
 test('lane up returns unless drag kind is block, before any offset write', () => {
-  const up = sliceBetween('const onMusicPointerUp =', 'const onMusicDoubleClick =');
+  const up = sliceGestures('const onMusicPointerUp =', 'const onMusicPointerCancel =');
   const guard = up.indexOf("drag.kind !== 'block'");
   assert.ok(guard !== -1, 'onMusicPointerUp must check kind block');
   assert.ok(guard < up.indexOf('commitMusicClip('), 'kind check must come before commitMusicClip');
@@ -41,7 +33,7 @@ test('every drag object in fade, trim and block down handlers has a kind', () =>
   assert.ok(fadeDown.includes("kind: 'fade'"), 'fade drag must carry kind fade');
   const trimDown = sliceGestures('const onTrimHandleDown =', 'const onTrimHandleMove =');
   assert.ok(trimDown.includes("kind: 'trim'"), 'trim drag must carry kind trim');
-  const blockDown = sliceBetween('const onMusicPointerDown =', 'const onMusicPointerMove =');
+  const blockDown = sliceGestures('const onMusicPointerDown =', 'const onMusicPointerMove =');
   assert.ok(blockDown.includes("kind: 'block'"), 'block drag must carry kind block');
 });
 

@@ -27,7 +27,7 @@ test('push is called by the commit helper; music pointermove commits periodicall
   assert.equal(trimMove.includes('commitMusicClip('), false, 'trim move must not commit');
   // Music block pointermove previews through flushMusicDrag, which commits
   // the newest crop once per animation frame.
-  const musicFlush = body('const flushMusicDrag =', 'const onMusicPointerMove =');
+  const musicFlush = gestures.slice(gestures.indexOf('const flushMusicDrag ='), gestures.indexOf('const onMusicPointerDown'));
   assert.ok(musicFlush.includes('commitMusicClip(pending.commit)'), 'music pointermove commits the newest crop in the flush');
 });
 

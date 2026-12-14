@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const gestures = read('../src/mixerGestures.js');
 
 const boxIgnoreReasonSlice = (panel) => {
   const start = panel.indexOf('const boxIgnoreReason =');
@@ -40,12 +41,11 @@ test("the block return for effect and music blocks is still present", () => {
 });
 
 test('the music block drag still uses edgeCropMove and is untouched by the box change', () => {
-  const panel = read('../src/MixerPanel.jsx');
-  const start = panel.indexOf('const onMusicPointerDown');
-  const end = panel.indexOf('const onMusicPointerCancel', start);
-  assert.ok(start > -1, 'onMusicPointerDown exists');
-  assert.ok(end > start, 'onMusicPointerCancel follows it');
-  const drag = panel.slice(start, end);
+  const start = gestures.indexOf('const onMusicPointerDown');
+  const end = gestures.indexOf('const onMusicPointerCancel', start);
+  assert.ok(start > -1, 'onMusicPointerDown exists in createBlockDrag');
+  assert.ok(end > start, 'onMusicPointerCancel follows it in createBlockDrag');
+  const drag = gestures.slice(start, end);
   assert.ok(drag.includes("kind: 'block'"), 'the drag still carries kind block');
   assert.ok(drag.includes('edgeCropMove('), 'the music block drag still calls edgeCropMove');
   assert.ok(drag.includes('commitMusicClip({ musicStartSec: crop.offsetSec'), 'the drag still commits offset and trimStart');
