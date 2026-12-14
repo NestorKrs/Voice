@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 7 (merged behavior changes since the last backup)
+Counter: 0 (merged behavior changes since the last backup)
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-14 | 0.2.308-beta | v0.2.308-beta | backup made; since v0.2.301-beta: playhead drag move (302), SFX selection/scrub fixes and box-select cancel marquee fix (303-304), trim drag move (305), shared idle reset and progress store (306), fade drag move and hygiene audit (307), music block drag move and App catch dedupe (308) |
 | 2026-12-13 | 0.2.301-beta | v0.2.301-beta | backup made |
 | 2026-12-13 | 0.2.295-beta | v0.2.295-beta | backup made |
 | 2026-12-13 | 0.2.290-beta | v0.2.290-beta | batch 20261213-4 Tasks 2-5: playhead last lane, Undo/Redo/Zoom out of the icon row with controlRef zoomIn/zoomOut, timer +12px, dashed box 6px, teal titles/dropdown, music title under lane, no Offset; SRT start/end fix; cqw subtitle, plain size thumb, fullscreen corner, Ctrl+Shift+Space, fullscreen bottom gap; Remove/Duck(disabled)/Loop/Replace in the video header, loop modulo and lane repeats, Duck unavailable title; tests new and retargeted, 2187/0 |
