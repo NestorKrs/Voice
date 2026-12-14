@@ -2316,14 +2316,14 @@ export default function App() {
     }
     handlePlayPause();
   };
-  const handlePlayerStop = () => {
+  const handlePlayerStop = useCallback(() => {
     if (mixerOpen) { mixerCtlRef.current?.stop(); return; }
     if (editorOpen) {
       if (editorActionsRef.current) editorActionsRef.current.stop();
       return;
     }
     if (playerEngineRef.current) playerEngineRef.current.stop();
-  };
+  }, [mixerOpen, editorOpen]);
   useEffect(() => {
     if (!libraryOpen) return undefined;
     if (playerState.status !== 'playing' && playerState.status !== 'paused') return undefined;

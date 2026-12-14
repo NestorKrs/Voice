@@ -25,7 +25,7 @@ test('the play/pause handler routes to the Mixer', () => {
 });
 
 test('the stop handler routes to the Mixer', () => {
-  const body = app.slice(app.indexOf('const handlePlayerStop = () => {'), app.indexOf('const handlePlayerStop = () => {') + 400);
+  const body = app.slice(app.indexOf('const handlePlayerStop = useCallback(() => {'), app.indexOf('const handlePlayerStop = useCallback(() => {') + 400);
   assert.ok(body.includes('if (mixerOpen) { mixerCtlRef.current?.stop(); return; }'), 'handlePlayerStop must route to the Mixer');
 });
 
