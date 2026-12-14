@@ -21,14 +21,14 @@ export function VideoStrip({ onLoad, onReject, style }) {
   };
 
   const acceptFiles = async (files) => {
-    const list = Array.from(files || []);
-    if (list.length !== 1) {
+    const fileList = files || [];
+    if (fileList.length !== 1) {
       const reason = 'Drop one video file at a time.';
       setTitle(reason);
       onReject(reason);
       return;
     }
-    const file = list[0];
+    const file = fileList[0];
     const reason = videoRejection(file.name, file.size);
     if (reason) {
       setTitle(reason);
@@ -40,9 +40,9 @@ export function VideoStrip({ onLoad, onReject, style }) {
   };
 
   const onFileChange = (event) => {
-    const files = Array.from(event.target.files || []);
+    const fileList = event.target.files || [];
     event.target.value = '';
-    acceptFiles(files);
+    acceptFiles(fileList);
   };
 
   const dragHandlers = {

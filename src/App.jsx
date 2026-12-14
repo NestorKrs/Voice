@@ -7,7 +7,7 @@ import { selectionReadState } from './selectionSpeech.js';
 import { findMatches, nextIndex } from './textFind.js';
 import { scrollTextareaToIndex } from './textScroll.js';
 import { chunkStartInText } from './chunkOffset.js';
-import { highlightRange, charWeights, charAtFraction, trimRange } from './highlight.js';
+import { charWeights } from './highlight.js';
 import { findSilences } from './silenceMap.js';
 import { alignTimeMap } from './alignMap.js';
 import { extractPauses, hasPauses } from './pauseMarkers.js';

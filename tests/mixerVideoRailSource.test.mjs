@@ -38,7 +38,7 @@ test('the strip shell is the empty-video control, a button with the word VIDEO a
     'videoRejection(file.name, file.size)',
     'setTitle(reason)',
     'onReject(reason)',
-    'list.length !== 1',
+    'fileList.length !== 1',
     'onLoad(file)',
     '>VIDEO<',
   ]) {

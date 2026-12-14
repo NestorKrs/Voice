@@ -648,7 +648,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const dropIds = pruneRetained(retained, records.map((record) => record.id), MAX_SFX_RETAINED_SECONDS);
     for (const id of dropIds) {
       sfxBuffersRef.current.delete(id);
-      for (const key of Array.from(sfxSlicedRef.current.keys())) if (key.startsWith(id + ':')) sfxSlicedRef.current.delete(key);
+      for (const key of sfxSlicedRef.current.keys()) if (key.startsWith(id + ':')) sfxSlicedRef.current.delete(key);
     }
   };
 
@@ -1363,8 +1363,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // reason and the other files still load. One history push after the loop.
   // Multiple files are placed end-to-end via placeEffects (multi-drop).
   const applyEffectFiles = async (files) => {
-    const list = Array.from(files || []);
-    if (list.length === 0) return;
+    const fileList = files || [];
+    if (fileList.length === 0) return;
     if (!voiceRef.current) {
       const wait = busy ? 'Loading voice...' : 'Load a voice first.';
       setSfxWarning(wait);
@@ -1380,7 +1380,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     let current = sfxClips.slice();
     const clipsToPlace = [];
     let added = 0;
-    for (const file of list) {
+    for (const file of fileList) {
       const rejection = sfxFileRejection(file);
       if (rejection) { fail(rejection); continue; }
       let loaded;

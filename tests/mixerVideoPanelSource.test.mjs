@@ -58,7 +58,7 @@ test('the strip opens the picker on click and loads a drop at once, with the sam
   assert.ok(strip.includes('videoRejection(file.name, file.size)'), 'the strip must show the same rejection reasons');
   assert.ok(strip.includes('setTitle(reason)'), 'the rejection reason must go into the strip title');
   assert.ok(strip.includes('onReject(reason)'), 'the rejection reason must reach the panel status log');
-  assert.ok(strip.includes('list.length !== 1'), 'the strip must accept one file at a time');
+  assert.ok(strip.includes('fileList.length !== 1'), 'the strip must accept one file at a time');
   assert.ok(strip.includes('onLoad(file)'), 'an accepted file must load at once');
 });
 

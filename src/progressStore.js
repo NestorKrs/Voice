@@ -20,7 +20,8 @@ export function createProgressStore(initial = {}) {
     const duration = finiteOr(next.duration, snapshot.duration);
     if (position === snapshot.position && duration === snapshot.duration) return;
     snapshot = { position, duration };
-    for (const listener of [...listeners]) listener();
+    const current = [...listeners];
+    for (const listener of current) listener();
   };
 
   const subscribe = (listener) => {

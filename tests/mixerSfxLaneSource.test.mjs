@@ -51,7 +51,7 @@ test('applyEffectFiles runs the guard, loader and checks, with one history push 
   assert.ok(apply.includes('await loadSfxFile('));
   assert.ok(apply.includes('checkEffectAdd({ records: current'));
   assert.ok(apply.includes('placeEffects({ records: sfxClips'));
-  const loopAt = apply.indexOf('for (const file of list)');
+  const loopAt = apply.indexOf('for (const file of fileList)');
   const pushAt = apply.indexOf('push(historyRef.current');
   assert.ok(loopAt > -1 && pushAt > loopAt, 'the single history push must come after the file loop');
   assert.equal((apply.match(/push\(historyRef\.current/g) || []).length, 1);
