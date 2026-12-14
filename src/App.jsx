@@ -31,10 +31,12 @@ import { stripId3, wavHeader, wavParts, joinMode, sameAs } from './joinAudio.js'
 import { DEFAULT_ORDER, movePanel, stepPanel, loadOrder, saveOrder } from './panelLayout.js';
 import { DEFAULT_WIDTHS, clampWidths, usableWidth, resizeFromHandle, columnsTemplate, loadWidths, saveWidths } from './panelWidths.js';
 import { textFileRejection } from './fileTypes.js';
+import { FontWeightControl, LeadingControl, TextToggle } from './DisplayControls.jsx';
 import { ShortcutsPanel } from './ShortcutsPanel.jsx';
 import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
-import { ChunkRow } from './chunkRow.jsx';
+import { ChunkRow, ActiveChunkRow } from './chunkRow.jsx';
+import { PlayerSeekBar } from './PlayerSeekBar.jsx';
 import { TextReadView } from './TextReadView.jsx';
 import LibraryPanel from './LibraryPanel.jsx';
 import MixerPanel from './MixerPanel.jsx';
@@ -53,11 +55,6 @@ const storage = typeof localStorage !== 'undefined' ? localStorage : null;
 const services = storage ? createServices({ storage }) : null;
 
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
-
-function formatClock(seconds) {
-  const secs = Math.max(0, Math.floor(seconds || 0));
-  return Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
-}
 
 // Top-right corner of the textarea selection: the end of the first selected
 // line (the newline when the selection wraps, otherwise the selection end).
@@ -100,84 +97,6 @@ function selectionTopRight(ta) {
     x: rect.left + (parseFloat(css.borderLeftWidth) || 0) + (parseFloat(css.paddingLeft) || 0) + x,
     y: rect.top + (parseFloat(css.borderTopWidth) || 0) + (parseFloat(css.paddingTop) || 0) + y,
   };
-}
-
-// The seek bar and its elapsed label subscribe to the progress store so a
-// position tick re-renders this small component, not all of App. While the
-// Mixer or clip editor is open the panel transport supplies the position.
-const PlayerSeekBar = memo(function PlayerSeekBar({ store, panelActive, panelPosition, panelDuration, onSeek }) {
-  const snapshot = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const seekPosition = panelActive ? panelPosition : snapshot.position;
-  const seekDuration = panelActive ? panelDuration : snapshot.duration;
-  const seekDisabled = panelActive ? panelDuration === 0 : !snapshot.duration;
-  return (
-    <div className="slider pill-slider slider-seek" style={{ '--val': seekDuration ? Math.min(1, Math.max(0, seekPosition / seekDuration)) : 0 }}>
-      <input className="seek" type="range" min="0" max={seekDuration || 0} step="any" value={Math.min(seekPosition, seekDuration || 0)} onChange={(e) => onSeek(Number(e.target.value))} disabled={seekDisabled} aria-label="Seek" />
-      <span className="slider-bubble">{formatClock(seekPosition)}</span>
-    </div>
-  );
-});
-
-// Only the active chunk row gets a live progress value; it reads the store
-// itself and forwards the other (primitive, stable) props to ChunkRow.
-const ActiveChunkRow = memo(function ActiveChunkRow({ store, status, isActive, ...rest }) {
-  const live = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const progress = status === 'queued' || status === 'generating'
-    ? 0
-    : (status === 'playing' && isActive
-      ? Math.min(100, Math.max(0, live.duration ? live.position / live.duration * 100 : 0))
-      : 100);
-  return <ChunkRow {...rest} status={status} isActive={isActive} progress={progress} />;
-});
-
-// Local state keeps the chunk list from re-rendering on every slider move.
-function FontWeightControl({ initial, onCommit }) {
-  const [value, setValue] = useState(initial);
-  useEffect(() => {
-    document.body.style.setProperty('--font-weight', String(value));
-  }, [value]);
-  const commit = () => onCommit(value);
-  return (
-    <div className="pill-slider font-weight-slider" style={{ '--val': (value - 100) / 700 }}>
-      <input className="weight-slider" type="range" min="100" max="800" step="100" value={value} aria-label="Font weight"
-        onChange={(e) => setValue(Number(e.target.value))}
-        onPointerUp={commit} onKeyUp={commit} />
-      <span className="slider-bubble">{value}</span>
-    </div>
-  );
-}
-
-// Local state keeps the chunk list from re-rendering on every slider move.
-function LeadingControl({ initial, onCommit }) {
-  const [value, setValue] = useState(initial);
-  useEffect(() => {
-    document.body.style.setProperty('--leading', String(value));
-  }, [value]);
-  const commit = () => onCommit(value);
-  return (
-    <div className="pill-slider font-leading-slider" style={{ '--val': (value - 1) / 1.5 }}>
-      <input className="leading-slider" type="range" min="1" max="2.5" step="0.1" value={value} aria-label="Font leading"
-        onChange={(e) => setValue(Number(e.target.value))}
-        onPointerUp={commit} onKeyUp={commit} />
-      <span className="slider-bubble">{value.toFixed(1)}</span>
-    </div>
-  );
-}
-
-// Plain text toggle for settings - the style the daily limit buttons use
-function TextToggle({ children, onClick, selected, disabled, title, ariaLabel }) {
-  return (
-    <button
-      className={`segmented-text-button ${selected ? 'active' : ''}`}
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      aria-label={ariaLabel}
-      aria-pressed={selected}
-    >
-      {children}
-    </button>
-  );
 }
 
 const MAP_MAX_TRIES = 2;

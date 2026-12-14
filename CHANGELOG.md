@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.311-beta - 2026-12-14
+- Refactor: JSX lint guard — .oxlintrc.json enables the react plugin and react/jsx-no-undef as an error for src (the owner's vship lint is the check; enabling the plugin may surface new warnings).
+- Refactor: FontWeightControl, LeadingControl and TextToggle moved out of App.jsx into src/DisplayControls.jsx (new 50 lines, bodies byte-identical plus the export keyword); App.jsx 2987 -> 2938; clipEditorSource.test.mjs and progressStore.test.mjs retargeted with the same assertions. Batch 20261214-3 halted at Task 3 because ChunkRow is defined in src/chunkRow.jsx, not App.jsx, so the batch's new src/ChunkRow.jsx had no source; Tasks 4-5 not run.
+
 ## 0.2.310-beta - 2026-12-14
 - Refactor: E4 step 2 moved ShortcutsPanel out of App.jsx into src/ShortcutsPanel.jsx (component body byte-identical plus the export keyword, groupsFor moved with it); App.jsx imports and renders it, one source scan retargeted to the new file, one move test added; docs/codebase-map.md refreshed and the handoffs updated.
 

@@ -4,7 +4,9 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../src/ClipEditor.jsx', import.meta.url), 'utf8');
 const appSource = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const seekBarSource = readFileSync(new URL('../src/PlayerSeekBar.jsx', import.meta.url), 'utf8');
 const drawSource = readFileSync(new URL('../src/clipDraw.js', import.meta.url), 'utf8');
+const displaySource = readFileSync(new URL('../src/DisplayControls.jsx', import.meta.url), 'utf8');
 
 test('ClipEditor source has the required declaration, imports and visible strings', () => {
   assert.ok(source.includes('export default function ClipEditor'));
@@ -500,12 +502,12 @@ test('one pill-slider rule set is shared by the player bar and the Settings slid
   assert.ok(css.includes('.pill-slider { --thumb: 20px; margin: 0; }'), 'the shared mobile thumb height stays');
   assert.ok(css.includes('.pill-slider .slider-bubble { font-size: 10px; height: 20px; line-height: 20px;'), 'the shared mobile pill keeps its 20px height');
   assert.ok(css.includes('.drawer .slider { position: absolute; inset: 0;') && css.includes('.drawer .switch input:checked + .slider { background: var(--accent); }'), 'the drawer switch keeps its own .slider rules');
-  assert.equal(appSource.split('className="slider pill-slider ').length - 1, 3, 'seek, volume and speed all use the shared class');
+  assert.equal(appSource.split('className="slider pill-slider ').length - 1 + seekBarSource.split('className="slider pill-slider ').length - 1, 3, 'seek, volume and speed all use the shared class');
 });
 
 test('Settings font weight and leading use the shared pill slider without changing their values', () => {
-  const weight = appSource.slice(appSource.indexOf('function FontWeightControl'), appSource.indexOf('function LeadingControl'));
-  const leading = appSource.slice(appSource.indexOf('function LeadingControl'), appSource.indexOf('function TextToggle'));
+  const weight = displaySource.slice(displaySource.indexOf('function FontWeightControl'), displaySource.indexOf('function LeadingControl'));
+  const leading = displaySource.slice(displaySource.indexOf('function LeadingControl'), displaySource.indexOf('function TextToggle'));
   assert.ok(weight.includes('className="pill-slider font-weight-slider"'), 'weight uses the shared wrapper');
   assert.ok(leading.includes('className="pill-slider font-leading-slider"'), 'leading uses the shared wrapper');
   assert.ok(weight.includes('type="range" min="100" max="800" step="100"') && weight.includes('aria-label="Font weight"'), 'weight keeps its range and label');

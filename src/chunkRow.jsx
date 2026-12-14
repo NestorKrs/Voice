@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useSyncExternalStore } from 'react';
 
 // One reader chunk row. Fed by primitives and stable handlers so memo can skip
 // every row but the active one while the player position ticks.
@@ -89,4 +89,16 @@ export const ChunkRow = memo(function ChunkRow({
       {errorMessage !== null ? <div className="err">{errorStatus !== null && errorStatus !== undefined ? 'HTTP ' + errorStatus + ': ' : ''}{errorMessage}</div> : null}
     </div>
   );
+});
+
+// Only the active chunk row gets a live progress value; it reads the store
+// itself and forwards the other (primitive, stable) props to ChunkRow.
+export const ActiveChunkRow = memo(function ActiveChunkRow({ store, status, isActive, ...rest }) {
+  const live = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const progress = status === 'queued' || status === 'generating'
+    ? 0
+    : (status === 'playing' && isActive
+      ? Math.min(100, Math.max(0, live.duration ? live.position / live.duration * 100 : 0))
+      : 100);
+  return <ChunkRow {...rest} status={status} isActive={isActive} progress={progress} />;
 });

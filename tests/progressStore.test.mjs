@@ -97,17 +97,19 @@ test('App writes the store on every engine report and skips setPlayerState on a 
 
 test('the seek bar, its time label and the active chunk row read the store; inactive rows get no position', () => {
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-  const seekBarAt = app.indexOf('const PlayerSeekBar = memo(');
+  const rowSource = readFileSync(new URL('../src/chunkRow.jsx', import.meta.url), 'utf8');
+  const seekBarSource = readFileSync(new URL('../src/PlayerSeekBar.jsx', import.meta.url), 'utf8');
+  const seekBarAt = seekBarSource.indexOf('export const PlayerSeekBar = memo(');
   assert.notEqual(seekBarAt, -1, 'PlayerSeekBar is a module-level memoized component');
-  const seekBar = app.slice(seekBarAt, app.indexOf('const ActiveChunkRow = memo(', seekBarAt));
+  const seekBar = seekBarSource.slice(seekBarAt);
   assert.ok(seekBar.includes('useSyncExternalStore(store.subscribe, store.get, store.get)'), 'the seek bar subscribes to the store');
   assert.ok(seekBar.includes('panelActive ? panelPosition : snapshot.position'), 'the seek bar falls back to the panel transport while a panel is open');
   assert.ok(seekBar.includes('aria-label="Seek"'), 'the seek bar keeps its label');
   assert.ok(seekBar.includes('formatClock(seekPosition)'), 'the elapsed time label reads the subscribed position');
 
-  const activeRowAt = app.indexOf('const ActiveChunkRow = memo(');
+  const activeRowAt = rowSource.indexOf('export const ActiveChunkRow = memo(');
   assert.notEqual(activeRowAt, -1, 'ActiveChunkRow is a module-level memoized component');
-  const activeRow = app.slice(activeRowAt, app.indexOf('function FontWeightControl', activeRowAt));
+  const activeRow = rowSource.slice(activeRowAt);
   assert.ok(activeRow.includes('useSyncExternalStore(store.subscribe, store.get, store.get)'), 'the active row subscribes to the store');
   assert.ok(activeRow.includes('live.position / live.duration * 100'), 'the active row shows the live fraction from the store');
   assert.ok(activeRow.includes('progress={progress}'), 'the active row passes the computed progress to ChunkRow');

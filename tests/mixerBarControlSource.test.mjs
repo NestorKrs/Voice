@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const seekBar = readFileSync(new URL('../src/PlayerSeekBar.jsx', import.meta.url), 'utf8');
 
 test('mixerCtlRef is defined once in App.jsx', () => {
   const declarations = app.match(/const mixerCtlRef = useRef\(null\);/g) || [];
@@ -71,9 +72,9 @@ test('App.jsx passes controlRef, onTransport and volume to MixerPanel', () => {
 });
 
 test('panelTransport is declared once, shared by Mixer and clip editor, and used by the bar', () => {
-  const declarations = app.match(/const \[panelTransport, setPanelTransport\] = useState\(\{ position: 0, total: 0, playing: false \}\);/g) || [];
+  const declarations = app.match(/const \[panelTransport, setPanelTransport\] = useState\({ position: 0, total: 0, playing: false }\);/g) || [];
   assert.equal(declarations.length, 1, 'panelTransport must be declared exactly once');
-  assert.ok(app.includes('panelActive ? panelPosition : snapshot.position'), 'the seek slider must read the shared panel transport');
+  assert.ok(seekBar.includes('panelActive ? panelPosition : snapshot.position'), 'the seek slider must read the shared panel transport');
   assert.ok(app.includes('panelPosition={panelTransport.position}'), 'App feeds the panel transport position to the seek bar');
   assert.ok(app.includes('onTransportState={setPanelTransport}'), 'the clip editor feeds the same transport state as the Mixer');
 });

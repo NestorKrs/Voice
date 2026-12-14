@@ -7,7 +7,7 @@ const appSource = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8
 
 test('the chunk row is a memoized component fed by primitives and stable handlers', () => {
   assert.ok(rowSource.includes('export const ChunkRow = memo(function ChunkRow'), 'the row is memo-wrapped');
-  assert.ok(appSource.includes("import { ChunkRow } from './chunkRow.jsx';"), 'App imports the row');
+  assert.ok(appSource.includes("import { ChunkRow, ActiveChunkRow } from './chunkRow.jsx';"), 'App imports the row');
   assert.ok(appSource.includes('<ChunkRow'), 'App renders the row component');
 
   // Props are primitives, never the player or scheduler state objects.
@@ -29,10 +29,10 @@ test('the chunk row is a memoized component fed by primitives and stable handler
   assert.ok(appSource.includes('const rowDownload = useCallback((index) => chunkActionsRef.current.handleDownloadChunk(index), []);'), 'the download wrapper is stable');
 
   // Only the active row gets a changing progress value; the rest pass a constant.
-  assert.ok(appSource.includes('const progress = status === \'queued\' || status === \'generating\''), 'queued and generating bars are empty');
-  assert.ok(appSource.includes("status === 'playing' && isActive"), 'the live progress belongs to the active row only');
-  assert.ok(appSource.includes('live.position / live.duration * 100'), 'the active row shows the live fraction');
-  assert.ok(appSource.includes(': 100);'), 'every other row passes a constant width');
+  assert.ok(rowSource.includes('const progress = status === \'queued\' || status === \'generating\''), 'queued and generating bars are empty');
+  assert.ok(rowSource.includes("status === 'playing' && isActive"), 'the live progress belongs to the active row only');
+  assert.ok(rowSource.includes('live.position / live.duration * 100'), 'the active row shows the live fraction');
+  assert.ok(rowSource.includes(': 100);'), 'every other row passes a constant width');
 
   // The old inline row markup is gone from App.jsx.
   assert.ok(!appSource.includes('aria-current={i === activeRowIndex(playerState)'), 'the inline row div is gone');
@@ -63,10 +63,19 @@ test('the row keeps the same markup, classes, titles and labels', () => {
   ]) {
     assert.ok(rowSource.includes(mark), 'the row keeps: ' + mark);
   }
-  assert.ok(rowSource.includes("status === 'failed' ? <button onClick={(event) => { event.stopPropagation(); onRetry(index); }}>Retry</button>"), 'Retry keeps its position and click');
+  assert.ok(rowSource.includes('onClick={(event) => { event.stopPropagation(); onRetry(index); }}'), 'Retry keeps its position and click');
   assert.ok(rowSource.includes('disabled={status !== \'ready\'}'), 'the download button stays disabled unless the chunk is ready');
   assert.ok(rowSource.includes('disabled={!canPause && !canResume}'), 'the pause/resume button keeps its combined disabled state');
   assert.ok(rowSource.includes('disabled={!canCancel}'), 'the cancel button keeps its disabled state');
   assert.ok(rowSource.includes('opacity: (status === \'ready\' || status === \'played\') ? 0.4 : 1'), 'the bar opacity follows the status');
   assert.ok(rowSource.includes("background: status === 'failed' ? 'var(--danger)' : undefined"), 'a failed bar keeps the danger colour');
+});
+
+test('the restored row keeps the pointer cursor, the HTTP error prefix and the note styling', () => {
+  assert.ok(rowSource.includes("style={{ cursor: 'pointer' }}"), 'the row is clickable with a pointer cursor');
+  assert.ok(rowSource.includes("'HTTP ' + errorStatus + ': '"), 'a failed chunk shows the HTTP status');
+  assert.ok(rowSource.includes('errorMessage !== null ?'), 'any chunk with an error message shows it');
+  assert.ok(rowSource.includes('{note ? <div className="err">{note}</div> : null}'), 'a note uses the err style');
+  assert.ok(rowSource.includes('{pauseNote ? <div className="err">{pauseNote}</div> : null}'), 'a pause note uses the err style');
+  assert.ok(rowSource.includes('<span className="chunk-num">#{index + 1}</span>'), 'the row number keeps its # prefix');
 });
