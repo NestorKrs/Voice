@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.310-beta - 2026-12-14
+- Refactor: E4 step 2 moved ShortcutsPanel out of App.jsx into src/ShortcutsPanel.jsx (component body byte-identical plus the export keyword, groupsFor moved with it); App.jsx imports and renders it, one source scan retargeted to the new file, one move test added; docs/codebase-map.md refreshed and the handoffs updated.
+
 ## 0.2.309-beta - 2026-12-14
 - Refactor: the reader chunk view moved out of App.jsx into src/TextReadView.jsx as a named export (component body byte-identical, plus the three highlight constants and the renderHighlighted helper it calls); App.jsx imports and renders it, two source scans retargeted to the new file with the same assertions, one move test added.
 
