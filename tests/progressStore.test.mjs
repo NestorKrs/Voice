@@ -98,6 +98,7 @@ test('App writes the store on every engine report and skips setPlayerState on a 
 test('the seek bar, its time label and the active chunk row read the store; inactive rows get no position', () => {
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   const rowSource = readFileSync(new URL('../src/chunkRow.jsx', import.meta.url), 'utf8');
+  const chunkList = readFileSync(new URL('../src/ChunkList.jsx', import.meta.url), 'utf8');
   const seekBarSource = readFileSync(new URL('../src/PlayerSeekBar.jsx', import.meta.url), 'utf8');
   const seekBarAt = seekBarSource.indexOf('export const PlayerSeekBar = memo(');
   assert.notEqual(seekBarAt, -1, 'PlayerSeekBar is a module-level memoized component');
@@ -114,9 +115,9 @@ test('the seek bar, its time label and the active chunk row read the store; inac
   assert.ok(activeRow.includes('live.position / live.duration * 100'), 'the active row shows the live fraction from the store');
   assert.ok(activeRow.includes('progress={progress}'), 'the active row passes the computed progress to ChunkRow');
 
-  const mapAt = app.indexOf('{chunks.map((c, i) => {');
+  const mapAt = chunkList.indexOf('{chunks.map((c, i) => {');
   assert.notEqual(mapAt, -1, 'the chunk map is found');
-  const inactiveProgress = app.slice(mapAt, app.indexOf('<ActiveChunkRow', mapAt));
+  const inactiveProgress = chunkList.slice(mapAt, chunkList.indexOf('<ActiveChunkRow', mapAt));
   assert.ok(inactiveProgress.includes("const progress = status === 'queued' || status === 'generating'"), 'inactive rows keep the constant progress');
   assert.ok(!inactiveProgress.includes('position'), 'inactive rows receive no position');
   assert.ok(!app.includes('playerState.position'), 'no App code reads the position from playerState any more');

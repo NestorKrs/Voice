@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('../src/LibraryPanel.jsx', import.meta.url), 'utf8');
+const card = readFileSync(new URL('../src/ProjectsCard.jsx', import.meta.url), 'utf8');
 
 // Body of the first CSS rule whose selector text contains `selector`.
 function ruleBody(selector) {
@@ -98,24 +99,24 @@ test('library rules add no colour literal', () => {
 });
 
 test('Settings has a Tag library card after Projects and before the sticky footer', () => {
-  const projectsAt = app.indexOf('settings-card projects-card');
   const cardAt = app.indexOf('Tag library</span>');
   const footerAt = app.indexOf('className="settings-footer"');
+  const tagLibraryCard = app.slice(cardAt, footerAt);
+  const projectsAt = card.indexOf('settings-card projects-card');
   assert.ok(projectsAt > 0, 'Projects card exists');
   assert.ok(cardAt > projectsAt, 'Tag library card comes after the Projects card');
   assert.ok(footerAt > cardAt, 'Tag library card comes before the sticky footer');
-  const card = app.slice(cardAt, footerAt);
-  assert.ok(card.includes('aria-label="Samples location"'), 'the input is labelled Samples location');
-  assert.ok(!card.includes('library-root-value'), 'the read-only root row is gone');
-  assert.equal((card.match(/settings-row/g) || []).length, 2, 'only the input row and the buttons row after the title');
-  assert.ok(card.includes('>Save</button>'), 'card has Save');
-  assert.ok(card.includes('>Reset</button>'), 'card has Reset');
-  assert.ok(card.includes('Already using the default location.'), 'Reset carries the exact disabled title');
-  assert.ok(card.includes('onClick={handleLibraryRootSave}'), 'Save uses the root save handler');
-  assert.ok(card.includes('onClick={handleLibraryRootReset}'), 'Reset uses the root reset handler');
+  assert.ok(tagLibraryCard.includes('aria-label="Samples location"'), 'the input is labelled Samples location');
+  assert.ok(!tagLibraryCard.includes('library-root-value'), 'the read-only root row is gone');
+  assert.equal((tagLibraryCard.match(/settings-row/g) || []).length, 2, 'only the input row and the buttons row after the title');
+  assert.ok(tagLibraryCard.includes('>Save</button>'), 'card has Save');
+  assert.ok(tagLibraryCard.includes('>Reset</button>'), 'card has Reset');
+  assert.ok(tagLibraryCard.includes('Already using the default location.'), 'Reset carries the exact disabled title');
+  assert.ok(tagLibraryCard.includes('onClick={handleLibraryRootSave}'), 'Save uses the root save handler');
+  assert.ok(tagLibraryCard.includes('onClick={handleLibraryRootReset}'), 'Reset uses the root reset handler');
   assert.match(app, /withLibraryRoot\(storage\.getItem\('voice\.library'\)/, 'the handlers read-modify-write voice.library');
   assert.match(app, /libraryRoot\(\{ baseUrl: import\.meta\.env\.BASE_URL, origin: window\.location\.origin, override: libraryRootInput\.trim\(\) \}\)/, 'Save validates with libraryRoot');
-  assert.ok(!/Applied with Save settings/.test(card), 'immediate-save settings carry no deferred-save note');
+  assert.ok(!/Applied with Save settings/.test(tagLibraryCard), 'immediate-save settings carry no deferred-save note');
 });
 
 test('App owns the override and passes it to the panel; the panel refetches on change', () => {

@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const app = readFileSync(join(root, 'src/App.jsx'), 'utf8');
 const css = readFileSync(join(root, 'src/App.css'), 'utf8');
+const playerBar = readFileSync(join(root, 'src/PlayerBar.jsx'), 'utf8');
 
 test('mixer-open makes the columns a single full-width column', () => {
   const rule = css.split('\n').find((l) => l.includes('.columns:has(.reader-panel.mixer-open)') && l.includes('grid-template-columns: 1fr'));
@@ -28,12 +29,12 @@ test('the note strip is not rendered while the Mixer is open', () => {
 });
 
 test('the player bar Mixer titles are the new disabled reasons', () => {
-  assert.ok(app.includes('Not used in the Mixer.'), 'expected the previous/next Mixer title');
+  assert.ok(playerBar.includes('Not used in the Mixer.'), 'expected the previous/next Mixer title');
   assert.ok(app.includes('Speed is not used in the Mixer.') === false, 'the speed title must be gone');
-  assert.ok(app.includes('{(mixerOpen || editorOpen) ? null : ('), 'the speed slider must not render while the Mixer or the clip editor is open');
+  assert.ok(playerBar.includes('{(mixerOpen || editorOpen) ? null : ('), 'the speed slider must not render while the Mixer or the clip editor is open');
   assert.equal(app.includes('Close the Mixer first.'), true, 'the Start Reading reason must stay');
-  assert.ok(app.includes('{playerControls}'), 'playerControls render in the one bottom bar in every mode');
-  assert.ok(app.includes('{volumeControl}'), 'volumeControl renders in the one bottom bar in every mode');
+  assert.ok(playerBar.includes('{playerControls}'), 'playerControls render in the one bottom bar in every mode');
+  assert.ok(playerBar.includes('{volumeControl}'), 'volumeControl renders in the one bottom bar in every mode');
   assert.equal(app.includes('{editorOpen ? null : playerControls}'), false, 'playerControls must not be gated on editorOpen');
   assert.equal(app.includes('{editorOpen ? null : volumeControl}'), false, 'volumeControl must not be gated on editorOpen');
 });

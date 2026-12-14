@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const playerBar = readFileSync(new URL('../src/PlayerBar.jsx', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const seekBar = readFileSync(new URL('../src/PlayerSeekBar.jsx', import.meta.url), 'utf8');
 
@@ -47,9 +48,9 @@ test('the arrow/Home handler routes to the Mixer', () => {
 });
 
 test('the previous/next carry the Mixer title and the speed slider is gone while the Mixer is open', () => {
-  assert.ok(app.includes("title={mixerOpen ? 'Not used in the Mixer.'"), 'previous/next must carry the Mixer title');
+  assert.ok(playerBar.includes("title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'Not used in the clip editor.' : ''}"), 'previous/next must carry the Mixer title');
   assert.equal(app.includes('Speed is not used in the Mixer.'), false, 'the speed title must be gone');
-  assert.ok(app.includes('{(mixerOpen || editorOpen) ? null : ('), 'the speed slider must not render while the Mixer or the clip editor is open');
+  assert.ok(playerBar.includes('{(mixerOpen || editorOpen) ? null : ('), 'the speed slider must not render while the Mixer or the clip editor is open');
 });
 
 test('the Mixer renders no transport markup of its own', () => {
@@ -75,6 +76,6 @@ test('panelTransport is declared once, shared by Mixer and clip editor, and used
   const declarations = app.match(/const \[panelTransport, setPanelTransport\] = useState\({ position: 0, total: 0, playing: false }\);/g) || [];
   assert.equal(declarations.length, 1, 'panelTransport must be declared exactly once');
   assert.ok(seekBar.includes('panelActive ? panelPosition : snapshot.position'), 'the seek slider must read the shared panel transport');
-  assert.ok(app.includes('panelPosition={panelTransport.position}'), 'App feeds the panel transport position to the seek bar');
+  assert.ok(playerBar.includes('panelPosition={panelTransport.position}'), 'App feeds the panel transport position to the seek bar');
   assert.ok(app.includes('onTransportState={setPanelTransport}'), 'the clip editor feeds the same transport state as the Mixer');
 });

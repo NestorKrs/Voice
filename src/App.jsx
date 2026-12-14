@@ -36,10 +36,12 @@ import { ShortcutsPanel } from './ShortcutsPanel.jsx';
 import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
 import { ChunkRow, ActiveChunkRow } from './chunkRow.jsx';
-import { PlayerSeekBar } from './PlayerSeekBar.jsx';
+import ChunkList from './ChunkList.jsx';
 import { TextReadView } from './TextReadView.jsx';
+import PlayerBar from './PlayerBar.jsx';
 import LibraryPanel from './LibraryPanel.jsx';
 import MixerPanel from './MixerPanel.jsx';
+import ProjectsCard from './ProjectsCard.jsx';
 import { MixerErrorBoundary } from './MixerErrorBoundary.jsx';
 import { audioKeyFrom } from './clipMarkerStore.js';
 import { loadEditorAudio } from './clipEditorLoad.js';
@@ -2539,70 +2541,28 @@ export default function App() {
                     </MixerErrorBoundary>
                   ) : ! (libraryOpen && !editorOpen) ? (
                     <>
-                      <div className="chunk-list">
-                        {chunks.map((c, i) => {
-                          const entry = schedState.chunks[i];
-                          const status = entry ? entry.status : 'queued';
-                          const entryError = entry ? entry.error : null;
-                          const active = i === activeRowIndex(playerState);
-                          const progress = status === 'queued' || status === 'generating'
-                            ? 0
-                            : 100;
-                          return active ? (
-                            <ActiveChunkRow
-                              key={i}
-                              store={progressStoreRef.current}
-                              index={i}
-                              text={c}
-                              status={status}
-                              errorStatus={entryError && typeof entryError.status === 'number' ? entryError.status : null}
-                              errorMessage={entryError ? entryError.message : null}
-                              isActive={active}
-                              showTransport={active && (reading || schedState.state === 'generating' || schedState.state === 'paused')}
-                              canPause={canPause}
-                              canResume={canResume}
-                              canCancel={canCancel}
-                              pauseReason={pauseReason}
-                              resumeReason={resumeReason}
-                              cancelReason={cancelReason}
-                              note={chunkNotes[i]}
-                              pauseNote={pauseNotes[i]}
-                              onJump={rowJump}
-                              onRetry={rowRetry}
-                              onResume={rowResume}
-                              onPause={rowPause}
-                              onCancel={rowCancel}
-                              onDownload={rowDownload}
-                            />
-                          ) : (
-                            <ChunkRow
-                              key={i}
-                              index={i}
-                              text={c}
-                              status={status}
-                              errorStatus={entryError && typeof entryError.status === 'number' ? entryError.status : null}
-                              errorMessage={entryError ? entryError.message : null}
-                              isActive={active}
-                              progress={progress}
-                              showTransport={active && (reading || schedState.state === 'generating' || schedState.state === 'paused')}
-                              canPause={canPause}
-                              canResume={canResume}
-                              canCancel={canCancel}
-                              pauseReason={pauseReason}
-                              resumeReason={resumeReason}
-                              cancelReason={cancelReason}
-                              note={chunkNotes[i]}
-                              pauseNote={pauseNotes[i]}
-                              onJump={rowJump}
-                              onRetry={rowRetry}
-                              onResume={rowResume}
-                              onPause={rowPause}
-                              onCancel={rowCancel}
-                              onDownload={rowDownload}
-                            />
-                          );
-                        })}
-                      </div>
+                      <ChunkList
+                        chunks={chunks}
+                        schedState={schedState}
+                        playerState={playerState}
+                        activeRowIndex={activeRowIndex}
+                        chunkNotes={chunkNotes}
+                        pauseNotes={pauseNotes}
+                        canPause={canPause}
+                        canResume={canResume}
+                        canCancel={canCancel}
+                        pauseReason={pauseReason}
+                        resumeReason={resumeReason}
+                        cancelReason={cancelReason}
+                        rowJump={rowJump}
+                        rowRetry={rowRetry}
+                        rowResume={rowResume}
+                        rowPause={rowPause}
+                        rowCancel={rowCancel}
+                        rowDownload={rowDownload}
+                        reading={reading}
+                        progressStoreRef={progressStoreRef}
+                      />
                       {editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} transportRef={editorActionsRef} onTransportState={setPanelTransport} onPushClip={pushClipToMixer} onSendToMixer={setPushedClips} />) : null}
                     </>
                   ) : (
@@ -2628,23 +2588,25 @@ export default function App() {
                 </section>
                 <div className="col-handle" role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Resize the two panels" title="Drag to resize. Keyboard: Left or Right arrow, Shift for bigger steps." style={{ gridColumn: 2, gridRow: 1 }} onPointerDown={onHandlePointerDown(0)} onPointerMove={onHandlePointerMove} onPointerUp={onHandlePointerUp} onPointerCancel={onHandlePointerUp} onKeyDown={onHandleKeyDown(0)} />
       </div>
-      <footer className="playerbar">
-        <button onClick={handleStart} disabled={!canStart} className="start-btn start-bar-btn" title={startReason || 'Start Reading'}><svg className="start-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><span className="start-label">Start Reading</span></button>
-        <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.prev(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index === 0} title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'Not used in the clip editor.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6h2v12H6zM9.5 12l8.5 6V6z'/></svg></button>
-        {playerControls}
-        <button onClick={() => { stopSelectionAudio(); playerEngineRef.current?.next(); }} disabled={editorOpen || mixerOpen || !playerState.total || playerState.index >= playerState.total - 1} title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'Not used in the clip editor.' : ''}><svg viewBox='0 0 24 24' width='20' height='20' fill='currentColor'><path d='M6 6l8.5 6L6 18zM16 6h2v12h-2z'/></svg></button>
-        <PlayerSeekBar store={progressStoreRef.current} panelActive={mixerOpen || editorOpen} panelPosition={panelTransport.position} panelDuration={panelTransport.total} onSeek={handleSeekChange} />
-        {volumeControl}
-        {(mixerOpen || editorOpen) ? null : (
-          <div className="slider pill-slider slider-speed" style={{ '--val': RATES.length > 1 ? Math.max(0, RATES.indexOf(playerState.rate)) / (RATES.length - 1) : 0 }}>
-            <input type="range" min="0" max={RATES.length - 1} step="1" value={Math.max(0, RATES.indexOf(playerState.rate))} onChange={(e) => handleSpeedChange(RATES[Number(e.target.value)])} disabled={!playerState.total} aria-label="Playback speed" />
-            <span className="slider-bubble">{playerState.rate}x</span>
-          </div>
-        )}
-
-        {mixerFullscreenError ? <span className="notice" role="alert">{mixerFullscreenError}</span> : null}
-        <span style={{flex:1,textAlign:'center'}}>{notice}</span>
-      </footer>
+      <PlayerBar
+        handleStart={handleStart}
+        canStart={canStart}
+        startReason={startReason}
+        stopSelectionAudio={stopSelectionAudio}
+        playerEngineRef={playerEngineRef}
+        playerState={playerState}
+        playerControls={playerControls}
+        handleSeekChange={handleSeekChange}
+        volumeControl={volumeControl}
+        RATES={RATES}
+        handleSpeedChange={handleSpeedChange}
+        mixerFullscreenError={mixerFullscreenError}
+        notice={notice}
+        progressStoreRef={progressStoreRef}
+        mixerOpen={mixerOpen}
+        editorOpen={editorOpen}
+        panelTransport={panelTransport}
+      />
         <aside className={drawerOpen ? 'drawer open' : 'drawer'}>
           <div className="drawer-header">
             <h3>Settings</h3>
@@ -2824,54 +2786,25 @@ export default function App() {
               </div>
             </div>
           </section>
-          <section className="settings-card projects-card">
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">Projects</span></div>
-              <button type="button" className="btn-primary project-btn" disabled={!!newProjectReason} title={newProjectReason || 'Save the current text and start a new project.'} onClick={newProject}>New project</button>
-            </div>
-            {projectList.length === 0 ? (
-              <div className="footnote">No saved projects yet. A project is saved when you press Start Reading.</div>
-            ) : (
-              <div className="project-list">
-                {projectList.map((record) => {
-                  const cached = projectCacheCounts[record.id];
-                  const source = getProvider(providers, record.provider);
-                  const unavailable = source.id !== record.provider;
-                  const reason = recallReason(record);
-                  return (
-                    <div className="settings-row project-row" key={record.id}>
-                      <div className="row-text">
-                        <span className="row-label">{record.title}</span>
-                        <span className="helper">{formatDate(record.savedAt)} · {record.chars} characters · {providerLabel(source)} · {record.voice || 'default voice'}</span>
-                        <span className="helper">{unavailable ? 'provider not available' : (cached ? (cached.error ? cached.error : 'audio cached ' + cached.hit + '/' + cached.total) : 'checking...')}</span>
-                        {reason ? <span className="helper project-reason">{reason}</span> : null}
-                      </div>
-                      <div className="project-actions">
-                        <button type="button" className="btn-secondary project-btn" disabled={!!reason} title={reason || 'Replace the current text with this project.'} onClick={() => recallProject(record)}>Recall</button>
-                        <button type="button" className="btn-danger project-btn" onClick={() => forgetProject(record)}>Forget</button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <div className="project-foot">
-              <div className="footnote project-cache-line">Audio cache: {(cacheSize / 1024 / 1024).toFixed(2)} MB</div>
-              <div className="project-foot-row">
-                <button type="button" className="btn-danger" disabled={!projectList.length} title={projectList.length ? 'Remove every saved project. Audio stays in the cache.' : 'No saved projects to forget.'} onClick={() => startProjectConfirm({ kind: 'forgetAll', id: null })}>Forget all</button>
-                <button type="button" className="btn-danger" onClick={handleClearCache}>Clear cache</button>
-              </div>
-              <div className="footnote projects-note" data-project-confirm="">
-                {projectConfirm && projectConfirm.kind === 'forgetAll' ? (
-                  <span className="project-confirm">
-                    <span className="helper">{'Forget all ' + projectList.length + ' projects? Audio stays in the cache.'}</span>
-                    <button type="button" className="btn-danger project-btn" onClick={forgetAllProjects}>Forget all</button>
-                    <button type="button" className="btn-secondary project-btn" onClick={cancelProjectConfirm}>Keep</button>
-                  </span>
-                ) : 'Stored in this browser only.'}
-              </div>
-            </div>
-          </section>
+          <ProjectsCard
+            projectList={projectList}
+            projectCacheCounts={projectCacheCounts}
+            getProvider={getProvider}
+            providers={providers}
+            recallReason={recallReason}
+            formatDate={formatDate}
+            providerLabel={providerLabel}
+            recallProject={recallProject}
+            forgetProject={forgetProject}
+            cacheSize={cacheSize}
+            startProjectConfirm={startProjectConfirm}
+            forgetAllProjects={forgetAllProjects}
+            handleClearCache={handleClearCache}
+            projectConfirm={projectConfirm}
+            cancelProjectConfirm={cancelProjectConfirm}
+            newProjectReason={newProjectReason}
+            newProject={newProject}
+          />
           <section className="settings-card">
             <div className="settings-row">
               <div className="row-text"><span className="row-label">Tag library</span></div>

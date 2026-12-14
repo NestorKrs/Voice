@@ -17,7 +17,7 @@ const countBody = between('  useEffect(() => {\n    cachedCountTokenRef.current 
 const resetBody = between('  const resetForNewText = () => {', '  const cancelProjectConfirm = () => {');
 const confirmBody = between('  const cancelProjectConfirm = () => {', '  const recallReason = (record) => {');
 const recallBody = between('  const recallProject = async (record) => {', '  const forgetProject = async (record) => {');
-const card = between('          <section className="settings-card projects-card">\n            <div className="settings-row">\n              <div className="row-text"><span className="row-label">Projects</span></div>', '          <div className="settings-footer">');
+const card = readFileSync(new URL('../src/ProjectsCard.jsx', import.meta.url), 'utf8');
 const rootStart = src.indexOf('<div ref={appRef} className={`app ');
 const rootLine = src.slice(rootStart, src.indexOf('      <header className="topbar">'));
 
@@ -36,13 +36,16 @@ test('the projects card reuses the settings-card markup with one text-button fam
 
 test('the Cache card is gone and the size shows once in the card footer', () => {
   assert.equal(src.includes('row-label">Cache ('), false);
-  assert.equal((src.match(/Audio cache: /g) || []).length, 1);
+  assert.equal((card.match(/Audio cache: /g) || []).length, 1);
   assert.ok(card.includes('<div className="footnote project-cache-line">Audio cache: {(cacheSize / 1024 / 1024).toFixed(2)} MB</div>'));
-  assert.equal((src.match(/handleClearCache/g) || []).length, 2);
+  assert.equal((src.match(/handleClearCache/g) || []).length, 3, 'handleClearCache declared once and passed to ProjectsCard (name + value)');
+  assert.equal((card.match(/handleClearCache/g) || []).length, 2, 'declared as a prop and used once in the projects card');
 });
 
 test('the card footer row is two 50/50 buttons with the drawer danger states', () => {
-  const foot = between('              <div className="project-foot-row">', '              <div className="footnote projects-note"');
+  const footStart = card.indexOf('<div className="project-foot-row">');
+  const footEnd = card.indexOf('<div className="footnote projects-note"', footStart);
+  const foot = card.slice(footStart, footEnd);
   assert.equal((foot.match(/<button/g) || []).length, 2);
   assert.ok(foot.includes('className="btn-danger"'));
   assert.ok(foot.includes('>Forget all</button>'));
@@ -52,9 +55,14 @@ test('the card footer row is two 50/50 buttons with the drawer danger states', (
 });
 
 test('the note text is the new sentence, once, and the old sentence is gone', () => {
-  assert.equal((src.match(/Stored in this browser only\./g) || []).length, 1);
+  assert.equal((card.match(/Stored in this browser only\./g) || []).length, 1);
   assert.equal(src.includes('Saved projects keep your text in this browser only.'), false);
-  assert.ok(card.trimEnd().endsWith('</section>'));
+  const sectionOpen = card.indexOf('<section className="settings-card projects-card">');
+  const sectionClose = card.indexOf('</section>', sectionOpen);
+  assert.ok(sectionOpen > 0, 'ProjectsCard opens the settings-card projects-card section');
+  assert.ok(sectionClose > sectionOpen, 'ProjectsCard closes the section element');
+  assert.equal(card.lastIndexOf('</section>'), sectionClose, 'the ProjectsCard close is the last section close');
+  assert.ok(card.slice(sectionClose).match(/<\/section>\s*\)\s*;/), 'the section close is followed by the component return close');
 });
 
 test('each row shows the title, date, characters, provider label and voice', () => {
@@ -226,12 +234,13 @@ test('every new name has a definition and a use', () => {
 
 const newProjectBody = between('  const newProject = () => {', '  const panelClass = (id, extra) =>');
 const clearBody = between('  const handleClearText = () => {', '  const handleDropFile = (e) => {');
-const newProjectButton = between('<button type="button" className="btn-primary project-btn"', '</button>');
+const newProjectButtonStart = card.indexOf('<button type="button" className="btn-primary project-btn"');
+const newProjectButton = card.slice(newProjectButtonStart, card.indexOf('</button>', newProjectButtonStart) + '</button>'.length);
 
 test('the Text panel has exactly one New project button and it calls newProject', () => {
   assert.ok(card.includes('onClick={newProject}'));
   assert.ok(newProjectButton.includes('onClick={newProject}'));
-  assert.equal((src.match(/onClick=\{newProject\}/g) || []).length, 1);
+  assert.equal((card.match(/onClick=\{newProject\}/g) || []).length, 1);
   assert.equal(src.includes('aria-label="New project"'), false);
 });
 
@@ -284,14 +293,19 @@ test('the New project button keeps the drawer button states and never moves', ()
 
 test('the note text is the last line inside the Projects card', () => {
   assert.ok(card.includes('<div className="footnote projects-note" data-project-confirm="">'));
-  assert.ok(card.trimEnd().endsWith('</section>'));
+  const sectionOpen = card.indexOf('<section className="settings-card projects-card">');
+  const sectionClose = card.indexOf('</section>', sectionOpen);
+  assert.ok(sectionOpen > 0, 'ProjectsCard opens the settings-card projects-card section');
+  assert.ok(sectionClose > sectionOpen, 'ProjectsCard closes the section element');
+  assert.equal(card.lastIndexOf('</section>'), sectionClose, 'the ProjectsCard close is the last section close');
+  assert.ok(card.slice(sectionClose).match(/<\/section>\s*\)\s*;/), 'the section close is followed by the component return close');
   assert.ok(css.includes('.drawer .projects-card .projects-note { margin: 0; }'));
 });
 
 test('the fullscreen play button is a sibling of the exit button, not inside .playerbar', () => {
   const play = src.indexOf('className={\'icon-btn fullscreen-play\'');
   const exit = src.indexOf('className="icon-btn fullscreen-exit"');
-  const bar = src.indexOf('<footer className="playerbar">');
+  const bar = src.indexOf('<PlayerBar');
   assert.ok(play !== -1 && exit !== -1 && bar !== -1);
   assert.ok(play < bar, 'the fullscreen play button must render above the playerbar');
   assert.ok(Math.abs(play - exit) < 2000, 'the play button sits next to the exit button');

@@ -1,8 +1,17 @@
 # Changelog
 
+## 0.2.313-beta - 2026-12-14
+- Refactor: chunk list moved out of App.jsx into src/ChunkList.jsx (new 91 lines); App.jsx 2906 -> 2839; body byte-identical, props passed in.
+- Refactor: player bar moved out of App.jsx into src/PlayerBar.jsx (new 40 lines); the fullscreen Play button stays in App.jsx; the volume control stays declared in App.jsx and is passed in.
+- Refactor: Projects card moved out of the settings drawer into src/ProjectsCard.jsx (new 70 lines); the whole drawer needs 17 values so only the card moved; drawer stays always mounted.
+- tests/refactorMoves.test.mjs new with 3 move tests; mixerBarHiddenSource, projectsUiSource, libraryLayoutSource, mixerFullWidthSource, mixerFullscreenSource, clipEditorSource and mixerBarControlSource retargeted to the new modules; full npm test 2305 pass, 0 fail.
+
+## 0.2.312-beta - 2026-12-14
+- Fix: restored the pre-move ChunkRow body in src/chunkRow.jsx (the post-move rewrite had dropped the row pointer cursor, the HTTP error prefix and the note/pause-note .err styling, and moved the action row below the preview); added three regression assertions. MixerPanel.jsx was not changed by this batch; it has no chunk-row dependency and its source/tests are clean. Full npm test 2302 pass, 0 fail.
+
 ## 0.2.311-beta - 2026-12-14
 - Refactor: JSX lint guard — .oxlintrc.json enables the react plugin and react/jsx-no-undef as an error for src (the owner's vship lint is the check; enabling the plugin may surface new warnings).
-- Refactor: FontWeightControl, LeadingControl and TextToggle moved out of App.jsx into src/DisplayControls.jsx (new 50 lines, bodies byte-identical plus the export keyword); App.jsx 2987 -> 2938; clipEditorSource.test.mjs and progressStore.test.mjs retargeted with the same assertions. Batch 20261214-3 halted at Task 3 because ChunkRow is defined in src/chunkRow.jsx, not App.jsx, so the batch's new src/ChunkRow.jsx had no source; Tasks 4-5 not run.
+- Refactor: FontWeightControl, LeadingControl and TextToggle moved out of App.jsx into src/DisplayControls.jsx (new 51 lines, bodies byte-identical plus the export keyword); App.jsx 2987 -> 2938; clipEditorSource.test.mjs and progressStore.test.mjs retargeted with the same assertions. The batch also moved ChunkRow/ActiveChunkRow into src/chunkRow.jsx and PlayerSeekBar into src/PlayerSeekBar.jsx; a post-move rewrite of chunkRow.jsx was reverted in 0.2.312-beta.
 
 ## 0.2.310-beta - 2026-12-14
 - Refactor: E4 step 2 moved ShortcutsPanel out of App.jsx into src/ShortcutsPanel.jsx (component body byte-identical plus the export keyword, groupsFor moved with it); App.jsx imports and renders it, one source scan retargeted to the new file, one move test added; docs/codebase-map.md refreshed and the handoffs updated.

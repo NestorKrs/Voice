@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const playerBar = readFileSync(new URL('../src/PlayerBar.jsx', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
@@ -36,7 +37,7 @@ test('full screen has exactly one control: the icon on the video, and no corner 
 
 test('the player bar shows the refusal reason and the dock shows the same error', () => {
   assert.ok(app.includes('mixerFullscreenError'), 'the App must keep the refusal reason');
-  assert.ok(app.includes('className="notice" role="alert"'), 'the player bar must show the refusal reason');
+  assert.ok(playerBar.includes('className="notice" role="alert"'), 'the player bar must show the refusal reason');
   assert.ok(panel.includes('mixerFullscreenError'), 'the MixerPanel must receive the refusal reason');
   assert.ok(panel.includes('mixer-video-fullscreen-error'), 'the dock must show the refusal reason too');
 });

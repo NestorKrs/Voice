@@ -4,20 +4,21 @@ import { readFileSync } from 'node:fs';
 
 const rowSource = readFileSync(new URL('../src/chunkRow.jsx', import.meta.url), 'utf8');
 const appSource = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const chunkList = readFileSync(new URL('../src/ChunkList.jsx', import.meta.url), 'utf8');
 
 test('the chunk row is a memoized component fed by primitives and stable handlers', () => {
   assert.ok(rowSource.includes('export const ChunkRow = memo(function ChunkRow'), 'the row is memo-wrapped');
   assert.ok(appSource.includes("import { ChunkRow, ActiveChunkRow } from './chunkRow.jsx';"), 'App imports the row');
-  assert.ok(appSource.includes('<ChunkRow'), 'App renders the row component');
+  assert.ok(chunkList.includes('<ChunkRow'), 'ChunkList renders the row component');
 
   // Props are primitives, never the player or scheduler state objects.
   for (const prop of ['index', 'text', 'status', 'errorStatus', 'errorMessage', 'isActive', 'progress', 'showTransport', 'canPause', 'canResume', 'canCancel', 'pauseReason', 'resumeReason', 'cancelReason', 'note', 'pauseNote']) {
-    assert.ok(appSource.includes(prop + '='), 'the row gets ' + prop);
+    assert.ok(chunkList.includes(prop + '='), 'the row gets ' + prop);
   }
-  assert.ok(appSource.includes('onJump={rowJump}'), 'the jump handler is the stable wrapper');
-  assert.ok(appSource.includes('onDownload={rowDownload}'), 'the download handler is the stable wrapper');
-  assert.ok(!appSource.includes('playerState={'), 'no playerState object prop');
-  assert.ok(!appSource.includes('schedState={'), 'no schedState object prop');
+  assert.ok(chunkList.includes('onJump={rowJump}'), 'the jump handler is the stable wrapper');
+  assert.ok(chunkList.includes('onDownload={rowDownload}'), 'the download handler is the stable wrapper');
+  assert.ok(!chunkList.includes('playerState={'), 'no playerState object prop');
+  assert.ok(!chunkList.includes('schedState={'), 'no schedState object prop');
 
   // Handlers: one ref of latest closures, six stable wrappers with empty deps.
   assert.ok(appSource.includes('const chunkActionsRef = useRef(null);'), 'the latest closures live in a ref');

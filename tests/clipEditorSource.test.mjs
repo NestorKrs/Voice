@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const source = readFileSync(new URL('../src/ClipEditor.jsx', import.meta.url), 'utf8');
 const appSource = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const seekBarSource = readFileSync(new URL('../src/PlayerSeekBar.jsx', import.meta.url), 'utf8');
+const playerBarSource = readFileSync(new URL('../src/PlayerBar.jsx', import.meta.url), 'utf8');
 const drawSource = readFileSync(new URL('../src/clipDraw.js', import.meta.url), 'utf8');
 const displaySource = readFileSync(new URL('../src/DisplayControls.jsx', import.meta.url), 'utf8');
 
@@ -319,12 +320,13 @@ test('ClipEditor no longer keeps its own speed and volume local state', () => {
 });
 
 test('the bottom bar owns the only speed slider', () => {
-  assert.ok(appSource.includes('aria-label="Playback speed"'), 'the bottom bar keeps its slider');
-  assert.ok(appSource.includes('handleSpeedChange(RATES['), 'it uses the App handler');
+  assert.ok(playerBarSource.includes('aria-label="Playback speed"'), 'the bottom bar keeps its slider');
+  assert.ok(playerBarSource.includes('handleSpeedChange(RATES['), 'it uses the App handler');
   assert.ok(!appSource.includes('speedControl'), 'the shared element is gone');
   assert.ok(appSource.includes('const volumeControl ='), 'the shared volume element is defined in App');
-  assert.ok(!appSource.includes('volumeControl={volumeControl}'), 'volume is not portalled into the editor any more');
-  assert.ok(appSource.includes('{volumeControl}'), 'the bottom bar renders the volume control in every mode');
+  const clipEditorTag = appSource.slice(appSource.indexOf('<ClipEditor'), appSource.indexOf('/>', appSource.indexOf('<ClipEditor')) + 2);
+  assert.ok(!clipEditorTag.includes('volumeControl='), 'volume is not portalled into the editor any more');
+  assert.ok(playerBarSource.includes('{volumeControl}'), 'the bottom bar renders the volume control in every mode');
   assert.ok(appSource.includes('speed={playerState.rate}'), 'the clip player still follows the shared rate');
 });
 
@@ -444,13 +446,14 @@ test('the timer is a centred teal dark counter and the sample rate sits in the n
 
 test('the editor drives the shared bottom bar and renders no transport of its own below the lane', () => {
   assert.ok(appSource.includes('transportRef={editorActionsRef}'));
-  assert.ok(!appSource.includes('playerControls={playerControls}'), 'the Stop and Play buttons are not passed into the editor any more');
+  const clipEditorTag = appSource.slice(appSource.indexOf('<ClipEditor'), appSource.indexOf('/>', appSource.indexOf('<ClipEditor')) + 2);
+  assert.ok(!clipEditorTag.includes('playerControls='), 'the Stop and Play buttons are not passed into the editor any more');
   assert.ok(appSource.includes('onTransportState={setPanelTransport}'));
   assert.ok(source.includes('seekTo: (seconds)'), 'the editor registers a seekTo on its transport handle');
   assert.ok(source.includes('onTransportState({ position: rate ? playPos / rate : 0, total: rate ? total / rate : 0, playing: playStatus === \'playing\' })'), 'the editor reports seconds position and total like the Mixer');
   assert.ok(!source.includes('createPortal(playerControls'), 'no portalled Stop and Play below the lane');
   assert.ok(!source.includes('createPortal(volumeControl'), 'no portalled volume below the lane');
-  assert.ok(appSource.includes('{playerControls}'), 'the one bottom bar renders Stop and Play in every mode');
+  assert.ok(playerBarSource.includes('{playerControls}'), 'the one bottom bar renders Stop and Play in every mode');
   assert.ok(!appSource.includes('{editorOpen ? null : playerControls}'));
   assert.ok(!appSource.includes('{editorOpen ? null : volumeControl}'));
   assert.ok(appSource.includes('className="player-control player-stop"'));
@@ -502,7 +505,7 @@ test('one pill-slider rule set is shared by the player bar and the Settings slid
   assert.ok(css.includes('.pill-slider { --thumb: 20px; margin: 0; }'), 'the shared mobile thumb height stays');
   assert.ok(css.includes('.pill-slider .slider-bubble { font-size: 10px; height: 20px; line-height: 20px;'), 'the shared mobile pill keeps its 20px height');
   assert.ok(css.includes('.drawer .slider { position: absolute; inset: 0;') && css.includes('.drawer .switch input:checked + .slider { background: var(--accent); }'), 'the drawer switch keeps its own .slider rules');
-  assert.equal(appSource.split('className="slider pill-slider ').length - 1 + seekBarSource.split('className="slider pill-slider ').length - 1, 3, 'seek, volume and speed all use the shared class');
+  assert.equal(appSource.split('className="slider pill-slider ').length - 1 + playerBarSource.split('className="slider pill-slider ').length - 1 + seekBarSource.split('className="slider pill-slider ').length - 1, 3, 'seek, volume and speed all use the shared class');
 });
 
 test('Settings font weight and leading use the shared pill slider without changing their values', () => {
