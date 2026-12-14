@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 
 test('MixerPanel imports fadeDrag from mixDrag', () => {
   assert.match(panel, /import \{ pxToSec, trimDragLeft, trimDragRight, fadeDrag \} from '\.\/mixDrag\.js'/);
@@ -43,17 +44,17 @@ test('Mixer markup contains SVG ramp overlay with pointer-events none', () => {
 });
 
 test('Fade handle pointerdown stores snapshot with fadeDrag params', () => {
-  assert.match(panel, /fadeDragSnapshotRef\.current = \{/);
-  assert.match(panel, /fadeSec0:/);
-  assert.match(panel, /otherFadeSec:/);
-  assert.match(panel, /clipSec:/);
-  assert.match(panel, /edge:/);
-  assert.match(panel, /pxPerSec0:/);
+  assert.match(gestures, /fadeDragSnapshotRef\.current = \{/);
+  assert.match(gestures, /fadeSec0:/);
+  assert.match(gestures, /otherFadeSec:/);
+  assert.match(gestures, /clipSec:/);
+  assert.match(gestures, /edge:/);
+  assert.match(gestures, /pxPerSec0:/);
 });
 
 test('Fade handle pointermove uses fadeDrag and has no committed-state setter', () => {
-  const moveAt = panel.indexOf('const onFadeHandleMove');
-  const moveBody = panel.slice(moveAt, panel.indexOf('const onFadeHandleUp'));
+  const moveAt = gestures.indexOf('const onFadeHandleMove');
+  const moveBody = gestures.slice(moveAt, gestures.indexOf('const onFadeHandleUp'));
   assert.match(moveBody, /fadeDrag\(/);
   assert.equal(moveBody.includes('commitMusicClip'), false, 'pointermove must not commit');
   assert.equal(moveBody.includes('setParams'), false, 'pointermove must not set params');
@@ -61,16 +62,16 @@ test('Fade handle pointermove uses fadeDrag and has no committed-state setter', 
 });
 
 test('Fade handle pointerup commits using preview offsetSec', () => {
-  const upAt = panel.indexOf('const onFadeHandleUp');
-  const upBody = panel.slice(upAt, panel.indexOf('const onFadeHandleCancel'));
+  const upAt = gestures.indexOf('const onFadeHandleUp');
+  const upBody = gestures.slice(upAt, gestures.indexOf('const onFadeHandleCancel'));
   assert.match(upBody, /commitMusicClip\(/);
   assert.match(upBody, /fadeDragSnapshotRef\.current = null/);
 });
 
 test('Fade handle pointercancel exists and drops preview', () => {
-  assert.match(panel, /const onFadeHandleCancel = /);
-  assert.match(panel, /fadeDragSnapshotRef\.current = null/);
-  assert.match(panel, /setFadePreview\(null\)/);
+  assert.match(gestures, /const onFadeHandleCancel = /);
+  assert.match(gestures, /fadeDragSnapshotRef\.current = null/);
+  assert.match(gestures, /setFadePreview\(null\)/);
 });
 
 test('Mixer fade handles have onPointerCancel handlers', () => {

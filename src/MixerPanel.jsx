@@ -36,7 +36,7 @@ import { charWeights, sentenceRanges } from './highlight.js';
 import { alignTimeMap } from './alignMap.js';
 import { buildMixerCues, buildMixerSrt, srtUnavailableReason } from './srt.js';
 import { timeFromX } from './mixerTime.js';
-import { createPlayheadDrag, createTrimDrag } from './mixerGestures.js';
+import { createPlayheadDrag, createTrimDrag, createFadeDrag } from './mixerGestures.js';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
 import { arrangeClips, arrangedSeconds, defaultLayout, MAX_ARRANGED_SECONDS } from './mixArrange.js';
@@ -2495,99 +2495,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return { left: layout.leftPct, width: layout.widthPct, clipSec: Math.max(record.trimEndSec - record.trimStartSec, 0) };
   };
 
-  const onFadeHandleDown = (side) => (event) => {
-    if (!musicInfo || event.button !== 0) return;
-    event.stopPropagation();
-    event.preventDefault();
-    const box = event.currentTarget;
-    const lane = musicLaneRef.current;
-    if (!lane) return;
-    const rect = lane.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    box.setPointerCapture(event.pointerId);
-    const length = musicTrim ? trimmedSeconds(musicTrim.startSec, musicTrim.endSec) : fullMusicSeconds();
-    const base = { fadeInSec: params.fadeInSec, fadeOutSec: params.fadeOutSec };
-    const lanePps = pxPerSec(rect.width);
-    if (lanePps <= 0) return;
-    // Snapshot at pointer down
-    fadeDragSnapshotRef.current = {
-      fadeSec0: side === 'in' ? base.fadeInSec : base.fadeOutSec,
-      otherFadeSec: side === 'in' ? base.fadeOutSec : base.fadeInSec,
-      clipSec: length,
-      x0: event.clientX,
-      pxPerSec0: lanePps,
-      edge: side,
-      pointerId: event.pointerId,
-    };
-    setFadePreview(base);
-    dragRef.current = {
-      kind: 'fade',
-      side,
-      pointerId: event.pointerId,
-      moved: false,
-    };
-  };
-
-  const onFadeHandleMove = (event) => {
-    const snap = fadeDragSnapshotRef.current;
-    const drag = dragRef.current;
-    if (!snap || !drag || drag.kind !== 'fade' || drag.pointerId !== event.pointerId) return;
-    const dPx = event.clientX - snap.x0;
-    const dSec = pxToSec(dPx, snap.pxPerSec0);
-    if (Math.abs(dSec) < 0.001) return;
-    drag.moved = true;
-    const value = fadeDrag({
-      edge: snap.edge,
-      fadeSec0: snap.fadeSec0,
-      dSec,
-      clipSec: snap.clipSec,
-      otherFadeSec: snap.otherFadeSec,
-    });
-    if (value === (snap.edge === 'in' ? snap.fadeSec0 : snap.fadeSec0)) return;
-    setFadePreview(snap.edge === 'in'
-      ? { fadeInSec: value, fadeOutSec: snap.otherFadeSec }
-      : { fadeInSec: snap.otherFadeSec, fadeOutSec: value });
-  };
-
-  const onFadeHandleUp = (event) => {
-    const snap = fadeDragSnapshotRef.current;
-    const drag = dragRef.current;
-    if (!snap || !drag || drag.kind !== 'fade' || drag.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    fadeDragSnapshotRef.current = null;
-    setFadePreview(null);
-    setDragOffset(null);
-    setSnapping(false);
-    const box = event.currentTarget;
-    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-    if (!drag.moved) return;
-    // Commit the last preview
-    const dPx = event.clientX - snap.x0;
-    const dSec = pxToSec(dPx, snap.pxPerSec0);
-    const value = fadeDrag({
-      edge: snap.edge,
-      fadeSec0: snap.fadeSec0,
-      dSec,
-      clipSec: snap.clipSec,
-      otherFadeSec: snap.otherFadeSec,
-    });
-    commitMusicClip(snap.edge === 'in'
-      ? { fadeInSec: value }
-      : { fadeOutSec: value });
-  };
-
-  const onFadeHandleCancel = (event) => {
-    const snap = fadeDragSnapshotRef.current;
-    const drag = dragRef.current;
-    if (!snap || !drag || drag.kind !== 'fade' || drag.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    fadeDragSnapshotRef.current = null;
-    setFadePreview(null);
-    setDragOffset(null);
-    setSnapping(false);
-    const box = event.currentTarget;
-    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
-  };
+  // Music fade drag lives in src/mixerGestures.js so it can be tested
+  // without the component; the double-click reset below stays here.
+  const { onFadeHandleDown, onFadeHandleMove, onFadeHandleUp, onFadeHandleCancel } = createFadeDrag({
+    fadeDragSnapshotRef, dragRef, musicLaneRef, musicInfo, musicTrim, params,
+    fullMusicSeconds, pxPerSec, setFadePreview, setDragOffset, setSnapping,
+    commitMusicClip,
+  });
 
   const onFadeHandleDoubleClick = (side) => (event) => {
     if (!musicInfo) return;

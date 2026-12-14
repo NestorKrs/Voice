@@ -49,7 +49,7 @@ test('trim commit writes no fade value', () => {
 });
 
 test('the ramp reads the block edges, not the lane', () => {
-  const block = sliceBetween('const musicBlock =', 'const onFadeHandleDown =');
+  const block = sliceBetween('const musicBlock =', 'const { onFadeHandleDown');
   assert.ok(block.includes('offsetSec: musicOffsetNow() - viewSec().startSec'), 'the block left edge must come from the clip offset relative to the view');
   assert.ok(block.includes('fadeIn: layout.lengthSec > 0 ? Math.min(fadeIn / layout.lengthSec, 1) * 100 : 0'), 'the fade-in ramp must be a share of the block length');
   assert.ok(panel.includes('x2={fadeInHandlePct}'), 'the fade-in ramp must end at its handle');

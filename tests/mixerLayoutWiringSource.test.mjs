@@ -13,7 +13,7 @@ test('mixLayout is imported with clipLayout and peakWindow', () => {
 });
 
 test('musicBlock uses clipLayout and no expression adds the trim start to its left edge', () => {
-  const block = panel.slice(panel.indexOf('const musicBlock ='), panel.indexOf('const onFadeHandleDown'));
+  const block = panel.slice(panel.indexOf('const musicBlock ='), panel.indexOf('const { onFadeHandleDown'));
   assert.ok(block.includes('clipLayout({'), 'musicBlock must call clipLayout');
   assert.ok(block.includes('left: layout.leftPct'), 'the block left must come from clipLayout');
   assert.equal(panel.includes('+ trim.startSec /'), false, 'no expression may add the trim start to the left edge');

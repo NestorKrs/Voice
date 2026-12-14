@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlayheadDrag, createTrimDrag } from '../src/mixerGestures.js';
+import { createPlayheadDrag, createTrimDrag, createFadeDrag } from '../src/mixerGestures.js';
 
 const rect = (left, width) => ({ left, width });
 
@@ -450,6 +450,193 @@ test('trim cancel clears the drag and preview and never commits', () => {
   assert.equal(h.calls.previews.at(-1), null);
   assert.deepEqual(h.calls.released, [7]);
   const idle = trimSetup();
+  idle.cancel(100);
+  assert.deepEqual(idle.calls.previews, [], 'cancel with no drag does nothing');
+});
+
+// Music fade drag: clipSec is the trimmed length (12-2=10), pxPerSec 10 unless overridden.
+function fadeSetup(overrides = {}) {
+  const calls = { previews: [], dragOffsets: [], snapping: [], commits: [], captured: [], released: [], stopped: 0, prevented: 0 };
+  const deps = {
+    fadeDragSnapshotRef: { current: null },
+    dragRef: { current: null },
+    musicLaneRef: { current: { getBoundingClientRect: () => ({ width: 800 }) } },
+    musicInfo: { seconds: 20 },
+    musicTrim: { startSec: 2, endSec: 12 },
+    params: { fadeInSec: 1, fadeOutSec: 2 },
+    fullMusicSeconds: () => 20,
+    pxPerSec: () => 10,
+    setFadePreview: (v) => calls.previews.push(v),
+    setDragOffset: (v) => calls.dragOffsets.push(v),
+    setSnapping: (v) => calls.snapping.push(v),
+    commitMusicClip: (patch) => calls.commits.push(patch),
+    ...overrides,
+  };
+  const handlers = createFadeDrag(deps);
+  const box = {
+    setPointerCapture: (id) => calls.captured.push(id),
+    hasPointerCapture: (id) => id === 7,
+    releasePointerCapture: (id) => calls.released.push(id),
+  };
+  const down = (side, clientX, opts = {}) => handlers.onFadeHandleDown(side)({
+    pointerId: opts.pointerId ?? 7, clientX, button: opts.button ?? 0,
+    currentTarget: opts.box ?? box,
+    stopPropagation() { calls.stopped += 1; }, preventDefault() { calls.prevented += 1; },
+  });
+  const move = (clientX, opts = {}) => handlers.onFadeHandleMove({ pointerId: opts.pointerId ?? 7, clientX });
+  const up = (clientX, opts = {}) => handlers.onFadeHandleUp({ pointerId: opts.pointerId ?? 7, clientX, currentTarget: box });
+  const cancel = (clientX, opts = {}) => handlers.onFadeHandleCancel({ pointerId: opts.pointerId ?? 7, clientX, currentTarget: box });
+  return { handlers, calls, deps, box, down, move, up, cancel };
+}
+
+test('fade down snapshots the committed fades, trimmed length and lane rate, captures and previews the base', () => {
+  const h = fadeSetup();
+  h.down('in', 100);
+  assert.deepEqual(h.deps.fadeDragSnapshotRef.current, { fadeSec0: 1, otherFadeSec: 2, clipSec: 10, x0: 100, pxPerSec0: 10, edge: 'in', pointerId: 7 });
+  assert.deepEqual(h.deps.dragRef.current, { kind: 'fade', side: 'in', pointerId: 7, moved: false });
+  assert.deepEqual(h.calls.captured, [7]);
+  assert.equal(h.calls.stopped, 1);
+  assert.equal(h.calls.prevented, 1);
+  assert.deepEqual(h.calls.previews, [{ fadeInSec: 1, fadeOutSec: 2 }]);
+  const out = fadeSetup();
+  out.down('out', 100);
+  assert.equal(out.deps.fadeDragSnapshotRef.current.fadeSec0, 2);
+  assert.equal(out.deps.fadeDragSnapshotRef.current.otherFadeSec, 1);
+  assert.equal(out.deps.fadeDragSnapshotRef.current.edge, 'out');
+});
+
+test('fade down does nothing for the wrong button, no music, no lane or a zero lane; a zero rate captures first (old quirk)', () => {
+  const wrongButton = fadeSetup();
+  wrongButton.down('in', 100, { button: 2 });
+  assert.equal(wrongButton.deps.fadeDragSnapshotRef.current, null);
+  const noMusic = fadeSetup({ musicInfo: null });
+  noMusic.down('in', 100);
+  assert.equal(noMusic.deps.fadeDragSnapshotRef.current, null);
+  const noLane = fadeSetup({ musicLaneRef: { current: null } });
+  noLane.down('in', 100);
+  assert.equal(noLane.deps.fadeDragSnapshotRef.current, null);
+  const zeroLane = fadeSetup({ musicLaneRef: { current: { getBoundingClientRect: () => ({ width: 0 }) } } });
+  zeroLane.down('in', 100);
+  assert.equal(zeroLane.deps.fadeDragSnapshotRef.current, null);
+  assert.deepEqual(zeroLane.calls.captured, []);
+  const zeroRate = fadeSetup({ pxPerSec: () => 0 });
+  zeroRate.down('in', 100);
+  assert.equal(zeroRate.deps.fadeDragSnapshotRef.current, null);
+  assert.equal(zeroRate.deps.dragRef.current, null);
+  assert.deepEqual(zeroRate.calls.captured, [7], 'capture happens before the zero-rate return, as in the old code');
+});
+
+test('fade down with no committed trim uses the full music length as clipSec', () => {
+  const h = fadeSetup({ musicTrim: null });
+  h.down('in', 100);
+  assert.equal(h.deps.fadeDragSnapshotRef.current.clipSec, 20);
+});
+
+test('fade in grows moving right; fade out grows moving left and shrinks moving right', () => {
+  const h = fadeSetup();
+  h.down('in', 100);
+  h.move(120); // +20px at 10px/s = +2s: fade in 1->3
+  assert.deepEqual(h.calls.previews.at(-1), { fadeInSec: 3, fadeOutSec: 2 });
+  assert.equal(h.deps.dragRef.current.moved, true);
+  const out = fadeSetup();
+  out.down('out', 100);
+  out.move(80); // -20px = -2s: fade out 2->4 (pointer left grows)
+  assert.deepEqual(out.calls.previews.at(-1), { fadeInSec: 1, fadeOutSec: 4 });
+  out.move(120); // +2s: fade out 2->0 (pointer right shrinks)
+  assert.deepEqual(out.calls.previews.at(-1), { fadeInSec: 1, fadeOutSec: 0 });
+});
+
+test('fades clamp at 0 and at clipSec minus the other fade; a clamped-to-start move previews nothing', () => {
+  const h = fadeSetup();
+  h.down('in', 100);
+  h.move(10000); // fade in max is 10-2=8
+  assert.deepEqual(h.calls.previews.at(-1), { fadeInSec: 8, fadeOutSec: 2 });
+  h.move(-10000);
+  assert.deepEqual(h.calls.previews.at(-1), { fadeInSec: 0, fadeOutSec: 2 });
+  const out = fadeSetup();
+  out.down('out', 100);
+  out.move(-10000); // fade out max is 10-1=9
+  assert.deepEqual(out.calls.previews.at(-1), { fadeInSec: 1, fadeOutSec: 9 });
+  const full = fadeSetup({ params: { fadeInSec: 1, fadeOutSec: 9 } });
+  full.down('in', 100);
+  full.move(150); // max is 10-9=1, which equals the start, so no new preview
+  assert.equal(full.calls.previews.length, 1);
+});
+
+test('a fade move with no drag active, another pointer id, or a sub-0.001s delta does nothing', () => {
+  const h = fadeSetup();
+  h.move(200);
+  assert.deepEqual(h.calls.previews, []);
+  h.down('in', 100);
+  h.calls.previews.length = 0;
+  h.move(300, { pointerId: 8 });
+  assert.deepEqual(h.calls.previews, []);
+  assert.equal(h.deps.dragRef.current.moved, false);
+  h.move(100.005); // 0.0005s at 10px/s, below the 0.001s guard
+  assert.deepEqual(h.calls.previews, []);
+  assert.equal(h.deps.dragRef.current.moved, false);
+});
+
+test('a zoomed view (40px/s) moves the fade by smaller seconds for the same pixels', () => {
+  const h = fadeSetup({ pxPerSec: () => 40 });
+  h.down('in', 100);
+  assert.equal(h.deps.fadeDragSnapshotRef.current.pxPerSec0, 40);
+  h.move(180); // +80px at 40px/s = +2s
+  assert.deepEqual(h.calls.previews.at(-1), { fadeInSec: 3, fadeOutSec: 2 });
+});
+
+test('fade release commits exactly once, clears state and releases capture; a second release commits nothing', () => {
+  const h = fadeSetup();
+  h.down('in', 100);
+  h.move(120);
+  h.up(120);
+  assert.deepEqual(h.calls.commits, [{ fadeInSec: 3 }]);
+  assert.deepEqual(h.calls.released, [7]);
+  assert.equal(h.deps.fadeDragSnapshotRef.current, null);
+  assert.equal(h.deps.dragRef.current, null);
+  assert.equal(h.calls.previews.at(-1), null);
+  assert.deepEqual(h.calls.dragOffsets, [null]);
+  assert.deepEqual(h.calls.snapping, [false]);
+  h.up(120);
+  assert.equal(h.calls.commits.length, 1, 'a second release commits nothing');
+});
+
+test('fade release recomputes from the release X; fade out commits on a leftward release', () => {
+  const h = fadeSetup();
+  h.down('in', 100);
+  h.move(120);
+  h.up(150); // +50px = +5s from the release X: fade in 1->6
+  assert.deepEqual(h.calls.commits, [{ fadeInSec: 6 }]);
+  const out = fadeSetup();
+  out.down('out', 100);
+  out.move(80);
+  out.up(80); // -2s: fade out 2->4
+  assert.deepEqual(out.calls.commits, [{ fadeOutSec: 4 }]);
+});
+
+test('a fade release that never moved commits nothing but still clears the preview', () => {
+  const h = fadeSetup();
+  h.down('out', 100);
+  h.up(100);
+  assert.deepEqual(h.calls.commits, []);
+  assert.equal(h.deps.fadeDragSnapshotRef.current, null);
+  assert.equal(h.calls.previews.at(-1), null);
+  assert.deepEqual(h.calls.released, [7]);
+});
+
+test('fade cancel resets the drag offset and preview and never commits', () => {
+  const h = fadeSetup();
+  h.down('in', 100);
+  h.move(120);
+  h.cancel(120);
+  assert.deepEqual(h.calls.commits, []);
+  assert.equal(h.deps.fadeDragSnapshotRef.current, null);
+  assert.equal(h.deps.dragRef.current, null);
+  assert.equal(h.calls.previews.at(-1), null);
+  assert.deepEqual(h.calls.dragOffsets, [null]);
+  assert.deepEqual(h.calls.snapping, [false]);
+  assert.deepEqual(h.calls.released, [7]);
+  const idle = fadeSetup();
   idle.cancel(100);
   assert.deepEqual(idle.calls.previews, [], 'cancel with no drag does nothing');
 });

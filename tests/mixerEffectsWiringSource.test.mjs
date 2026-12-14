@@ -7,8 +7,9 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const loopAt = panel.indexOf('aria-label="Loop the music until the end of the voice"');
 const loop = panel.slice(panel.lastIndexOf('<button', loopAt), panel.indexOf('</button>', loopAt) + '</button>'.length);
 
-const fadeAt = panel.indexOf('const onFadeHandleUp');
-const fade = panel.slice(fadeAt, panel.indexOf('const onFadeHandleDoubleClick'));
+const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
+const fadeAt = gestures.indexOf('const onFadeHandleUp');
+const fade = gestures.slice(fadeAt, gestures.indexOf('return { onFadeHandleDown'));
 
 test('Loop writes its param key and the plan is rebuilt on change', () => {
   assert.match(loop, /loop: !prev\.loop/);

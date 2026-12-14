@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.307-beta - 2026-12-14
+- Refactor: the Mixer music fade drag moved from MixerPanel.jsx into createFadeDrag in src/mixerGestures.js (bodies byte-identical, behaviour unchanged), with 11 new behaviour tests and 8 source scans retargeted.
+
 ## 0.2.306-beta - 2026-12-13
 - Refactor: the five inlined idle scheduler resets in App.jsx are one shared resetSchedToIdle helper (5 call sites, behaviour unchanged), with one new source-scan test and the projectsUiSource reset assertion retargeted.
 - Speed: player position ticks no longer re-render App. A new src/progressStore.js holds {position, duration}; the engine onChange writes it on every report and commits playerState only on a boundary or duration change; the seek bar, its elapsed label and the active chunk row subscribe through useSyncExternalStore, and the arrow-key nudger reads the store. 9 new tests in tests/progressStore.test.mjs; chunkRowSource, mixerBarControlSource and projectsUiSource retargeted.

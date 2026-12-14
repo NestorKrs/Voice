@@ -1,7 +1,7 @@
 import { timeFromX } from './mixerTime.js';
-import { pxToSec, trimDragLeft, trimDragRight } from './mixDrag.js';
+import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
 import { SNAP_PX, snapSeconds } from './mixSnap.js';
-import { clampTrim } from './mixTrim.js';
+import { clampTrim, trimmedSeconds } from './mixTrim.js';
 
 // Playhead scrub for the Mixer ruler and the Shift+scrub lanes capture.
 // Pure of React: every value arrives in deps and every write goes through the
@@ -295,4 +295,107 @@ export function createTrimDrag(deps) {
   };
 
   return { onTrimHandleDown, onTrimHandleMove, onTrimHandleUp, onTrimHandleCancel };
+}
+// Music fade handle drag for the Mixer. Pure of React: refs arrive as ref
+// objects and every panel-declared value or setter arrives in deps.
+export function createFadeDrag(deps) {
+  const { fadeDragSnapshotRef, dragRef, musicLaneRef, musicInfo, musicTrim, params,
+    fullMusicSeconds, pxPerSec, setFadePreview, setDragOffset, setSnapping,
+    commitMusicClip } = deps;
+
+  const onFadeHandleDown = (side) => (event) => {
+    if (!musicInfo || event.button !== 0) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const box = event.currentTarget;
+    const lane = musicLaneRef.current;
+    if (!lane) return;
+    const rect = lane.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    box.setPointerCapture(event.pointerId);
+    const length = musicTrim ? trimmedSeconds(musicTrim.startSec, musicTrim.endSec) : fullMusicSeconds();
+    const base = { fadeInSec: params.fadeInSec, fadeOutSec: params.fadeOutSec };
+    const lanePps = pxPerSec(rect.width);
+    if (lanePps <= 0) return;
+    // Snapshot at pointer down
+    fadeDragSnapshotRef.current = {
+      fadeSec0: side === 'in' ? base.fadeInSec : base.fadeOutSec,
+      otherFadeSec: side === 'in' ? base.fadeOutSec : base.fadeInSec,
+      clipSec: length,
+      x0: event.clientX,
+      pxPerSec0: lanePps,
+      edge: side,
+      pointerId: event.pointerId,
+    };
+    setFadePreview(base);
+    dragRef.current = {
+      kind: 'fade',
+      side,
+      pointerId: event.pointerId,
+      moved: false,
+    };
+  };
+
+  const onFadeHandleMove = (event) => {
+    const snap = fadeDragSnapshotRef.current;
+    const drag = dragRef.current;
+    if (!snap || !drag || drag.kind !== 'fade' || drag.pointerId !== event.pointerId) return;
+    const dPx = event.clientX - snap.x0;
+    const dSec = pxToSec(dPx, snap.pxPerSec0);
+    if (Math.abs(dSec) < 0.001) return;
+    drag.moved = true;
+    const value = fadeDrag({
+      edge: snap.edge,
+      fadeSec0: snap.fadeSec0,
+      dSec,
+      clipSec: snap.clipSec,
+      otherFadeSec: snap.otherFadeSec,
+    });
+    if (value === (snap.edge === 'in' ? snap.fadeSec0 : snap.fadeSec0)) return;
+    setFadePreview(snap.edge === 'in'
+      ? { fadeInSec: value, fadeOutSec: snap.otherFadeSec }
+      : { fadeInSec: snap.otherFadeSec, fadeOutSec: value });
+  };
+
+  const onFadeHandleUp = (event) => {
+    const snap = fadeDragSnapshotRef.current;
+    const drag = dragRef.current;
+    if (!snap || !drag || drag.kind !== 'fade' || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    fadeDragSnapshotRef.current = null;
+    setFadePreview(null);
+    setDragOffset(null);
+    setSnapping(false);
+    const box = event.currentTarget;
+    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+    if (!drag.moved) return;
+    // Commit the last preview
+    const dPx = event.clientX - snap.x0;
+    const dSec = pxToSec(dPx, snap.pxPerSec0);
+    const value = fadeDrag({
+      edge: snap.edge,
+      fadeSec0: snap.fadeSec0,
+      dSec,
+      clipSec: snap.clipSec,
+      otherFadeSec: snap.otherFadeSec,
+    });
+    commitMusicClip(snap.edge === 'in'
+      ? { fadeInSec: value }
+      : { fadeOutSec: value });
+  };
+
+  const onFadeHandleCancel = (event) => {
+    const snap = fadeDragSnapshotRef.current;
+    const drag = dragRef.current;
+    if (!snap || !drag || drag.kind !== 'fade' || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    fadeDragSnapshotRef.current = null;
+    setFadePreview(null);
+    setDragOffset(null);
+    setSnapping(false);
+    const box = event.currentTarget;
+    if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
+  };
+
+  return { onFadeHandleDown, onFadeHandleMove, onFadeHandleUp, onFadeHandleCancel };
 }

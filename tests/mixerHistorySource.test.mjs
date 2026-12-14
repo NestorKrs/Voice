@@ -17,13 +17,10 @@ test('MixerPanel imports the history helpers', () => {
 
 test('push is called by the commit helper; music pointermove commits periodically', () => {
   assert.match(body('const commitMusicClip =', 'const applyMusicClip ='), /push\(historyRef\.current, mixerPresent\(next\)\)/);
-  for (const name of ['const onFadeHandleMove =']) {
-    const at = panel.indexOf(name);
-    const end = panel.indexOf('const on', at + name.length);
-    const move = panel.slice(at, end);
-    assert.equal(move.includes('push('), false, name + ' must not push');
-    assert.equal(move.includes('commitMusicClip('), false, name + ' must not commit');
-  }
+  const fadeAt = gestures.indexOf('const onFadeHandleMove =');
+  const fadeMove = gestures.slice(fadeAt, gestures.indexOf('const onFadeHandleUp =', fadeAt));
+  assert.equal(fadeMove.includes('push('), false, 'fade move must not push');
+  assert.equal(fadeMove.includes('commitMusicClip('), false, 'fade move must not commit');
   const trimAt = gestures.indexOf('const onTrimHandleMove =');
   const trimMove = gestures.slice(trimAt, gestures.indexOf('const onTrimHandleUp =', trimAt));
   assert.equal(trimMove.includes('push('), false, 'trim move must not push');

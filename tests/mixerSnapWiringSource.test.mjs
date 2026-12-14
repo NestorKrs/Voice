@@ -58,7 +58,7 @@ test('no snap call appears in any pointerup handler', () => {
   const upTrim = sliceGestures('const onTrimHandleUp =', 'const onTrimHandleCancel =');
   assert.equal(upTrim.includes('snapSeconds('), false, 'trim up must not call snapSeconds');
   assert.equal(upTrim.includes('snapClipOffset('), false, 'trim up must not call snapClipOffset');
-  const upFade = sliceBetween('const onFadeHandleUp =', 'const onFadeHandleCancel =');
+  const upFade = sliceGestures('const onFadeHandleUp =', 'const onFadeHandleCancel =');
   assert.equal(upFade.includes('snapSeconds('), false, 'fade up must not call snapSeconds');
   assert.equal(upFade.includes('snapClipOffset('), false, 'fade up must not call snapClipOffset');
 });

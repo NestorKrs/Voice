@@ -37,7 +37,7 @@ test('lane up returns unless drag kind is block, before any offset write', () =>
 });
 
 test('every drag object in fade, trim and block down handlers has a kind', () => {
-  const fadeDown = sliceBetween('const onFadeHandleDown =', 'const onFadeHandleMove =');
+  const fadeDown = sliceGestures('const onFadeHandleDown =', 'const onFadeHandleMove =');
   assert.ok(fadeDown.includes("kind: 'fade'"), 'fade drag must carry kind fade');
   const trimDown = sliceGestures('const onTrimHandleDown =', 'const onTrimHandleMove =');
   assert.ok(trimDown.includes("kind: 'trim'"), 'trim drag must carry kind trim');
@@ -46,12 +46,12 @@ test('every drag object in fade, trim and block down handlers has a kind', () =>
 });
 
 test('fade up resets dragOffset', () => {
-  const up = sliceBetween('const onFadeHandleUp =', 'const onFadeHandleCancel =');
+  const up = sliceGestures('const onFadeHandleUp =', 'const onFadeHandleCancel =');
   assert.ok(up.includes('setDragOffset(null)'), 'onFadeHandleUp must reset dragOffset');
 });
 
 test('fade cancel path exists, resets dragOffset and never commits', () => {
-  const cancel = sliceBetween('const onFadeHandleCancel =', 'const onFadeHandleDoubleClick =');
+  const cancel = sliceGestures('const onFadeHandleCancel =', 'return { onFadeHandleDown');
   assert.ok(cancel.includes('setDragOffset(null)'), 'fade cancel must reset dragOffset');
   assert.ok(cancel.includes('setFadePreview(null)'), 'fade cancel must clear the preview');
   assert.equal(cancel.includes('commitMusicClip'), false, 'fade cancel must not commit');
@@ -66,7 +66,7 @@ test('trim cancel path resets and never commits', () => {
 });
 
 test('fade and trim down handlers no longer measure from box.parentElement', () => {
-  const fadeDown = sliceBetween('const onFadeHandleDown =', 'const onFadeHandleMove =');
+  const fadeDown = sliceGestures('const onFadeHandleDown =', 'const onFadeHandleMove =');
   assert.equal(fadeDown.includes('box.parentElement'), false, 'fade down must not use box.parentElement');
   const trimDown = sliceGestures('const onTrimHandleDown =', 'const onTrimHandleMove =');
   assert.equal(trimDown.includes('box.parentElement'), false, 'trim down must not use box.parentElement');
@@ -74,7 +74,7 @@ test('fade and trim down handlers no longer measure from box.parentElement', () 
 });
 
 test('fade and trim down handlers use the lane width ref', () => {
-  const fadeDown = sliceBetween('const onFadeHandleDown =', 'const onFadeHandleMove =');
+  const fadeDown = sliceGestures('const onFadeHandleDown =', 'const onFadeHandleMove =');
   assert.ok(fadeDown.includes('musicLaneRef.current'), 'fade down must read musicLaneRef');
   assert.ok(fadeDown.includes('pxPerSec(rect.width)'), 'fade down must compute pxPerSec from the lane');
   const trimDown = sliceGestures('const onTrimHandleDown =', 'const onTrimHandleMove =');
