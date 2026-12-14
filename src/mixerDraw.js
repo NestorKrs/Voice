@@ -37,7 +37,7 @@ export function drawVoiceLane(ctx, { deviceWidth, deviceHeight, info, viewStart,
   }
 }
 
-export function drawMusicLane(ctx, { deviceWidth, deviceHeight, info, trim, offsetSec, viewStartSec, viewSpanSec, accent, line, panel }) {
+export function drawMusicLane(ctx, { deviceWidth, deviceHeight, info, trim, offsetSec, viewSpanSec, accent, line, panel }) {
   ctx.clearRect(0, 0, deviceWidth, deviceHeight);
   if (!info) return;
   const centre = deviceHeight / 2;

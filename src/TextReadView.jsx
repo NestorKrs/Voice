@@ -76,7 +76,7 @@ export function TextReadView({ chunk, mode, engineRef, chunkIndex, mapRef, textZ
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [chunk, mode, engineRef, chunkIndex, mapRef, staticRange]);
+  }, [chunk, mode, engineRef, chunkIndex, mapRef, staticRange, weights]);
   useEffect(() => {
     if (hlRef.current) hlRef.current.scrollIntoView({ block: 'nearest' });
   }, [hlRange]);

@@ -76,7 +76,7 @@ export default function LibraryPanel({ base, rootOverride, onInsert, reading, on
   // Load the manifest the first time the panel opens, or when root changes.
   useEffect(() => {
     let alive = true;
-    const rootResult = computeRoot(rootOverride);
+    const rootResult = libraryRoot({ baseUrl: base, origin: window.location.origin, override: rootOverride });
     if (!rootResult.ok) {
       if (!alive) return;
       setError(rootResult.reason);

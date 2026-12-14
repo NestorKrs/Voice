@@ -52,10 +52,9 @@ export default function MixerBlocks({ blocks = [], mixSec = 0, onMove, onReset }
     if (!drag || drag.id !== block.id || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
     if (!drag.moved && Math.abs(dx) < MIN_DRAG_PX) return;
-    drag.moved = true;
     const raw = drag.baseOffset + (drag.pxPerSec0 > 0 ? dx / drag.pxPerSec0 : 0);
     const next = Math.min(MAX_OFFSET_SEC, Math.max(0, event.ctrlKey ? snapTo(raw, blocks, true) : raw));
-    setDrag((previous) => (previous && previous.id === block.id ? { ...previous, offsetSec: next } : previous));
+    setDrag((previous) => (previous && previous.id === block.id ? { ...previous, moved: true, offsetSec: next } : previous));
   };
 
   const end = (event, block) => {

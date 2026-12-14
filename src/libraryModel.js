@@ -16,9 +16,9 @@ function isString(v) {
 // - baseUrl: import.meta.env.BASE_URL (e.g. "/" or "/voice/app/")
 // - origin:  window.location.origin (e.g. "http://localhost:5180")
 // - override: optional; either a path starting with "/" or an absolute http(s) URL
-// Default (no override): same-origin URL new URL("../library/", origin + baseUrl)
+// Default (no override): same-origin URL new URL("library/", origin + baseUrl)
 //   -> "http://localhost:5180/library/" in dev (baseUrl "/")
-//   -> "https://example.com/voice/library/" in build (baseUrl "/voice/app/")
+//   -> "https://example.com/voice/app/library/" in build (baseUrl "/voice/app/")
 // Override: adds trailing slash; rejects credentials, non-http(s) schemes, and http on https origin.
 export function libraryRoot({ baseUrl, origin, override }) {
   if (override !== undefined && override !== null && override !== '') {
@@ -52,7 +52,7 @@ export function libraryRoot({ baseUrl, origin, override }) {
     const root = overrideUrl.href.replace(/\/$/, '') + '/';
     return { ok: true, root };
   }
-  // Default: same-origin ../library/ relative to baseUrl
+  // Default: same-origin library/ relative to baseUrl
   let base;
   try {
     // Ensure baseUrl ends with / for correct relative resolution
@@ -61,7 +61,7 @@ export function libraryRoot({ baseUrl, origin, override }) {
   } catch {
     return { ok: false, reason: 'Base URL is not valid.' };
   }
-  const rootUrl = new URL('../library/', base);
+  const rootUrl = new URL('library/', base);
   return { ok: true, root: rootUrl.href };
 }
 

@@ -23,7 +23,7 @@ test('loadManifest success returns the parsed manifest', async () => {
   const r = await loadManifest(root.root, fetchFn);
   assert.equal(r.ok, true);
   assert.equal(r.manifest.tags.length, 1);
-  assert.equal(calls[0], 'http://x/voice/library/manifest.json');
+  assert.equal(calls[0], 'http://x/voice/app/library/manifest.json');
 });
 
 test('loadManifest 404 gives the exact reason with root in message', async () => {
@@ -31,7 +31,7 @@ test('loadManifest 404 gives the exact reason with root in message', async () =>
   const fetchFn = async () => ({ ok: false, status: 404, json: async () => ({}) });
   const r = await loadManifest(root.root, fetchFn);
   assert.equal(r.ok, false);
-  assert.equal(r.reason, 'Samples not found (HTTP 404) at http://x404/voice/library/manifest.json.');
+  assert.equal(r.reason, 'Samples not found (HTTP 404) at http://x404/voice/app/library/manifest.json.');
 });
 
 test('loadManifest network error gives exact CORS-aware reason with root', async () => {
@@ -39,7 +39,7 @@ test('loadManifest network error gives exact CORS-aware reason with root', async
   const fetchFn = async () => { throw new Error('boom'); };
   const r = await loadManifest(root.root, fetchFn);
   assert.equal(r.ok, false);
-  assert.equal(r.reason, 'Could not reach http://xnet/voice/library/. If the library is on another domain, that server must allow this page (CORS).');
+  assert.equal(r.reason, 'Could not reach http://xnet/voice/app/library/. If the library is on another domain, that server must allow this page (CORS).');
 });
 
 test('loadManifest bad JSON gives a reason', async () => {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.319-beta - 2026-12-15
+- Fix: the tag library stops the player whenever it is open and the text is playing or paused, so Insert is enabled even if the library was already open before playback started or while paused.
+
+## 0.2.318-beta - 2026-12-15
+- Fix: opening the tag library stops playback (and Start Reading closes it), so the Insert buttons are enabled and the text editor returns instead of every tag being grayed out.
+
+## 0.2.317-beta - 2026-12-14
+- Fix: the built tag library now requests the manifest under the app base (/voice/app/library/manifest.json) instead of a sibling path (/voice/library/manifest.json); dev stays /library/manifest.json. The two library tests and docs/library-handoff.md were updated.
+
+## 0.2.316-beta - 2026-12-14
+- Lint: removed unused imports and parameter (App.jsx, MixerPanel.jsx, mixerDraw.js), fixed three exhaustive-deps warnings in code and the MixerBlocks drag state mutation, and scoped the intentional React Compiler patterns (per-frame refs, external-system effects) to their files in .oxlintrc.json.
+
 ## 0.2.315-beta - 2026-12-14
 - Fix: Kokoro (local) label shortened to "Kokoro - Local" in provider dropdown, voice row, and button; provider buttons widened (wide-lg 68% → wide-xl 82%); removed unused catch parameter in kokoro.js.
 

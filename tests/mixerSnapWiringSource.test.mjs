@@ -23,7 +23,8 @@ const sliceGestures = (start, end) => {
 };
 
 test('mixSnap is imported with SNAP_PX and snapSeconds', () => {
-  assert.match(panel, /import \{ SNAP_PX, snapSeconds \} from '\.\/mixSnap\.js'/);
+  assert.match(gestures, /import \{ SNAP_PX, snapSeconds \} from '\.\/mixSnap\.js'/);
+  assert.equal(panel.includes("from './mixSnap.js'"), false, 'the panel no longer imports mixSnap (moved to mixerGestures.js)');
 });
 
 test('block move reads ctrlKey, calls snapSeconds via edgeCropMove and uses SNAP_PX over the lane width', () => {

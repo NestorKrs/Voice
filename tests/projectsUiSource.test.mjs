@@ -74,7 +74,7 @@ test('each row shows the title, date, characters, provider label and voice', () 
 });
 
 test('the cached count is lazy, sequential, cancellable and keyed by project', () => {
-  assert.ok(countBody.includes('getProvider(providers, record.provider)'));
+  assert.ok(countBody.includes('getProvider(allProviders(customProviders), record.provider)'));
   assert.ok(countBody.includes('chunkText(record.text, record.chunkSize)'));
   assert.ok(countBody.includes('services.makeKey({ text: chunk, voice: record.voice, provider: p })'));
   assert.equal((countBody.match(/services\.cache\.has\(/g) || []).length, 2);
@@ -82,7 +82,7 @@ test('the cached count is lazy, sequential, cancellable and keyed by project', (
   assert.ok(countBody.includes('extractPauses(chunk).clean'));
   assert.ok(countBody.includes('for (const record of projectList)'));
   assert.ok(countBody.includes('for (const chunk of list)'));
-  assert.ok(countBody.includes('}, [drawerOpen, projectList, cacheSize]);'));
+  assert.ok(countBody.includes('}, [drawerOpen, projectList, cacheSize, customProviders]);'));
   assert.ok((countBody.match(/cachedCountTokenRef\.current !== token/g) || []).length >= 3);
   assert.ok((countBody.match(/cachedCountTokenRef\.current === token/g) || []).length >= 2);
   assert.ok(countBody.includes('return () => { cachedCountTokenRef.current += 1; };'));

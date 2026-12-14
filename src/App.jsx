@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback, memo, useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { APP_VERSION } from './version.js';
 import { loadSettings, saveSettings, loadText, saveText, hasKey, saveKey, clearKey, clearKeyOutcome } from './settingsStore.js';
 import { computeStats } from './textStats.js';
@@ -36,7 +36,6 @@ import { FontWeightControl, LeadingControl, TextToggle } from './DisplayControls
 import { ShortcutsPanel } from './ShortcutsPanel.jsx';
 import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
-import { ChunkRow, ActiveChunkRow } from './chunkRow.jsx';
 import ChunkList from './ChunkList.jsx';
 import { TextReadView } from './TextReadView.jsx';
 import PlayerBar from './PlayerBar.jsx';
@@ -266,6 +265,8 @@ export default function App() {
   const mixerSessionRef = useRef(null);
   const appRef = useRef(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const editorOpenRef = useRef(false);
+  useEffect(() => { editorOpenRef.current = editorOpen; }, [editorOpen]);
   const [headSlot, setHeadSlot] = useState(null);
   const [studioTextOpen, setStudioTextOpen] = useState(true);
   const [clipView, setClipView] = useState(null);
@@ -451,7 +452,7 @@ export default function App() {
       for (const record of projectList) {
         if (cachedCountTokenRef.current !== token) return;
         try {
-          const p = getProvider(providers, record.provider);
+          const p = getProvider(allProviders(customProviders), record.provider);
           const list = chunkText(record.text, record.chunkSize);
           let hit = 0;
           for (const chunk of list) {
@@ -478,7 +479,7 @@ export default function App() {
     };
     run();
     return () => { cachedCountTokenRef.current += 1; };
-  }, [drawerOpen, projectList, cacheSize]);
+  }, [drawerOpen, projectList, cacheSize, customProviders]);
 
   const canStart = !editorOpen && !mixerOpen && text.trim() !== '' && (provider.id === 'kokoro' || keySet) && usedToday < settings.dailyLimit;
   const editorChunkLabel = (i) => 'Chunk ' + (i + 1);
@@ -595,6 +596,7 @@ export default function App() {
   }, []);
 
   const handleStart = async () => {
+    if (libraryOpen) setLibraryOpen(false);
     stopSelectionAudio();
     logEvent('Start Reading pressed');
     setNotice('');
@@ -1930,7 +1932,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (editorOpen) closeClipEditor();
+    if (editorOpenRef.current) closeClipEditor();
   }, [provider.id, settings.voice, settings.chunkSize, text]);
 
   const loadEditor = async (scope) => {
@@ -2322,6 +2324,12 @@ export default function App() {
     }
     if (playerEngineRef.current) playerEngineRef.current.stop();
   };
+  useEffect(() => {
+    if (!libraryOpen) return undefined;
+    if (playerState.status !== 'playing' && playerState.status !== 'paused') return undefined;
+    handlePlayerStop();
+    return undefined;
+  }, [libraryOpen, playerState.status, handlePlayerStop]);
   const transportPlaying = (mixerOpen || editorOpen) ? panelTransport.playing : playerState.status === 'playing';
   const transportDisabled = (mixerOpen || editorOpen) ? panelTransport.total === 0 : !playerState.total;
   const handleSeekChange = useCallback((value) => {
@@ -2416,7 +2424,7 @@ export default function App() {
         <span className="req-pill" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
           Requests: {usedToday} / {settings.dailyLimit}
         </span>
-        <button className="icon-btn library-btn" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen || mixerOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen || mixerOpen) return; const opened = !libraryOpen; setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
+        <button className="icon-btn library-btn" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen || mixerOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen || mixerOpen) return; const opened = !libraryOpen; if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
         <button className="icon-btn shortcuts-btn" aria-label="Shortcuts" aria-expanded={shortcutsOpen} title="Shortcuts and tips (press ?)" onClick={(e) => { e.stopPropagation(); const opened = !shortcutsOpen; if (opened) shortcutsOpenerRef.current = document.activeElement; setShortcutsOpen(opened); logEvent('Shortcuts panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
         <button className="settings-btn" onClick={() => { if (!drawerOpen) drawerOpenerRef.current = document.activeElement; setDrawerOpen((o) => !o); }} title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.62 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.24l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.23.25.4.49.4h4c.24 0 .44-.17.49-.4l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.26.1.55 0 .69-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
       </header>

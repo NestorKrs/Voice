@@ -8,7 +8,7 @@ const chunkList = readFileSync(new URL('../src/ChunkList.jsx', import.meta.url),
 
 test('the chunk row is a memoized component fed by primitives and stable handlers', () => {
   assert.ok(rowSource.includes('export const ChunkRow = memo(function ChunkRow'), 'the row is memo-wrapped');
-  assert.ok(appSource.includes("import { ChunkRow, ActiveChunkRow } from './chunkRow.jsx';"), 'App imports the row');
+  assert.ok(chunkList.includes("import { ChunkRow, ActiveChunkRow } from './chunkRow.jsx';"), 'ChunkList imports the row');
   assert.ok(chunkList.includes('<ChunkRow'), 'ChunkList renders the row component');
 
   // Props are primitives, never the player or scheduler state objects.

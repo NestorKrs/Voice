@@ -105,11 +105,11 @@ test('libraryRoot default (no override) from baseUrl and origin', () => {
   // build: baseUrl "/voice/app/" on origin "https://example.com"
   const r2 = libraryRoot({ baseUrl: '/voice/app/', origin: 'https://example.com' });
   assert.equal(r2.ok, true);
-  assert.equal(r2.root, 'https://example.com/voice/library/');
+  assert.equal(r2.root, 'https://example.com/voice/app/library/');
   // baseUrl without trailing slash
   const r3 = libraryRoot({ baseUrl: '/voice/app', origin: 'https://example.com' });
   assert.equal(r3.ok, true);
-  assert.equal(r3.root, 'https://example.com/voice/library/');
+  assert.equal(r3.root, 'https://example.com/voice/app/library/');
 });
 
 test('libraryRoot with override path starting with /', () => {

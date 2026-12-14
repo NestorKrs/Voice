@@ -12,7 +12,6 @@ import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTri
 import { createHistory, push, redo, undo } from './mixHistory.js';
 import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
 import { clipLayout } from './mixLayout.js';
-import { SNAP_PX, snapSeconds } from './mixSnap.js';
 import { drawVoiceLane, drawMusicLane, drawRuler, drawSfxLane } from './mixerDraw.js';
 import { renderMix } from './mixExport.js';
 import { mixSeconds, clipEndSec } from './mixTimeline.js';

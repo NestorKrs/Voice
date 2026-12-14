@@ -32,7 +32,7 @@ test('the load handler joins the leading ready chunks for the ready scope', () =
 });
 
 test('the stale-close effect does not depend on chunk statuses', () => {
-  const at = lines.findIndex((line) => line.includes('if (editorOpen) closeClipEditor();'));
+  const at = lines.findIndex((line) => line.includes('if (editorOpenRef.current) closeClipEditor();'));
   assert.ok(at > 0, 'the stale-close effect is present');
   const deps = lines[at + 1];
   assert.equal(deps, '  }, [provider.id, settings.voice, settings.chunkSize, text]);', 'only input identity fields close the editor');
