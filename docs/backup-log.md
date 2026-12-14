@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 4
+Counter: 0
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-15 | 0.2.319-beta | v0.2.319-beta | backup made |
 | 2026-12-14 | 0.2.315-beta | v0.2.315-beta | backup made |
 | 2026-12-14 | 0.2.313-beta | v0.2.313-beta | backup made |
 | 2026-12-14 | 0.2.308-beta | v0.2.308-beta | backup made; since v0.2.301-beta: playhead drag move (302), SFX selection/scrub fixes and box-select cancel marquee fix (303-304), trim drag move (305), shared idle reset and progress store (306), fade drag move and hygiene audit (307), music block drag move and App catch dedupe (308) |
@@ -44,7 +45,6 @@ Counter: 4
 | 2026-12-06 | 0.2.193-beta | v0.2.193-beta | backup made |
 | 2026-12-06 | 0.2.192-beta | v0.2.192-beta | backup made |
 | 2026-12-06 | 0.2.191-beta | v0.2.191-beta | backup made |
-| 2026-12-06 | 0.2.190-beta | v0.2.190-beta | backup made |
 | 2026-12-06 | 0.2.190-beta | batch-20261206-11 | Mixer timeline: parameters, live preview, music offset drag, track mute/volume, edge cases |
 | 2026-12-06 | 0.2.187-beta | v0.2.187-beta | backup made |
 | 2026-12-04 | 0.2.180-beta | v0.2.180-beta | backup made |
