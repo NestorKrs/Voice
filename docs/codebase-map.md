@@ -1,17 +1,23 @@
 # Codebase map
 
-Built from the code as of version 0.2.321-beta (2026-12-15). One line per src module: path, purpose, exports (`grep -n "^export"`), importers (`grep -rln "from './<name>.js'" src`), and the test file (ls tests). "tests only" means no src file imports it.
+Built from the code as of version 0.2.323-beta (2026-12-15). One line per src module: path, purpose, exports (`grep -n "^export"`), importers (`grep -rln "from './<name>.js'" src`), and the test file (ls tests). "tests only" means no src file imports it.
 
 ## src modules
 
 - src/App.css - layout styles; no exports; imported by main.jsx through a side-effect `import './App.css'`, not a `from` import; no test file.
-- src/App.jsx - the whole page in one component; default export App; imported by main.jsx; 51 test files read src/App.jsx by name (grep -rl "src/App.jsx" tests); source scans include app_catch, pausesWiringSource, spokenTextSource, statusPrefixSource, editorModeSource, spaceToggleSource, shortcutsPanelSource, projectsUiSource, projectsWiringSource, startResetSource, clipEditorGatingSource, resetPathsSource, stopKeepsChunkSource, libraryReaderSource, libraryPanelSource, libraryLayoutSource, slashMenuSource, clipEditorSource, fishVoiceRowSource, staleNotesSource, downloadHelpersSource, favicon, viteBase.
+- src/App.jsx - the whole page in one component; default export App; imported by main.jsx; 54 test files read src/App.jsx by name (grep -rl "src/App.jsx" tests); source scans include app_catch, pausesWiringSource, spokenTextSource, statusPrefixSource, editorModeSource, spaceToggleSource, shortcutsPanelSource, projectsUiSource, projectsWiringSource, startResetSource, clipEditorGatingSource, resetPathsSource, stopKeepsChunkSource, libraryReaderSource, libraryPanelSource, libraryLayoutSource, slashMenuSource, clipEditorSource, fishVoiceRowSource, staleNotesSource, downloadHelpersSource, favicon, viteBase.
 - src/ApiKeyCard.jsx - the API key card (password input, Save/Clear) in the settings drawer; export ApiKeyCard; imported by App.jsx; tests/refactorMoves.test.mjs reads it by path.
 - src/DownloadFormatCard.jsx - the Download format card (WAV/MP3 picker) in the settings drawer; default export DownloadFormatCard; imported by App.jsx; tests/refactorMoves.test.mjs reads it by path.
 - src/ChunkSizeCard.jsx - the Chunk size / lookahead / daily limit card in the settings drawer; export ChunkSizeCard; imported by App.jsx; tests/refactorMoves.test.mjs reads it by path.
+- src/ChunkList.jsx - the reader chunk list (rows plus the chunk-list wrapper); default export ChunkList; imported by App.jsx; tests/chunkRowSource.test.mjs, tests/progressStore.test.mjs and tests/refactorMoves.test.mjs read it by path.
+- src/DisplayControls.jsx - the settings drawer's font weight, leading and text toggle controls; exports FontWeightControl, LeadingControl, TextToggle; imported by App.jsx; tests/refactorMoves.test.mjs reads it by path.
 - src/ClipEditor.jsx - the clip editor component; default export ClipEditor; imported by App.jsx; 19 test files read src/ClipEditor.jsx by name; tests/clipEditorSource.test.mjs and other source-scan tests.
 - src/ErrorBoundary.jsx - top-level error boundary around <App /> with a Reload fallback; default export ErrorBoundary; imported by main.jsx; no test file.
 - src/LibraryPanel.jsx - tag library panel; default export LibraryPanel; imported by App.jsx; tests/libraryPanelSource.test.mjs, tests/libraryRowState.test.mjs, tests/libraryReaderSource.test.mjs, tests/libraryLayoutSource.test.mjs.
+- src/PlayerBar.jsx - the player bar footer (transport and the start button); default export PlayerBar; imported by App.jsx; tests/mixerBarHiddenSource.test.mjs, tests/mixerFullWidthSource.test.mjs, tests/mixerFullscreenSource.test.mjs, tests/mixerBarControlSource.test.mjs and tests/refactorMoves.test.mjs read it by path.
+- src/PlayerSeekBar.jsx - the seek bar and elapsed label; export const PlayerSeekBar (memo); imported by PlayerBar.jsx; tests/progressStore.test.mjs, tests/mixerBarControlSource.test.mjs and tests/clipEditorSource.test.mjs read it by path.
+- src/ProjectsCard.jsx - the projects card in the settings drawer; default export ProjectsCard; imported by App.jsx; tests/libraryLayoutSource.test.mjs, tests/projectsUiSource.test.mjs and tests/refactorMoves.test.mjs read it by path.
+- src/TextIconRow.jsx - the Text panel icon row (Start Reading, stats, Load/Clear/Fullscreen buttons, hidden file input); export TextIconRow; imported by App.jsx; tests/auditLeftoversSource.test.mjs, tests/clipEditorSource.test.mjs and tests/refactorMoves.test.mjs read it by path.
 - src/MixerBlocks.jsx - lane of clip blocks over the Mixer voice strip; default export MixerBlocks; imported by MixerPanel.jsx; tests/mixerBlocksSource.test.mjs.
 - src/MixerBrowser.jsx - Mixer folder browser panel; default export MixerBrowser; imported by MixerPanel.jsx; tests/mixerBrowserSource.test.mjs, tests/mixerBrowserTreeSource.test.mjs, tests/mixerBrowserPreviewSource.test.mjs, tests/mixerBrowserRememberSource.test.mjs, tests/mixerBrowserErrorIconsSource.test.mjs, tests/mixerBrowserFiveIdeasSource.test.mjs.
 - src/MixerErrorBoundary.jsx - error boundary around the whole MixerPanel with a Close fallback; export MixerErrorBoundary; imported by App.jsx; no test file.
@@ -50,6 +56,7 @@ Built from the code as of version 0.2.321-beta (2026-12-15). One line per src mo
 - src/joinAudio.js - ID3 strip, WAV header, join mode and same-format check; exports stripId3, wavHeader, wavParts, joinMode, sameAs; imported by App.jsx; tests/joinAudio.test.mjs.
 - src/libraryClient.js - fetches the library manifest; exports loadManifest; imported by LibraryPanel.jsx; tests/libraryClient.test.mjs.
 - src/libraryModel.js - library root, manifest parsing, voices/tags/samples and row state; exports libraryRoot, parseManifest, voicesFor, tagsFor, sampleUrl, formatInsert, resolveVoiceId, rowState, normalizeLibraryPrefs, withLibraryRoot; imported by libraryClient.js, LibraryPanel.jsx, App.jsx; tests/libraryModel.test.mjs, tests/libraryManifest.test.mjs.
+- src/kokoro.js - Kokoro local engine voices and speech; exports fetchKokoroVoices, requestKokoroSpeech; imported by speechClient.js and App.jsx; tests/kokoro.test.mjs.
 - src/main.jsx - React entry; imports App, ErrorBoundary, App.css, theme.css; no exports; no test file.
 - src/mixArrange.js - arranges clip ranges into one mono buffer for the Mixer; exports MAX_ARRANGED_SECONDS, arrangeClips, defaultLayout, arrangedSeconds; imported by MixerPanel.jsx; tests/mixArrange.test.mjs.
 - src/mixBoxSelect.js - pure box-select geometry for the Mixer SFX/music lanes; exports normalizeBox, boxStyle, boxExceeded, rectsIntersect, hitItems, mergeSelection, isInteractiveTarget; imported by MixerPanel.jsx; tests/mixBoxSelect.test.mjs.
@@ -125,7 +132,7 @@ Built from the code as of version 0.2.321-beta (2026-12-15). One line per src mo
 
 ## Historical component block ranges (0.2.310-beta; not current)
 
-The current tree is 0.2.321-beta: src/App.jsx 2808 lines, src/MixerPanel.jsx 3844 lines, src/ClipEditor.jsx 1624 lines. The ranges below are the 0.2.310 snapshot kept for traceability; they are not current ranges and are not to be used as current block boundaries.
+The current tree is 0.2.323-beta: src/App.jsx 2797 lines, src/MixerPanel.jsx 3844 lines, src/ClipEditor.jsx 1624 lines. The ranges below are the 0.2.310 snapshot kept for traceability; they are not current ranges and are not to be used as current block boundaries.
 
 - src/App.jsx (2987 lines, historical): imports 1-50; module-level storage/services 52-53, plural 55, formatClock 57, selectionTopRight 64, PlayerSeekBar 108, ActiveChunkRow 123, FontWeightControl 134, LeadingControl 151, TextToggle 168, MAP_MAX_TRIES 183, mixToMono 186, downloadBlob 198; App default export at 209; 72 `useState(` calls; 49 `const (handle|on)...` handlers; 30 `useEffect(` calls; main JSX return at 2440, file ends 2987.
 - src/MixerPanel.jsx (3845 lines, historical): imports 1-46; constants 48-60 (DRAG_THRESHOLD_PX, DRAG_COMMIT_MS, POSITION_COMMIT_MS, SFX_ROW_HEIGHT, SFX_MAX_ROWS, getSfxRowTop); MixerPanel default export at 62; 56 useState calls; 74 `const (handle|on)...` handlers; 34 `useEffect(` calls; JSX return at 3361, file ends 3845.
