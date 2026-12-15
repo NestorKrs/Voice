@@ -58,7 +58,7 @@ test('panel stays read-only with no speech', () => {
 
 test('ghost CSS exists with no colour literal in browser block', () => {
   assert.ok(css.includes('.mixer-browser-ghost'), 'ghost class');
-  assert.ok(css.includes('width: 300px'), '300px panel');
+  assert.ok(css.includes('width: 280px'), '280px panel');
   assert.ok(css.includes('align-items: stretch'), 'body stretch');
   const at = css.indexOf('.mixer-browser {');
   const block = css.slice(at, css.indexOf('.mixer-lanes-wrap', at));

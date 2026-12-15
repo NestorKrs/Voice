@@ -46,8 +46,9 @@ test('click handler calls the save dialog before the first await and renders fro
   assert.ok(saveAt >= 0 && awaitAt >= 0);
   assert.ok(saveAt < awaitAt, `save at ${saveAt}, await at ${awaitAt}`);
   assert.ok(body.includes('await new Promise((resolve) => setTimeout(resolve, 0))'));
-  assert.ok(body.includes('renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, totalSec: mixSec })'));
-  assert.ok(body.indexOf('ensureDuckEnv()') < body.indexOf('renderMix('));
+  assert.ok(body.includes('renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, video: mixVideo, totalSec: mixSec })'));
+  assert.ok(body.includes('renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, duckEnv, video: mixVideo, totalSec: mixSec })'));
+  assert.ok(body.indexOf('getCombinedDuckEnv()') < body.indexOf('renderMix('));
   const ensureStart = mixer.indexOf('const ensureDuckEnv =');
   const ensureEnd = mixer.indexOf('const mixFormat', ensureStart);
   assert.ok(mixer.slice(ensureStart, ensureEnd).includes('duckEnvRef.current'));

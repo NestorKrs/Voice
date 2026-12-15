@@ -80,18 +80,19 @@ test('the load event never calls full screen; only the app button does', () => {
   const applyEnd = panel.indexOf('const splitVideoAudio', applyAt);
   assert.ok(applyAt > -1 && applyEnd > applyAt, 'applyVideoFile must exist');
   assert.equal(/requestFullscreen/.test(panel.slice(applyAt, applyEnd)), false, 'applying a video must not request full screen');
-  assert.ok(app.includes('element.requestFullscreen()'), 'the full screen button must request it on the app root');
-  assert.equal(/requestFullscreen/.test(panel), false, 'the MixerPanel must not request full screen');
+  assert.ok(app.includes('element.requestFullscreen()'), 'the shortcut must still request it on the app root');
+  assert.ok(panel.includes('stage.requestFullscreen()'), 'the Mixer button must request the stage');
+  assert.equal(/requestFullscreen/.test(panel.slice(metaAt, metaEnd)), false, 'loading metadata must not request full screen');
 });
 
-test('the full screen is requested on the app root and Escape exits it', () => {
+test('the shortcut uses the app root and the Mixer button uses the stage; Escape exits', () => {
   assert.ok(app.includes('document.fullscreenElement === appRef.current'), 'the app root must own the full-screen state');
   assert.ok(app.includes('fullscreenchange'), 'the label must follow the browser fullscreen state');
   assert.ok(app.includes("event.key === 'Escape'") && app.includes('document.exitFullscreen'), 'Esc must exit full screen');
   assert.ok(app.includes('mixerFullscreen'), 'the app must pass the full-screen state to the MixerPanel');
   assert.ok(!panel.includes('fullscreenRef'), 'the panel must not pass a video-element fullscreen ref');
-  assert.equal(/requestFullscreen/.test(panel), false, 'the panel must not request full screen');
-  assert.ok(panel.includes('mixerFullscreen ? \'Exit full screen\' : \'Full screen\''), 'the dock button must offer Full screen');
+  assert.ok(panel.includes('stage.requestFullscreen()'), 'the panel requests the stage, not the app root');
+  assert.ok(panel.includes("videoFullscreen ? 'Exit fullscreen' : 'Fullscreen'"), 'the dock button must offer Full screen');
   assert.ok(app.includes('Full screen was refused by the browser'), 'a refused request must show its exact message');
 });
 

@@ -109,17 +109,20 @@ test('videoDockSize is declared once with default m and set only by the three bu
   assert.ok(panel.includes('const [videoDockWidth, setVideoDockWidth] = useState(420)'), 'the dock has one width state with the old M width as default');
 });
 
-test('the old width classes are gone and the width is inline from the clamped slider value', () => {
+test('the old width classes are gone and the dock has its own CSS width capped at 45%', () => {
   assert.equal((panel.match(/mixer-video-dock-[sml]\b/g) || []).length, 0, 'the dock must not render a size class');
   assert.equal((css.match(/\.mixer-video-dock-[sml]\s*\{/g) || []).length, 0, 'App.css must not define a size class');
-  assert.ok(dock.includes("style={{ width: dockSizeValue + 'px', marginTop: dockOffset + 'px' }}"), 'the dock width comes from the clamped slider value and its top from the lane offset');
+  assert.ok(css.includes('width: 360px'), 'the dock width is its own');
+  assert.ok(css.includes('max-width: 45%'), 'the dock is capped at 45% of the row');
+  assert.ok(panel.includes("'--mixer-lane-h': laneHeightPx(dockSizeValue, dockSizeMin, dockSizeMax)"), 'the slider drives the lane height');
 });
 
-test('the frame is 16:9 and the video fills it with object-fit contain', () => {
-  assert.match(cssRule('.mixer-video-frame'), /aspect-ratio: 16 \/ 9/);
-  assert.match(cssRule('.mixer-video-frame'), /background: var\(--bg-app\)/);
+test('the frame fills the stage and the video fills it with object-fit contain', () => {
+  assert.match(cssRule('.mixer-video-frame'), /aspect-ratio: auto/);
+  assert.match(cssRule('.mixer-video-frame'), /background: #000/);
   assert.match(cssRule('.mixer-video'), /width: 100%/);
-  assert.match(cssRule('.mixer-video'), /height: auto/);
+  assert.match(cssRule('.mixer-video'), /height: 100%/);
+  assert.match(cssRule('.mixer-video'), /max-width: 100%/);
   assert.match(cssRule('.mixer-video'), /max-height: 100%/);
   assert.match(cssRule('.mixer-video'), /object-fit: contain/);
 });
@@ -183,8 +186,11 @@ test('the dock is pushed down to the voice lane top so it starts on the lanes, n
   assert.ok(dock.includes("marginTop: dockOffset + 'px'"), 'the dock must carry the measured offset');
 });
 
-test('the timeline column wraps so opening the folder panel cannot squeeze the lanes to zero', () => {
-  assert.match(cssRule('.mixer-timeline-column'), /flex-wrap: wrap/);
+test('the stage row is a flex row and the lanes block can shrink beside the 280px panel', () => {
+  assert.match(cssRule('.mixer-stage-row'), /display: flex/);
+  assert.match(cssRule('.mixer-stage-row'), /gap: 12px/);
+  assert.match(cssRule('.mixer-lanes-block'), /flex: 1 1 auto/);
+  assert.match(cssRule('.mixer-lanes-block'), /min-width: 0/);
 });
 
 test('the strip picker copies the FileList before resetting the input', () => {

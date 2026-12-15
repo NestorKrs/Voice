@@ -21,9 +21,11 @@ function assertApproxArray(actual, expected) {
   }
 }
 
-test('regression: the plan effect computes a duck envelope from the voice samples', () => {
-  assert.ok(panel.includes("import { duckEnvelope } from './mixDuck.js';"), 'expected the mixDuck import');
-  assert.ok(panel.includes('duckEnvelope(voice.samples, voiceInfo.rate)'), 'expected the envelope computed from the voice');
+test('regression: the plan effect computes the combined voice+video duck envelope', () => {
+  assert.ok(panel.includes("import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono } from './mixDuck.js';"), 'expected the mixDuck helpers');
+  assert.ok(panel.includes('const duck = getCombinedDuckEnv();'), 'expected the plan effect to use the combined envelope');
+  assert.ok(panel.includes('buildMixPlan({'), 'the plan must be built');
+  assert.ok(panel.includes('duck,'), 'the plan must receive the combined envelope');
   assert.ok(!panel.includes('duck: null'), 'the hardcoded duck: null argument is gone');
 });
 

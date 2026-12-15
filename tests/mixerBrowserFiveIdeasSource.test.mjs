@@ -12,7 +12,7 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('icons are fixed-size and the panel never narrows below 300px', () => {
-  assert.ok(css.includes('min-width: 300px'), 'panel minimum width');
+  assert.ok(css.includes('min-width: 280px'), 'panel minimum width');
   assert.ok(css.includes('.mixer-browser-icon { flex: none; width: 14px; height: 14px;'), 'icon wrapper fixed size');
   assert.ok(css.includes('.mixer-browser-icon svg { flex: none; width: 14px; height: 14px; }'), 'icon svg fixed size');
   assert.ok(browser.includes('className="mixer-browser-icon"'), 'icons wrapped in fixed spans');

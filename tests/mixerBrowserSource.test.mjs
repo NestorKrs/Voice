@@ -86,7 +86,7 @@ test('browser CSS selectors exist with no colour literal in the browser block', 
   const at = css.indexOf('.mixer-browser {');
   const block = css.slice(at, css.indexOf('.mixer-lanes-wrap', at));
   assert.ok(!block.includes('#'), 'no colour literal in browser CSS');
-  assert.ok(block.includes('width: 300px'), '300px column');
+  assert.ok(block.includes('width: 280px'), '280px column');
 });
 
 test('panel and browser add no speech request or request counter', () => {

@@ -16,6 +16,7 @@ export function mixDown({ voice, music, rate, options }) {
   const fadeInSamples = opts.fadeInSamples === undefined ? 0 : opts.fadeInSamples;
   const fadeOutSamples = opts.fadeOutSamples === undefined ? 0 : opts.fadeOutSamples;
   const duck = Boolean(opts.duck);
+  const duckEnv = opts.duckEnv || null;
   const duckOptions = opts.duckOptions || {};
   const limit = opts.limit === undefined ? true : opts.limit;
 
@@ -37,7 +38,19 @@ export function mixDown({ voice, music, rate, options }) {
   const musicLeft = hasMusic ? musicChannels[0] : null;
   const musicRight = hasMusic && musicChannels.length > 1 ? musicChannels[1] : musicLeft;
 
-  const env = duck && hasMusic ? duckEnvelope(voice, rate, duckOptions) : null;
+  // The video track is a mono PCM bus placed at offsetSec on the same timeline
+  // as the voice. It is not ducked (it is the talk the duck reacts to) and it
+  // loops when the clip loops. Gain is 0 when the video audio is muted.
+  const videoChannels = opts.video && opts.video.channels ? opts.video.channels : null;
+  const videoOffset = opts.video && Number.isFinite(opts.video.offsetSec) ? opts.video.offsetSec : 0;
+  const videoLoop = Boolean(opts.video && opts.video.loop);
+  const videoSeconds = opts.video && Number.isFinite(opts.video.seconds)
+    ? opts.video.seconds
+    : (videoChannels ? videoChannels.length / rate : 0);
+  const videoGain = opts.video && opts.video.gain !== undefined ? opts.video.gain : 1;
+  const hasVideo = Boolean(videoChannels && videoChannels.length > 0 && videoSeconds > 0);
+
+  const env = duckEnv && hasMusic ? duckEnv : (duck && hasMusic ? duckEnvelope(voice, rate, duckOptions) : null);
 
   let peak = 0;
   for (let i = 0; i < n; i += 1) {
@@ -68,8 +81,25 @@ export function mixDown({ voice, music, rate, options }) {
         musicRightSample = musicSampleAt(musicRight, m) * scale;
       }
     }
-    const l = voiceSample + musicLeftSample + (hasSfx ? sfxLeft[i] : 0);
-    const r = voiceSample + musicRightSample + (hasSfx ? sfxRight[i] : 0);
+    let videoSample = 0;
+    if (hasVideo) {
+      // Sample-domain placement: the offset and end are rounded once, so an
+      // exact boundary (offset 0.1 s + 0.25 s video at rate 100) lands on the
+      // first silent sample instead of one sample early through float error.
+      const start = Math.round(videoOffset * rate);
+      const end = Math.min(start + videoChannels.length, Math.round((videoOffset + videoSeconds) * rate));
+      if (videoLoop) {
+        if (i >= start) {
+          const period = Math.max(1, Math.round(videoSeconds * rate));
+          const index = (i - start) % period;
+          if (index < videoChannels.length) videoSample = videoChannels[index] * videoGain;
+        }
+      } else if (i >= start && i < end) {
+        videoSample = videoChannels[i - start] * videoGain;
+      }
+    }
+    const l = voiceSample + musicLeftSample + (hasSfx ? sfxLeft[i] : 0) + videoSample;
+    const r = voiceSample + musicRightSample + (hasSfx ? sfxRight[i] : 0) + videoSample;
     left[i] = l;
     right[i] = r;
     const absL = Math.abs(l);

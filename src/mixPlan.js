@@ -11,6 +11,7 @@ export const DEFAULT_PARAMS = {
   fadeInSec: 0,
   fadeOutSec: 0,
   duck: false,
+  videoDuck: false,
 };
 
 function finiteOr(value, fallback) {
@@ -31,7 +32,8 @@ export function normalizeParams(p) {
   const fadeOutSec = clamp(finiteOr(src.fadeOutSec, DEFAULT_PARAMS.fadeOutSec), 0, MAX_FADE_SECONDS);
   const loop = Boolean(src.loop);
   const duck = Boolean(src.duck);
-  return { voiceGain, musicGain, musicStartSec, loop, fadeInSec, fadeOutSec, duck };
+  const videoDuck = Boolean(src.videoDuck);
+  return { voiceGain, musicGain, musicStartSec, loop, fadeInSec, fadeOutSec, duck, videoDuck };
 }
 
 export function clampStartSec(startSec, durationSec, musicSec) {
@@ -119,7 +121,7 @@ export function buildMixPlan({ voiceLength, musicLength, rate, params, duck, dur
     offsetIntoMusicSec,
     fadeIn,
     fadeOut,
-    duck: p.duck && musicMode === 'play' ? duck : null,
+    duck: (p.duck || p.videoDuck) && musicMode === 'play' ? duck : null,
   };
 }
 

@@ -95,7 +95,7 @@ test('the video header carries Replace/Remove and the video box corner carries F
   assert.equal((dock.match(/className="icon-btn"/g) || []).length, 0, 'the dock has no plain round icon button');
   assert.equal((dock.match(/className="icon-btn mixer-remove"/g) || []).length, 0, 'the dock has no Remove video X');
   assert.equal((dock.match(/mixer-video-fullscreen-btn/g) || []).length, 1, 'Full screen is in the video box corner');
-  assert.ok(dock.includes("aria-label={mixerFullscreen ? 'Exit full screen' : 'Full screen'}"), 'the full screen button toggles its label');
+  assert.ok(dock.includes("aria-label={videoFullscreen ? 'Exit fullscreen' : 'Fullscreen'}"), 'the full screen button toggles its label');
   assert.ok(dock.includes('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'), 'Full screen must copy the Text panel icon');
   assert.ok(dock.includes('mixer-video-fullscreen-error'), 'the full screen error stays next to the button');
   assert.equal(dock.includes('mixer-video-dock-fullscreen'), false, 'the old full screen wrapper is gone');
@@ -106,11 +106,13 @@ test('the video header carries Replace/Remove and the video box corner carries F
   assert.ok(header.includes('aria-label="Replace video"') && header.includes('title="Replace video"'), 'Replace video needs its title and label in the header');
   assert.ok(header.includes('aria-label="Remove video"') && header.includes('title="Remove video"'), 'Remove video needs its title and label in the header');
   assert.equal((header.match(/className="icon-btn mixer-remove"/g) || []).length, 1, 'the header has one Remove video X');
-  assert.ok(header.includes('M17 1l4 4-4 4'), 'Replace must copy the loop double-arrow icon');
+  assert.ok(header.includes('M21 12a9 9 0 1 1-3-6.7L21 8'), 'Replace carries the refresh arrow');
 });
 
-test('the dock width is inline 320-560 and the old size classes and rail markup are gone from CSS', () => {
-  assert.ok(dock.includes("style={{ width: dockSizeValue + 'px', marginTop: dockOffset + 'px' }}"), 'the dock width comes from the clamped slider value and its top from the lane offset');
+test('the dock width is its own CSS 360px capped at 45% and the slider drives the lane height', () => {
+  assert.ok(css.includes('width: 360px'), 'the dock width is its own');
+  assert.ok(css.includes('max-width: 45%'), 'the dock is capped at 45%');
+  assert.ok(panel.includes("'--mixer-lane-h': laneHeightPx(dockSizeValue, dockSizeMin, dockSizeMax)"), 'the slider drives the lane height');
   for (const name of ['.mixer-video-dock-s {', '.mixer-video-dock-m {', '.mixer-video-dock-l {', '.video-rail', '.video-rail-collapsed', '.video-rail-panel', '.video-rail-action']) {
     assert.equal(css.includes(name), false, 'App.css must not define ' + name);
   }

@@ -66,11 +66,14 @@ test('Loop has aria-pressed, and the modulo and lane repeat code exist', () => {
   assert.ok(video.includes('drawWindow(offsetSec + k * durationSec)'), 'the lane must draw each repeat');
 });
 
-test('Duck exists with the exact disabled title and the video header has no speech or counter calls', () => {
+test('Duck is enabled with a video and disabled without an audio track, with no speech or counter calls', () => {
   const header = videoHeader();
   assert.ok(header.includes('aria-label="Duck the video audio under the voice"'), 'Duck must keep its aria-label');
-  assert.ok(header.includes('title="Video duck is not available yet."'), 'Duck must carry the exact disabled title');
-  assert.ok(header.includes('disabled'), 'Duck must be disabled while the route is unavailable');
+  assert.ok(header.includes('aria-pressed={params.videoDuck}'), 'Duck must be toggleable');
+  assert.ok(header.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'Duck must be disabled only without a video audio track');
+  assert.ok(header.includes('This video has no audio to duck from.'), 'Duck must carry the required no-audio title');
+  assert.ok(header.includes('Turn off the video duck'), 'Duck must carry the on-state title');
+  assert.equal(header.includes('Video duck is not available yet.'), false, 'the old unavailable title must be gone');
   assert.equal(header.includes('requestSpeech'), false, 'the header must not call requestSpeech');
   assert.equal(header.includes('counter'), false, 'the header must not touch the request counter');
   assert.equal(header.includes('fetch('), false, 'the header must not fetch');

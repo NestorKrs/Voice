@@ -28,6 +28,7 @@ test('constants are the agreed numbers', () => {
     fadeInSec: 0,
     fadeOutSec: 0,
     duck: false,
+    videoDuck: false,
   });
 });
 

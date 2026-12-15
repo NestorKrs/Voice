@@ -190,7 +190,7 @@ export function MixerVideo({
 }
 
 export function VideoAudioLane({
-  peaks, durationSec, offsetSec, muted, reason, viewStartSec, viewSpanSec, dragActive, loop, mixSec,
+  peaks, durationSec, offsetSec, muted, reason, viewStartSec, viewSpanSec, dragActive, loop, mixSec, resizeTick,
   onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick,
 }) {
   const canvasRef = useRef(null);
@@ -262,7 +262,7 @@ export function VideoAudioLane({
     ctx.moveTo(0, centre + 0.5);
     ctx.lineTo(canvas.width, centre + 0.5);
     ctx.stroke();
-  }, [peaks, durationSec, offsetSec, viewStartSec, viewSpanSec, loop, mixSec]);
+  }, [peaks, durationSec, offsetSec, viewStartSec, viewSpanSec, loop, mixSec, resizeTick]);
 
   return (
     <div

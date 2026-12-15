@@ -88,7 +88,11 @@ test('Export SRT is in the Mixer header, the dock keeps the hidden picker, while
   assert.ok(header.includes('onClick={handleRemoveVideo}'), 'the header Remove must call the handler');
   assert.ok(header.includes('onClick={openVideoDockPicker}'), 'the header Replace must call the handler');
   assert.ok(header.includes('aria-pressed={videoLoop}'), 'the video Loop must be toggleable');
-  assert.ok(header.includes('title="Video duck is not available yet."') && header.includes('disabled'), 'Duck must carry the exact disabled title');
+  assert.ok(header.includes('aria-pressed={params.videoDuck}'), 'the header Duck must be toggleable');
+  assert.ok(header.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'the header Duck must be disabled only without a video audio track');
+  assert.ok(header.includes('This video has no audio to duck from.'), 'the header Duck must carry the required no-audio title');
+  assert.ok(header.includes('Turn off the video duck'), 'the header Duck must carry the on-state title');
+  assert.equal(header.includes('Video duck is not available yet.'), false, 'the old unavailable title must be gone');
 });
 
 test('split failures show the exact reason in the lane and the status log', () => {

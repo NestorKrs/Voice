@@ -46,7 +46,11 @@ test('the VIDEO header keeps mute and volume, has no Remove audio and no Offset,
   assert.ok(videoHeader.includes('onClick={handleRemoveVideo}'), 'the header Remove must call the handler');
   assert.ok(videoHeader.includes('onClick={openVideoDockPicker}'), 'the header Replace must call the handler');
   assert.ok(videoHeader.includes('aria-pressed={videoLoop}'), 'the header Loop must be toggleable');
-  assert.ok(videoHeader.includes('title="Video duck is not available yet."') && videoHeader.includes('disabled'), 'Duck must carry the exact disabled title');
+  assert.ok(videoHeader.includes('aria-pressed={params.videoDuck}'), 'the header Duck must be toggleable');
+  assert.ok(videoHeader.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'the header Duck must be disabled only without a video audio track');
+  assert.ok(videoHeader.includes('This video has no audio to duck from.'), 'the header Duck must carry the required no-audio title');
+  assert.ok(videoHeader.includes('Turn off the video duck'), 'the header Duck must carry the on-state title');
+  assert.equal(videoHeader.includes('Video duck is not available yet.'), false, 'the old unavailable title must be gone');
 });
 
 test('the track rows are 208px grids and the rail is a flex child', () => {

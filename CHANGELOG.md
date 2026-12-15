@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.327-beta - 2026-12-15
+- Fix: choosing a new video drops the old decoded PCM and bumps the envelope cache so a replaced or failed-split video cannot keep ducking with the old audio; the export places the video on exact sample bounds, removing the one-sample tail at an exact offset; two stale assertions retargeted (mixDown channel output, the 4-helper mixDuck import); 2352/0
+
+## 0.2.326-beta - 2026-12-15
+- Fix: the video Duck button uses the specified no-audio reason, "This video has no audio to duck from."
+
+## 0.2.325-beta - 2026-12-15
+- Fix: video Duck implemented in a new task after the 20261215-4 halt: the video duck envelope is combined with the voice envelope by element-wise minimum, applied live and in the export, and the Duck button is enabled when a video audio track is available (4 files, over 60 lines in MixerPanel, owner-approved larger scope; 2347/0).
+
+## 0.2.324-beta - 2026-12-15
+- Fix: Mixer lane header button rows pinned to the bottom, one shared mixer-lane-buttons row per lane (batch 20261215-4 task 2).
+- Fix: the folder panel is a 280px column beside the lanes, not above them; the lanes block takes the remaining width (batch 20261215-4 task 3).
+- Fix: the video size slider grows the Voice/SFX/Music lanes 140-280px and the video column fills that height; Fullscreen uses the Fullscreen API on the video stage; Remove video is the same X and Replace video a refresh arrow (batch 20261215-4 task 4).
+- Halt: video Duck not implemented; the compliant fix needs 4 code files and over 60 lines in MixerPanel, over the batch limit, so task 5 halted and the button is still disabled.
+
 ## 0.2.323-beta - 2026-12-15
 - Move: the Text panel icon row moved into src/TextIconRow.jsx (pure move, no behaviour change).
 

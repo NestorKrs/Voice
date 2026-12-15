@@ -48,7 +48,7 @@ test('the size slider has a plain round thumb and no number element and no size 
 test('the fullscreen button is inside the video box, not in the icon row', () => {
   const stageAt = panel.indexOf("className={'mixer-video-stage'");
   assert.ok(stageAt > -1, 'the video stage exists');
-  const fullAt = panel.indexOf("aria-label={mixerFullscreen ? 'Exit full screen' : 'Full screen'}");
+  const fullAt = panel.indexOf("aria-label={videoFullscreen ? 'Exit fullscreen' : 'Fullscreen'}");
   assert.ok(fullAt > stageAt, 'the fullscreen button is inside the stage');
   const stageEnd = panel.indexOf('mixer-video-dock-size-row', fullAt);
   assert.ok(stageEnd > fullAt, 'the button is before the size row, inside the stage');

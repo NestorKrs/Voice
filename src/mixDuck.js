@@ -71,3 +71,87 @@ export function gainAtSample(env, sampleIndex) {
   const frac = pos - k;
   return frames[k] * (1 - frac) + frames[k + 1] * frac;
 }
+
+// Downmix to mono and linearly resample to the target rate. Linear is enough
+// for an envelope; the PCM is never heard. Returns an empty array when the
+// input or a rate is missing/invalid.
+export function resampleMono(channels, fromRate, toRate) {
+  if (!Array.isArray(channels) || channels.length === 0) return new Float32Array(0);
+  const from = Number.isFinite(fromRate) && fromRate > 0 ? fromRate : 0;
+  const to = Number.isFinite(toRate) && toRate > 0 ? toRate : 0;
+  if (from === 0 || to === 0) return new Float32Array(0);
+
+  let mono = channels[0];
+  if (channels.length > 1) {
+    const length = channels[0] ? channels[0].length : 0;
+    mono = new Float32Array(length);
+    let used = 0;
+    for (const channel of channels) {
+      if (!channel || channel.length !== length) continue;
+      for (let i = 0; i < length; i += 1) mono[i] += channel[i];
+      used += 1;
+    }
+    if (used === 0) return new Float32Array(0);
+    const scale = 1 / used;
+    for (let i = 0; i < length; i += 1) mono[i] *= scale;
+  }
+  if (from === to) return mono;
+
+  const outLength = Math.max(0, Math.round(mono.length * to / from));
+  const out = new Float32Array(outLength);
+  for (let i = 0; i < outLength; i += 1) {
+    const pos = (i * from) / to;
+    const k = Math.floor(pos);
+    if (k >= mono.length - 1) {
+      out[i] = mono[mono.length - 1];
+      continue;
+    }
+    const frac = pos - k;
+    out[i] = mono[k] + (mono[k + 1] - mono[k]) * frac;
+  }
+  return out;
+}
+
+// Element-wise minimum of two duck envelopes (same frame size; the shorter
+// frames array decides the length). One null returns the other; both null null.
+export function combineDuck(a, b) {
+  if (!a) return b || null;
+  if (!b) return a || null;
+  const n = Math.min(a.frames.length, b.frames.length);
+  const frames = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) frames[i] = Math.min(a.frames[i], b.frames[i]);
+  return { frames, frameSize: a.frameSize };
+}
+
+// Build the duck envelope for a video and place it on the mix timeline: the
+// video starts at offsetSec, the mix is mixLength samples long, and the video
+// is resampled/downmixed to the voice rate first. Frames before the offset and
+// after the video end are 1 (no duck); a negative offset drops the part of the
+// video that starts before the mix. Returns null when there is no video audio.
+export function alignDuckToMix(videoChannels, videoRate, offsetSec, voiceRate, mixLength, options) {
+  if (!Array.isArray(videoChannels) || videoChannels.length === 0) return null;
+  if (!(voiceRate > 0) || !(mixLength > 0)) return null;
+  const mono = resampleMono(videoChannels, videoRate, voiceRate);
+  if (mono.length === 0) return null;
+  const raw = duckEnvelope(mono, voiceRate, options);
+  const frameDuration = raw.frameSize / voiceRate;
+  const offset = Number.isFinite(offsetSec) ? offsetSec : 0;
+  const startFrame = Math.floor(offset / frameDuration);
+  const frames = new Float32Array(Math.ceil(mixLength / raw.frameSize));
+  frames.fill(1);
+  if (startFrame >= 0) {
+    for (let i = 0; i < raw.frames.length; i += 1) {
+      const k = startFrame + i;
+      if (k >= frames.length) break;
+      frames[k] = raw.frames[i];
+    }
+  } else {
+    const first = -startFrame;
+    for (let i = first; i < raw.frames.length; i += 1) {
+      const k = i - first;
+      if (k >= frames.length) break;
+      frames[k] = raw.frames[i];
+    }
+  }
+  return { frames, frameSize: raw.frameSize };
+}

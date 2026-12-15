@@ -14,11 +14,11 @@ test('the Mixer renders the clip editor timer class before the ruler', () => {
 });
 
 test('the Mixer timeline rows take the remaining width beside the folder panel', () => {
-  // Retargeted 2026-12-13: .mixer-timeline-headers contains .mixer-rows-area,
+  // Retargeted 2026-12-15: .mixer-lanes-block contains .mixer-rows-area,
   // a flex row whose .mixer-timeline-rows child is the lane column. The
   // lanes fill that row and the timeline must not grow vertically.
-  const headers = css.split('\n').find((l) => l.includes('.mixer-timeline-headers {'));
-  assert.ok(headers, 'expected the .mixer-timeline-headers rule');
+  const headers = css.split('\n').find((l) => l.includes('.mixer-lanes-block {'));
+  assert.ok(headers, 'expected the .mixer-lanes-block rule');
   assert.ok(headers.includes('flex: 1 1 auto'), 'headers take the remaining row width: ' + headers.trim());
   assert.ok(headers.includes('min-width: 0'), 'headers can shrink beside the panel');
   const rowsArea = css.split('\n').find((l) => l.includes('.mixer-rows-area {'));
@@ -32,7 +32,7 @@ test('the Mixer timeline rows take the remaining width beside the folder panel',
   assert.ok(rows.includes('min-width: 0'), 'rows can shrink beside the panel');
   assert.ok(!/flex-grow|min-height/.test(rows), 'the timeline must not grow vertically: ' + rows.trim());
   assert.ok(css.includes('.mixer-body {'), 'body row exists');
-  assert.ok(css.includes('width: 300px'), 'folder column is 300px');
+  assert.ok(css.includes('width: 280px'), 'folder column is 280px');
 });
 
 test('the Duck row is untouched under the lanes', () => {

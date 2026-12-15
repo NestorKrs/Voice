@@ -27,11 +27,12 @@ test('portrait video reads its own size, uses the pure fill helper and starts at
   assert.match(css, /\.mixer-video-dock\s*\{[^}]*min-width:\s*280px/, 'the panel is at least 280px wide');
 });
 
-test('landscape and square keep the 16:9 frame and the 320 to 560 slider', () => {
+test('landscape and square keep the 320 to 560 slider and the stage-filling frame', () => {
   assert.ok(panel.includes('const videoFrameAspect = portraitVideo ? videoWidthPx + \' / \' + videoHeightPx : null;'));
   assert.ok(panel.includes(': 560;'), 'non-portrait maximum stays 560');
   assert.ok(panel.includes(': 320;'), 'non-portrait minimum stays 320');
-  assert.match(css, /\.mixer-video-frame \{[^}]*aspect-ratio:\s*16 \/ 9/, 'the default frame stays 16:9');
+  assert.match(css, /\.mixer-video-frame\s*\{[^}]*aspect-ratio:\s*auto/, 'the default frame fills the stage');
+  assert.match(css, /\.mixer-video\s*\{[^}]*object-fit:\s*contain/, 'the video keeps contain');
 });
 
 test('the subtitle box has one fixed height per video size and the text scales to fit two lines', () => {
