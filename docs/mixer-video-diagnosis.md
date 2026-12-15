@@ -1,109 +1,59 @@
-# Mixer video diagnosis (batch 20261213-4, Task 1, read-only)
+# Mixer video and lane UI diagnosis (20261215-4, read-only)
 
-Date 2026-12-13. Version before 0.2.289-beta. No source file changed by this task.
+Baseline: `npm test` = 2326 pass, 0 fail, 10 suites, 0 skipped (raw log /tmp/voice-baseline-20261215-4.log).
 
-## Baseline
+## V1 Markup order and the CSS that places it
 
-`npm test` (unfiltered, /workspace/voice): 2172 pass, 0 fail, exit 0.
+Mixer body: `mixer-body` (App.css:331 block) > `mixer-timeline-column` (App.css:332 flex wrap gap 12) > `MixerBrowser` (line 3390) > `mixer-timeline-headers` (App.css:384 flex column) > `mixer-rows-area` (App.css:333 flex row gap 16) > [`mixer-timeline-rows` (chip row, `mixer-lanes-wrap` with `mixer-ruler-row` + `mixer-lanes` + `mixer-mix-row`), `mixer-video-dock` when a video is loaded (line 3767)] > `mixer-message`. With no video, `VideoStrip` (line 3761) sits in the headers block instead of the dock.
+CSS: lanes wrapper `.mixer-lanes` flex column gap 16 (App.css:393); lane box `.mixer-lane` height 140px (399); header cell `.mixer-track-head` flex column gap 6, padding 6 (387); header buttons `.mixer-head-actions` flex row wrap gap 6 (391); folder panel `.mixer-browser` flex 0 0 300px width 300 (334), list `.mixer-browser-list` flex 1 min-height 0 overflow-y auto (347); video column `.mixer-video-dock` sticky, flex column, min-width 280, flex 0 0 auto, max-width 100% (463); stage `.mixer-video-stage` relative, container-type inline-size (459); frame `.mixer-video-frame` aspect-ratio 16/9 width 100% (443); timer chip `.mixer-chip-row` grid 208px 1fr (383); video element `.mixer-video` object-fit contain (447).
 
-## Step 0
+## V2 Lane header cells (children in order, file:line)
 
-```
-grep -rln "Export SRT" src            -> src/MixerPanel.jsx, src/srt.js (exit 0)
-grep -rn "No voice text to export" src -> src/srt.js:89, src/MixerPanel.jsx:2093 (exit 0)
-grep -rn "mixer-playhead" src/MixerPanel.jsx src/App.css -> MixerPanel.jsx:4064-4065, App.css:375,493 (exit 0)
-```
+VOICE 3406-3431: `mixer-track-head-name` 3407, `mixer-head-row` 3408 (mute button 3409, `.pill-slider.mixer-volume` 3422 with range + bubble), optional `mixer-voice-length` 3431. No actions row.
+SFX 3432-3459: name 3433, head-row 3434 (mute 3435, slider 3446), `mixer-head-actions` 3448: remove button 3449-3453 (`icon-btn mixer-remove mixer-sfx-remove`, svg X `M6 6l12 12M18 6L6 18`, width 18) and duck 3454-3460.
+MUSIC 3522-3560: name 3523, head-row 3524 (mute 3525, slider 3536), `mixer-head-actions` 3538: remove 3539-3543 (same X svg width 18), duck 3544-3550, loop 3551-3557.
+VIDEO 3657-3722: name 3659, head-row 3660 (mute 3661, slider 3669), `mixer-head-actions` 3674: remove 3675-3677 (a text `&times;`, not an svg), disabled duck stub 3678-3684, loop 3685-3693, replace 3694-3701 (same loop svg path).
+There is no download button in any header: Download/Export SRT are in the bottom `mixer-mix-row` at 3375-3376. Loop path: `M17 1l4 4-4 4 / M3 11V9a4 4 0 014-4h14 / M7 23l-4-4 4-4 / M21 13v2a4 4 0 01-4 4H3` (3551-3557, 3685-3693). Replace video reuses that same path (3696-3700).
 
-## V1) Files holding video code (`grep -rli video src`)
+## V3 Video lane today
 
-- src/MixerPanel.jsx (4225): the panel, the VIDEO header, the dock, the SRT button, the full-screen state props.
-- src/MixerVideo.jsx (211): the `<video>` element, its mute/volume, the drag strip, the caption strip, the video audio lane canvas.
-- src/VideoRail.jsx (91): the empty dashed 32px strip that loads a video.
-- src/VideoPanelBoundary.jsx (40): error boundary around the dock with a Remove fallback.
-- src/MixerErrorBoundary.jsx (33): panel-level error boundary.
-- src/MixerBrowser.jsx (506): folder tree; "Use as video" loads a file.
-- src/mixVideo.js (61): pure video rules (accept limits, target time, resync, rail width).
-- src/mixSession.js (70): saved/restored session metadata.
-- src/srt.js (112): SRT text builder and the Export SRT disabled reason (the word appears in comments/log text).
-- src/App.css (860): every video, strip, dock, caption and full-screen rule.
+The `<video>` is `src/MixerVideo.jsx:151` (`ref={setVideoNode} className="mixer-video"`), inside `.mixer-video-frame` (146-148), inside `.mixer-video-block` (145), inside `.mixer-video-stage` in `src/MixerPanel.jsx:3779`; captions are `.mixer-video-caption` at MixerVideo.jsx:187 inside the block. Size slider: MixerPanel.jsx:3818-3820, `input[type=range]` min `dockSizeMin` max `dockSizeMax` step 1, onChange `setVideoDockWidth`; state `videoDockWidth` = 420 (140), min/max 320/560 (2196-2198), clamped as `dockSizeValue` (2198); the dock style is `width: dockSizeValue + 'px'` (3768). So the slider changes the dock CSS width, never the video element or a stage. Fullscreen button 3812 calls the prop `onToggleMixerFullscreen`; App's `toggleMixerFullscreen` (App.jsx:341-365) requests fullscreen on `appRef` (the whole app) and the CSS `.app.mixer-mode.mixer-fullscreen` rules (App.css:698-710) hide the app furniture and cap the dock at 1100px, hiding the size row (709). Remove video 3675-3677 calls `handleRemoveVideo`; Replace 3694-3701 calls `openVideoDockPicker` with the loop icon; Loop 3685-3693 toggles `videoLoop`; Duck 3678-3684 is `disabled`, `aria-pressed={false}`, title "Video duck is not available yet.", no onClick.
 
-## V2) Video lane JSX and preview box (MixerPanel.jsx)
+## V4 Icons
 
-- VIDEO header controls row: 4016-4034. Mute button 4020-4025, volume slider 4026-4029, then `mixer-head-actions` 4031-4033 with `<span className="mixer-music-length">Offset {signedOffsetText(videoOffset)}</span>` at 4032.
-- Lane: `<VideoAudioLane>` 4035-4049 (peaks, duration, offset, view, drag handlers). File name under the lane: `mixer-lane-caption` 4050-4053 (name centred, duration right). The dock title above the picture is `mixer-video-dock-title` at 4136.
-- Preview box: dock 4123-4197. Title 4136, stage 4137-4167 (`<MixerVideo>` 4138-4165), size row 4168-4174 (label 4169, slider 4171, bubble 4172), actions 4175-4194: Full screen 4176-4178, Replace 4180-4182, Remove X 4183, Export SRT 4184-4192, hidden file input 4193.
+Loop svg path and Replace video svg path are the same four paths (V2 above). No refresh/circular-arrow icon exists: `grep -rn "rotate-cw\|refresh\|rotate" src/*.jsx src/*.js` only finds `refreshProjectList` in App.jsx and a comment in clipPlayer.js. The task's refresh path `M21 12a9 9 0 1 1-3-6.7L21 8` / `M21 3v5h-5` is not present.
 
-Answers: "Offset 0.00 s" is the span in the VIDEO header controls row (4032). The round icons (Full screen, Replace, Remove X) are in the dock actions row (4175-4194), not under the picture. The file name under the lane is the `mixer-lane-caption` (4050-4053); the dock title (4136) is above the picture.
+## V5 Lane sizing and redraw
 
-## V3) Playhead
+`.mixer-lane` height 140px (App.css:399), canvas 100% (427); the lane width is read live with getBoundingClientRect in the draw effects (MixerPanel.jsx:2407 voice, 2419 music, 2431 ruler, 2454 SFX). A ResizeObserver on `timelineRef` bumps `redraw` (1883-1890) and the main draw effect reruns on `redraw` (2400). The video-audio canvas in `src/MixerVideo.jsx:198-265` reads its own rect but its deps are [peaks, durationSec, offsetSec, viewStartSec, viewSpanSec, loop, mixSec] — no resize trigger, so it does not redraw when the lane width/height changes. Fixed heights that follow the lane: `.mixer-fade-strip` 22px (404), `.mixer-sfx-block` 66px (471), `.mixer-sfx-content` inline 140px (3461, CSS 411), SFX rows 70px x 2 (MixerPanel.jsx:57-59). Lane width is not cached; the SFX block width uses live `sfxLaneRef.current?.clientWidth` (3470) at render.
 
-JSX: `<div className="mixer-playhead-layer" style="left:208px;right:0;top:0;bottom:0">` 4064, containing `<div className="mixer-playhead" style="left:playheadLeft;top:0;bottom:0">` 4065. CSS: `.mixer-playhead-layer` absolute left 208/right 0/top 0/bottom 0 (App.css:375); `.mixer-playhead` absolute top 0/bottom 0, 2px coral, z-index 4 (App.css:493).
+## V6 Folder panel
 
-The positioned parent of the playhead line is `.mixer-playhead-layer`; its containing block is `.mixer-timeline-rows` (`position: relative`, App.css:368). Its bottom edge is `bottom: 0` of that layer, i.e. the bottom of `.mixer-timeline-rows`. That box includes the icon row (`.mixer-mix-row`, 4067-4114), which is a sibling AFTER the layer (4064 vs 4067) but inside the same parent, so the layer's full height overlaps the icon row. That is why red reaches the icon row.
+`MixerBrowser` is rendered at MixerPanel.jsx:3390 inside `mixer-timeline-column`, before `mixer-timeline-headers`; `.mixer-browser` is a 300px flex item (App.css:334) and the list scrolls (347). It is above the lanes because `mixer-timeline-column` is a wrapping flex row: the panel is its own 300px item and the headers block is `flex 1 1 auto`, so it wraps to the next line. The bottom-left folder icon (aria-label "Folder panel", line 3730) toggles `browserOpen`.
 
-Icon row JSX (4067-4114): Folder panel (4068-4075), Loop playback (4076-4083), Undo (4084-4091), Redo (4092-4099), Zoom out (4100-4101), Zoom in (4102-4103), Toggle the range (4104-4113). It is outside the layer in DOM but inside `.mixer-timeline-rows`, so the layer's `bottom: 0` covers it. No hardcoded lane height is used; the layer simply spans the whole timeline.
+## V7 Video Duck
 
-## V4) Time counter
+The only video Duck control is the disabled stub 3678-3684 (no onClick, disabled, title "Video duck is not available yet."). No code consumes a video duck: `params.duck` is the music duck (mixPlan.js:13,33,122; mixEngine.js duckNode; mixCore.js:40 `duckEnvelope(voice, rate)`; mixExport.js:32). The video audio never reaches the mix: `splitVideoAudio` decodes the file and keeps only `buildPeaks` for the lane (MixerPanel.jsx:1087-1165); the `<video>` plays its own audio through the browser (MixerVideo.jsx:151-167) and the engine has no video source. There is no retained PCM, only peaks. The video offset is already applied to the waveform lane (MixerVideo.jsx:192-265), but there is no envelope to offset.
 
-JSX: `mixer-chip-row` 3740-3747 (spacer 3741, `clip-time-row` 3742-3747 with `mixer-range-times` and `clip-time` 3744), inside `mixer-timeline-headers` 3739, which also contains `mixer-rows-area` 3747. CSS: `.clip-time-row` grid 1fr auto 1fr (App.css:504); `.clip-time` grid-column 2, 19px accent (506); `.mixer-chip-row` grid 208px minmax(0,1fr), margin-bottom 8px (366); `.mixer-timeline-headers` flex column, flex 1 1 auto (365); `.mixer-rows-area` flex row, gap 16px (333); `.mixer-timeline-rows` flex column (368).
+## V8 Tests that pin the old state
 
-Today the counter is centred in the chip row's second column: headers width minus the 208px label column. The wave area is narrower: `.mixer-rows-area` also holds the 32px strip or the dock plus a 16px gap (333), so the lane column is 48px (strip) or dock-width+16px narrower. The element with exactly the wave width is `.mixer-ruler`: the second grid column of `.mixer-ruler-row` (App.css:370-371), width 1fr with the 208px label column excluded. The counter is therefore off-centre by half that difference and shifts when the folder/dock changes width.
+`mixerFullscreenSource.test.mjs` pins app-root fullscreen, the button calling the App handler, the app-root CSS (lines 11-51). `mixerVideoPanelSource.test.mjs:113` and `mixerVideoDockSource.test.mjs:115` pin `style={{ width: dockSizeValue + 'px', ... }}`. `mixerVideoLayoutSource`, `mixerVideoHeaderSource`, `mixerVideoMuteSource`, `mixerVideoBoxSource`, `mixerVideoDockSource`, `mixerVideoLane` pin the dock/stage/size-row markup and order. `mixerBrowserErrorIconsSource.test.mjs:27` pins `.mixer-browser { flex: 0 0 300px;`. `mixerParitySource.test.mjs:30` pins `height: 140px`. `mixerSliderSizeSource.test.mjs` pins the 140px head row. `mixerVideoHeaderSource`/`mixerVideoMuteSource` pin the video header actions. Each will be retargeted only where the new state differs, keeping the assertion intent.
 
-## V5) Export SRT
+## Root causes (video Duck)
 
-Handler: MixerPanel.jsx 2079-2110. It reads `const segments = captionSegmentsRef.current` (2085), calls `buildMixerCues(segments)` (2091) and `buildMixerSrt(segments)` (2100). If cues.length is 0 it shows the exact string "No voice text to export yet." (2093).
+A toggle not wired to any param — PROVEN: MixerPanel.jsx:3678-3684 disabled, no onClick, title says not available.
+C the video audio never reaches an envelope — PROVEN: MixerPanel.jsx:1087-1165 keeps only peaks; the element plays outside the engine; no PCM retained.
+B param exists but plan/engine/export ignore it — NOT THE CAUSE: `params.duck` is the music duck and is wired (mixPlan.js:122, mixEngine.js:254-257, mixCore.js:40, mixExport.js:32).
+D envelope built on the wrong timeline — NOT THE CAUSE: no video envelope exists; the offset is applied to the waveform only (MixerVideo.jsx:192-265).
+E anything else the code proves — PROVEN: the control is a stub and the video PCM is discarded after `buildPeaks`.
 
-Caption segments are built at 2030-2063 as `{ start: startSec, end: endSec, text: text.text, estimated: text.estimated }` (about 2050). The subtitle strip uses `captionCueAt(captionSegments, position)` (2067, 4146), and `captionCueAt` reads both `start`/`end` and `startSec`/`endSec` (src/mixerCues.js:8-12).
+## Choice
 
-`buildMixerCues` (src/srt.js:53-77) reads only `s.startSec` and `s.endSec` (57-58). For the mixer segments those are undefined, so every segment is filtered out and cues is empty. Root cause: the segment shape (`start`/`end`) does not match the SRT builder's shape (`startSec`/`endSec`); the caption strip's helper tolerates both, the SRT builder does not. The text source is the same `captionSegments` array for the strip and the export; the bug is the key names, not a different source.
-
-## V6) Subtitle strip
-
-JSX: `<div className="mixer-video-caption">{caption || ''}</div>` in src/MixerVideo.jsx:199-201. CSS App.css:459-465: height 88px, box-sizing border-box, flex centred, padding 0 8px, margin-top 4px, background var(--bg-app), color var(--accent), font-size 36px, line-height 1.2, overflow hidden, border-radius 4px.
-
-Too big: font-size 36px with no clamp and no relation to the video width. Too tall: a fixed 88px height plus 4px top margin and 0 8px padding, with no max-line clamp, so a one-line caption still reserves 88px and the box never shrinks.
-
-## V7) Size slider
-
-JSX MixerPanel.jsx:4168-4174: label, `.pill-slider.mixer-video-dock-size-slider` with input min 320 max 560 step 1 (4171) and `<span className="slider-bubble">{videoDockWidth}</span>` (4172). CSS: `.pill-slider .slider-bubble` absolute at the thumb, width/height from --pill (App.css:243); thumb is a plain round teal circle (239-240). The number is rendered by the bubble span, not the thumb.
-
-## V8) Empty video strip
-
-JSX src/VideoRail.jsx:76-90: a `button.video-strip` with a vertical "VIDEO" span and a hidden file input. CSS App.css:478-490: flex 0 0 auto, width 32px, align-self stretch, 1px dashed border, `border-left: none`, `border-radius: 0 4px 4px 0`, background, colour, cursor.
-
-The left edge is not drawn: the rule sets `border-left: none` and a right-only radius, so the left side has no border and no corner. As a flex item it sits after the timeline rows in the 16px gap (App.css:333), so the left edge also has no neighbour line to read it against. Fix: restore a left dashed border and add a 6px left inset so the whole dashed box is visible.
-
-## V9) Music title places
-
-- Music lane header (controls row): `mixer-music-name` and `mixer-music-length` spans at MixerPanel.jsx:3911-3913, inside `.mixer-track-head`.
-- Under the lane body: `mixer-lane-caption` 4008-4011 (name centred, duration right).
-
-The header one is the one to remove; the static "MUSIC" label stays at 3878.
-
-## V10) Video audio route
-
-The only playback path is the HTMLVideoElement in MixerVideo.jsx:120-140. Mute/volume are element properties (MixerVideo.jsx:79-86). There is no MediaElementAudioSourceNode, no MediaStreamDestination and no separate buffer for the video. The mix engine and export carry no video: `onDownloadMix` builds the plan from voice+music+SFX (MixerPanel.jsx:1886-1910) and `renderMix` receives no video; the video audio is therefore NOT in the Download mix.
-
-Duck and loop would have to be applied on the video element itself. `duckEnvRef` (176, 650-665, 1886-1895) holds the envelope from `duckEnvelope(voice.samples, rate)`, but it is consumed only by `buildMixPlan`/the engine and by the export's SFX duck; it is not reachable from the video element. A route would need a Web Audio graph (MediaElementSource + gain) or an element-level gain, plus a loop time wrap; that is beyond the 120-line limit for a safe change, so Duck is reported unavailable and the export is left as is.
-
-## V11) Full screen and the Ctrl+Shift+Space gap
-
-App.jsx: `mixerFullscreen`/`mixerFullscreenError` state 485-486; `toggleMixerFullscreen` 507-537 (requestFullscreen on `appRef.current`, refusal message, fullscreenchange listener 539-546); Esc handler 548-559. CSS App.css:698-710 hides the topbar, text panel, col-handle, start-bar and sel-speaker, makes one column, widths the dock to min(100%,1100px), caps the stage video at 70vh, hides the size row, keeps the player bar, and styles the corner exit at top 12/right 12. The bottom gap comes from `.mixer-video-dock { padding: 8px }` and `position: sticky; top: 8px` (App.css:468-470), the hidden size row (707) and the panel/player-bar spacing; the dock's bottom padding and the panel's bottom padding remain in full screen.
-
-App.jsx Ctrl+Shift+Space: `handleTextFullscreen` 400-410 toggles `setTextFullscreen` on ctrl+shift+Space with no check for the Mixer or a video. To skip it, App needs the Mixer's video-loaded state (the Mixer owns `videoUrl`, App does not) and the Mixer must handle the key when a video is loaded.
-
-## V12) Teal
-
-Lane titles: `.mixer-track-head-name` is `color: var(--accent)`, 11px, 600, letter-spacing (App.css:376), so VOICE/SFX/MUSIC/VIDEO are teal today. `.mixer-track-head .mixer-music-name` is also accent (380). The chunk dropdown: `.mixer-head-group select` sets `color: var(--muted)` (App.css:555), which is the rule that hits `.editor-scope-select` (no dedicated rule exists), so it is grey today, not teal.
-
-## Proposal
-
-- Task 2: MixerPanel.jsx (chip row into the lane column, playhead layer into the lanes wrap with a measured bottom, remove four toolbar buttons and add zoomIn/zoomOut to controlRef, remove Offset and the music header name) + App.css (chip margin, video-strip left border/inset, editor-scope-select teal) + new tests/mixerVideoLayoutSource.test.mjs; retarget the toolbar-count and music-name tests.
-- Task 3: src/srt.js (buildMixerCues reads start/end as well as startSec/endSec) + tests/mixerSrtSource.test.mjs; handler unchanged except it now gets cues.
-- Task 4: MixerPanel.jsx (drop the size bubble, move Full screen into the video stage as an absolute corner button) + App.css (container-type, cqw caption, plain thumb already, fullscreen corner/padding) + App.jsx (skip text fullscreen only with the Mixer open and a video) + shortcuts.js (one Mixer entry) + README.md (one line) + new tests/mixerVideoBoxSource.test.mjs.
-- Task 5: MixerPanel.jsx (Remove/Duck/Loop/Replace in the lane controls row, video loop state and modulo playback, lane repeat drawing) + App.css (nothing new beyond reuse) + new tests/mixerVideoHeaderSource.test.mjs; Duck disabled with the exact title if the route cannot be added.
-- Task 6: docs/handoff.md and docs/mixer-handoff.md only.
+Tasks 2-3 edit `src/MixerPanel.jsx`, `src/App.css` and add `tests/mixerHeaderButtonsSource.test.mjs` / `tests/mixerFolderBesideSource.test.mjs`. The header cells are the four `.mixer-track-head` elements; their actions rows are the four `.mixer-head-actions` divs (Voice has none); rename the actions class to `mixer-lane-buttons` and style it with one CSS rule (display flex, wrap, gap 6, margin-top auto, align-items center). The folder panel moves inside a new `mixer-stage-row` before a new `mixer-lanes-block` that holds the chip, ruler, lanes, mix row and the dock; panel basis 280px, list scrolls.
+Task 4 adds `src/mixLaneSize.js` (`BASE_LANE_PX`, `laneHeightPx`), sets `--mixer-lane-h` on the lanes block and reads it in `.mixer-lane` with a 140px fallback; the dock becomes a stretched video column (stage flex 1, frame fills it, video object-fit contain, max-width 45%); fullscreen moves to the stage element through a new panel stage ref, the old app-root pseudo rules are removed, Remove uses the X svg path, Replace uses the refresh path, and `mixerFullscreenSource.test.mjs` is retargeted to the stage.
+Task 5: only `src/mixDuck.js` (combineDuck), `src/MixerPanel.jsx` (decode reuse, state, plan), `src/mixCore.js` (accept the envelope) and `src/mixExport.js` (pass it) are named; the fix is a new feature, not a one-link repair.
+Conflicts: the real layout has the dock beside the lanes, not a column inside the lanes block; the fullscreen is currently app-root in App.jsx, which this batch does not name, so the stage ref and Escape guard live in MixerPanel; the folder panel is 300px in CSS but the task design says 280px; existing tests pin 300px, dock width 420 and app-root fullscreen and must be retargeted one by one.
 
 ## Stop conditions
 
-Halt on: any new npm test failure that is not one of the named retargets; a JSX brace/parse error found by node --check or the owner's build; a speech request in the Mixer (must be zero); a change to clip editor modules, mixEngine/mixPlan/mixCore/mixExport/clipView/waveformPeaks/projectStore/playerEngine; a new dependency; any "#" colour literal in added CSS; any edit outside the files each task names.
+Stop if a task anchor is absent exactly once, if a check fails, or if a named module/constant is missing. For task 5, if the fix exceeds 60 changed lines in one file or three code files, halt and list it for the owner. Layout, fullscreen, drawing and audio cannot be proven here; the owner's build and live run are the real check.

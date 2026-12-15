@@ -1,6 +1,6 @@
 # Codebase map
 
-Built from the code as of version 0.2.323-beta (2026-12-15). One line per src module: path, purpose, exports (`grep -n "^export"`), importers (`grep -rln "from './<name>.js'" src`), and the test file (ls tests). "tests only" means no src file imports it.
+Built from the code as of version 0.2.325-beta (2026-12-15). One line per src module: path, purpose, exports, the src files that import it, and the test file (ls tests). "tests only" means no src file imports it.
 
 ## src modules
 
@@ -21,7 +21,7 @@ Built from the code as of version 0.2.323-beta (2026-12-15). One line per src mo
 - src/MixerBlocks.jsx - lane of clip blocks over the Mixer voice strip; default export MixerBlocks; imported by MixerPanel.jsx; tests/mixerBlocksSource.test.mjs.
 - src/MixerBrowser.jsx - Mixer folder browser panel; default export MixerBrowser; imported by MixerPanel.jsx; tests/mixerBrowserSource.test.mjs, tests/mixerBrowserTreeSource.test.mjs, tests/mixerBrowserPreviewSource.test.mjs, tests/mixerBrowserRememberSource.test.mjs, tests/mixerBrowserErrorIconsSource.test.mjs, tests/mixerBrowserFiveIdeasSource.test.mjs.
 - src/MixerErrorBoundary.jsx - error boundary around the whole MixerPanel with a Close fallback; export MixerErrorBoundary; imported by App.jsx; no test file.
-- src/MixerPanel.jsx - the Mixer panel component; default export MixerPanel; imported by App.jsx; 94 test files read src/MixerPanel.jsx by name (grep -rl "src/MixerPanel.jsx" tests).
+- src/MixerPanel.jsx - the Mixer panel component; default export MixerPanel; imported by App.jsx; 98 test files read src/MixerPanel.jsx by name (grep -rl "src/MixerPanel.jsx" tests).
 - src/MixerVideo.jsx - Mixer video reference and video audio lane; exports VIDEO_ERROR_TEXT, videoFormatError, MixerVideo, VideoAudioLane; imported by MixerPanel.jsx; 12 test files read src/MixerVideo.jsx by name.
 - src/VideoPanelBoundary.jsx - error boundary for the video dock only with a Remove video fallback; export VideoPanelBoundary; imported by MixerPanel.jsx; tests/mixerVideoSplitSource.test.mjs.
 - src/VideoRail.jsx - empty-video strip with picker, drag highlight and rejection title; export VideoStrip; imported by MixerPanel.jsx; tests/mixerVideoRailSource.test.mjs.
@@ -65,13 +65,14 @@ Built from the code as of version 0.2.323-beta (2026-12-15). One line per src mo
 - src/mixBrowseTree.js - pure tree model for the Mixer folder panel; exports nodeId, parentOf, toggleExpanded, flattenRows, typeJump, keyAction; imported by MixerBrowser.jsx; tests/mixBrowseTree.test.mjs.
 - src/mixCore.js - mixes a mono voice track with optional music into a stereo pair; exports mixDown; imported by mixExport.js (tests only in src); tests/mixCore.test.mjs.
 - src/mixDrag.js - pure drag maths for the Mixer (pixel to seconds, trim handles, fade handles); exports pxToSec, trimDragLeft, trimDragRight, fadeDrag; imported by mixerGestures.js, MixerPanel.jsx; tests/mixDrag.test.mjs.
-- src/mixDuck.js - ducking envelope for mixing voice under music; exports DUCK_FRAME_MS, DEFAULT_DUCK, duckEnvelope, gainAtSample; imported by mixCore.js, mixSfxRender.js, MixerPanel.jsx; tests/mixDuck.test.mjs, tests/mixDuckAlign.test.mjs, tests/mixDuckSmooth.test.mjs.
+- src/mixDuck.js - ducking envelope for mixing voice under music; exports DUCK_FRAME_MS, DEFAULT_DUCK, duckEnvelope, gainAtSample, resampleMono, combineDuck, alignDuckToMix; imported by mixCore.js, mixSfxRender.js, MixerPanel.jsx; tests/mixDuck.test.mjs, tests/mixDuckAlign.test.mjs, tests/mixDuckSmooth.test.mjs, tests/mixVideoDuck.test.mjs.
 - src/mixEdgeCrop.js - pure edge-crop maths for the Mixer; exports edgeCropMove; imported by mixerGestures.js, MixerPanel.jsx; tests/mixEdgeCrop.test.mjs.
 - src/mixEngine.js - live mix engine over an AudioContext-like object; exports createMixEngine; imported by MixerPanel.jsx; tests/mixEngine.test.mjs, tests/mixEngineLimiter.test.mjs, tests/mixEngineSfx.test.mjs.
 - src/mixExport.js - renders a voice+music mix and encodes a stereo WAV; exports renderMix, encodeStereoWav; imported by MixerPanel.jsx; tests/mixExport.test.mjs.
 - src/mixHistory.js - pure immutable undo/redo history over plain state objects; exports createHistory, push, undo, redo, canUndo, canRedo; imported by MixerPanel.jsx; tests/mixHistory.test.mjs.
 - src/mixLayout.js - pure layout helpers for the Mixer strip; exports clipLayout, peakWindow; imported by mixerDraw.js, MixerPanel.jsx; tests/mixLayout.test.mjs.
 - src/mixLoad.js - music file guard and loader for the mixer; exports MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS, MUSIC_EXTENSIONS, musicFileRejection, loadMusicFile; imported by mixSfxLane.js, mixBrowse.js, MixerPanel.jsx; tests/mixLoad.test.mjs.
+- src/mixLaneSize.js - lane height from the video size slider; exports BASE_LANE_PX, laneHeightPx; imported by MixerPanel.jsx; tests/mixLaneSize.test.mjs and tests/mixerVideoUiSource.test.mjs.
 - src/mixPlan.js - pure mix plan shared by the live preview graph and the offline export graph; exports MAX_MIX_VOICE_SECONDS, MAX_FADE_SECONDS, DEFAULT_PARAMS, normalizeParams, clampStartSec, parseOffsetTime, buildMixPlan, fadeValueAt, scheduleAt, peakBound; imported by mixExport.js, mixEngine.js, MixerPanel.jsx, App.jsx; tests/mixPlan.test.mjs.
 - src/mixPositionStore.js - persisted Mixer play position in localStorage; exports STORE_KEY, readMixerPosition, writeMixerPosition, restoreMixerPosition; imported by MixerPanel.jsx; tests/mixPositionStore.test.mjs.
 - src/mixRange.js - pure preview-range maths for the Mixer; exports MIN_RANGE_SECONDS, normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix; imported by MixerPanel.jsx; tests/mixRange.test.mjs.
@@ -132,7 +133,7 @@ Built from the code as of version 0.2.323-beta (2026-12-15). One line per src mo
 
 ## Historical component block ranges (0.2.310-beta; not current)
 
-The current tree is 0.2.323-beta: src/App.jsx 2797 lines, src/MixerPanel.jsx 3851 lines, src/ClipEditor.jsx 1624 lines. The ranges below are the 0.2.310 snapshot kept for traceability; they are not current ranges and are not to be used as current block boundaries.
+The current tree is 0.2.325-beta: src/App.jsx 2797 lines, src/MixerPanel.jsx 3948 lines, src/ClipEditor.jsx 1624 lines. The ranges below are the 0.2.310 snapshot kept for traceability; they are not current ranges and are not to be used as current block boundaries.
 
 - src/App.jsx (2987 lines, historical): imports 1-50; module-level storage/services 52-53, plural 55, formatClock 57, selectionTopRight 64, PlayerSeekBar 108, ActiveChunkRow 123, FontWeightControl 134, LeadingControl 151, TextToggle 168, MAP_MAX_TRIES 183, mixToMono 186, downloadBlob 198; App default export at 209; 72 `useState(` calls; 49 `const (handle|on)...` handlers; 30 `useEffect(` calls; main JSX return at 2440, file ends 2987.
 - src/MixerPanel.jsx (3845 lines, historical): imports 1-46; constants 48-60 (DRAG_THRESHOLD_PX, DRAG_COMMIT_MS, POSITION_COMMIT_MS, SFX_ROW_HEIGHT, SFX_MAX_ROWS, getSfxRowTop); MixerPanel default export at 62; 56 useState calls; 74 `const (handle|on)...` handlers; 34 `useEffect(` calls; JSX return at 3361, file ends 3845.
