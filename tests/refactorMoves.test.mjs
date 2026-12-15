@@ -80,3 +80,15 @@ test('ChunkSizeCard is defined only in src/ChunkSizeCard.jsx and App.jsx imports
   assert.ok(card.includes('aria-label="Chunk size"'), 'the card lives in ChunkSizeCard.jsx');
   assert.equal(/(useState|useEffect|useRef|useMemo)\s*\(/.test(card), false, 'ChunkSizeCard has no hooks');
 });
+
+test('TextIconRow is defined only in src/TextIconRow.jsx and App.jsx imports and renders it once', () => {
+  const textIconRow = readFileSync(new URL('../src/TextIconRow.jsx', import.meta.url), 'utf8');
+  assert.ok(textIconRow.includes('export function TextIconRow('), 'TextIconRow must be exported from its own file');
+  assert.ok(!app.includes('function TextIconRow'), 'TextIconRow must not be declared in App.jsx');
+  assert.ok(app.includes("import { TextIconRow } from './TextIconRow.jsx';"), 'App.jsx imports TextIconRow');
+  assert.equal((app.match(/<TextIconRow/g) || []).length, 1, 'App.jsx renders TextIconRow exactly once');
+  // If the block were pasted back into App.jsx, the start-text-btn absence assertion fails.
+  assert.equal(app.includes('start-text-btn'), false, 'the icon row JSX is gone from App.jsx');
+  assert.ok(textIconRow.includes('start-text-btn'), 'the icon row lives in TextIconRow.jsx');
+  assert.equal(/(useState|useEffect|useRef|memo|fetch|requestSpeech)\s*\(/.test(textIconRow), false, 'TextIconRow has no hooks or network calls');
+});

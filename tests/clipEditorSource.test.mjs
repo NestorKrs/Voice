@@ -8,6 +8,7 @@ const seekBarSource = readFileSync(new URL('../src/PlayerSeekBar.jsx', import.me
 const playerBarSource = readFileSync(new URL('../src/PlayerBar.jsx', import.meta.url), 'utf8');
 const drawSource = readFileSync(new URL('../src/clipDraw.js', import.meta.url), 'utf8');
 const displaySource = readFileSync(new URL('../src/DisplayControls.jsx', import.meta.url), 'utf8');
+const textIconRowSource = readFileSync(new URL('../src/TextIconRow.jsx', import.meta.url), 'utf8');
 
 test('ClipEditor source has the required declaration, imports and visible strings', () => {
   assert.ok(source.includes('export default function ClipEditor'));
@@ -214,7 +215,7 @@ test('ClipEditor names exported files from the clip text', () => {
 test('Start Reading is disabled while the clip editor is open', () => {
   assert.ok(appSource.includes('const canStart = !editorOpen &&'));
   assert.ok(appSource.includes('Close the clip editor before starting to read.'));
-  assert.ok(appSource.includes('disabled={!canStart}'));
+  assert.ok(textIconRowSource.includes('disabled={!canStart}'));
 });
 
 test('clip rows reorder visually by grip drag without changing cuts or exports', () => {

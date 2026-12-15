@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.323-beta - 2026-12-15
+- Move: the Text panel icon row moved into src/TextIconRow.jsx (pure move, no behaviour change).
+
 ## 0.2.322-beta - 2026-12-15
 - Fix: Mixer picker FileList copy, engine reload only on voice/music identity, dock lane alignment and column wrap, clip push opens the Mixer, and range overlay pointer events.
 
