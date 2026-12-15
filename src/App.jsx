@@ -42,6 +42,8 @@ import PlayerBar from './PlayerBar.jsx';
 import LibraryPanel from './LibraryPanel.jsx';
 import MixerPanel from './MixerPanel.jsx';
 import ProjectsCard from './ProjectsCard.jsx';
+import DownloadFormatCard from './DownloadFormatCard.jsx';
+import StatusBar from './StatusBar.jsx';
 import { MixerErrorBoundary } from './MixerErrorBoundary.jsx';
 import { audioKeyFrom } from './clipMarkerStore.js';
 import { loadEditorAudio } from './clipEditorLoad.js';
@@ -2798,31 +2800,7 @@ export default function App() {
               </div>
             </div>
           </section>
-          <section className="settings-card">
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">Download format</span></div>
-              <div className="segmented-text-picker wide">
-                <TextToggle
-                  onClick={() => handleDownloadFormatChange('wav')}
-                  selected={downloadFormatInput === 'wav'}
-                  title="WAV format"
-                  ariaLabel="WAV format"
-                >
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-                  <span>WAV</span>
-                </TextToggle>
-                <TextToggle
-                  onClick={() => handleDownloadFormatChange('mp3')}
-                  selected={downloadFormatInput === 'mp3'}
-                  title="MP3 format"
-                  ariaLabel="MP3 format"
-                >
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-                  <span>MP3</span>
-                </TextToggle>
-              </div>
-            </div>
-          </section>
+          <DownloadFormatCard downloadFormatInput={downloadFormatInput} handleDownloadFormatChange={handleDownloadFormatChange} />
           <ProjectsCard
             projectList={projectList}
             projectCacheCounts={projectCacheCounts}
@@ -2861,15 +2839,7 @@ export default function App() {
             <button className="btn-primary footer-save" onClick={() => { handleSaveSettings(); setDrawerOpen(false); focusIfConnected(drawerOpenerRef.current); }}>Save settings</button>
           </div>
         </aside>
-      <div className={statusIsError ? 'statusbar err' : 'statusbar'} onClick={() => setShowEvents((v) => !v)}>
-        {events[0] || 'ready'}
-        {selectedChars > 0 ? <span className="status-selected">Selected: {selectedChars} chars</span> : null}
-      </div>
-      {showEvents ? (
-        <div className="eventlist">
-          {events.map((e, i) => (<div key={i}>{e}</div>))}
-        </div>
-      ) : null}
+      <StatusBar statusIsError={statusIsError} events={events} selectedChars={selectedChars} showEvents={showEvents} setShowEvents={setShowEvents} />
       {shortcutsOpen ? <ShortcutsPanel view={editorOpen ? 'editor' : (mixerOpen ? 'mixer' : (textFullscreen ? 'text' : 'general'))} onClose={() => { setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); }} /> : null}
     </div>
   );

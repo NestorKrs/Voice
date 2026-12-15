@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.320-beta - 2026-12-15
+- Move: the Download format card moved into src/DownloadFormatCard.jsx (pure move, no behaviour change).
+- Move: the status bar and event log moved into src/StatusBar.jsx (pure move, no behaviour change).
+
 ## 0.2.319-beta - 2026-12-15
 - Fix: the tag library stops the player whenever it is open and the text is playing or paused, so Insert is enabled even if the library was already open before playback started or while paused.
 

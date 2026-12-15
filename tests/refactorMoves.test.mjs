@@ -32,3 +32,27 @@ test('ProjectsCard is defined only in src/ProjectsCard.jsx and App.jsx imports a
   assert.equal(app.includes('className="settings-card projects-card"'), false, 'the projects card JSX is gone from App.jsx');
   assert.ok(projectsCard.includes('className="settings-card projects-card"'), 'the projects card lives in ProjectsCard.jsx');
 });
+
+test('DownloadFormatCard is defined only in src/DownloadFormatCard.jsx and App.jsx imports and renders it once', () => {
+  const card = readFileSync(new URL('../src/DownloadFormatCard.jsx', import.meta.url), 'utf8');
+  assert.ok(card.includes('export default function DownloadFormatCard('), 'DownloadFormatCard must be exported from its own file');
+  assert.ok(!app.includes('function DownloadFormatCard'), 'DownloadFormatCard must not be declared in App.jsx');
+  assert.ok(app.includes("import DownloadFormatCard from './DownloadFormatCard.jsx';"), 'App.jsx imports DownloadFormatCard');
+  assert.equal((app.match(/<DownloadFormatCard/g) || []).length, 1, 'App.jsx renders DownloadFormatCard exactly once');
+  // If the block were pasted back into App.jsx, the 'WAV format' absence assertion fails.
+  assert.equal(app.includes('WAV format'), false, 'the Download format JSX is gone from App.jsx');
+  assert.ok(card.includes('WAV format'), 'the card lives in DownloadFormatCard.jsx');
+  assert.equal(/(useState|useEffect|useRef|useMemo)\s*\(/.test(card), false, 'DownloadFormatCard has no hooks');
+});
+
+test('StatusBar is defined only in src/StatusBar.jsx and App.jsx imports and renders it once', () => {
+  const statusBar = readFileSync(new URL('../src/StatusBar.jsx', import.meta.url), 'utf8');
+  assert.ok(statusBar.includes('export default function StatusBar('), 'StatusBar must be exported from its own file');
+  assert.ok(!app.includes('function StatusBar'), 'StatusBar must not be declared in App.jsx');
+  assert.ok(app.includes("import StatusBar from './StatusBar.jsx';"), 'App.jsx imports StatusBar');
+  assert.equal((app.match(/<StatusBar/g) || []).length, 1, 'App.jsx renders StatusBar exactly once');
+  // If the block were pasted back into App.jsx, the 'statusbar' absence assertion fails.
+  assert.equal(app.includes('statusbar'), false, 'the status bar JSX is gone from App.jsx');
+  assert.ok(statusBar.includes('statusbar'), 'the status bar lives in StatusBar.jsx');
+  assert.equal(/(useState|useEffect|useRef|useMemo)\s*\(/.test(statusBar), false, 'StatusBar has no hooks');
+});
