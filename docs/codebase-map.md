@@ -11,7 +11,7 @@ Built from the code as of version 0.2.323-beta (2026-12-15). One line per src mo
 - src/ChunkSizeCard.jsx - the Chunk size / lookahead / daily limit card in the settings drawer; export ChunkSizeCard; imported by App.jsx; tests/refactorMoves.test.mjs reads it by path.
 - src/ChunkList.jsx - the reader chunk list (rows plus the chunk-list wrapper); default export ChunkList; imported by App.jsx; tests/chunkRowSource.test.mjs, tests/progressStore.test.mjs and tests/refactorMoves.test.mjs read it by path.
 - src/DisplayControls.jsx - the settings drawer's font weight, leading and text toggle controls; exports FontWeightControl, LeadingControl, TextToggle; imported by App.jsx; tests/refactorMoves.test.mjs reads it by path.
-- src/ClipEditor.jsx - the clip editor component; default export ClipEditor; imported by App.jsx; 19 test files read src/ClipEditor.jsx by name; tests/clipEditorSource.test.mjs and other source-scan tests.
+- src/ClipEditor.jsx - the clip editor component; default export ClipEditor; imported by App.jsx; 20 test files read src/ClipEditor.jsx by name; tests/clipEditorSource.test.mjs and other source-scan tests.
 - src/ErrorBoundary.jsx - top-level error boundary around <App /> with a Reload fallback; default export ErrorBoundary; imported by main.jsx; no test file.
 - src/LibraryPanel.jsx - tag library panel; default export LibraryPanel; imported by App.jsx; tests/libraryPanelSource.test.mjs, tests/libraryRowState.test.mjs, tests/libraryReaderSource.test.mjs, tests/libraryLayoutSource.test.mjs.
 - src/PlayerBar.jsx - the player bar footer (transport and the start button); default export PlayerBar; imported by App.jsx; tests/mixerBarHiddenSource.test.mjs, tests/mixerFullWidthSource.test.mjs, tests/mixerFullscreenSource.test.mjs, tests/mixerBarControlSource.test.mjs and tests/refactorMoves.test.mjs read it by path.
@@ -21,7 +21,7 @@ Built from the code as of version 0.2.323-beta (2026-12-15). One line per src mo
 - src/MixerBlocks.jsx - lane of clip blocks over the Mixer voice strip; default export MixerBlocks; imported by MixerPanel.jsx; tests/mixerBlocksSource.test.mjs.
 - src/MixerBrowser.jsx - Mixer folder browser panel; default export MixerBrowser; imported by MixerPanel.jsx; tests/mixerBrowserSource.test.mjs, tests/mixerBrowserTreeSource.test.mjs, tests/mixerBrowserPreviewSource.test.mjs, tests/mixerBrowserRememberSource.test.mjs, tests/mixerBrowserErrorIconsSource.test.mjs, tests/mixerBrowserFiveIdeasSource.test.mjs.
 - src/MixerErrorBoundary.jsx - error boundary around the whole MixerPanel with a Close fallback; export MixerErrorBoundary; imported by App.jsx; no test file.
-- src/MixerPanel.jsx - the Mixer panel component; default export MixerPanel; imported by App.jsx; 93 test files read src/MixerPanel.jsx by name (grep -rl "src/MixerPanel.jsx" tests).
+- src/MixerPanel.jsx - the Mixer panel component; default export MixerPanel; imported by App.jsx; 94 test files read src/MixerPanel.jsx by name (grep -rl "src/MixerPanel.jsx" tests).
 - src/MixerVideo.jsx - Mixer video reference and video audio lane; exports VIDEO_ERROR_TEXT, videoFormatError, MixerVideo, VideoAudioLane; imported by MixerPanel.jsx; 12 test files read src/MixerVideo.jsx by name.
 - src/VideoPanelBoundary.jsx - error boundary for the video dock only with a Remove video fallback; export VideoPanelBoundary; imported by MixerPanel.jsx; tests/mixerVideoSplitSource.test.mjs.
 - src/VideoRail.jsx - empty-video strip with picker, drag highlight and rejection title; export VideoStrip; imported by MixerPanel.jsx; tests/mixerVideoRailSource.test.mjs.
@@ -132,7 +132,7 @@ Built from the code as of version 0.2.323-beta (2026-12-15). One line per src mo
 
 ## Historical component block ranges (0.2.310-beta; not current)
 
-The current tree is 0.2.323-beta: src/App.jsx 2797 lines, src/MixerPanel.jsx 3844 lines, src/ClipEditor.jsx 1624 lines. The ranges below are the 0.2.310 snapshot kept for traceability; they are not current ranges and are not to be used as current block boundaries.
+The current tree is 0.2.323-beta: src/App.jsx 2797 lines, src/MixerPanel.jsx 3851 lines, src/ClipEditor.jsx 1624 lines. The ranges below are the 0.2.310 snapshot kept for traceability; they are not current ranges and are not to be used as current block boundaries.
 
 - src/App.jsx (2987 lines, historical): imports 1-50; module-level storage/services 52-53, plural 55, formatClock 57, selectionTopRight 64, PlayerSeekBar 108, ActiveChunkRow 123, FontWeightControl 134, LeadingControl 151, TextToggle 168, MAP_MAX_TRIES 183, mixToMono 186, downloadBlob 198; App default export at 209; 72 `useState(` calls; 49 `const (handle|on)...` handlers; 30 `useEffect(` calls; main JSX return at 2440, file ends 2987.
 - src/MixerPanel.jsx (3845 lines, historical): imports 1-46; constants 48-60 (DRAG_THRESHOLD_PX, DRAG_COMMIT_MS, POSITION_COMMIT_MS, SFX_ROW_HEIGHT, SFX_MAX_ROWS, getSfxRowTop); MixerPanel default export at 62; 56 useState calls; 74 `const (handle|on)...` handlers; 34 `useEffect(` calls; JSX return at 3361, file ends 3845.

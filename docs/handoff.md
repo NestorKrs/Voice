@@ -1,52 +1,46 @@
 # Handoff
 
-Date: 2026-12-15. Version: 0.2.323-beta. Backup counter: 1 in docs/backup-log.md (no BACKUP DUE).
+Date: 2026-12-15. Version: 0.2.323-beta (no bump: no move finished). Backup counter: 1 in docs/backup-log.md (no BACKUP DUE).
 
 ## What was done
 
-Bug-fix batch for six Mixer reports, one PATCH 0.2.321 -> 0.2.322: (1) the video strip picker copies the FileList with Array.from before resetting the input, so clicking Load video and choosing one file loads it instead of showing "Drop one video file at a time."; (2) the engine effect depends on voiceInfo and musicInfo only, because redraw is a canvas draw trigger and closing/reloading the engine on every timeline resize reset the playhead and stopped playback (the cause of the size-slider and folder-panel resets); (3) the dock gets a measured margin-top to the voice lane top and .mixer-timeline-column wraps, so the dock starts on the lanes instead of above them and opening the folder panel cannot squeeze the lanes to zero; (4) pushing a clip clears the restored session, closes the clip editor and opens the Mixer with the clip on the voice lane; (5) the range overlay has pointer-events: none (its Zoom button auto), so SFX and music can be selected and dragged while the range is on. Tests: new and retargeted source scans in mixerVideoDockSource, mixerVideoPanelSource, mixerTrimHandlesSource, mixerSfxLaneSource, mixerPushSource, mixerSessionSource and mixerRangeSnapZoomSource. Bookkeeping 0.2.321 -> 0.2.322, one CHANGELOG entry, backup counter 2 -> 3. Scope correction: docs/lessons.md was reverted to its original two lines because the task did not require it; it is not in the changed-file set.
-
-20261215-2 (0.2.323-beta): E4 step 5 quick version, one pure move out of App.jsx by the fixed rule (A = Text panel icon row -> src/TextIconRow.jsx); B none, so Task 3 SKIPPED. Task 1 map DONE (docs/reader-step5-map.md, 62 lines); Task 2 move A DONE (App.jsx 2811 -> 2797, 16-line block to one element plus one import, body diff empty, 2 retargets); Task 3 move B SKIPPED (no second qualifying candidate); Task 4 move tests DONE (tests/refactorMoves.test.mjs 82 -> 94, one move test, npm test 2326/0/10); Task 5 handoff DONE (this file, docs/codebase-map.md 147, docs/refactor-handoff.md 114, docs/batch.md Status, package.json 0.2.322 -> 0.2.323, one CHANGELOG Move line, backup counter 0 -> 1).
+20261215-3 (0.2.323-beta): E5 refactor, move pure module-level helpers out of App.jsx and MixerPanel.jsx into plain .js modules. All three moves SKIPPED by the fixed rule: App.jsx has 2 qualifying functions (plural, mixToMono), MixerPanel.jsx 2 (signedOffsetText, getSfxRowTop; decodeAudio sits after the component and fails rule a), ClipEditor.jsx 0. Fewer than 3 per file, so each move is SKIPPED. No code, package.json, CHANGELOG or counter change.
+Task 1 DONE (docs/reader-step6-map.md, 82 lines). Task 2 SKIPPED (2 < 3). Task 3 SKIPPED (2 < 3). Task 4 SKIPPED (neither 2 nor 3). Task 5 DONE (this file, the map, the refactor handoff, the codebase map and the batch Status). Task 6 DONE (final check in the report).
+Carried over from 20261215-2: the Text panel icon row moved to src/TextIconRow.jsx (0.2.323-beta); that is the last code change.
 
 ## Verified here
 
-- Full npm test: 2326 pass, 0 fail, 10 suites (tee'd to /root/outbox/review/20261215-044836/npm-test.txt).
-- Focused source scans: refactorMoves.test.mjs 94 lines with one new TextIconRow move test; auditLeftoversSource.test.mjs 55 lines with the new textIconRow read (3c lines 38-39 retargeted); clipEditorSource.test.mjs 753 lines with the new textIconRowSource read (the disabled={!canStart} assertion retargeted).
-- node --check: the three changed .js/.mjs files ok; the .jsx and .css cannot be checked here, the owner's vship build is the real check.
-- App.jsx duplicate check: only the known `const chunks` false positive; `commit` no longer in the file.
-- Wiring proof: App.jsx imports TextIconRow from './TextIconRow.jsx' and renders it once; TextIconRow.jsx exports it and contains none of useState/useEffect/useRef/memo/fetch/requestSpeech; the 16-line block diff against /tmp/blockA.txt (leading indentation normalized) is empty.
-- Order proof: the element sits where the div was, the import is next to the other component imports, and the new move test fails if the block is pasted back into App.jsx (the absence assertion).
+- Full npm test, final and unfiltered: 2326 pass, 0 fail, 10 suites, 0 skipped. The baseline before any edit was the same 2326/0/10.
+- docs/reader-step6-map.md: 82 lines (cap 90).
+- docs/refactor-handoff.md: header stamp 0.2.323-beta, line-gain and fresh-wc lines 3851/1624/2797, E5 SKIPPED bullet, stale 3844 recorded as history.
+- docs/codebase-map.md: coverage loop prints no MISSING for any src file; MixerPanel 3851, 94 test files read it, ClipEditor 20.
+- grep -rn "appHelpers\|mixerHelpers" src tests: exit 1, no output.
+- node --check: NOT RUN (no .js/.mjs changed; .jsx/.css cannot be compiled here). App.jsx duplicate check: NOT RUN (no App.jsx edit).
+- The .jsx build and the rebuilt app are unproven here; the owner's vship build is the real check.
 
 ## Owner must test live
 
-1. Load a video via the empty strip's Load video button and pick one file: it must load, not show the drop-one message. Then replace and remove, and load another.
-2. Play the mixer, drag the video size slider: playback must continue and the playhead must stay. Open/close the folder panel with F while playing: the playhead must not reset.
-3. Load a video and check the dock starts at the voice lane top, not above the lanes; with the folder panel open and a narrow window, confirm the lanes do not collapse to zero.
-4. Push a clip from the clip editor: the clip editor must close and the Mixer must open with the clip on the voice lane, not in the chunk dropdown.
-5. Turn the range on and select/drag SFX and music: selection and drag must work.
-6. Rebuild with the owner's vship build (the .jsx/.css cannot be compiled here) and live-check 1-8; expect 0 lint warnings.
-7. The .jsx build and the rebuilt app are unproven here; the owner's build is the real check.
-8. Live-check the moved Text panel icon row: Start Reading, the three stats, Load file, Clear text, Toggle text fullscreen, and the hidden file input's accept; confirm the row looks and behaves as before, the Requests counter never changes, nothing else on the page moves or changes, and no new lint warnings.
+1. Nothing visible should change (no code edited). Open the app, the Mixer and the clip editor once each and press play; the Requests counter must not change.
+2. Run the owner's vship build and lint; expect 0 new warnings and no JSX undefined-name error (no helper moved, so no import can be missing).
+3. Then the separate bug-fix batch for the behaviours reported broken after 0.2.313, which needs the owner's list of symptoms.
 
 ## Known bugs
 
-- None known in code after this batch. Unproven until live: the .jsx compile, the rebuilt app and the live mixer behaviors above.
-- Known breakage after 0.2.313: a few behaviours were reported broken after 0.2.313; this batch fixed the six reported here, but the older list is unchanged.
+- None known in code after this batch. Unproven until live: the build and the app (no build, no browser here).
+- Known breakage after 0.2.313 is a separate batch: not diagnosed or fixed here.
 
 ## Open decisions
 
-- The dock is aligned to the voice lane top with its content height; the owner described "from the voice lane to the video lane". If they want the dock bottom pinned to the video lane bottom, that is a follow-up.
-- The clip push closes the clip editor and opens the Mixer; if the owner wants the editor to stay open behind the mixer, that is a follow-up.
-- The range overlay pointer-events fix is CSS-only; if selection still fails live, the next step is the range drag handlers.
+- None new. The E5 skip is a rule outcome, not a design choice; if the owner wants a move anyway, the fixed rule must change first.
 
 ## Next steps
 
-1. Owner runs lint and the vship build, live-checks items 1-8, then commits (vship for code/tests/config, vdocs for docs).
+1. Owner runs lint and the vship build, live-checks item 1, commits (vdocs for the docs).
 2. Backup counter is 1; the owner's backup message resets it.
-3. If any live check fails, send the status-bar line and the panel; the next batch fixes that path.
+3. If a live check fails, send the status-bar line and the panel; the next batch fixes that path.
+4. Then the separate bug-fix batch (needs the symptoms) and the speed measurement (needs a build and the browser).
 
 ## Files not yet committed
 
-Carried over from batch 20261215-1 (still uncommitted on the P75): src/App.jsx (2797, includes this batch), tests/auditLeftoversSource.test.mjs (55), tests/refactorMoves.test.mjs (94), tests/clipEditorSource.test.mjs (753), docs/refactor-handoff.md (114), docs/reader-step5-map.md (62, new), docs/codebase-map.md (147), docs/batch.md (37, Status line changed).
-
-This batch: src/TextIconRow.jsx (19, new), package.json (22), CHANGELOG.md (1363), docs/backup-log.md (111), docs/handoff.md (this file).
+This batch (docs only): docs/reader-step6-map.md (new), docs/refactor-handoff.md, docs/codebase-map.md, docs/handoff.md (this file), docs/batch.md (Status line changed).
+Carried over from 20261215-2: src/App.jsx (2797), tests/refactorMoves.test.mjs (94), docs/reader-step5-map.md (62), docs/refactor-handoff.md and docs/codebase-map.md (listed above), docs/batch.md (Status changed). No src, test or package file changed in this batch.
