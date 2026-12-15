@@ -1,11 +1,12 @@
 # Codebase map
 
-Built from the code as of version 0.2.310-beta (2026-12-14). One line per src module: path, purpose, exports (`grep -n "^export"`), importers (`grep -rln "from './<name>.js'" src`), and the test file (ls tests). "tests only" means no src file imports it.
+Built from the code as of version 0.2.320-beta (2026-12-15). One line per src module: path, purpose, exports (`grep -n "^export"`), importers (`grep -rln "from './<name>.js'" src`), and the test file (ls tests). "tests only" means no src file imports it.
 
 ## src modules
 
 - src/App.css - layout styles; no exports; imported by main.jsx through a side-effect `import './App.css'`, not a `from` import; no test file.
 - src/App.jsx - the whole page in one component; default export App; imported by main.jsx; 51 test files read src/App.jsx by name (grep -rl "src/App.jsx" tests); source scans include app_catch, pausesWiringSource, spokenTextSource, statusPrefixSource, editorModeSource, spaceToggleSource, shortcutsPanelSource, projectsUiSource, projectsWiringSource, startResetSource, clipEditorGatingSource, resetPathsSource, stopKeepsChunkSource, libraryReaderSource, libraryPanelSource, libraryLayoutSource, slashMenuSource, clipEditorSource, fishVoiceRowSource, staleNotesSource, downloadHelpersSource, favicon, viteBase.
+- src/DownloadFormatCard.jsx - the Download format card (WAV/MP3 picker) in the settings drawer; default export DownloadFormatCard; imported by App.jsx; tests/refactorMoves.test.mjs reads it by path.
 - src/ClipEditor.jsx - the clip editor component; default export ClipEditor; imported by App.jsx; 19 test files read src/ClipEditor.jsx by name; tests/clipEditorSource.test.mjs and other source-scan tests.
 - src/ErrorBoundary.jsx - top-level error boundary around <App /> with a Reload fallback; default export ErrorBoundary; imported by main.jsx; no test file.
 - src/LibraryPanel.jsx - tag library panel; default export LibraryPanel; imported by App.jsx; tests/libraryPanelSource.test.mjs, tests/libraryRowState.test.mjs, tests/libraryReaderSource.test.mjs, tests/libraryLayoutSource.test.mjs.
@@ -102,6 +103,7 @@ Built from the code as of version 0.2.310-beta (2026-12-14). One line per src mo
 - src/settingsStore.js - settings, key and text in localStorage; exports DEFAULT_SETTINGS, loadSettings, saveSettings, loadText, saveText, hasKey, saveKey, clearKey, clearKeyOutcome, readKey; imported by wiring.js, App.jsx; tests/settingsStore.test.mjs.
 - src/shortcuts.js - keyboard shortcut catalog grouped by view; exports SHORTCUT_GROUPS, groupsFor, allShortcuts; imported by App.jsx; tests/shortcuts.test.mjs, tests/shortcutsPanelSource.test.mjs.
 - src/ShortcutsPanel.jsx - shortcuts panel component; exports ShortcutsPanel; imported by App.jsx; tests/shortcutsPanelSource.test.mjs.
+- src/StatusBar.jsx - the status bar and event log; default export StatusBar; imported by App.jsx; tests/refactorMoves.test.mjs reads it by path.
 - src/silenceMap.js - RMS pause finder; exports SILENCE_FRAME_SECONDS, DEFAULT_MIN_SILENCE, defaultThreshold, findSilences; imported by ClipEditor.jsx, MixerPanel.jsx, App.jsx; tests/silenceMap.test.mjs.
 - src/slashMenu.js - / command menu model; exports BREAK_PRESETS, parseSlashInput, moveHighlight, slashGroupNames, slashEntries, slashContext; imported by App.jsx; tests/slashMenu.test.mjs, tests/slashMenuSource.test.mjs.
 - src/speechClient.js - the only network module; exports MODEL, ENDPOINT, classifyError, requestSpeech; imported by wiring.js; tests/speechClient.test.mjs.
@@ -119,11 +121,13 @@ Built from the code as of version 0.2.310-beta (2026-12-14). One line per src mo
 - src/wiring.js - builds services and the speak function; exports makeSpeak, keyArgs, createServices; imported by App.jsx; tests/wiring.test.mjs.
 - src/zipStore.js - stored ZIP writer; exports crc32, createZip, zipChunks; imported by App.jsx; tests/zipStore.test.mjs.
 
-## Component block ranges (as of 0.2.310-beta)
+## Historical component block ranges (0.2.310-beta; not current)
 
-- src/App.jsx (2987 lines): imports 1-50; module-level storage/services 52-53, plural 55, formatClock 57, selectionTopRight 64, PlayerSeekBar 108, ActiveChunkRow 123, FontWeightControl 134, LeadingControl 151, TextToggle 168, MAP_MAX_TRIES 183, mixToMono 186, downloadBlob 198; App default export at 209; 72 `useState(` calls; 49 `const (handle|on)...` handlers; 30 `useEffect(` calls; main JSX return at 2440, file ends 2987.
-- src/MixerPanel.jsx (3845 lines): imports 1-46; constants 48-60 (DRAG_THRESHOLD_PX, DRAG_COMMIT_MS, POSITION_COMMIT_MS, SFX_ROW_HEIGHT, SFX_MAX_ROWS, getSfxRowTop); MixerPanel default export at 62; 56 useState calls; 74 `const (handle|on)...` handlers; 34 `useEffect(` calls; JSX return at 3361, file ends 3845.
-- src/ClipEditor.jsx (1624 lines): imports 1-21; constants 23-24 (SHORT_CLIP_MS, POSITION_COMMIT_MS); ClipEditor default export at 26; 26 useState calls; 5 `const (handle|on)...` handlers; 24 `useEffect(` calls; JSX return at 1330, file ends 1624.
+The current tree is 0.2.320-beta: src/App.jsx 2846 lines, src/MixerPanel.jsx 3844 lines, src/ClipEditor.jsx 1624 lines. The ranges below are the 0.2.310 snapshot kept for traceability; they are not current ranges and are not to be used as current block boundaries.
+
+- src/App.jsx (2987 lines, historical): imports 1-50; module-level storage/services 52-53, plural 55, formatClock 57, selectionTopRight 64, PlayerSeekBar 108, ActiveChunkRow 123, FontWeightControl 134, LeadingControl 151, TextToggle 168, MAP_MAX_TRIES 183, mixToMono 186, downloadBlob 198; App default export at 209; 72 `useState(` calls; 49 `const (handle|on)...` handlers; 30 `useEffect(` calls; main JSX return at 2440, file ends 2987.
+- src/MixerPanel.jsx (3845 lines, historical): imports 1-46; constants 48-60 (DRAG_THRESHOLD_PX, DRAG_COMMIT_MS, POSITION_COMMIT_MS, SFX_ROW_HEIGHT, SFX_MAX_ROWS, getSfxRowTop); MixerPanel default export at 62; 56 useState calls; 74 `const (handle|on)...` handlers; 34 `useEffect(` calls; JSX return at 3361, file ends 3845.
+- src/ClipEditor.jsx (1624 lines, historical): imports 1-21; constants 23-24 (SHORT_CLIP_MS, POSITION_COMMIT_MS); ClipEditor default export at 26; 26 useState calls; 5 `const (handle|on)...` handlers; 24 `useEffect(` calls; JSX return at 1330, file ends 1624.
 
 ## Dead or unwired code
 
