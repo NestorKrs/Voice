@@ -42,6 +42,8 @@ import PlayerBar from './PlayerBar.jsx';
 import LibraryPanel from './LibraryPanel.jsx';
 import MixerPanel from './MixerPanel.jsx';
 import ProjectsCard from './ProjectsCard.jsx';
+import { ApiKeyCard } from './ApiKeyCard.jsx';
+import { ChunkSizeCard } from './ChunkSizeCard.jsx';
 import DownloadFormatCard from './DownloadFormatCard.jsx';
 import StatusBar from './StatusBar.jsx';
 import { MixerErrorBoundary } from './MixerErrorBoundary.jsx';
@@ -2014,13 +2016,16 @@ export default function App() {
       setPushedVoices((prev) => prev.map((voice) => (voice.clipId === clip.clipId ? entry : voice)));
       setPushedVoiceId(entry.value);
       logEvent('Pushed ' + existing.label + ' to the Mixer voice lane');
-      return null;
+    } else {
+      const label = mixerClipLabel(clip.name, clip.rowNumber, pushedVoices.map((voice) => voice.label));
+      const entry = { value: 'clip:' + clip.clipId, label, clipId: clip.clipId, samples: clip.samples, rate: clip.rate };
+      setPushedVoices((prev) => [entry, ...prev.filter((voice) => voice.clipId !== clip.clipId)]);
+      setPushedVoiceId(entry.value);
+      logEvent('Pushed ' + label + ' to the Mixer voice lane');
     }
-    const label = mixerClipLabel(clip.name, clip.rowNumber, pushedVoices.map((voice) => voice.label));
-    const entry = { value: 'clip:' + clip.clipId, label, clipId: clip.clipId, samples: clip.samples, rate: clip.rate };
-    setPushedVoices((prev) => [entry, ...prev.filter((voice) => voice.clipId !== clip.clipId)]);
-    setPushedVoiceId(entry.value);
-    logEvent('Pushed ' + label + ' to the Mixer voice lane');
+    mixerSessionRef.current = null;
+    closeClipEditor();
+    openMixer(true);
     return null;
   };
 
@@ -2645,18 +2650,7 @@ export default function App() {
             </span>
             <button className="close-btn" onClick={() => { setDrawerOpen(false); focusIfConnected(drawerOpenerRef.current); }} aria-label="Close settings" title="Close settings">×</button>
           </div>
-          <section className="settings-card">
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">API key</span></div>
-              <input className="api-key-input" type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="••••••••" aria-label="API key" />
-            </div>
-            <div className="settings-row buttons-row">
-              <div className="row">
-                <button className="btn-primary" onClick={handleSaveKey}>Save</button>
-                <button className="btn-danger" onClick={handleClearKey}>Clear</button>
-              </div>
-            </div>
-          </section>
+          <ApiKeyCard keyInput={keyInput} setKeyInput={setKeyInput} handleSaveKey={handleSaveKey} handleClearKey={handleClearKey} />
           <section className="settings-card">
             <div className="settings-row">
               <div className="row-text"><span className="row-label">Provider</span></div>
@@ -2722,36 +2716,7 @@ export default function App() {
               )}
             </div>
           </section>
-          <section className="settings-card">
-            <div className="settings-row duo">
-              <div className="row-text"><span className="row-label">Chunk size</span></div>
-              <input type="number" value={chunkInput} onChange={(e) => setChunkInput(e.target.value)} className="tiny-input" aria-label="Chunk size" />
-              <div className="row-text"><span className="row-label">Lookahead</span></div>
-              <input type="number" value={lookInput} onChange={(e) => setLookInput(e.target.value)} className="tiny-input" aria-label="Lookahead" />
-            </div>
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">Daily limit</span></div>
-              <div className="segmented-text-picker">
-                <TextToggle
-                  onClick={() => setDailyInput(50)}
-                  selected={dailyInput === 50}
-                  title="50 requests per day"
-                  ariaLabel="50 requests per day"
-                >
-                  50
-                </TextToggle>
-                <TextToggle
-                  onClick={() => setDailyInput(1000)}
-                  selected={dailyInput === 1000}
-                  title="1000 requests per day (needs $10 lifetime credit)"
-                  ariaLabel="1000 requests per day"
-                >
-                  1000
-                </TextToggle>
-              </div>
-            </div>
-            <div className="footnote">1000 needs $10 of lifetime credit purchases on OpenRouter. The app cannot check this.</div>
-          </section>
+          <ChunkSizeCard chunkInput={chunkInput} setChunkInput={setChunkInput} lookInput={lookInput} setLookInput={setLookInput} dailyInput={dailyInput} setDailyInput={setDailyInput} />
           <section className="settings-card">
             <div className="settings-row">
               <div className="row-text"><span className="row-label">Font weight</span></div>

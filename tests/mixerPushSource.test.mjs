@@ -32,6 +32,9 @@ test('App push handler upserts the clip entry and selects it', () => {
   assert.ok(handler.includes('setPushedVoiceId'), 'handler must select the pushed voice');
   assert.ok(handler.includes('voice.clipId !== clip.clipId'), 'handler must not add a second entry for the same clip id');
   assert.ok(handler.includes("logEvent('Pushed ' + label + ' to the Mixer voice lane')"), 'handler must write the status line');
+  assert.ok(handler.includes('mixerSessionRef.current = null'), 'pushing must drop the restored mixer session so the pushed clip wins');
+  assert.ok(handler.includes('closeClipEditor()'), 'pushing must close the clip editor');
+  assert.ok(handler.includes('openMixer(true)'), 'pushing must open the Mixer');
   assert.ok(appSource.includes('const [pushedVoices, setPushedVoices] = useState([])'), 'pushedVoices state must exist');
   assert.ok(appSource.includes('const [pushedVoiceId, setPushedVoiceId] = useState(null)'), 'pushedVoiceId state must exist');
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.322-beta - 2026-12-15
+- Fix: Mixer picker FileList copy, engine reload only on voice/music identity, dock lane alignment and column wrap, clip push opens the Mixer, and range overlay pointer events.
+
+## 0.2.321-beta - 2026-12-15
+- Move: the API key card moved into src/ApiKeyCard.jsx (pure move, no behaviour change).
+- Move: the Chunk size card moved into src/ChunkSizeCard.jsx (pure move, no behaviour change).
+
 ## 0.2.320-beta - 2026-12-15
 - Move: the Download format card moved into src/DownloadFormatCard.jsx (pure move, no behaviour change).
 - Move: the status bar and event log moved into src/StatusBar.jsx (pure move, no behaviour change).

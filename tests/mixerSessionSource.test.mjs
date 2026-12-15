@@ -41,9 +41,10 @@ test('the unmount cleanup snapshots liveRef into the session ref', () => {
   assert.ok(panel.includes('if (sessionRef) sessionRef.current = takeSnapshot'));
 });
 
-test('App clears the session on new text and on a file drop, both ways', () => {
+test('App clears the session on new text, a file drop and a pushed clip', () => {
   const clears = app.split('mixerSessionRef.current = null;').length - 1;
-  assert.equal(clears, 2, 'expected exactly two clears, found ' + clears);
+  assert.equal(clears, 3, 'expected exactly three clears, found ' + clears);
+  assert.ok(app.includes('mixerSessionRef.current = null;\n    closeClipEditor();\n    openMixer(true);'), 'the push path must clear the session and open the Mixer');
   assert.ok(app.includes('sessionRef={mixerSessionRef}'));
   assert.ok(app.includes('const mixerSessionRef = useRef(null);'));
 });

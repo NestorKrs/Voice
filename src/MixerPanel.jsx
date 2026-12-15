@@ -115,6 +115,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   useEffect(() => { hasSelectionRef.current = sfxSelectedIds.length > 0 || musicSelected; }, [sfxSelectedIds, musicSelected]);
   const [rangeArea, setRangeArea] = useState(null);
   const [videoStripBox, setVideoStripBox] = useState(null);
+  const [dockOffset, setDockOffset] = useState(0);
   const [portraitPanelWidth, setPortraitPanelWidth] = useState(null);
   const [playheadBottom, setPlayheadBottom] = useState(null);
   const [boxRect, setBoxRect] = useState(null);
@@ -262,8 +263,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       const voiceLane = voiceTrack && voiceTrack.children[1];
       if (!voiceLane) return;
       const voiceRect = voiceLane.getBoundingClientRect();
+      const timeline = timelineRef.current;
+      setDockOffset(timeline ? Math.max(0, Math.round(voiceRect.top - timeline.getBoundingClientRect().top)) : 0);
       if (!videoUrl) {
-        const timeline = timelineRef.current;
         const musicLaneEl = musicLaneRef.current;
         if (timeline && musicLaneEl) {
           const timelineRect = timeline.getBoundingClientRect();
@@ -1885,7 +1887,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return () => observer.disconnect();
   }, []);
 
-  // Create the engine only when a voice is loaded; close it when the voice goes away or the panel unmounts.
+  // Create the engine only when a voice is loaded; close it when the voice
+  // goes away or the panel unmounts. It now depends on voiceInfo and musicInfo
+  // only: redraw is a canvas draw trigger, so depending on it closed and
+  // reloaded the engine on every timeline resize, resetting the playhead and
+  // stopping it.
   useEffect(() => {
     if (!voiceInfo) {
       if (engineRef.current) {
@@ -1949,7 +1955,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         engineRef.current = null;
       }
     };
-  }, [voiceInfo, musicInfo, redraw]);
+  }, [voiceInfo, musicInfo]);
 
   // Push the committed effects into the engine. Sliced channels are cached
   // by id+trim so a gain or fade change keeps channel identity and the
@@ -3759,7 +3765,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           <div
             ref={dockRef}
             className={'mixer-video-dock' + (dockDragOver ? ' drag-over' : '')}
-            style={{ width: dockSizeValue + 'px' }}
+            style={{ width: dockSizeValue + 'px', marginTop: dockOffset + 'px' }}
             onDragEnter={onDockDragEnter}
             onDragOver={onDockDragOver}
             onDragLeave={onDockDragLeave}

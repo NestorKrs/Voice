@@ -40,3 +40,14 @@ test('range edges are faded coral dashes over a slight wash', () => {
   assert.ok(!band.includes('var(--accent)'), 'band edges no longer teal solid');
   assert.ok(band.includes('2px dashed color-mix(in srgb, var(--danger) 65%, transparent)'), 'band edges faded coral dashed');
 });
+
+test('the range overlay never blocks lane selection, but its Zoom button stays clickable', () => {
+  const areaAt = css.indexOf('.mixer-range-area {');
+  assert.ok(areaAt > -1, 'range area style must exist');
+  const area = css.slice(areaAt, css.indexOf('}', areaAt));
+  assert.ok(area.includes('pointer-events: none'), 'the range area must not intercept lane presses');
+  const zoomAt = css.indexOf('.mixer-range-zoom {');
+  assert.ok(zoomAt > -1, 'range zoom style must exist');
+  const zoom = css.slice(zoomAt, css.indexOf('}', zoomAt));
+  assert.ok(zoom.includes('pointer-events: auto'), 'the Zoom button must stay clickable');
+});

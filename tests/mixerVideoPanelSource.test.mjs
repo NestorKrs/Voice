@@ -110,7 +110,7 @@ test('the video header carries Replace/Remove and the video box corner carries F
 });
 
 test('the dock width is inline 320-560 and the old size classes and rail markup are gone from CSS', () => {
-  assert.ok(dock.includes("style={{ width: dockSizeValue + 'px' }}"), 'the dock width must be the clamped slider value');
+  assert.ok(dock.includes("style={{ width: dockSizeValue + 'px', marginTop: dockOffset + 'px' }}"), 'the dock width comes from the clamped slider value and its top from the lane offset');
   for (const name of ['.mixer-video-dock-s {', '.mixer-video-dock-m {', '.mixer-video-dock-l {', '.video-rail', '.video-rail-collapsed', '.video-rail-panel', '.video-rail-action']) {
     assert.equal(css.includes(name), false, 'App.css must not define ' + name);
   }

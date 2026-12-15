@@ -70,7 +70,7 @@ test('lane onDrop stops propagation and resets the panel drop; music tint reads 
 test('engine setSfx effect sits below the engine effect and reuses sliced channels', () => {
   const setAt = panel.indexOf('engine.setSfx(list)');
   assert.ok(setAt > -1, 'setSfx call exists');
-  assert.ok(setAt > panel.indexOf('}, [voiceInfo, musicInfo, redraw]);'), 'setSfx effect must follow the engine effect');
+  assert.ok(setAt > panel.indexOf('}, [voiceInfo, musicInfo]);'), 'setSfx effect must follow the engine effect');
   const effectStart = panel.lastIndexOf('useEffect(() => {', setAt);
   const effect = panel.slice(effectStart, panel.indexOf('}, [sfxClips, voiceInfo, musicInfo, redraw, sfxMasterGain, sfxDuck]);', setAt));
   assert.ok(effect.includes('sfxSlicedRef'));

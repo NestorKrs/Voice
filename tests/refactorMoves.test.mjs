@@ -56,3 +56,27 @@ test('StatusBar is defined only in src/StatusBar.jsx and App.jsx imports and ren
   assert.ok(statusBar.includes('statusbar'), 'the status bar lives in StatusBar.jsx');
   assert.equal(/(useState|useEffect|useRef|useMemo)\s*\(/.test(statusBar), false, 'StatusBar has no hooks');
 });
+
+test('ApiKeyCard is defined only in src/ApiKeyCard.jsx and App.jsx imports and renders it once', () => {
+  const card = readFileSync(new URL('../src/ApiKeyCard.jsx', import.meta.url), 'utf8');
+  assert.ok(card.includes('export function ApiKeyCard('), 'ApiKeyCard must be exported from its own file');
+  assert.ok(!app.includes('function ApiKeyCard'), 'ApiKeyCard must not be declared in App.jsx');
+  assert.ok(app.includes("import { ApiKeyCard } from './ApiKeyCard.jsx';"), 'App.jsx imports ApiKeyCard');
+  assert.equal((app.match(/<ApiKeyCard/g) || []).length, 1, 'App.jsx renders ApiKeyCard exactly once');
+  // If the block were pasted back into App.jsx, the api-key-input absence assertion fails.
+  assert.equal(app.includes('className="api-key-input"'), false, 'the API key JSX is gone from App.jsx');
+  assert.ok(card.includes('className="api-key-input"'), 'the card lives in ApiKeyCard.jsx');
+  assert.equal(/(useState|useEffect|useRef|useMemo)\s*\(/.test(card), false, 'ApiKeyCard has no hooks');
+});
+
+test('ChunkSizeCard is defined only in src/ChunkSizeCard.jsx and App.jsx imports and renders it once', () => {
+  const card = readFileSync(new URL('../src/ChunkSizeCard.jsx', import.meta.url), 'utf8');
+  assert.ok(card.includes('export function ChunkSizeCard('), 'ChunkSizeCard must be exported from its own file');
+  assert.ok(!app.includes('function ChunkSizeCard'), 'ChunkSizeCard must not be declared in App.jsx');
+  assert.ok(app.includes("import { ChunkSizeCard } from './ChunkSizeCard.jsx';"), 'App.jsx imports ChunkSizeCard');
+  assert.equal((app.match(/<ChunkSizeCard/g) || []).length, 1, 'App.jsx renders ChunkSizeCard exactly once');
+  // If the block were pasted back into App.jsx, the Chunk size absence assertion fails.
+  assert.equal(app.includes('aria-label="Chunk size"'), false, 'the Chunk size JSX is gone from App.jsx');
+  assert.ok(card.includes('aria-label="Chunk size"'), 'the card lives in ChunkSizeCard.jsx');
+  assert.equal(/(useState|useEffect|useRef|useMemo)\s*\(/.test(card), false, 'ChunkSizeCard has no hooks');
+});

@@ -112,7 +112,7 @@ test('videoDockSize is declared once with default m and set only by the three bu
 test('the old width classes are gone and the width is inline from the clamped slider value', () => {
   assert.equal((panel.match(/mixer-video-dock-[sml]\b/g) || []).length, 0, 'the dock must not render a size class');
   assert.equal((css.match(/\.mixer-video-dock-[sml]\s*\{/g) || []).length, 0, 'App.css must not define a size class');
-  assert.ok(dock.includes("style={{ width: dockSizeValue + 'px' }}"), 'the dock width comes from the clamped slider value');
+  assert.ok(dock.includes("style={{ width: dockSizeValue + 'px', marginTop: dockOffset + 'px' }}"), 'the dock width comes from the clamped slider value and its top from the lane offset');
 });
 
 test('the frame is 16:9 and the video fills it with object-fit contain', () => {
@@ -172,6 +172,28 @@ test('the 1100px media query stacks the rows area and docks static above it', ()
   const block = mediaBlock(css, at);
   assert.match(block, /\.mixer-rows-area \{ flex-direction: column; \}/);
   assert.match(block, /\.mixer-video-dock \{ position: static; order: -1; width: min\(100%, 420px\); \}/);
+});
+
+test('the dock is pushed down to the voice lane top so it starts on the lanes, not above them', () => {
+  assert.ok(panel.includes('const [dockOffset, setDockOffset] = useState(0)'), 'the dock offset state must exist');
+  const measureAt = panel.indexOf('setDockOffset(');
+  assert.ok(measureAt > -1, 'the dock offset must be measured');
+  const measure = panel.slice(panel.indexOf('const voiceRect = voiceLane.getBoundingClientRect();'), measureAt + 160);
+  assert.ok(measure.includes('voiceRect.top - timeline.getBoundingClientRect().top'), 'the offset is the voice lane top relative to the timeline');
+  assert.ok(dock.includes("marginTop: dockOffset + 'px'"), 'the dock must carry the measured offset');
+});
+
+test('the timeline column wraps so opening the folder panel cannot squeeze the lanes to zero', () => {
+  assert.match(cssRule('.mixer-timeline-column'), /flex-wrap: wrap/);
+});
+
+test('the strip picker copies the FileList before resetting the input', () => {
+  const at = rail.indexOf('const onFileChange = (event) => {');
+  assert.ok(at > -1, 'the strip picker handler must exist');
+  const end = rail.indexOf('};', at);
+  const handler = rail.slice(at, end + 2);
+  assert.ok(handler.includes('Array.from(event.target.files)'), 'the FileList must be copied before the reset');
+  assert.ok(handler.indexOf('Array.from(event.target.files)') < handler.indexOf("event.target.value = ''"), 'the copy must happen before the reset');
 });
 
 test('the dock size is not persisted and no new storage key is introduced', () => {

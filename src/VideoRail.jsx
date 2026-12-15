@@ -40,9 +40,11 @@ export function VideoStrip({ onLoad, onReject, style }) {
   };
 
   const onFileChange = (event) => {
-    const fileList = event.target.files || [];
+    // Copy the FileList before resetting the input: the list is live and
+    // input.value = '' empties it, which used to report zero files.
+    const files = event.target.files ? Array.from(event.target.files) : [];
     event.target.value = '';
-    acceptFiles(fileList);
+    acceptFiles(files);
   };
 
   const dragHandlers = {

@@ -20,8 +20,9 @@ test('the full music buffer is never handed to the engine', () => {
   assert.equal(panel.includes('music: musicRef.current'), false, 'the full buffer must not reach the engine');
 });
 
-test('the engine reload effect depends on the redraw tick', () => {
-  assert.match(panel, /\}, \[voiceInfo, musicInfo, redraw\]\);/);
+test('the engine reload effect does not depend on the redraw tick', () => {
+  assert.match(panel, /\}, \[voiceInfo, musicInfo\]\);/);
+  assert.equal((panel.match(/\[voiceInfo, musicInfo, redraw\]/g) || []).length, 0, 'redraw must not restart the engine');
 });
 
 test('the handles use pointer capture', () => {
