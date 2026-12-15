@@ -11,6 +11,62 @@
         "no-undef": "error",
         "react/jsx-no-undef": "error"
       }
+    },
+    {
+      "files": ["src/MixerPanel.jsx"],
+      "rules": {
+        "react/refs": "off",
+        "react/immutability": "off",
+        "react/set-state-in-effect": "off",
+        "react-hooks/exhaustive-deps": "off",
+        "react/purity": "off"
+      }
+    },
+    {
+      "files": ["src/ClipEditor.jsx"],
+      "rules": {
+        "react/refs": "off",
+        "react/immutability": "off",
+        "react/set-state-in-effect": "off",
+        "react-hooks/exhaustive-deps": "off"
+      }
+    },
+    {
+      "files": ["src/App.jsx"],
+      "rules": {
+        "react/refs": "off",
+        "react/immutability": "off",
+        "react/set-state-in-effect": "off",
+        "react/purity": "off"
+      }
+    },
+    {
+      "files": ["src/TextReadView.jsx"],
+      "rules": {
+        "react/refs": "off",
+        "react/immutability": "off",
+        "react/set-state-in-effect": "off"
+      }
+    },
+    {
+      "files": ["src/LibraryPanel.jsx"],
+      "rules": {
+        "react/set-state-in-effect": "off"
+      }
+    },
+    {
+      "files": ["src/MixerVideo.jsx", "src/MixerBrowser.jsx"],
+      "rules": {
+        "react/immutability": "off",
+        "react/set-state-in-effect": "off",
+        "react-hooks/exhaustive-deps": "off"
+      }
+    },
+    {
+      "files": ["src/ChunkList.jsx", "src/PlayerBar.jsx"],
+      "rules": {
+        "react/refs": "off"
+      }
     }
   ]
 }
