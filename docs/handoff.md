@@ -1,6 +1,6 @@
 # Handoff
 
-Date: 2026-12-15. Version: 0.2.327-beta (FIX: video duck stale audio + export video boundary). Backup counter: 5 in docs/backup-log.md (BACKUP DUE).
+Date: 2026-12-15. Version: 0.2.327-beta (FIX: video duck stale audio + export video boundary). Backup counter: 0 in docs/backup-log.md (no BACKUP DUE; owner backed up v0.2.327-beta).
 
 ## What was done
 
@@ -12,13 +12,16 @@ Date: 2026-12-15. Version: 0.2.327-beta (FIX: video duck stale audio + export vi
 
 0.2.327-beta (this task): the live duck pipeline was proven with a harness (real mixDuck/mixPlan/mixEngine, fake AudioContext: video Duck on gives a 0.2512-gain music curve, off gives none, both take the min). The red suite (5 failures) was stale or a real boundary bug: mixLoopDuckFix still pinned the 3-helper mixDuck import after resampleMono was added for the video PCM; mixVideoMix used mixDown's old result.left/right shape (mixDown has returned channels since 20261208, proven by mixLoopDuckFix and mixExport); and the export/video boundary was one sample early through float error (0.35-0.1 evaluated just under 0.25). Fixes: mixCore.js places the video on rounded sample bounds (start/end/loop period) so an exact offset stops on the first silent sample; MixerPanel.applyVideoFile now drops videoAudioRef and bumps videoAudioVersionRef so a replaced or failed-split video cannot keep the old duck envelope; two stale assertions retargeted (mixDown channels, the 4-helper import) and one new test guards the applyVideoFile drop. 2352/0/10.
 
+2026-12-15 good night: handoff rewritten, fresh npm test 2352/0/10, backup counter reset to 0 by the owner's v0.2.327-beta backup; no code changed in the wrap-up.
+
 ## Verified here
 
-- Final full npm test: 2352 pass, 0 fail, 10 suites on 0.2.327-beta (run after the bookkeeping; log /root/outbox/review/20261215-065147/npm-test.txt).
+- Final full npm test (fresh, this wrap-up): 2352 pass, 0 fail, 10 suites on 0.2.327-beta; full output /home/nestor/.hermes/profiles/coder/cache/terminal-output/out-1797318123-226026-a9e0.log (the review log /root/outbox/review/20261215-065147/npm-test.txt also holds the same 2352/0/10).
 - node --check on the changed .js/.mjs files: mixCore.js, mixVideoMix.test.mjs, mixLoopDuckFix.test.mjs exit 0. The .jsx cannot be compiled here; the owner's vship build is the real check.
-- wc -l: MixerPanel.jsx 3984, mixCore.js 121, mixVideoMix.test.mjs 72, mixLoopDuckFix.test.mjs 179, package.json 22, CHANGELOG.md 1378, docs/handoff.md (this file), docs/backup-log.md 115.
+- wc -l: MixerPanel.jsx 3984, mixCore.js 121, mixVideoMix.test.mjs 72, mixLoopDuckFix.test.mjs 179, package.json 22, CHANGELOG.md 1378, docs/handoff.md (this file), docs/backup-log.md 114.
 - Live duck harness (real modules, fake AudioContext): video Duck on -> curve min 0.2512 (loud part 1.5-2.0 s in that fixture, so 2.0 s reads 1), off -> no curve, both -> min 0.2512, offset 0.5 -> duck follows the offset. Proves plan -> engine curve, not the browser.
 - App.jsx duplicate check: NOT RUN (App.jsx not changed).
+- README.md: only says the version is in package.json (line 7), no hardcoded version; left alone, it matches the code.
 
 ## Owner must test live
 
@@ -43,10 +46,10 @@ Date: 2026-12-15. Version: 0.2.327-beta (FIX: video duck stale audio + export vi
 ## Next steps
 
 1. Owner runs lint and the vship build, live-checks items 1-7, commits. vship stages code/tests/package but not docs, so git add the docs list separately.
-2. Backup counter is 5 (BACKUP DUE); the owner's backup message resets it.
+2. Backup counter is 0 (no BACKUP DUE); the owner backed up v0.2.327-beta. If more behavior changes accumulate, the next backup resets it again.
 3. If a live check fails, send the status-bar line and the panel; the next batch fixes that path (first the split/decode if the button is disabled, then the duck curve).
 4. Then the clip editor section (owner's next topic), then the 0.2.313 bug-fix batch (needs the symptom list).
 
 ## Files not yet committed
 
-This task: src/mixCore.js (121), src/MixerPanel.jsx (3984), tests/mixVideoMix.test.mjs (72), tests/mixLoopDuckFix.test.mjs (179), package.json (22), CHANGELOG.md (1378), docs/handoff.md (this file), docs/backup-log.md (115). vship does not stage docs, so the docs need their own git add line.
+This task: src/mixCore.js (121), src/MixerPanel.jsx (3984), tests/mixVideoMix.test.mjs (72), tests/mixLoopDuckFix.test.mjs (179), package.json (22), CHANGELOG.md (1378), docs/handoff.md (this file), docs/backup-log.md (114). vship does not stage docs, so the docs need their own git add line.
