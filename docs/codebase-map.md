@@ -1,6 +1,5 @@
 # Codebase map
-
-Built from the code as of version 0.2.325-beta (2026-12-15). One line per src module: path, purpose, exports, the src files that import it, and the test file (ls tests). "tests only" means no src file imports it.
+Built from the code as of version 0.2.331-beta (2026-12-16). One line per src module: path, purpose, exports, the src files that import it, and the test file (ls tests). "tests only" means no src file imports it.
 
 ## src modules
 
@@ -88,6 +87,7 @@ Built from the code as of version 0.2.325-beta (2026-12-15). One line per src mo
 - src/mixTimeline.js - pure timeline maths for the Mixer; exports MAX_MIX_SECONDS, mixSeconds, clipEndSec, padToSeconds; imported by mixExport.js, MixerPanel.jsx; tests/mixTimeline.test.mjs.
 - src/mixTrim.js - pure trim maths for the Mixer's music clip; exports MIN_TRIM_SECONDS, clampTrim, trimmedSeconds, sliceTrim; imported by mixDrag.js, mixSfx.js, mixSfxRender.js, mixerGestures.js, MixerPanel.jsx; tests/mixTrim.test.mjs.
 - src/mixVideo.js - pure video rules for the Mixer; exports VIDEO_EXTENSIONS, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MAX_VIDEO_SPLIT_BYTES, MAX_VIDEO_SPLIT_SECONDS, isVideoName, videoRejection, videoSplitRejection, videoTargetSec, needsResync, videoRailWidth; imported by mixBrowse.js, MixerBrowser.jsx, VideoRail.jsx, MixerVideo.jsx, MixerPanel.jsx; tests/mixVideo.test.mjs.
+- src/mixVideoWidth.js - pure video width limits for the Mixer dock; exports VIDEO_MIN_PX, VIDEO_MAX_FRACTION, LANES_MIN_PX, FOLDER_PANEL_PX, videoWidthLimits, videoWidthPx; imported by MixerPanel.jsx; tests/mixVideoWidth.test.mjs.
 - src/mixView.js - pure ruler tick maths for the Mixer's zoomed view; exports formatTickLabel, rulerTicks; imported by mixerDraw.js; tests/mixView.test.mjs.
 - src/mixerClipLabel.js - label for a clip pushed to the Mixer voice lane; exports mixerClipLabel; imported by App.jsx; tests/mixerClipLabel.test.mjs.
 - src/mixerCues.js - pure caption cue lookup; exports captionCueAt; imported by MixerVideo.jsx; tests/mixerSubtitleScrub.test.mjs.

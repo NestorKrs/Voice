@@ -1,6 +1,7 @@
 # Refactoring handoff
 
-Version: 0.2.325-beta (2026-12-15). This file is the map for the next person. Every later refactor task updates it in place; a task that does not touch it is not finished. The previous in-file stamp (0.2.311) lagged package.json (0.2.319); it is caught up to 0.2.321 here.
+Version: 0.2.331-beta (2026-12-16). This file is the map for the next person. Every later refactor task updates it in place; a task that does not touch it is not finished.
+20261216-1: not a refactor, feature and fix batch.
 
 - 20261215-4 (0.2.324-beta): Mixer video and lane UI (feature batch, not a move).
   - Task 1 DONE (baseline + diagnosis, read-only except docs/mixer-video-diagnosis.md, 58 lines): baseline 2326 pass / 0 fail / 10 suites; the Duck root cause is written there.

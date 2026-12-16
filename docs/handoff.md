@@ -1,55 +1,37 @@
 # Handoff
-
-Date: 2026-12-15. Version: 0.2.327-beta (FIX: video duck stale audio + export video boundary). Backup counter: 0 in docs/backup-log.md (no BACKUP DUE; owner backed up v0.2.327-beta).
+Date: 2026-12-16. Version: 0.2.331-beta. Backup counter: 4 in docs/backup-log.md (BACKUP DUE).
 
 ## What was done
-
-20261215-4 (0.2.324-beta): feature/UI batch. Tasks 1-4 DONE, task 5 HALTED over the batch size limit, task 6 DONE (bookkeeping). Lane header rows pinned, folder panel 280px beside the lanes, lane heights 140-280 via --mixer-lane-h with the video column filling, Fullscreen API on the video stage with an Escape guard, Remove X and Replace refresh, new src/mixLaneSize.js and tests. 2339/0.
-
-0.2.325-beta: the owner allowed the 4-file/>60-line scope the batch halted on, and the full video Duck fix landed: src/mixDuck.js (resampleMono, combineDuck, alignDuckToMix), src/MixerPanel.jsx (video PCM ref, cached voice/video/combined envelopes, plan+export duckEnv, enabled Duck button), src/mixCore.js (opts.duckEnv wins), src/mixExport.js (duckEnv parameter), src/mixPlan.js (videoDuck through the plan). tests/mixVideoDuck.test.mjs new; 7 existing tests retargeted; 2347/0/10.
-
-0.2.326-beta: review fix only — the no-audio Duck title string and its three assertions; no behavior change. 2347/0/10.
-
-0.2.327-beta (this task): the live duck pipeline was proven with a harness (real mixDuck/mixPlan/mixEngine, fake AudioContext: video Duck on gives a 0.2512-gain music curve, off gives none, both take the min). The red suite (5 failures) was stale or a real boundary bug: mixLoopDuckFix still pinned the 3-helper mixDuck import after resampleMono was added for the video PCM; mixVideoMix used mixDown's old result.left/right shape (mixDown has returned channels since 20261208, proven by mixLoopDuckFix and mixExport); and the export/video boundary was one sample early through float error (0.35-0.1 evaluated just under 0.25). Fixes: mixCore.js places the video on rounded sample bounds (start/end/loop period) so an exact offset stops on the first silent sample; MixerPanel.applyVideoFile now drops videoAudioRef and bumps videoAudioVersionRef so a replaced or failed-split video cannot keep the old duck envelope; two stale assertions retargeted (mixDown channels, the 4-helper import) and one new test guards the applyVideoFile drop. 2352/0/10.
-
-2026-12-15 good night: handoff rewritten, fresh npm test 2352/0/10, backup counter reset to 0 by the owner's v0.2.327-beta backup; no code changed in the wrap-up.
+20261216-1 (0.2.328-beta): Mixer video UI batch. Task 1 DONE (read-only diagnosis, docs/mixer-video-diag-20261216.md, 65 lines): layout, Duck on video, video stutter and Loop buttons investigated; root causes UNPROVEN (browser/DOM needed). Task 2 DONE: new pure src/mixVideoWidth.js (VIDEO_MIN_PX/MAX_FRACTION, LANES_MIN_PX, FOLDER_PANEL_PX, videoWidthLimits/videoWidthPx) with 10 tests; not yet imported by app (2362/0/10). Task 3 DONE: the video slider under the video now sets the video column WIDTH (0-100 percent, min 360px, max half the stage row, at most the room left for lanes) via --mixer-video-w on .mixer-stage-row read by the dock as flex: 0 0 var(--mixer-video-w); lanes flex 1 1 0 with min-height 112px; no scrolling above the lane minimum; stage-row width tracked by ResizeObserver; lanes-block ResizeObserver bumps redraw once per frame (2369/0/10). Task 4 DONE: every Mixer Loop button (music lane, video lane, bottom row) shows the same on-state highlight via play-active + aria-pressed, covered by one extended CSS rule (.mixer-lane-buttons .icon-btn.play-active added to App.css:76) (2373/0/10). Task 5 DONE (this file + mixer-handoff + refactor-handoff + codebase-map + batch.md Status). Review FIX (0.2.329-beta): removed the duplicate `max-width: 100%` that overrode the `max-width: 45%` cap on `.mixer-video-dock` (App.css:470), so the video column width cap is effective; added a regression test asserting no `max-width: 100%` in the dock rule; final npm test 2373/0/10. Review FIX (0.2.330-beta): removed `align-items: stretch` overshoot on `.mixer-lane` grid items by adding `align-self: start`, so voice lane no longer renders at extreme height; other lanes unaffected; final npm test 2373/0/10. Review FIX (0.2.331-beta): removed the hardcoded `max-width: 45%` cap on `.mixer-video-dock` so dock width is set solely by `--mixer-video-w` (computed by mixVideoWidth.js) as designed; retargeted four source tests to assert absence of `max-width: 45%` while keeping the `max-width: 100%` regression guard; final npm test 2373/0/10.
 
 ## Verified here
-
-- Final full npm test (fresh, this wrap-up): 2352 pass, 0 fail, 10 suites on 0.2.327-beta; full output /home/nestor/.hermes/profiles/coder/cache/terminal-output/out-1797318123-226026-a9e0.log (the review log /root/outbox/review/20261215-065147/npm-test.txt also holds the same 2352/0/10).
-- node --check on the changed .js/.mjs files: mixCore.js, mixVideoMix.test.mjs, mixLoopDuckFix.test.mjs exit 0. The .jsx cannot be compiled here; the owner's vship build is the real check.
-- wc -l: MixerPanel.jsx 3984, mixCore.js 121, mixVideoMix.test.mjs 72, mixLoopDuckFix.test.mjs 179, package.json 22, CHANGELOG.md 1378, docs/handoff.md (this file), docs/backup-log.md 114.
-- Live duck harness (real modules, fake AudioContext): video Duck on -> curve min 0.2512 (loud part 1.5-2.0 s in that fixture, so 2.0 s reads 1), off -> no curve, both -> min 0.2512, offset 0.5 -> duck follows the offset. Proves plan -> engine curve, not the browser.
-- App.jsx duplicate check: NOT RUN (App.jsx not changed).
-- README.md: only says the version is in package.json (line 7), no hardcoded version; left alone, it matches the code.
+- Final full npm test (fresh): 2373 pass, 0 fail, 10 suites on 0.2.331-beta.
+- node --check on changed .js/.mjs files: mixVideoWidth.js, mixVideoWidth.test.mjs, mixerVideoWidthSource.test.mjs, mixerLoopHighlightSource.test.mjs exit 0. The .jsx and .css cannot be compiled here; the owner's vship build is the real check.
+- JSX/CSS layout, video width, lane height, Loop highlight, Duck and video stutter are unproven here (no browser/DOM/audio in the sandbox).
 
 ## Owner must test live
-
-1. Duck with a video: enable the video Duck button (enabled when a video audio track is available), play; the music drops where the video speaks and comes back after, never up; Duck off changes nothing.
-2. Replace the video while Duck is on: the duck must follow the new video, not the old one. If the new video's audio split fails, the Duck button must be disabled with the exact reason and the old duck must stop.
-3. Voice Duck + video Duck together: the music gain is the lower of the two envelopes, never the product and never louder than Duck off.
-4. Offset the video and repeat: the duck follows the video offset; a negative offset keeps the mix correct; a video without audio leaves the Duck button disabled with the exact reason.
-5. Export with Duck on (voice and/or video): the exported mix is ducked like the live preview; the WAV/MP3 plays back ducked; the video stops exactly at its end (no one-sample tail at an exact offset).
-6. The earlier batch live checks still apply: lane header rows, folder panel, lane heights 140-280 and the video column filling, real fullscreen black with captions/Escape, Remove X and Replace refresh, and Loop/trim/fades/zoom/undo/redo/SFX/Space/Left/Right/Home/bottom bar unchanged with the Requests counter stable.
-7. Build and lint through vship print no new warnings.
+Run the production build (voice, then restart), not the dev server.
+1. Load a video: drag the slider under it: the video column gets wider, the lanes shrink, the height never changes and the page never scrolls, at any slider value, with the folder panel open and closed; the captions and the slider stay visible; the lane waveforms redraw sharp at the new width.
+2. A small window: lanes keep at least 112px each and only then does a scrollbar appear.
+3. Fullscreen, Remove video (X) and Replace video (refresh arrow) work as before.
+4. Every Loop icon in the Mixer (music lane, video lane, bottom row, any SFX loop) is highlighted when on and plain when off.
+5. Everything else in the Mixer, the clip editor and the reader looks and works as before; the Requests counter is stable.
 
 ## Known bugs
-
-- None known in code after this task. The Duck is implemented; browser/audio/video/fullscreen/file/layout/pointer are unproven here (no browser/DOM/audio in the sandbox).
-- If the video audio split fails on the owner's file/browser (Duck disabled with "This video has no audio to duck from."), the fix needs a container demuxer/WebCodecs path (new dependency or bigger change): the owner's call, not changed here.
-- The known breakage after 0.2.313 is a separate batch: not diagnosed or fixed here.
+- Duck on video: UNPROVEN — the plan sends `duck` to `duckNode` in the music path only (code confirmed); whether the browser duck is audible cannot be tested without a browser/DOM.
+- Video stutter: UNPROVEN — likely `video.currentTime` correction each RAF frame when drift exceeds 0.15s; cannot be confirmed without a browser. Failure layer (e).
+- Layout/video/audio/pointer behaviour: unproven here; only source tests and node --check pass.
 
 ## Open decisions
-
-- None for this fix. If the split/decode is the live blocker, the owner decides between a WebCodecs/demuxer path and accepting the current decode limitation.
+- The folder panel redesign (separate topic).
+- Fixes for Duck on video and the video stutter after the owner reads the diagnosis (next batch).
+- The clip editor visual alignment with the Mixer (separate topic).
 
 ## Next steps
-
-1. Owner runs lint and the vship build, live-checks items 1-7, commits. vship stages code/tests/package but not docs, so git add the docs list separately.
-2. Backup counter is 0 (no BACKUP DUE); the owner backed up v0.2.327-beta. If more behavior changes accumulate, the next backup resets it again.
-3. If a live check fails, send the status-bar line and the panel; the next batch fixes that path (first the split/decode if the button is disabled, then the duck curve).
+1. Owner runs lint and the vship build, live-checks items 1-5, commits. vship stages code/tests/package but not docs, so git add the docs list separately.
+2. Backup counter is 4 (BACKUP DUE). At 3, the next backup resets it.
+3. If a live check fails, send the status-bar line and the panel; the next batch fixes that path.
 4. Then the clip editor section (owner's next topic), then the 0.2.313 bug-fix batch (needs the symptom list).
 
 ## Files not yet committed
-
-This task: src/mixCore.js (121), src/MixerPanel.jsx (3984), tests/mixVideoMix.test.mjs (72), tests/mixLoopDuckFix.test.mjs (179), package.json (22), CHANGELOG.md (1378), docs/handoff.md (this file), docs/backup-log.md (114). vship does not stage docs, so the docs need their own git add line.
+src/mixVideoWidth.js, tests/mixVideoWidth.test.mjs, src/MixerPanel.jsx, src/App.css, tests/mixerVideoWidthSource.test.mjs, tests/mixerLoopHighlightSource.test.mjs, package.json, CHANGELOG.md, docs/handoff.md (this file), docs/backup-log.md, docs/mixer-handoff.md, docs/refactor-handoff.md, docs/codebase-map.md, docs/batch.md, docs/mixer-video-diag-20261216.md. vship does not stage docs, so the docs need their own git add line.

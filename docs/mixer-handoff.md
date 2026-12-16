@@ -1,6 +1,6 @@
 # Mixer handoff
 
-Status: 2026-12-15, version 0.2.325-beta (new task after the 20261215-4 halt; video Duck full fix). Earlier: 20261213-5 (batch 20261213-5 Tasks 1-5 DONE: diagnosis docs/mixer-ui-fix-diagnosis.md; Export SRT in the Mixer header between Download and Close, no Size title, range time label on the ruler line, VIDEO strip measured voice-top to music-bottom; portrait video fills the panel height by aspect with the slider maximum at the filled size (new src/videoSizing.js), subtitle box fixed height per video size, one full screen icon over the picture and no corner exit button in full screen; the 11 docs/lint-warnings.txt warnings fixed with no behaviour change and the trim/fade drags untouched; 2207/0). Task 5 handoff DONE (this file and docs/handoff.md). Earlier: 20261213-4 Tasks 1-5 DONE 0.2.290-beta (playhead last lane, Undo/Redo/Zoom out of the icon row with controlRef kept, timer centred +12px, dashed box 6px, teal titles/dropdown, music title under the lane, no Offset; SRT start/end fix; cqw subtitle, plain size thumb, fullscreen corner, Ctrl+Shift+Space, fullscreen bottom gap; Remove/Duck(disabled)/Loop/Replace in the video header, loop modulo and lane repeats, Duck unavailable title; 2187/0), 20261213-1 Tasks 2-4 DONE 0.2.281, crash fix 0.2.283, range marker 0.2.279, corral icons 0.2.287, 20261213-2 Tasks 1-6 DONE 0.2.288, video section fixes 0.2.289. Rules: AGENTS.md. Detail: docs/handoff.md.
+Status: 2026-12-16, version 0.2.331-beta (20261216-1: video width slider + Loop highlight batch; Duck/stutter diagnosed UNPROVEN; mixVideoWidth.js new module; review FIX: removed duplicate max-width: 100% overriding the 45% dock cap; review FIX: removed align-self stretch overshoot on .mixer-lane grid items, voice lane no longer extreme height; review FIX: removed hardcoded max-width: 45% on .mixer-video-dock so dock width is set solely by --mixer-video-w). Earlier: 2026-12-15, version 0.2.325-beta (new task after the 20261215-4 halt; video Duck full fix). Rules: AGENTS.md. Detail: docs/handoff.md.
 
 ## What is in this build
 
@@ -17,6 +17,9 @@ Status: 2026-12-15, version 0.2.325-beta (new task after the 20261215-4 halt; vi
 - The SRT fix is a read-shape change in the pure builder, not a handler rewrite: the handler already used the strip's source.
 - Video loop is implemented in the existing playback effect (modulo) and the lane draw (repeated spans); no new engine or export path.
 - Duck is implemented (0.2.325-beta): the video PCM is decoded once, the envelope is resampled to the voice rate, combined with the voice envelope by element-wise minimum, and used live and in the export; the button is enabled with a video audio track and disabled without. The old disabled state was the 20261215-4 task 5 halt over the size limit.
+- 20261216-1: the video slider sets the video width (min 360px, max half the stage row, at most the room left for lanes); lanes flex 1 1 0 with min-height 112px; all Loop buttons show the same on state via one extended play-active CSS rule.
+- 20261216-1 FIX (0.2.330-beta): removed `align-items: stretch` overshoot on `.mixer-lane` grid items by adding `align-self: start`, so voice lane no longer renders at extreme height; other lanes unaffected.
+- 20261216-1 FIX (0.2.331-beta): removed hardcoded `max-width: 45%` cap on `.mixer-video-dock` so dock width is set solely by `--mixer-video-w` (computed by mixVideoWidth.js) as designed; retargeted four source tests to assert absence of `max-width: 45%` while keeping `max-width: 100%` regression guard.
 
 ## Owner must test live
 
@@ -28,12 +31,10 @@ Status: 2026-12-15, version 0.2.325-beta (new task after the 20261215-4 halt; vi
 ## Not proven here
 
 JSX/CSS compilation, browser behaviour (video decode/fullscreen/codecs/memory), loop playback, lane repeats, subtitle scaling, the saved .srt, and Duck behaviour are unproven; only source tests and node --check pass. The Duck path is implemented (0.2.325-beta) but its live behaviour is unproven here (no build/browser); source tests pass.
+20261216-1: Duck on video and video stutter root causes UNPROVEN (need browser); layout/video/audio/pointer behaviour unproven here; only source tests and node --check pass.
 
 ## Task log (latest)
 
 - 20261215-5 (0.2.325-beta): video Duck full fix (new task after the 20261215-4 halt; owner allowed 4 files/>60 lines in MixerPanel): mixDuck helpers, MixerPanel PCM/ref/caches/button/plan/export, mixCore/mixExport duckEnv, mixPlan videoDuck; 8 new + 7 retargeted tests; 2347/0; JSX/CSS not compiled; browser/live unproven.
 - 20261215-4 (0.2.324-beta): Tasks 1-4 DONE, task 5 HALTED over the batch size limit (4 code files, >60 lines in MixerPanel), task 6 DONE; 2339/0; JSX/CSS not compiled; browser/live unproven.
-- 20261213 batch 20261213-4 (0.2.290-beta): Tasks 1-5 DONE as above, Task 6 DONE; 2187/0; JSX/CSS not compiled; browser/live unproven.
-- 20261213 video section fixes (0.2.289-beta): 88px box, centred video/title, bubble without px, size row hidden in full screen, pyramid waveform, Remove audio X removed; 2172/0.
-- 20261213 batch 20261213-2 (0.2.288-beta): Tasks 1-6 DONE (subtitles/playhead, strip/dock, waveform/header/captions, app-root full screen, handoff); 2171/0.
-- Older: 0.2.287 corral icons, 0.2.285 chrome height, 0.2.284 range marker lane bottom, 0.2.283 crash fix, 0.2.281 20261213-1 Tasks 2-4, 0.2.280 dock fix, 0.2.279 range marker.
+- 20261213 batch 20261213-4 (0.2.290-beta): Tasks 1-5 DONE as above, Task 6 DONE; 2187/0; JSX/CSS not compiled; browser/live unproven; 20261213 video section fixes (0.2.289-beta): 88px box, centred video/title, bubble without px, size row hidden in full screen, pyramid waveform, Remove audio X removed; 2172/0; 20261213 batch 20261213-2 (0.2.288-beta): Tasks 1-6 DONE (subtitles/playhead, strip/dock, waveform/header/captions, app-root full screen, handoff); 2171/0; Older: 0.2.287 corral icons, 0.2.285 chrome height, 0.2.284 range marker lane bottom, 0.2.283 crash fix, 0.2.281 20261213-1 Tasks 2-4, 0.2.280 dock fix, 0.2.279 range marker.
