@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.331-beta - 2026-12-16
+- Fix: removed the hardcoded `max-width: 45%` cap on `.mixer-video-dock` so the dock width is set solely by `--mixer-video-w` (computed by mixVideoWidth.js) as designed; retargeted four source tests to assert absence of `max-width: 45%` while keeping the `max-width: 100%` regression guard (2373/0/10)
+
+## 0.2.330-beta - 2026-12-16
+- Fix: removed `align-items: stretch` overshoot on `.mixer-lane` grid items by adding `align-self: start`, so voice lane no longer renders at extreme height; other lanes unaffected (2373/0/10)
+
+## 0.2.329-beta - 2026-12-16
+- Fix: removed the duplicate `max-width: 100%` that overrode the `max-width: 45%` cap on `.mixer-video-dock`, so the video column width cap is effective; added a regression test asserting no `max-width: 100%` in the dock rule (2373/0/10 after fix)
+
+## 0.2.328-beta - 2026-12-16
+- Task 2: new pure src/mixVideoWidth.js module (VIDEO_MIN_PX/MAX_FRACTION, LANES_MIN_PX, FOLDER_PANEL_PX, videoWidthLimits/videoWidthPx) with 10 hand-derived tests; not yet imported by the app (2362/0/10)
+- Task 3: the video slider under the video sets the video column WIDTH (0-100 percent, min 360px, max half the stage row, at most the room left for lanes) via --mixer-video-w on .mixer-stage-row; lanes flex 1 1 0 with min-height 112px; no scrolling above the lane minimum (2369/0/10)
+- Task 4: every Mixer Loop button (music lane, video lane, bottom row) shows the same on-state highlight via play-active + aria-pressed, covered by one extended CSS rule (.mixer-lane-buttons .icon-btn.play-active) (2373/0/10)
+
 ## 0.2.327-beta - 2026-12-15
 - Fix: choosing a new video drops the old decoded PCM and bumps the envelope cache so a replaced or failed-split video cannot keep ducking with the old audio; the export places the video on exact sample bounds, removing the one-sample tail at an exact offset; two stale assertions retargeted (mixDown channel output, the 4-helper mixDuck import); 2352/0
 

@@ -27,7 +27,8 @@ test('playhead z-index is above the music block z-index', () => {
 
 test('lane and ruler rules carry the copied clip editor values', () => {
   const lane = rule('.mixer-lane');
-  assert.ok(lane.includes('height: var(--mixer-lane-h, 140px)'), lane);
+  assert.ok(lane.includes('flex: 1 1 0'), lane);
+  assert.ok(lane.includes('min-height: 112px'), lane);
   assert.ok(lane.includes('border: 1px solid var(--line)'), lane);
   assert.ok(lane.includes('border-radius: 6px'), lane);
   assert.ok(lane.includes('overflow: hidden'), lane);

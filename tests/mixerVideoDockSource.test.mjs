@@ -49,8 +49,8 @@ test('the rows area lays the lanes and the dock/rail side by side', () => {
   assert.match(rows, /width: auto/);
   assert.match(rows, /min-width: 0/);
   const dock = cssRule('.mixer-video-dock');
-  assert.match(dock, /flex: 0 0 auto/);
-  assert.match(dock, /max-width: 100%/);
+  assert.match(dock, /flex: 0 0 var\(--mixer-video-w\)/);
+  assert.ok(!dock.includes('max-width: 45%'), 'dock has no hardcoded max-width cap');
 });
 
 test('the dock is inside the rows area after the timeline rows and under videoUrl', () => {
@@ -95,8 +95,8 @@ test('the dock has one size slider bound by the dock size constants and no S/M/L
   assert.ok(rowEnd > 0, 'the size row must come before the error line');
   const row = dock.slice(0, rowEnd);
   assert.ok(row.includes('mixer-video-dock-size-slider'), 'the size row must render the slider');
-  assert.ok(row.includes('min={dockSizeMin}') && row.includes('max={dockSizeMax}'), 'the slider bounds must come from the dock size constants');
-  assert.ok(row.includes('aria-label="Video size"'), 'the slider must be labelled');
+  assert.ok(row.includes('min="0"') && row.includes('max="100"'), 'the slider runs 0 to 100');
+  assert.ok(row.includes('aria-label="Video width"'), 'the slider must be labelled');
   assert.equal(row.includes('slider-bubble'), false, 'the size number element is gone');
   assert.ok(row.includes('--val'), 'the slider must use the pill slider value');
   assert.equal(row.includes('mixer-video-dock-sizes'), false, 'the old S/M/L button row must be gone');
@@ -109,12 +109,12 @@ test('videoDockSize is declared once with default m and set only by the three bu
   assert.ok(panel.includes('const [videoDockWidth, setVideoDockWidth] = useState(420)'), 'the dock has one width state with the old M width as default');
 });
 
-test('the old width classes are gone and the dock has its own CSS width capped at 45%', () => {
+test('the old width classes are gone and the dock has no hardcoded max-width cap', () => {
   assert.equal((panel.match(/mixer-video-dock-[sml]\b/g) || []).length, 0, 'the dock must not render a size class');
   assert.equal((css.match(/\.mixer-video-dock-[sml]\s*\{/g) || []).length, 0, 'App.css must not define a size class');
-  assert.ok(css.includes('width: 360px'), 'the dock width is its own');
-  assert.ok(css.includes('max-width: 45%'), 'the dock is capped at 45% of the row');
-  assert.ok(panel.includes("'--mixer-lane-h': laneHeightPx(dockSizeValue, dockSizeMin, dockSizeMax)"), 'the slider drives the lane height');
+  assert.ok(css.includes('var(--mixer-video-w)'), 'the dock width comes from the video width variable');
+  assert.ok(!css.includes('max-width: 45%'), 'dock has no hardcoded max-width cap');
+  assert.ok(panel.includes("'--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, browserOpen ? FOLDER_PANEL_PX : 0)"), 'the slider drives the video width variable');
 });
 
 test('the frame fills the stage and the video fills it with object-fit contain', () => {
@@ -189,7 +189,7 @@ test('the dock is pushed down to the voice lane top so it starts on the lanes, n
 test('the stage row is a flex row and the lanes block can shrink beside the 280px panel', () => {
   assert.match(cssRule('.mixer-stage-row'), /display: flex/);
   assert.match(cssRule('.mixer-stage-row'), /gap: 12px/);
-  assert.match(cssRule('.mixer-lanes-block'), /flex: 1 1 auto/);
+  assert.match(cssRule('.mixer-lanes-block'), /flex: 1 1 0/);
   assert.match(cssRule('.mixer-lanes-block'), /min-width: 0/);
 });
 

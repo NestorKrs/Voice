@@ -7,7 +7,7 @@ import { snapToQuiet } from './clipSnap.js';
 import { fullView, clampView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
 import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
 import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono } from './mixDuck.js';
-import { laneHeightPx } from './mixLaneSize.js';
+import { videoWidthPx as computeVideoWidthPx, FOLDER_PANEL_PX } from './mixVideoWidth.js';
 import { createMixEngine } from './mixEngine.js';
 import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTrim.js';
 import { createHistory, push, redo, undo } from './mixHistory.js';
@@ -100,6 +100,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [fadePreview, setFadePreview] = useState(null);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [redraw, setRedraw] = useState(0);
+  const [stageRowWidth, setStageRowWidth] = useState(0);
   const [params, setParams] = useState(() => normalizeParams(restoredSnapshot ? restoredSnapshot.params : DEFAULT_PARAMS));
   const [playing, setPlaying] = useState(false);
   const [range, setRange] = useState(restoredSnapshot ? restoredSnapshot.range : null);
@@ -147,6 +148,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // a replace or remove.
   const videoDurationRef = useRef(0);
   const videoStageRef = useRef(null);
+  const stageRowWidthRef = useRef(0);
+  const stageRowRef = useRef(null);
   const videoSplitStartedRef = useRef(false);
   const videoSplitRequestRef = useRef(0);
   // The panel owns the video object URL: replace and remove revoke the old
@@ -315,7 +318,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       const key = [videoUrl, videoWidthPx, videoHeightPx].join('|');
       if (portraitAppliedRef.current !== key) {
         portraitAppliedRef.current = key;
-        setVideoDockWidth(panelWidth);
+        setVideoDockWidth(100);
       }
     };
     measure();
@@ -2020,6 +2023,41 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return () => observer.disconnect();
   }, []);
 
+  // Stage-row width feeds the video column width; stored in a ref so the
+  // effect does not re-subscribe on every width change.
+  useEffect(() => {
+    const stage = stageRowRef.current;
+    if (!stage) return undefined;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const w = Math.round(entry.contentRect.width);
+        if (w !== stageRowWidthRef.current) {
+          stageRowWidthRef.current = w;
+          setStageRowWidth(w);
+        }
+      }
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+
+  // When only the lanes block changes width (no timeline resize), the lane
+  // canvases do not redraw: bump the redraw tick at most once per frame.
+  useEffect(() => {
+    const lanes = lanesWrapRef.current;
+    if (!lanes) return undefined;
+    let raf = 0;
+    const observer = new ResizeObserver(() => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        setRedraw((n) => n + 1);
+      });
+    });
+    observer.observe(lanes);
+    return () => { if (raf) cancelAnimationFrame(raf); observer.disconnect(); };
+  }, []);
+
   // Create the engine only when a voice is loaded; close it when the voice
   // goes away or the panel unmounts. It now depends on voiceInfo and musicInfo
   // only: redraw is a canvas draw trigger, so depending on it closed and
@@ -2317,9 +2355,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // engine position, so the line does not wait for the throttled position state.
   const portraitVideo = isPortraitVideo(videoWidthPx, videoHeightPx);
   const videoFrameAspect = portraitVideo ? videoWidthPx + ' / ' + videoHeightPx : null;
-  const dockSizeMin = portraitVideo ? VIDEO_PANEL_MIN_WIDTH_PX : 320;
-  const dockSizeMax = portraitVideo ? Math.max(dockSizeMin, portraitPanelWidth || dockSizeMin) : 560;
-  const dockSizeValue = Math.min(Math.max(videoDockWidth, dockSizeMin), dockSizeMax);
 
   // Export the voice captions as one SRT file, through the same picker-first
   // save flow as the mix download. The cues are the caption segments: their
@@ -3504,9 +3539,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
       <input ref={sfxFileRef} type="file" multiple accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => { applyEffectFiles(e.target.files); e.target.value = ''; }} />
       <div className="mixer-body">
-        <div className="mixer-stage-row">
+        <div className="mixer-stage-row" ref={stageRowRef} style={videoUrl ? { '--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, browserOpen ? FOLDER_PANEL_PX : 0) + 'px' } : undefined}>
           {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onUseAsVideo={applyVideoFile} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} musicName={musicInfo ? musicInfo.name : ''} effectNames={sfxClips.map((c) => c.name)} /> : null}
-          <div className="mixer-lanes-block" style={videoUrl ? { '--mixer-lane-h': laneHeightPx(dockSizeValue, dockSizeMin, dockSizeMax) + 'px' } : undefined}>
+          <div className="mixer-lanes-block">
                 <div className="mixer-rows-area">
                 <div className="mixer-timeline-rows" ref={timelineRef}>
                   <div className="mixer-chip-row">
@@ -3950,8 +3985,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
               {dockDragOver ? <div className="mixer-video-drop-overlay">Drop video here to replace</div> : null}
             </div>
             <div className="mixer-video-dock-size-row">
-                <div className="pill-slider mixer-video-dock-size-slider" style={{'--val': (dockSizeValue - dockSizeMin) / Math.max(1, dockSizeMax - dockSizeMin)}}>
-                  <input type="range" min={dockSizeMin} max={dockSizeMax} step="1" value={dockSizeValue} onChange={(e) => setVideoDockWidth(Number(e.target.value))} aria-label="Video size" />
+                <div className="pill-slider mixer-video-dock-size-slider" style={{'--val': videoDockWidth / 100}}>
+                  <input type="range" min="0" max="100" step="1" value={videoDockWidth} onChange={(e) => setVideoDockWidth(Number(e.target.value))} aria-label="Video width" title="Video width" />
                 </div>
               </div>
             {mixerFullscreenError ? <span className="mixer-video-fullscreen-error" role="alert">{mixerFullscreenError}</span> : null}

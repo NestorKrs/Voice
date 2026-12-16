@@ -6,13 +6,15 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('the folder panel and the lanes block are siblings in one stage row, panel first', () => {
-  const rowAt = panel.indexOf('<div className="mixer-stage-row">');
+  const rowAt = panel.indexOf('<div className="mixer-stage-row"');
   assert.ok(rowAt >= 0, 'the stage row exists');
   const browserAt = panel.indexOf('<MixerBrowser', rowAt);
   const lanesAt = panel.indexOf('className="mixer-lanes-block"', rowAt);
   assert.ok(browserAt > rowAt, 'the panel is rendered');
   assert.ok(lanesAt > browserAt, 'the lanes block follows the panel in the same row');
-  assert.ok(panel.slice(lanesAt, lanesAt + 400).includes('--mixer-lane-h'), 'the lanes block carries the lane height variable');
+  const stageRowAt = panel.indexOf('<div className="mixer-stage-row"');
+  assert.ok(stageRowAt >= 0, 'the stage row exists');
+  assert.ok(panel.slice(stageRowAt, stageRowAt + 300).includes('--mixer-video-w'), 'the stage row carries the video width variable');
   const rowCssAt = css.indexOf('.mixer-stage-row {');
   assert.ok(rowCssAt >= 0, 'the stage row rule exists');
   const rowRule = css.slice(rowCssAt, css.indexOf('}', rowCssAt));

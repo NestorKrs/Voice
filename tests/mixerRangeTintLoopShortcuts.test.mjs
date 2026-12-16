@@ -27,7 +27,14 @@ test('range tint leaves lane waveforms visible and marks the edges', () => {
 
 test('preview Loop button highlights like mute and play', () => {
   assert.ok(panel.includes("(loopPlay ? ' play-active' : '')"), 'Loop button uses play-active');
-  assert.ok(css.includes('.mixer-mix-row .icon-btn.play-active { background: var(--accent); color: var(--bg); border-color: var(--accent); }'), 'mix row play-active rule matches mute/play');
+  const at = css.indexOf('.mixer-mix-row .icon-btn.play-active');
+  assert.ok(at > -1, 'mix row play-active selector exists');
+  const ruleStart = css.lastIndexOf('{', at);
+  const ruleEnd = css.indexOf('}', at);
+  const rule = css.slice(ruleStart, ruleEnd + 1);
+  assert.ok(rule.includes('background: var(--accent)'), 'mix row play-active paints accent background');
+  assert.ok(rule.includes('color: var(--bg)'), 'mix row play-active paints bg color');
+  assert.ok(rule.includes('border-color: var(--accent)'), 'mix row play-active paints accent border');
 });
 
 test('Mixer group is first in the shortcuts panel while the Mixer is open', () => {

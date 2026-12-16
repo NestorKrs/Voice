@@ -28,8 +28,8 @@ test('the dock has one size slider from the old S width to the old L width and n
   assert.equal((panel.match(/setVideoDockSize\('/g) || []).length, 0, 'no size button may set the dock size');
   assert.equal((panel.match(/const \[videoDockSize, setVideoDockSize\]/g) || []).length, 0, 'the old size state must be gone');
   assert.ok(dock.includes('mixer-video-dock-size-slider'), 'the dock must render the size slider');
-  assert.ok(dock.includes('min={dockSizeMin}') && dock.includes('max={dockSizeMax}'), 'the slider bounds must come from the dock size constants');
-  assert.ok(dock.includes('aria-label="Video size"'), 'the slider must be labelled');
+  assert.ok(dock.includes('min="0"') && dock.includes('max="100"'), 'the slider runs 0 to 100');
+  assert.ok(dock.includes('aria-label="Video width"'), 'the slider must be labelled');
   assert.equal(dock.includes('slider-bubble'), false, 'the size number element is gone');
   assert.ok(dock.includes('--val'), 'the slider must use the pill slider value');
 });
@@ -109,10 +109,10 @@ test('the video header carries Replace/Remove and the video box corner carries F
   assert.ok(header.includes('M21 12a9 9 0 1 1-3-6.7L21 8'), 'Replace carries the refresh arrow');
 });
 
-test('the dock width is its own CSS 360px capped at 45% and the slider drives the lane height', () => {
-  assert.ok(css.includes('width: 360px'), 'the dock width is its own');
-  assert.ok(css.includes('max-width: 45%'), 'the dock is capped at 45%');
-  assert.ok(panel.includes("'--mixer-lane-h': laneHeightPx(dockSizeValue, dockSizeMin, dockSizeMax)"), 'the slider drives the lane height');
+test('the dock width comes from the video width variable with no hardcoded cap and the slider drives it', () => {
+  assert.ok(css.includes('var(--mixer-video-w)'), 'the dock width comes from the video width variable');
+  assert.ok(!css.includes('max-width: 45%'), 'dock has no hardcoded max-width cap');
+  assert.ok(panel.includes("'--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, browserOpen ? FOLDER_PANEL_PX : 0)"), 'the slider drives the video width variable');
   for (const name of ['.mixer-video-dock-s {', '.mixer-video-dock-m {', '.mixer-video-dock-l {', '.video-rail', '.video-rail-collapsed', '.video-rail-panel', '.video-rail-action']) {
     assert.equal(css.includes(name), false, 'App.css must not define ' + name);
   }

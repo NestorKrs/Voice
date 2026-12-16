@@ -5,19 +5,21 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('the lane height reads one CSS variable with the 140px fallback and is computed once', () => {
-  assert.ok(css.includes('height: var(--mixer-lane-h, 140px)'), 'the lane rule reads the variable');
-  assert.ok(panel.includes("import { laneHeightPx } from './mixLaneSize.js'"), 'the helper is imported');
-  assert.equal((panel.match(/laneHeightPx\(/g) || []).length, 1, 'the helper is used once');
-  assert.ok(panel.includes("'--mixer-lane-h': laneHeightPx(dockSizeValue, dockSizeMin, dockSizeMax)"), 'the lanes block gets the variable');
+test('the lane height reads flex layout with min-height and the video width variable, computed once', () => {
+  const lane = css.split('\n').find((l) => l.startsWith('.mixer-lane {')) || '';
+  assert.ok(lane.includes('flex: 1 1 0'), 'lanes are flexible');
+  assert.ok(lane.includes('min-height: 112px'), 'lanes have a minimum height');
+  assert.ok(panel.includes("import { videoWidthPx as computeVideoWidthPx, FOLDER_PANEL_PX } from './mixVideoWidth.js'"), 'the width helper is imported');
+  assert.equal((panel.match(/computeVideoWidthPx\(/g) || []).length, 1, 'the helper is used once');
+  assert.ok(panel.includes("'--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, browserOpen ? FOLDER_PANEL_PX : 0)"), 'the stage row gets the video width variable');
   assert.ok(panel.includes('resizeTick={redraw}'), 'the video lane redraws on the lane resize tick');
 });
 
-test('the slider drives lane height, not the dock width or the video scale', () => {
+test('the slider drives video width, not the dock width or the video scale', () => {
   assert.ok(panel.includes('onChange={(e) => setVideoDockWidth(Number(e.target.value))}'), 'the slider still updates its state');
   assert.equal(panel.includes("width: dockSizeValue + 'px'"), false, 'the dock no longer takes its width from the slider');
-  assert.ok(css.includes('width: 360px'), 'the dock has its own width');
-  assert.ok(css.includes('max-width: 45%'), 'the dock is capped at 45%');
+  assert.ok(css.includes('var(--mixer-video-w)'), 'the dock width comes from the video width variable');
+  assert.ok(!css.includes('max-width: 45%'), 'dock has no hardcoded max-width cap');
 });
 
 test('the full screen button requests the stage and Escape does not close the Mixer', () => {

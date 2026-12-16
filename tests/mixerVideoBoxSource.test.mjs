@@ -38,8 +38,8 @@ test('the size slider has a plain round thumb and no number element and no size 
   assert.equal(sizeRow.includes('mixer-video-dock-size-label'), false, 'the visible size title is gone');
   assert.equal(panel.includes('mixer-video-dock-size-label'), false, 'no size title label anywhere in the panel');
   assert.equal(css.includes('.mixer-video-dock-size-label'), false, 'the size title CSS is gone');
-  assert.ok(sizeRow.includes('aria-label="Video size"'), 'the slider keeps its accessible name');
-  assert.ok(sizeRow.includes('min={dockSizeMin}') && sizeRow.includes('max={dockSizeMax}'), 'the slider bounds come from the dock size constants');
+  assert.ok(sizeRow.includes('aria-label="Video width"'), 'the slider keeps its accessible name');
+  assert.ok(sizeRow.includes('min="0"') && sizeRow.includes('max="100"'), 'the slider runs 0 to 100');
   const thumbAt = css.indexOf('.pill-slider input[type="range"]::-webkit-slider-thumb');
   const thumb = css.slice(thumbAt, css.indexOf('}', thumbAt));
   assert.equal(/#/.test(thumb), false, 'the thumb uses the accent variable, not a literal');

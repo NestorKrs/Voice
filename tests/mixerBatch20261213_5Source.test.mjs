@@ -19,18 +19,18 @@ test('portrait video reads its own size, uses the pure fill helper and starts at
   assert.ok(panel.includes('portraitFillWidthPx({ videoWidth: videoWidthPx, videoHeight: videoHeightPx, availableHeightPx:'));
   assert.ok(panel.includes('(lastRect.bottom - voiceRect.top)'), 'available height is voice-lane-top to last-lane-bottom minus measured chrome');
   assert.ok(panel.includes('portraitAppliedRef'), 'the filled width is applied once on load');
-  assert.ok(panel.includes('setVideoDockWidth(panelWidth);'), 'a loaded portrait video starts at its filled maximum');
-  assert.ok(panel.includes('const dockSizeMax = portraitVideo ? Math.max(dockSizeMin, portraitPanelWidth || dockSizeMin) : 560;'), 'the slider maximum is the filled size for portrait and 560 otherwise');
-  assert.ok(panel.includes('const dockSizeMin = portraitVideo ? VIDEO_PANEL_MIN_WIDTH_PX : 320;'));
+  assert.ok(panel.includes('setVideoDockWidth(100);'), 'a loaded portrait video starts at maximum width');
+  assert.ok(panel.includes("import { videoWidthPx as computeVideoWidthPx, FOLDER_PANEL_PX } from './mixVideoWidth.js'"), 'the width helper is imported');
+  assert.ok(panel.includes('min="0" max="100" step="1"'), 'the slider runs 0 to 100');
   assert.ok(panel.includes('aspectRatio={videoFrameAspect}'), 'the frame takes the real aspect for portrait');
   assert.ok(video.includes("aspectRatio ? ' mixer-video-frame-portrait' : ''"));
   assert.match(css, /\.mixer-video-dock\s*\{[^}]*min-width:\s*280px/, 'the panel is at least 280px wide');
 });
 
-test('landscape and square keep the 320 to 560 slider and the stage-filling frame', () => {
+test('landscape and square keep the 0 to 100 slider and the stage-filling frame', () => {
   assert.ok(panel.includes('const videoFrameAspect = portraitVideo ? videoWidthPx + \' / \' + videoHeightPx : null;'));
-  assert.ok(panel.includes(': 560;'), 'non-portrait maximum stays 560');
-  assert.ok(panel.includes(': 320;'), 'non-portrait minimum stays 320');
+  assert.ok(panel.includes('max="100"'), 'non-portrait maximum stays 100');
+  assert.ok(panel.includes('min="0"'), 'non-portrait minimum stays 0');
   assert.match(css, /\.mixer-video-frame\s*\{[^}]*aspect-ratio:\s*auto/, 'the default frame fills the stage');
   assert.match(css, /\.mixer-video\s*\{[^}]*object-fit:\s*contain/, 'the video keeps contain');
 });

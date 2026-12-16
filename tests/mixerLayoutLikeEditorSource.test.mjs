@@ -19,7 +19,7 @@ test('the Mixer timeline rows take the remaining width beside the folder panel',
   // lanes fill that row and the timeline must not grow vertically.
   const headers = css.split('\n').find((l) => l.includes('.mixer-lanes-block {'));
   assert.ok(headers, 'expected the .mixer-lanes-block rule');
-  assert.ok(headers.includes('flex: 1 1 auto'), 'headers take the remaining row width: ' + headers.trim());
+  assert.ok(headers.includes('flex: 1 1 0'), 'headers take the remaining row width: ' + headers.trim());
   assert.ok(headers.includes('min-width: 0'), 'headers can shrink beside the panel');
   const rowsArea = css.split('\n').find((l) => l.includes('.mixer-rows-area {'));
   assert.ok(rowsArea, 'expected the .mixer-rows-area rule');
