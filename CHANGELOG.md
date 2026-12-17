@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.333-beta - 2026-12-17
+- Fix: Mixer lanes now share the height equally through a display: grid lanes wrapper using repeat(var(--mixer-lane-count), minmax(112px, 1fr)); lane height never comes from content, so the Voice lane no longer grows to fill the panel and SFX, Music and Video stay visible. Added tests/mixerLaneHeightSource.test.mjs (2380/0/10)
+
+## 0.2.332-beta - 2026-12-17
+- Fix: the voice lane canvas is out of flow now, so it can no longer measure the lane and write its size back; that loop used to lock the lane at the whole panel height while the other lanes stayed correct. Added a source test pinning the rule (2374/0/10)
+
 ## 0.2.331-beta - 2026-12-16
 - Fix: removed the hardcoded `max-width: 45%` cap on `.mixer-video-dock` so the dock width is set solely by `--mixer-video-w` (computed by mixVideoWidth.js) as designed; retargeted four source tests to assert absence of `max-width: 45%` while keeping the `max-width: 100%` regression guard (2373/0/10)
 

@@ -57,7 +57,9 @@ test('the toolbar row follows the lanes and keeps folder, loop and the range tog
 test('the playhead is one element and the short head stretches to the collapsed lane height', () => {
   assert.equal((panel.match(/className="mixer-playhead"/g) || []).length, 1, 'one playhead element');
   assert.ok(panel.includes('mixer-lane-collapsed'), 'collapsed class applied');
-  assert.match(css, /\.mixer-lane-collapsed \{[^}]*height: var\(--mixer-collapsed-height\)/);
+  const collapsed = css.split('\n').find((l) => l.startsWith('.mixer-lane-collapsed {'));
+  assert.ok(collapsed, 'collapsed lane rule exists');
+  assert.ok(!collapsed.includes('height:'), 'collapsed lane has no fixed height');
   assert.match(css, /\.mixer-track-head \{[^}]*align-self: stretch/);
   assert.match(css, /\.mixer-track-head\.is-short \{[^}]*height: auto/);
   assert.equal(css.includes('.mixer-track-head.is-short .mixer-head-row'), false, 'the short head must keep its volume row visible');

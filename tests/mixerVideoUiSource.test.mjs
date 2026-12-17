@@ -5,10 +5,11 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('the lane height reads flex layout with min-height and the video width variable, computed once', () => {
+test('the lane height reads equal-height grid layout and the video width variable, computed once', () => {
   const lane = css.split('\n').find((l) => l.startsWith('.mixer-lane {')) || '';
-  assert.ok(lane.includes('flex: 1 1 0'), 'lanes are flexible');
-  assert.ok(lane.includes('min-height: 112px'), 'lanes have a minimum height');
+  assert.ok(lane.includes('min-height: 0'), 'lanes have min-height 0');
+  assert.ok(lane.includes('height: auto'), 'lanes have height auto');
+  assert.ok(lane.includes('flex: none'), 'lanes have flex none');
   assert.ok(panel.includes("import { videoWidthPx as computeVideoWidthPx, FOLDER_PANEL_PX } from './mixVideoWidth.js'"), 'the width helper is imported');
   assert.equal((panel.match(/computeVideoWidthPx\(/g) || []).length, 1, 'the helper is used once');
   assert.ok(panel.includes("'--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, browserOpen ? FOLDER_PANEL_PX : 0)"), 'the stage row gets the video width variable');

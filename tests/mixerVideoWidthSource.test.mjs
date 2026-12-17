@@ -41,12 +41,13 @@ test('.mixer-lanes-block CSS is flex 1 1 0', () => {
   assert.ok(rule.includes('flex-direction: column'), 'lanes block is a column');
 });
 
-test('.mixer-lane CSS is flex 1 1 0 with min-height 112px', () => {
+test('.mixer-lane CSS is an equal-height grid lane', () => {
   const line = css.split('\n').find((l) => l.startsWith('.mixer-lane {')) || '';
-  assert.ok(line.includes('flex: 1 1 0'), 'lane is flex 1 1 0');
-  assert.ok(line.includes('min-height: 112px'), 'lane has min-height 112px');
-  assert.ok(!line.includes('flex: none'), 'lane no longer has fixed flex: none');
-  assert.ok(!line.includes('height: var(--mixer-lane-h'), 'lane no longer reads --mixer-lane-h');
+  assert.ok(line.includes('min-height: 0'), 'lane has min-height 0');
+  assert.ok(line.includes('height: auto'), 'lane has height auto');
+  assert.ok(line.includes('flex: none'), 'lane has flex none');
+  assert.ok(!line.includes('flex: 1 1 0'), 'lane is no longer flex 1 1 0');
+  assert.ok(!line.includes('min-height: 112px'), 'lane no longer has min-height 112px');
 });
 
 test('the dock reads var(--mixer-video-w)', () => {

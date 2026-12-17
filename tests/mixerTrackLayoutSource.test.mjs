@@ -41,7 +41,9 @@ test('the readout row is before the ruler in the markup', () => {
 
 test('the playhead is a single element and the lane collapses to the shared dashed strip height', () => {
   assert.equal((panel.match(/className="mixer-playhead"/g) || []).length, 1, 'one playhead element');
-  assert.match(css, /\.mixer-lane-collapsed \{[^}]*height: var\(--mixer-collapsed-height\)/);
+  const collapsed = css.split('\n').find((l) => l.startsWith('.mixer-lane-collapsed {'));
+  assert.ok(collapsed, 'collapsed lane rule exists');
+  assert.ok(!collapsed.includes('height:'), 'collapsed lane has no fixed height');
   assert.match(css, /\.mixer-lane-collapsed \{[^}]*border-style: dashed/);
   assert.ok(panel.includes('mixer-lane-collapsed'), 'collapsed class applied to SFX and MUSIC lanes');
 });

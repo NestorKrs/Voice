@@ -3560,7 +3560,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                         {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Drag to move the range end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
                       </div>
                     </div>
-                    <div className="mixer-lanes" ref={lanesRef}>
+                    <div className="mixer-lanes" ref={lanesRef} style={{'--mixer-lane-count': 3 + (videoUrl ? 1 : 0)}}>
                       <div className={'mixer-track-row' + (params.voiceGain === 0 ? ' mixer-track-muted' : '')}>
                         <div className="mixer-track-head">
                           <span className="mixer-track-head-name">VOICE</span>

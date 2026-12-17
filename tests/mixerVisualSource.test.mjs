@@ -43,6 +43,7 @@ test('no checkbox remains in the Mixer', () => {
 
 // The lanes fill the timeline height and the playhead is lane-scoped in CSS.
 test('lanes and playhead CSS follow the lane column', () => {
-  assert.match(css, /\.mixer-lanes \{[^}]*flex: none/, 'lanes stay top-aligned');
+  assert.match(css, /\.mixer-lanes \{[^}]*display: grid/, 'lanes are an equal-height grid');
+  assert.match(css, /\.mixer-lanes \{[^}]*grid-template-rows: repeat\(var\(--mixer-lane-count\), minmax\(112px, 1fr\)\)/, 'lanes share equal minmax rows');
   assert.match(css, /\.mixer-playhead \{ position: absolute/, 'playhead absolutely positioned in .mixer-lanes');
 });
