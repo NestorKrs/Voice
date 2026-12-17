@@ -1,9 +1,11 @@
 # Backup log
 
-Counter: 1
+Counter: 3
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-17 | 0.2.335-beta | v0.2.335-beta | mixer video dock now takes the measured four-lane height (size slider and max included), size slider gets the shared thumb and a "Size" bubble, MUSIC/VIDEO captions inside their lanes so all four lanes are equal, video Duck now works live and in the export |
+| 2026-12-17 | 0.2.336-beta | v0.2.336-beta | All three Mixer Duck buttons now use the video lane's speaker-with-X icon and the shared play-active highlight when toggled; the VIDEO Duck button gained the class so it highlights too. |
 | 2026-12-17 | 0.2.333-beta | v0.2.333-beta | backup made |
 | 2026-12-15 | 0.2.327-beta | v0.2.327-beta | backup made |
 | 2026-12-15 | 0.2.324-beta | v0.2.324-beta | backup made; batch 20261215-4 Tasks 2-4: lane header rows pinned, folder panel beside lanes, lane-height slider 140-280, real stage fullscreen, Remove X and Replace refresh; task 5 Duck HALTED over the size limit (no Duck code) |
