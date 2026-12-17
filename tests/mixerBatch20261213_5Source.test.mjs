@@ -20,7 +20,7 @@ test('portrait video reads its own size, uses the pure fill helper and starts at
   assert.ok(panel.includes('(lastRect.bottom - voiceRect.top)'), 'available height is voice-lane-top to last-lane-bottom minus measured chrome');
   assert.ok(panel.includes('portraitAppliedRef'), 'the filled width is applied once on load');
   assert.ok(panel.includes('setVideoDockWidth(100);'), 'a loaded portrait video starts at maximum width');
-  assert.ok(panel.includes("import { videoWidthPx as computeVideoWidthPx, FOLDER_PANEL_PX } from './mixVideoWidth.js'"), 'the width helper is imported');
+  assert.ok(panel.includes("import { videoWidthPx as computeVideoWidthPx } from './mixVideoWidth.js'"), 'the width helper is imported');
   assert.ok(panel.includes('min="0" max="100" step="1"'), 'the slider runs 0 to 100');
   assert.ok(panel.includes('aspectRatio={videoFrameAspect}'), 'the frame takes the real aspect for portrait');
   assert.ok(video.includes("aspectRatio ? ' mixer-video-frame-portrait' : ''"));

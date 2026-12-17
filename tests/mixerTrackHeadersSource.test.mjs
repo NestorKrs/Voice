@@ -38,14 +38,18 @@ test('the under-lane controls row is gone', () => {
   assert.equal((panel.match(/className="mixer-track-controls"/g) || []).length, 0);
 });
 
-test('the toolbar row follows the lanes and keeps folder, loop and the range toggle', () => {
+test('the toolbar row follows the lanes and keeps loop and the range toggle (folder moved to rail)', () => {
   const mixRow = panel.indexOf('className="mixer-mix-row"');
   const ruler = panel.indexOf('className="mixer-ruler"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const lanes = panel.indexOf('className="mixer-lanes"');
   assert.ok(mixRow > -1 && ruler > -1 && clipTimeRow > -1 && lanes > -1, 'expected all elements');
   assert.ok(clipTimeRow < ruler && ruler < lanes && lanes < mixRow, 'the order must be clip-time-row < ruler < lanes < mixRow');
-  for (const label of ['Folder panel', 'Loop playback', 'Toggle the range']) {
+  // Folder button moved to rail, no longer in toolbar
+  // The overlay dialog also has this label, so count buttons specifically
+  const btnCount = (panel.match(/<button[^>]*aria-label="Folder panel"/g) || []).length;
+  assert.equal(btnCount, 1, 'folder button exists once (in rail)');
+  for (const label of ['Loop playback', 'Toggle the range']) {
     assert.equal(count(`aria-label="${label}"`), 1, `toolbar button: ${label}`);
   }
   for (const label of ['Undo', 'Redo', 'Zoom out', 'Zoom in']) {

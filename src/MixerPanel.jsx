@@ -7,7 +7,7 @@ import { snapToQuiet } from './clipSnap.js';
 import { fullView, clampView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
 import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
 import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono, gainAtSample } from './mixDuck.js';
-import { videoWidthPx as computeVideoWidthPx, FOLDER_PANEL_PX } from './mixVideoWidth.js';
+import { videoWidthPx as computeVideoWidthPx } from './mixVideoWidth.js';
 import { createMixEngine } from './mixEngine.js';
 import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTrim.js';
 import { createHistory, push, redo, undo } from './mixHistory.js';
@@ -114,8 +114,22 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [musicSelected, setMusicSelected] = useState(false);
   const plainClickRef = useRef(false);
   const hasSelectionRef = useRef(false);
+  const railRef = useRef(null);
   useEffect(() => { hasSelectionRef.current = sfxSelectedIds.length > 0 || musicSelected; }, [sfxSelectedIds, musicSelected]);
   const [rangeArea, setRangeArea] = useState(null);
+
+  // Close folder overlay on click outside
+  useEffect(() => {
+    if (!browserOpen) return;
+    const onMouseDown = (event) => {
+      if (railRef.current && railRef.current.contains(event.target)) return;
+      const overlay = document.querySelector('.mixer-folder-overlay');
+      if (overlay && overlay.contains(event.target)) return;
+      setBrowserOpen(false);
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, [browserOpen]);
   const [videoStripBox, setVideoStripBox] = useState(null);
   const [dockOffset, setDockOffset] = useState(0);
   const [dockHeight, setDockHeight] = useState(0);
@@ -3620,8 +3634,17 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
       <input ref={sfxFileRef} type="file" multiple accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => { applyEffectFiles(e.target.files); e.target.value = ''; }} />
       <div className="mixer-body">
-        <div className="mixer-stage-row" ref={stageRowRef} style={videoUrl ? { '--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, browserOpen ? FOLDER_PANEL_PX : 0) + 'px' } : undefined}>
-          {browserOpen ? <MixerBrowser logEvent={logEvent} dragRef={browserDragRef} onUseAsMusic={onUseAsMusic} onUseAsVideo={applyVideoFile} onAddEffect={onAddEffect} onError={(message) => showStatus(message, true)} musicName={musicInfo ? musicInfo.name : ''} effectNames={sfxClips.map((c) => c.name)} /> : null}
+        <div className="mixer-folder-rail" ref={railRef} aria-hidden="true">
+          <button
+            type="button"
+            className={'mixer-folder-rail-btn' + (browserOpen ? ' active' : '')}
+            aria-label="Folder panel"
+            aria-pressed={browserOpen}
+            title={browserOpen ? 'Hide the folder panel' : 'Show the folder panel'}
+            onClick={() => setBrowserOpen(!browserOpen)}
+          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
+        </div>
+        <div className="mixer-stage-row" ref={stageRowRef} style={videoUrl ? { '--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, 0) + 'px' } : undefined}>
           <div className="mixer-lanes-block">
                 <div className="mixer-rows-area">
                 <div className="mixer-timeline-rows" ref={timelineRef}>
@@ -3978,14 +4001,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                   <div className="mixer-mix-row">
                   <button
                     type="button"
-                    className={'icon-btn' + (browserOpen ? ' active' : '')}
-                    aria-label="Folder panel"
-                    aria-pressed={browserOpen}
-                    title={browserOpen ? 'Hide the folder panel' : 'Show the folder panel'}
-                    onClick={() => setBrowserOpen(!browserOpen)}
-                  ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
-                  <button
-                    type="button"
                     className={'icon-btn' + (loopPlay ? ' play-active' : '')}
                     aria-label="Loop playback"
                     aria-pressed={loopPlay}
@@ -4084,7 +4099,22 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 </div>
                 </div>
     </div>
-      <div className="mixer-message" role="status">
+    {browserOpen ? createPortal(
+      <div className="mixer-folder-overlay" role="dialog" aria-label="Folder panel" aria-modal="false">
+        <MixerBrowser
+          logEvent={logEvent}
+          dragRef={browserDragRef}
+          onUseAsMusic={onUseAsMusic}
+          onUseAsVideo={applyVideoFile}
+          onAddEffect={onAddEffect}
+          onError={(message) => showStatus(message, true)}
+          musicName={musicInfo ? musicInfo.name : ''}
+          effectNames={sfxClips.map((c) => c.name)}
+        />
+      </div>,
+      document.body
+    ) : null}
+    <div className="mixer-message" role="status">
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>
       </div>
     </div>

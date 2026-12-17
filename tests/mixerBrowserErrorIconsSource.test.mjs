@@ -24,7 +24,9 @@ test('browser errors go to the status bar, never onto the panel', () => {
 test('icons cannot squeeze when the window is resized', () => {
   assert.ok(css.includes('.mixer-browser-row svg, .mixer-browser-head svg { flex: none; }'), 'row and header svgs never shrink');
   assert.ok(css.includes('.mixer-browser-action { flex: none; }'), 'action buttons never shrink');
-  assert.ok(css.includes('.mixer-browser { flex: 0 0 280px;'), 'panel keeps its 280px basis');
+  // Browser is now an overlay panel, not a flex column
+  assert.ok(css.includes('.mixer-browser { position: fixed;'), 'browser is fixed overlay');
+  assert.ok(css.includes('width: 280px'), 'browser keeps 280px width');
 });
 
 test('Mixer status errors disappear within 6 seconds', () => {

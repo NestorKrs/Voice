@@ -22,7 +22,7 @@ test('the stage row carries --mixer-video-w and is flex 1 1 0', () => {
   const row = panel.slice(at, at + 300);
   assert.ok(row.includes('ref={stageRowRef}'), 'stage row has a ref');
   assert.ok(row.includes('--mixer-video-w'), 'stage row sets --mixer-video-w');
-  assert.ok(row.includes('computeVideoWidthPx(videoDockWidth, stageRowWidth, browserOpen ? FOLDER_PANEL_PX : 0)'), 'width comes from mixVideoWidth.js');
+  assert.ok(row.includes('computeVideoWidthPx(videoDockWidth, stageRowWidth, 0)'), 'width comes from mixVideoWidth.js with 0 folder width');
 });
 
 test('.mixer-stage-row CSS is flex 1 1 0', () => {
@@ -61,7 +61,7 @@ test('the dock reads var(--mixer-video-w)', () => {
 });
 
 test('the mixVideoWidth helper is imported and used', () => {
-  assert.ok(panel.includes("import { videoWidthPx as computeVideoWidthPx, FOLDER_PANEL_PX } from './mixVideoWidth.js'"), 'helper imported');
+  assert.ok(panel.includes("import { videoWidthPx as computeVideoWidthPx } from './mixVideoWidth.js'"), 'helper imported');
   assert.ok(panel.includes('stageRowRef'), 'stage row ref declared');
   assert.ok(panel.includes('stageRowWidth'), 'stage row width state declared');
   assert.ok(panel.includes('new ResizeObserver'), 'ResizeObserver used for stage width');

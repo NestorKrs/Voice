@@ -65,8 +65,10 @@ test('ghost CSS exists with no colour literal in browser block', () => {
   assert.ok(!block.includes('#'), 'no # in browser CSS block');
 });
 
-test('MixerPanel keeps browserOpen in both draw deps', () => {
+test('MixerPanel keeps browserOpen in draw deps and click-outside effect', () => {
   assert.ok(panel.includes('dragOffset, mixView, browserOpen]'), 'music draw deps');
   assert.ok(panel.includes('mixSamples, redraw, browserOpen]'), 'sfx draw deps');
-  assert.equal(count(panel, 'browserOpen]'), 2, 'exactly two draw dep mentions');
+  assert.ok(panel.includes('[browserOpen]'), 'click-outside effect dep');
+  // Now 3: music draw, sfx draw, click-outside effect
+  assert.equal(count(panel, 'browserOpen]'), 3, 'three draw/effect dep mentions');
 });

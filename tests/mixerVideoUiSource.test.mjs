@@ -10,9 +10,9 @@ test('the lane height reads equal-height grid layout and the video width variabl
   assert.ok(lane.includes('min-height: 0'), 'lanes have min-height 0');
   assert.ok(lane.includes('height: auto'), 'lanes have height auto');
   assert.ok(lane.includes('flex: none'), 'lanes have flex none');
-  assert.ok(panel.includes("import { videoWidthPx as computeVideoWidthPx, FOLDER_PANEL_PX } from './mixVideoWidth.js'"), 'the width helper is imported');
+  assert.ok(panel.includes("import { videoWidthPx as computeVideoWidthPx } from './mixVideoWidth.js'"), 'the width helper is imported');
   assert.equal((panel.match(/computeVideoWidthPx\(/g) || []).length, 1, 'the helper is used once');
-  assert.ok(panel.includes("'--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, browserOpen ? FOLDER_PANEL_PX : 0)"), 'the stage row gets the video width variable');
+  assert.ok(panel.includes("'--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, 0)"), 'the stage row gets the video width variable');
   assert.ok(panel.includes('resizeTick={redraw}'), 'the video lane redraws on the lane resize tick');
 });
 
