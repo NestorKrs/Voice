@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 6
+Counter: 0
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-17 | 0.2.333-beta | v0.2.333-beta | backup made |
 | 2026-12-15 | 0.2.327-beta | v0.2.327-beta | backup made |
 | 2026-12-15 | 0.2.324-beta | v0.2.324-beta | backup made; batch 20261215-4 Tasks 2-4: lane header rows pinned, folder panel beside lanes, lane-height slider 140-280, real stage fullscreen, Remove X and Replace refresh; task 5 Duck HALTED over the size limit (no Duck code) |
 | 2026-12-15 | 0.2.325-beta | v0.2.325-beta | backup made; new task after the 20261215-4 halt: video Duck full fix (4 files, >60 lines in MixerPanel, owner-approved), combineDuck/alignDuckToMix, plan+export duck envelope, enabled Duck button; 2347/0 |
