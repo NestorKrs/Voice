@@ -1,6 +1,6 @@
 # Mixer handoff
 
-Status: 2026-12-16, version 0.2.331-beta (20261216-1: video width slider + Loop highlight batch; Duck/stutter diagnosed UNPROVEN; mixVideoWidth.js new module; review FIX: removed duplicate max-width: 100% overriding the 45% dock cap; review FIX: removed align-self stretch overshoot on .mixer-lane grid items, voice lane no longer extreme height; review FIX: removed hardcoded max-width: 45% on .mixer-video-dock so dock width is set solely by --mixer-video-w). Earlier: 2026-12-15, version 0.2.325-beta (new task after the 20261215-4 halt; video Duck full fix). Rules: AGENTS.md. Detail: docs/handoff.md.
+Status: 2026-12-17, version 0.2.333-beta (lane height rebuilt: the lanes wrapper is display: grid with repeat(var(--mixer-lane-count), minmax(112px, 1fr)) so Voice/SFX/Music/VIDEO share the height equally; lane canvases stay out of flow; min-height: 0 added to the height-chain ancestors; earlier height rules deleted).
 
 ## What is in this build
 
@@ -32,6 +32,9 @@ Status: 2026-12-16, version 0.2.331-beta (20261216-1: video width slider + Loop 
 
 JSX/CSS compilation, browser behaviour (video decode/fullscreen/codecs/memory), loop playback, lane repeats, subtitle scaling, the saved .srt, and Duck behaviour are unproven; only source tests and node --check pass. The Duck path is implemented (0.2.325-beta) but its live behaviour is unproven here (no build/browser); source tests pass.
 20261216-1: Duck on video and video stutter root causes UNPROVEN (need browser); layout/video/audio/pointer behaviour unproven here; only source tests and node --check pass.
+
+## Known gaps
+- Lane heights are source-scan proven only; equal-height layout under resize, fullscreen and zoom needs the owner's live build check (no DOM here).
 
 ## Task log (latest)
 
