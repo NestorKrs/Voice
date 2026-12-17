@@ -21,8 +21,8 @@ test('renderMix receives sfx only through the conditional list built from commit
   const body = handler();
   assert.ok(body.includes('for (const record of sfxClips)'));
   assert.ok(body.includes('buffer: entry.channels'));
-  assert.ok(body.includes('params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, video: mixVideo, totalSec: mixSec })'));
-  assert.ok(body.includes('params, duckEnv, video: mixVideo, totalSec: mixSec })'), 'the empty-list call includes duckEnv and the video');
+  assert.ok(body.includes('params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec: mixSec })'));
+  assert.ok(body.includes('params, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec: mixSec })'), 'the empty-list call includes duckEnv, the video duck envelope and the video');
   assert.equal(body.includes('sfxPreview'), false, 'export must never read the drag preview');
 });
 

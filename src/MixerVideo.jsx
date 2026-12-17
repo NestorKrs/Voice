@@ -16,7 +16,7 @@ export function videoFormatError(code) {
 }
 
 export function MixerVideo({
-  url, name, durationSec, offsetSec, positionRef, positionSec, playing, captionSegments, loop, audioRemoved, stripActive, error, muted, volume, fullscreenRef, aspectRatio = null, children,
+  url, name, durationSec, offsetSec, positionRef, positionSec, playing, captionSegments, loop, audioRemoved, stripActive, error, muted, volume, fullscreenRef, aspectRatio = null, children, onVideoNode = null, elementAudio = false,
   onLoadedMetadata, onMetadata, onPlayError,
   onStripPointerDown, onStripPointerMove, onStripPointerUp, onStripPointerCancel, onStripDoubleClick,
 }) {
@@ -100,20 +100,28 @@ export function MixerVideo({
   const setVideoNode = (node) => {
     videoRef.current = node;
     if (fullscreenRef) fullscreenRef.current = node;
+    onVideoNode?.(node);
   };
 
   // The panel owns the URL and the mute/volume state; this effect is the
   // only writer of the element's own muted and volume. It runs on mount and
   // on every change and never revokes the URL, so a StrictMode remount with
-  // the same URL re-applies the values and keeps playing.
+  // the same URL re-applies the values and keeps playing. When the panel
+  // routes the element through its own audio graph, the element stays at
+  // full volume/unmuted and the panel's gain carries the user's volume/mute.
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    if (elementAudio) {
+      video.muted = Boolean(audioRemoved);
+      video.volume = 1;
+      return;
+    }
     video.muted = muted || audioRemoved;
     // HTMLMediaElement.volume is capped at 1; the mixer slider reaches 1.5 for
     // the Web Audio gains, so clamp here rather than let the element throw.
     video.volume = Math.min(1, Math.max(0, volume));
-  }, [muted, volume, audioRemoved]);
+  }, [muted, volume, audioRemoved, elementAudio]);
 
   // Live picture and subtitle: while playing, read the engine position every
   // frame. The panel's position state is throttled to 250 ms, so feeding the
@@ -190,7 +198,7 @@ export function MixerVideo({
 }
 
 export function VideoAudioLane({
-  peaks, durationSec, offsetSec, muted, reason, viewStartSec, viewSpanSec, dragActive, loop, mixSec, resizeTick,
+  peaks, durationSec, offsetSec, muted, reason, viewStartSec, viewSpanSec, dragActive, loop, mixSec, resizeTick, footer = null,
   onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onDoubleClick,
 }) {
   const canvasRef = useRef(null);
@@ -275,6 +283,7 @@ export function VideoAudioLane({
     >
       <canvas className="mixer-lane-canvas mixer-video-canvas" ref={canvasRef} />
       {!peaks && reason ? <div className="mixer-video-lane-reason" role="alert" title={reason}>{reason}</div> : null}
+      {footer}
     </div>
   );
 }

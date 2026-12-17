@@ -30,7 +30,7 @@ test('the dock has one size slider from the old S width to the old L width and n
   assert.ok(dock.includes('mixer-video-dock-size-slider'), 'the dock must render the size slider');
   assert.ok(dock.includes('min="0"') && dock.includes('max="100"'), 'the slider runs 0 to 100');
   assert.ok(dock.includes('aria-label="Video width"'), 'the slider must be labelled');
-  assert.equal(dock.includes('slider-bubble'), false, 'the size number element is gone');
+  assert.ok(dock.includes('slider-bubble') && dock.includes('>Size<'), 'the size slider carries the shared Size bubble');
   assert.ok(dock.includes('--val'), 'the slider must use the pill slider value');
 });
 

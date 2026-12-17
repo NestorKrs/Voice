@@ -6,7 +6,7 @@ import { normalizeParams, MAX_MIX_VOICE_SECONDS } from './mixPlan.js';
 import { padToSeconds } from './mixTimeline.js';
 import { pcmToWav } from './audioFormat.js';
 
-export function renderMix({ voice, music, rate, params, sfx, sfxDuckEnv, duckEnv, totalSec, video }) {
+export function renderMix({ voice, music, rate, params, sfx, sfxDuckEnv, duckEnv, videoDuckEnv, totalSec, video }) {
   if (!voice || voice.length === 0) throw new Error('No voice audio.');
   const seconds = voice.length / rate;
   if (seconds > MAX_MIX_VOICE_SECONDS) {
@@ -31,6 +31,8 @@ export function renderMix({ voice, music, rate, params, sfx, sfxDuckEnv, duckEnv
       fadeOutSamples: Math.round(p.fadeOutSec * rate),
       duck: duckEnv ? true : Boolean(p.duck),
       duckEnv: duckEnv || undefined,
+      videoDuck: p.videoDuck,
+      videoDuckEnv: videoDuckEnv || undefined,
       ...(video ? { video } : {}),
       ...(sfxPair ? { sfx: sfxPair } : {}),
     },

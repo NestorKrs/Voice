@@ -6,7 +6,7 @@ import { buildPeaks } from './waveformPeaks.js';
 import { snapToQuiet } from './clipSnap.js';
 import { fullView, clampView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
 import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
-import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono } from './mixDuck.js';
+import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono, gainAtSample } from './mixDuck.js';
 import { videoWidthPx as computeVideoWidthPx, FOLDER_PANEL_PX } from './mixVideoWidth.js';
 import { createMixEngine } from './mixEngine.js';
 import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTrim.js';
@@ -118,6 +118,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [rangeArea, setRangeArea] = useState(null);
   const [videoStripBox, setVideoStripBox] = useState(null);
   const [dockOffset, setDockOffset] = useState(0);
+  const [dockHeight, setDockHeight] = useState(0);
   const [portraitPanelWidth, setPortraitPanelWidth] = useState(null);
   const [playheadBottom, setPlayheadBottom] = useState(null);
   const [boxRect, setBoxRect] = useState(null);
@@ -190,6 +191,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const voiceRef = useRef(restoredVoice);
   const duckEnvRef = useRef(null);
   const duckEnvVersionRef = useRef(0);
+  // The video element's own audio graph (created once per element, independent
+  // of the mix engine so a music reload does not recreate it). The video
+  // duck gain and volume gain live here and are updated from the engine clock.
+  const videoCtxRef = useRef(null);
+  const videoSourceRef = useRef(null);
+  const videoDuckGainRef = useRef(null);
+  const videoVolumeGainRef = useRef(null);
+  const [videoNode, setVideoNode] = useState(null);
   const videoAudioRef = useRef(null);
   const videoAudioVersionRef = useRef(0);
   const videoDuckEnvRef = useRef(null);
@@ -278,6 +287,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       const timeline = timelineRef.current;
       setDockOffset(timeline ? Math.max(0, Math.round(voiceRect.top - timeline.getBoundingClientRect().top)) : 0);
       if (!videoUrl) {
+        setDockHeight(0);
         const musicLaneEl = musicLaneRef.current;
         if (timeline && musicLaneEl) {
           const timelineRect = timeline.getBoundingClientRect();
@@ -290,10 +300,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         return;
       }
       if (!isPortraitVideo(videoWidthPx, videoHeightPx)) {
+        const dockEl = dockRef.current;
+        setDockHeight(dockEl ? lanesRect.height : 0);
         setPortraitPanelWidth((prev) => (prev === null ? prev : null));
         return;
       }
       const dock = dockRef.current;
+      setDockHeight(0);
       const lastTrack = lanes.lastElementChild;
       const lastLane = lastTrack && lastTrack.children[1];
       if (!dock || !lastLane) return;
@@ -762,13 +775,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     };
   };
 
-  // Keeps the cached voice duck envelope populated from the same voice samples the
-  // plan effect uses. The combined voice+video envelope is built by
-  // getCombinedDuckEnv and passed to the plan and renderMix; renderMix now takes
-  // that envelope, so it no longer recomputes the voice duck from params.duck.
-  const ensureDuckEnv = () => {
+  // The voice duck envelope, cached with the voice samples/rate. It is the
+  // envelope the music combines with the video envelope (see
+  // getCombinedDuckEnv) and the one the live and exported video duck uses.
+  const getVoiceDuckEnv = () => {
     const voice = voiceRef.current;
-    if (!params.duck || !voice || !voice.samples || !voiceInfo) return null;
+    if (!voice || !voice.samples || !voiceInfo) return null;
     const cached = duckEnvRef.current;
     if (cached && cached.samples === voice.samples && cached.rate === voiceInfo.rate) return cached.env;
     const env = duckEnvelope(voice.samples, voiceInfo.rate);
@@ -829,12 +841,81 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     ].join('|');
     const cached = combinedDuckRef.current;
     if (cached && cached.key === key) return cached.env;
-    const voiceEnv = ensureDuckEnv();
+    const voiceEnv = getVoiceDuckEnv();
     const videoEnv = params.videoDuck ? getVideoDuckEnv() : null;
+    if (!params.duck && !params.videoDuck) return null;
     const env = combineDuck(voiceEnv, videoEnv);
     combinedDuckRef.current = { key, env };
     return env;
   };
+
+  // The video element's audio is routed through its own context so the video
+  // duck can follow the engine clock without recreating the graph on music
+  // reloads. The element's own volume/mute are neutralized here; the volume
+  // gain below carries the user's video volume/mute.
+  useEffect(() => {
+    const element = videoNode;
+    if (!element) {
+      if (videoCtxRef.current) {
+        videoCtxRef.current.close().catch(() => {});
+        videoCtxRef.current = null;
+        videoSourceRef.current = null;
+        videoDuckGainRef.current = null;
+        videoVolumeGainRef.current = null;
+      }
+      return undefined;
+    }
+    if (videoCtxRef.current) return undefined;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return undefined;
+    const ctx = new Ctx();
+    const source = ctx.createMediaElementSource(element);
+    const duckGain = ctx.createGain();
+    duckGain.gain.value = 1;
+    const volumeGain = ctx.createGain();
+    volumeGain.gain.value = videoMuted || videoAudioRemoved ? 0 : videoVolume;
+    source.connect(duckGain);
+    duckGain.connect(volumeGain);
+    volumeGain.connect(ctx.destination);
+    videoCtxRef.current = ctx;
+    videoSourceRef.current = source;
+    videoDuckGainRef.current = duckGain;
+    videoVolumeGainRef.current = volumeGain;
+    element.muted = false;
+    element.volume = 1;
+    return undefined;
+  }, [videoNode]);
+
+  useEffect(() => {
+    const gain = videoVolumeGainRef.current;
+    const ctx = videoCtxRef.current;
+    if (!gain || !ctx) return;
+    gain.gain.setValueAtTime((videoMuted || videoAudioRemoved) ? 0 : videoVolume, ctx.currentTime);
+  }, [videoVolume, videoMuted, videoAudioRemoved, videoNode]);
+
+  // Follow the engine clock so the duck envelope stays sample-aligned with the
+  // voice and the playhead. The loop is cheap: it only writes the gain when
+  // the envelope frame changes.
+  useEffect(() => {
+    if (!videoNode) return undefined;
+    let raf = 0;
+    const tick = () => {
+      const duckGain = videoDuckGainRef.current;
+      const ctx = videoCtxRef.current;
+      if (duckGain && ctx) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const engine = engineRef.current;
+        const at = engine ? engine.getPosition() : position;
+        const voice = voiceRef.current;
+        const env = params.videoDuck && voice && voice.samples && voiceInfo ? getVoiceDuckEnv() : null;
+        const value = env ? gainAtSample(env, Math.max(0, Math.min(voice.samples.length, at * voiceInfo.rate))) : 1;
+        if (Math.abs(duckGain.gain.value - value) > 0.001) duckGain.gain.setValueAtTime(value, ctx.currentTime);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [videoNode, params.videoDuck, voiceInfo, position]);
 
   const mixFormat = downloadFormat === 'wav' ? 'wav' : 'mp3';
   const mixExportDisabledReason = !voiceInfo
@@ -881,8 +962,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         }
         const fxDuckEnv = sfxDuck ? duckEnvelope(voice.samples, voiceInfo.rate) : null;
         const rendered = sfx.length > 0
-          ? renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, video: mixVideo, totalSec: mixSec })
-          : renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, duckEnv, video: mixVideo, totalSec: mixSec });
+          ? renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec: mixSec })
+          : renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec: mixSec });
         if (activeRange) {
           const sliced = sliceRange(rendered.left, rendered.right, rendered.rate, activeRange);
           exportSeconds = sliced.left.length / rendered.rate;
@@ -3613,7 +3694,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               aria-pressed={Boolean(sfxDuck)}
                               title="Duck the effects under the voice"
                               onClick={() => setSfxDuck(!sfxDuck)}
-                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></button>
+                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg></button>
                           </div>
                         </div>
                         <div ref={sfxLaneRef} className={'mixer-lane mixer-sfx-lane mixer-lane-choose' + (sfxDropActive ? ' mixer-drop-active' : '') + (sfxClips.length === 0 ? ' mixer-lane-collapsed' : '')} onDragEnter={onSfxDragEnter} onDragOver={onSfxDragOver} onDragLeave={onSfxDragLeave} onDrop={onSfxDrop} onClick={openSfxPicker}>
@@ -3703,7 +3784,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               aria-pressed={Boolean(params.duck)}
                               title="Duck the music under the voice"
                               onClick={() => setParams((prev) => normalizeParams({ ...prev, duck: !prev.duck }))}
-                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11" /><path d="M7.5 10.5L12 15l4.5-4.5" /><path d="M5 19h14" /></svg></button>
+                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg></button>
                             <button
                               type="button"
                               className={'icon-btn' + (params.loop ? ' play-active' : '')}
@@ -3805,11 +3886,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                             ) : null}
                             {dragOffset !== null ? <span className="mixer-offset-readout">{signedOffsetText(dragOffset)}</span> : null}
                           </div>
-                        </div>
                           <div className="mixer-lane-caption">
                             <span className="mixer-lane-caption-name" title={musicInfo ? musicInfo.name : ''}>{musicInfo ? musicInfo.name : ''}</span>
                             <span className="mixer-lane-caption-length">{musicInfo ? formatTime(musicInfo.total, musicInfo.rate) : ''}</span>
                           </div>
+                        </div>
                       </div>
                       {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
                       {videoUrl ? (
@@ -3834,7 +3915,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               <button type="button" className="icon-btn mixer-remove" aria-label="Remove video" title="Remove video" onClick={handleRemoveVideo}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
                               <button
                                 type="button"
-                                className="icon-btn"
+                                className={'icon-btn' + (params.videoDuck ? ' play-active' : '')}
                                 aria-label="Duck the video audio under the voice"
                                 aria-pressed={params.videoDuck}
                                 title={!videoAudioInfo || videoAudioRemoved
@@ -3874,11 +3955,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                             onPointerUp={endVideoDrag}
                             onPointerCancel={endVideoDrag}
                             onDoubleClick={resetVideoOffset}
+                            footer={
+                              <div className="mixer-lane-caption">
+                                <span className="mixer-lane-caption-name" title={videoName}>{videoName}</span>
+                                <span className="mixer-lane-caption-length">{formatTime(videoDuration, 1)}</span>
+                              </div>
+                            }
                           />
-                          <div className="mixer-lane-caption">
-                            <span className="mixer-lane-caption-name" title={videoName}>{videoName}</span>
-                            <span className="mixer-lane-caption-length">{formatTime(videoDuration, 1)}</span>
-                          </div>
                         </div>
                       ) : null}
                     </div>
@@ -3934,7 +4017,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           <div
             ref={dockRef}
             className={'mixer-video-dock' + (dockDragOver ? ' drag-over' : '')}
-            style={{ marginTop: dockOffset + 'px' }}
+            style={{ marginTop: dockOffset + 'px', '--mixer-dock-height': dockHeight > 0 ? dockHeight + 'px' : undefined }}
             onDragEnter={onDockDragEnter}
             onDragOver={onDockDragOver}
             onDragLeave={onDockDragLeave}
@@ -3959,6 +4042,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 audioRemoved={videoAudioRemoved}
                 muted={videoMuted}
                 volume={videoVolume}
+                onVideoNode={setVideoNode}
+                elementAudio={Boolean(videoNode)}
                 stripActive={videoDragRef.current !== null}
                 aspectRatio={videoFrameAspect}
                 error={null}
@@ -3987,6 +4072,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             <div className="mixer-video-dock-size-row">
                 <div className="pill-slider mixer-video-dock-size-slider" style={{'--val': videoDockWidth / 100}}>
                   <input type="range" min="0" max="100" step="1" value={videoDockWidth} onChange={(e) => setVideoDockWidth(Number(e.target.value))} aria-label="Video width" title="Video width" />
+                  <span className="slider-bubble">Size</span>
                 </div>
               </div>
             {mixerFullscreenError ? <span className="mixer-video-fullscreen-error" role="alert">{mixerFullscreenError}</span> : null}

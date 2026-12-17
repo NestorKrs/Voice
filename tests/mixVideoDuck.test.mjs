@@ -112,14 +112,15 @@ test('the panel wires the combined duck into the plan/export and exposes the but
   const core = readFileSync(new URL('../src/mixCore.js', import.meta.url), 'utf8');
   const exp = readFileSync(new URL('../src/mixExport.js', import.meta.url), 'utf8');
   const plan = readFileSync(new URL('../src/mixPlan.js', import.meta.url), 'utf8');
-  assert.ok(panel.includes("import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono } from './mixDuck.js';"), 'the panel must import the helpers');
+  assert.ok(panel.includes("import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono, gainAtSample } from './mixDuck.js';"), 'the panel must import the helpers');
   assert.ok(panel.includes('const duck = getCombinedDuckEnv();'), 'the plan effect must use the combined envelope');
   assert.ok(panel.includes('videoAudioRef.current = { channels, sampleRate: decoded.sampleRate, seconds };'), 'the split must keep the PCM for the duck');
   assert.ok(panel.includes('videoAudioRef.current = null;'), 'remove must clear the PCM');
   assert.ok(panel.includes('videoDuck: !prev.videoDuck'), 'the button must toggle videoDuck');
   assert.ok(panel.includes('aria-pressed={params.videoDuck}'), 'the button must reflect the state');
   assert.ok(panel.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'the button must be disabled only without audio');
-  assert.ok(panel.includes('duckEnv, video: mixVideo, totalSec: mixSec'), 'the export must pass the combined envelope and the video');
+  assert.ok(panel.includes('videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null'), 'the export must pass the voice envelope for the video duck');
+  assert.ok(panel.includes('video: mixVideo, totalSec: mixSec'), 'the export must pass the video and the mix length');
   assert.ok(core.includes('opts.duckEnv'), 'mixDown must accept the envelope');
   assert.ok(core.includes('duckEnv && hasMusic ? duckEnv'), 'mixDown must prefer the envelope over recomputing');
   assert.ok(exp.includes('duck: duckEnv ? true : Boolean(p.duck)'), 'export must use the envelope when supplied');

@@ -40,8 +40,13 @@ test('the Loop button svg is copied exactly from the clip editor loop button', (
   assert.ok(panel.includes(svg), 'Mixer loop button must carry the identical svg');
 });
 
-test('the Duck button svg uses the same svg shell and the specified paths', () => {
-  assert.ok(panel.includes('<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>'), 'duck svg');
+test('all Duck buttons use the video lane svg shell and paths', () => {
+  const videoSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg>';
+  assert.ok(panel.includes(videoSvg), 'video lane duck svg');
+  assert.ok(buttonSlice('Duck the music under the voice').includes(videoSvg), 'music Duck must use the video svg');
+  assert.ok(buttonSlice('Duck the effects under the voice').includes(videoSvg), 'SFX Duck must use the video svg');
+  assert.ok(buttonSlice('Duck the video audio under the voice').includes(videoSvg), 'video Duck must use its own svg');
+  assert.equal(panel.includes('<path d="M12 4v11"'), false, 'the old down-arrow duck icon must be gone');
 });
 
 test('the Mixer row no longer contains the switch markup or its labels', () => {
@@ -72,4 +77,11 @@ test("the clip editor's loop button markup is untouched", () => {
   assert.ok(editor.includes("className={'icon-btn' + (loopOn ? ' active' : '')}"), 'clip loop class');
   assert.ok(editor.includes('aria-label="Loop clips"'), 'clip loop label');
   assert.ok(editor.includes('aria-pressed={loopOn}'), 'clip loop pressed');
+});
+
+test('the video Duck button carries the shared play-active class', () => {
+  const duck = buttonSlice('Duck the video audio under the voice');
+  assert.ok(duck.includes("className={'icon-btn' + (params.videoDuck ? ' play-active' : '')}"), 'video Duck active class');
+  assert.ok(duck.includes('aria-pressed={params.videoDuck}'), 'video Duck pressed state');
+  assert.ok(duck.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'video Duck disabled only without audio');
 });

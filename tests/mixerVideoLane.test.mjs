@@ -38,25 +38,27 @@ test('the video lane draws no name or offset and shows the split reason instead'
 
 test('removing audio mutes the element and clears the waveform, and the strip is not the removed-audio overlay', () => {
   assert.ok(video.includes('video.muted = muted || audioRemoved;'), 'removing audio must mute the video element');
-  assert.ok(video.includes('[muted, volume, audioRemoved]'), 'the mute effect must react to audioRemoved');
+  assert.ok(video.includes('[muted, volume, audioRemoved, elementAudio]'), 'the mute effect must react to audioRemoved and the audio-graph mode');
   assert.ok(panel.includes('setVideoAudioRemoved(true);'), 'removing audio must set the removed state');
   assert.equal(video.includes('url && audioRemoved ?'), false, 'the removed-audio state must not own the picture strip');
   assert.ok(video.includes('url && stripActive ?'), 'the picture strip must show while dragging, not when audio is removed');
 });
 
-test('the VIDEO and MUSIC captions sit under their lanes with the name centred and the duration at the right', () => {
-  assert.ok(panel.includes('<div className="mixer-lane-caption">'), 'both lanes need a caption row');
-  const videoCaption = panel.indexOf('<div className="mixer-lane-caption">', panel.indexOf('mixer-video-track'));
-  assert.ok(videoCaption > -1, 'the VIDEO lane needs a caption');
-  const videoCaptionBlock = panel.slice(videoCaption, videoCaption + 400);
+test('the VIDEO and MUSIC captions sit inside their lanes with the name centred and the duration at the right', () => {
+  assert.ok(panel.includes('footer={'), 'the VIDEO caption must be passed into the lane as its footer');
+  const videoFooter = panel.indexOf('footer={');
+  assert.ok(videoFooter > -1, 'the VIDEO lane needs a footer');
+  const videoCaptionBlock = panel.slice(videoFooter, videoFooter + 400);
   assert.ok(videoCaptionBlock.includes('title={videoName}'), 'the VIDEO caption must show the video name');
   assert.ok(videoCaptionBlock.includes('formatTime(videoDuration, 1)'), 'the VIDEO caption must use the video Duration format');
   assert.ok(panel.includes("title={musicInfo ? musicInfo.name : ''}"), 'the MUSIC caption must show the music name');
   assert.ok(panel.includes('formatTime(musicInfo.total, musicInfo.rate)'), 'the MUSIC caption must use the music length');
+  assert.ok(panel.includes('</div>\n                          <div className="mixer-lane-caption">\n                            <span className="mixer-lane-caption-name" title={musicInfo'), 'the MUSIC caption must sit inside the MUSIC lane');
   assert.equal(panel.includes('mixer-music-name" title={musicInfo.name}'), false, 'the MUSIC header name is gone; the caption carries it');
   assert.equal(panel.includes('mixer-music-length" title="Music length"'), false, 'the MUSIC header length is gone; the caption carries it');
   assert.ok(css.includes('.mixer-lane-caption'), 'App.css must style the caption row');
-  assert.ok(css.includes('grid-column: 2; grid-row: 2;'), 'the caption must sit under the lane, not in the header');
+  assert.ok(css.includes('.mixer-lane-video { display: flex; flex-direction: column; }'), 'the VIDEO lane is a column so its footer sits at the bottom');
+  assert.equal(css.includes('grid-column: 2; grid-row: 2;'), false, 'the caption is no longer a grid item outside the lane');
 });
 
 test('Export SRT is in the Mixer header, the dock keeps the hidden picker, while Replace/Remove move to the video header controls', () => {

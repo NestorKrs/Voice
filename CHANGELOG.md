@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.336-beta - 2026-12-17
+- Fix: all three Mixer Duck buttons now use the video lane's speaker-with-X icon and the shared play-active highlight when toggled; the VIDEO Duck button gained the class so it highlights too. Before: MUSIC/SFX used a down-arrow with the full accent and VIDEO had no play-active (a hover tint when on); after: all three use the same icon and the same accent fill. 9/9 focused mixerFxButtonsSource tests; full npm run after bookkeeping (packet npm-test.txt).
+
+## 0.2.335-beta - 2026-12-17
+- Fix: the video dock now measures the lanes block and takes that exact height (--mixer-dock-height), so the dock and the four lanes share one height at every size-slider value, including the maximum, instead of overlapping by ~171 px; the MUSIC/VIDEO captions moved inside their lanes and the VIDEO lane is a flex column, so all four lanes are the same height; the size slider got the shared pill thumb and a "Size" bubble; and the video Duck now actually ducks the video under the voice live (a persistent per-element Web Audio graph with a duck gain driven from the engine clock) and in the export (mixDown/renderMix apply the voice envelope to the video when videoDuck is on). The music duck still uses the voice+video minimum. 2382/0/10; browser at 1600x900 and 1366x768: lanes 496 px, dock 496 px, bottoms 728/728, lane boxes 112/112/112/112, duck gain written from 0.88 down to 0.29 while playing.
+
 ## 0.2.334-beta - 2026-12-17
 - Fix: the Music lane canvas is nested in .mixer-wave-box, so the absolute-canvas rule with a direct-child selector missed it; the in-flow canvas measured the lane and wrote its size back on every redraw, ratcheting the lanes without bound. Broadened the rule to a descendant so every non-video lane canvas is out of flow. Live-verified at 1366x768: lanes 368 px flat for 6 s, growth 0. Retargeted two source tests to the descendant selector and added a nested-canvas assertion (2380/0/10).
 

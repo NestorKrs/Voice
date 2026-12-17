@@ -39,8 +39,9 @@ export function mixDown({ voice, music, rate, options }) {
   const musicRight = hasMusic && musicChannels.length > 1 ? musicChannels[1] : musicLeft;
 
   // The video track is a mono PCM bus placed at offsetSec on the same timeline
-  // as the voice. It is not ducked (it is the talk the duck reacts to) and it
-  // loops when the clip loops. Gain is 0 when the video audio is muted.
+  // as the voice. It ducks under the voice when the video duck is on; the music
+  // uses the combined envelope passed in duckEnv. Gain is 0 when the video
+  // audio is muted.
   const videoChannels = opts.video && opts.video.channels ? opts.video.channels : null;
   const videoOffset = opts.video && Number.isFinite(opts.video.offsetSec) ? opts.video.offsetSec : 0;
   const videoLoop = Boolean(opts.video && opts.video.loop);
@@ -49,6 +50,8 @@ export function mixDown({ voice, music, rate, options }) {
     : (videoChannels ? videoChannels.length / rate : 0);
   const videoGain = opts.video && opts.video.gain !== undefined ? opts.video.gain : 1;
   const hasVideo = Boolean(videoChannels && videoChannels.length > 0 && videoSeconds > 0);
+  const videoDuck = Boolean(opts.videoDuck);
+  const videoDuckEnv = opts.videoDuckEnv || null;
 
   const env = duckEnv && hasMusic ? duckEnv : (duck && hasMusic ? duckEnvelope(voice, rate, duckOptions) : null);
 
@@ -88,14 +91,15 @@ export function mixDown({ voice, music, rate, options }) {
       // first silent sample instead of one sample early through float error.
       const start = Math.round(videoOffset * rate);
       const end = Math.min(start + videoChannels.length, Math.round((videoOffset + videoSeconds) * rate));
+      const videoDuckGain = videoDuck && videoDuckEnv ? gainAtSample(videoDuckEnv, i) : 1;
       if (videoLoop) {
         if (i >= start) {
           const period = Math.max(1, Math.round(videoSeconds * rate));
           const index = (i - start) % period;
-          if (index < videoChannels.length) videoSample = videoChannels[index] * videoGain;
+          if (index < videoChannels.length) videoSample = videoChannels[index] * videoGain * videoDuckGain;
         }
       } else if (i >= start && i < end) {
-        videoSample = videoChannels[i - start] * videoGain;
+        videoSample = videoChannels[i - start] * videoGain * videoDuckGain;
       }
     }
     const l = voiceSample + musicLeftSample + (hasSfx ? sfxLeft[i] : 0) + videoSample;

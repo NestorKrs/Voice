@@ -30,12 +30,13 @@ test('the subtitle strip scales with the video width and has one fixed height fo
   assert.equal(caption.includes('min-height'), false, 'the height itself is fixed, not a minimum above one line');
 });
 
-test('the size slider has a plain round thumb and no number element and no size title', () => {
+test('the size slider uses the shared thumb and a Size bubble', () => {
   const sizeRowAt = panel.indexOf('mixer-video-dock-size-row');
   assert.ok(sizeRowAt > -1, 'the size row exists');
   const sizeRow = panel.slice(sizeRowAt, panel.indexOf('mixer-video-fullscreen-error', sizeRowAt) > -1 ? panel.indexOf('mixer-video-fullscreen-error', sizeRowAt) : panel.indexOf('</VideoPanelBoundary>', sizeRowAt));
-  assert.equal(sizeRow.includes('slider-bubble'), false, 'the size number element is gone');
-  assert.equal(sizeRow.includes('mixer-video-dock-size-label'), false, 'the visible size title is gone');
+  assert.ok(sizeRow.includes('slider-bubble'), 'the size slider carries the shared Size bubble');
+  assert.ok(sizeRow.includes('>Size<'), 'the bubble says Size');
+  assert.equal(sizeRow.includes('mixer-video-dock-size-label'), false, 'the old separate size title is gone');
   assert.equal(panel.includes('mixer-video-dock-size-label'), false, 'no size title label anywhere in the panel');
   assert.equal(css.includes('.mixer-video-dock-size-label'), false, 'the size title CSS is gone');
   assert.ok(sizeRow.includes('aria-label="Video width"'), 'the slider keeps its accessible name');

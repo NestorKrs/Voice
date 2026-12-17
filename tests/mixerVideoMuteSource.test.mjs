@@ -44,11 +44,13 @@ test('the video dock MixerVideo receives muted and volume from the panel', () =>
 test('MixerVideo writes muted and volume on the element on mount and on change', () => {
   const effect = slice(
     video,
-    'useEffect(() => {\n    const video = videoRef.current;\n    if (!video) return;\n    video.muted = muted || audioRemoved;',
-    '}, [muted, volume, audioRemoved]'
+    'useEffect(() => {\n    const video = videoRef.current;\n    if (!video) return;\n    if (elementAudio) {',
+    '}, [muted, volume, audioRemoved, elementAudio]'
   );
+  assert.ok(effect.includes('if (elementAudio) {'), 'the effect must keep the panel audio graph from double-applying volume');
   assert.ok(effect.includes('video.muted = muted || audioRemoved;'), 'the effect must mute the element when audio is removed');
   assert.ok(effect.includes('video.volume = Math.min(1, Math.max(0, volume));'), 'the effect must write the clamped video.volume (HTMLMediaElement caps at 1)');
+  assert.ok(effect.includes('video.muted = Boolean(audioRemoved);'), 'the element-audio path must mute the element when audio is removed');
   assert.equal(effect.includes('revokeObjectURL'), false, 'the effect must not revoke the object URL');
   assert.equal(video.includes('revokeObjectURL'), false, 'MixerVideo must not revoke the URL on unmount');
 });

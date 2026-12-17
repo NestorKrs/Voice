@@ -90,14 +90,14 @@ test('one MixerVideo is rendered and the single video element sits inside mixer-
   assert.equal((code.match(/<video/g) || []).length, 1, 'exactly one video element in MixerVideo');
 });
 
-test('the dock has one size slider bound by the dock size constants and no S/M/L buttons', () => {
+test('the dock has one size slider with a Size bubble and no S/M/L buttons', () => {
   const rowEnd = dock.indexOf('mixer-video-fullscreen-error');
   assert.ok(rowEnd > 0, 'the size row must come before the error line');
   const row = dock.slice(0, rowEnd);
   assert.ok(row.includes('mixer-video-dock-size-slider'), 'the size row must render the slider');
   assert.ok(row.includes('min="0"') && row.includes('max="100"'), 'the slider runs 0 to 100');
   assert.ok(row.includes('aria-label="Video width"'), 'the slider must be labelled');
-  assert.equal(row.includes('slider-bubble'), false, 'the size number element is gone');
+  assert.ok(row.includes('slider-bubble') && row.includes('>Size<'), 'the slider carries the shared Size bubble');
   assert.ok(row.includes('--val'), 'the slider must use the pill slider value');
   assert.equal(row.includes('mixer-video-dock-sizes'), false, 'the old S/M/L button row must be gone');
   assert.equal((row.match(/title="Small preview"|title="Medium preview"|title="Large preview"/g) || []).length, 0, 'no S/M/L titles');

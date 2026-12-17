@@ -45,6 +45,29 @@ test('mixDown applies the video gain and does not duck the video', () => {
   for (let i = 0; i < 50; i += 1) assert.equal(result.channels[0][i], 0.5, `sample ${i}`);
 });
 
+test('mixDown ducks the video under the voice when videoDuck is on', () => {
+  const video = { channels: tone(50, 0.5), offsetSec: 0, loop: false, seconds: 0.5, gain: 1 };
+  const duckEnv = { frames: new Float32Array(50).fill(0.25), frameSize: 1 };
+  const ducked = mixDown({ voice: silence(50), music: null, rate: RATE, options: { videoDuck: true, videoDuckEnv: duckEnv, video } });
+  for (let i = 0; i < 50; i += 1) assert.equal(ducked.channels[0][i], 0.125, `ducked sample ${i}`);
+  const plain = mixDown({ voice: silence(50), music: null, rate: RATE, options: { video } });
+  for (let i = 0; i < 50; i += 1) assert.equal(plain.channels[0][i], 0.5, `plain sample ${i}`);
+});
+
+test('renderMix ducks the video in the export when videoDuck is on', () => {
+  const duckEnv = { frames: new Float32Array(50).fill(0.25), frameSize: 1 };
+  const out = renderMix({
+    voice: silence(50),
+    music: null,
+    rate: RATE,
+    params: { videoDuck: true },
+    videoDuckEnv: duckEnv,
+    video: { channels: tone(50, 0.5), offsetSec: 0, loop: false, seconds: 0.5, gain: 1 },
+    totalSec: 0.5,
+  });
+  for (let i = 0; i < 50; i += 1) assert.equal(out.left[i], 0.125, `export ducked sample ${i}`);
+});
+
 test('renderMix includes the video in the exported mix', () => {
   const voice = silence(50);
   const video = tone(25, 0.5);
