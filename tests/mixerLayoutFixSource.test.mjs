@@ -41,11 +41,12 @@ test('Warning element has correct class and role', () => {
   assert.ok(mixerPanel.includes('role="alert"'), 'warning must have role alert');
 });
 
-test('the voice lane canvas is out of flow so it cannot stretch the lane', () => {
-  const at = appCss.indexOf('.mixer-lane:not(.mixer-lane-video) > .mixer-lane-canvas {');
-  assert.ok(at > -1, 'the voice lane canvas rule must exist');
+test('lane canvases are out of flow so they cannot stretch the lane', () => {
+  const at = appCss.indexOf('.mixer-lane:not(.mixer-lane-video) .mixer-lane-canvas {');
+  assert.ok(at > -1, 'the lane canvas rule must exist');
   const rule = appCss.slice(at, appCss.indexOf('}', at));
   assert.match(rule, /position: absolute/, 'the canvas must leave the lane flow');
   assert.match(rule, /inset: 0/, 'the canvas must fill the lane');
-  assert.ok(mixerPanel.includes('<canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />'), 'the voice lane canvas is the direct child the rule targets');
+  assert.ok(mixerPanel.includes('<canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />'), 'the voice lane canvas is a direct child');
+  assert.ok(mixerPanel.includes('<canvas className="mixer-lane-canvas" ref={musicCanvasRef} />'), 'the music lane canvas is nested and covered by the same rule');
 });

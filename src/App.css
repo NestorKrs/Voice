@@ -425,10 +425,12 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mixer-lane.mixer-drop-active { outline: 3px solid var(--accent); outline-offset: -3px; border-color: var(--accent); background: rgba(79, 169, 162, 0.25); }
 .mixer-warning { font-size: 11px; color: var(--danger); user-select: none; }
 .mixer-lane canvas { display: block; width: 100%; height: 100%; }
-/* The voice lane's canvas sits out of flow: a canvas that measures the lane and
-   writes its own size back can lock the lane at whatever height it had (the
-   whole panel) and keep it there. The video lane already does this. */
-.mixer-lane:not(.mixer-lane-video) > .mixer-lane-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Every non-video lane canvas sits out of flow: a canvas that measures the lane
+   and writes its own size back can lock the lane at whatever height it had (the
+   whole panel) and keep it there. The music lane's canvas is nested in
+   .mixer-wave-box, so the selector is a descendant, not a direct child. The
+   video lane already does this. */
+.mixer-lane:not(.mixer-lane-video) .mixer-lane-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .mixer-lane-empty { position: relative; inset: 0; z-index: 1; background: var(--bg-panel); padding: 2px 10px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
 .mixer-sfx-lane { display: flex; flex-direction: column; overflow: hidden; }
 .mixer-sfx-content { position: relative; width: 100%; height: 100%; }

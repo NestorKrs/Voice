@@ -26,7 +26,10 @@ A personal, single-user, browser-only text-to-speech reader. The owner pastes ve
 ## Commands (run in /workspace/voice)
 
 - `npm run dev` starts the app on 127.0.0.1:5180. Only the owner runs it.
-- This sandbox has NO network and no node_modules. Only `npm test` runs here (it needs no packages). Never run `npm install`, `npm run build` or `npm run lint` here. The owner runs those on the P75 and pastes you the raw output.
+- This sandbox has no network. node_modules is mounted from the GL75 (vite, playwright-core): never run `npm install`, `npm run build`, `npm run lint` or `npm run dev`, never edit node_modules. `npm test` runs here. The owner runs lint and vship on the P75.
+- Build and browser checks run here as described in the voice skill ("Browser check"): build to /tmp, drive the built app with playwright-core and Chromium. A failed build is a STOP: paste the raw error.
+- Layout, size, scroll, overflow and visibility tasks are NOT done without numbers measured in that browser (element heights, scrollHeight vs innerHeight, ancestor chain) pasted raw in the report. Reading CSS and source-scan tests are not evidence.
+- Helper scripts live in /tmp only. Delete every temp file and folder you create and paste `ls /tmp` as proof. Leave no test files or folders in /workspace/voice.
 - Need a new dependency? Tell the owner the package name. Never edit the dependency lists in package.json by hand.
 - Mock all HTTP in tests. Never call OpenRouter.
 

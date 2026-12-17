@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.334-beta - 2026-12-17
+- Fix: the Music lane canvas is nested in .mixer-wave-box, so the absolute-canvas rule with a direct-child selector missed it; the in-flow canvas measured the lane and wrote its size back on every redraw, ratcheting the lanes without bound. Broadened the rule to a descendant so every non-video lane canvas is out of flow. Live-verified at 1366x768: lanes 368 px flat for 6 s, growth 0. Retargeted two source tests to the descendant selector and added a nested-canvas assertion (2380/0/10).
+
 ## 0.2.333-beta - 2026-12-17
 - Fix: Mixer lanes now share the height equally through a display: grid lanes wrapper using repeat(var(--mixer-lane-count), minmax(112px, 1fr)); lane height never comes from content, so the Voice lane no longer grows to fill the panel and SFX, Music and Video stay visible. Added tests/mixerLaneHeightSource.test.mjs (2380/0/10)
 

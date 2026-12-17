@@ -60,9 +60,10 @@ test('no lane rule or inline style sets a fixed height, max-height, flex-basis o
 });
 
 test('lane canvases are absolutely positioned and fill the lane', () => {
-  const voiceCanvas = ruleFor('.mixer-lane:not(.mixer-lane-video) > .mixer-lane-canvas {');
-  assert.ok(voiceCanvas.includes('position: absolute'), 'the voice lane canvas must leave the lane flow');
-  assert.ok(voiceCanvas.includes('inset: 0'), 'the voice lane canvas must fill the lane');
+  const laneCanvas = ruleFor('.mixer-lane:not(.mixer-lane-video) .mixer-lane-canvas {');
+  assert.ok(laneCanvas.includes('position: absolute'), 'the lane canvas must leave the lane flow');
+  assert.ok(laneCanvas.includes('inset: 0'), 'the lane canvas must fill the lane');
+  assert.ok(panel.includes('ref={musicCanvasRef}'), 'the nested music lane canvas must be covered by the descendant rule');
   const videoCanvas = ruleFor('.mixer-video-canvas {');
   assert.ok(videoCanvas.includes('position: absolute'), 'the video lane canvas must leave the lane flow');
   assert.ok(videoCanvas.includes('inset: 0'), 'the video lane canvas must fill the lane');
