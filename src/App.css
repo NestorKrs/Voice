@@ -34,6 +34,21 @@
 .chunk-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
 .reader-actions { flex: none; display: flex; gap: 8px; }
 .reader-actions button { flex: 1; }
+/* Chunk strip: one equal-width segment per chunk, grouped past 60 chunks. */
+.chunk-strip { display: flex; gap: 2px; width: 100%; }
+.chunk-seg { flex: 1 1 0; min-width: 0; height: 20px; padding: 0; border: 0; border-radius: 3px; cursor: pointer; background: var(--bg-hover, #252a31); }
+.chunk-seg.queued { background: var(--bg-hover, #252a31); }
+.chunk-seg.generating { background: var(--accent, #4fa9a2); animation: chunk-pulse 1.6s ease-in-out infinite; }
+.chunk-seg.ready { background: color-mix(in srgb, var(--accent, #4fa9a2) 55%, transparent); }
+.chunk-seg.played { background: color-mix(in srgb, var(--accent, #4fa9a2) 25%, transparent); }
+.chunk-seg.playing { background: linear-gradient(to right, var(--signal, #ff6f6f) 0, var(--signal, #ff6f6f) var(--fill, 0%), rgba(0, 0, 0, 0.35) var(--fill, 0%), rgba(0, 0, 0, 0.35) 100%); }
+.chunk-seg.partial { background: linear-gradient(to right, var(--bg-hover, #252a31) 0, var(--bg-hover, #252a31) 50%, color-mix(in srgb, var(--accent, #4fa9a2) 55%, transparent) 50%, color-mix(in srgb, var(--accent, #4fa9a2) 55%, transparent) 100%); }
+.chunk-seg.failed { background: var(--fail, #e5484d); }
+.chunk-seg-selected { outline: 2px solid var(--accent-strong, #6bd1c8); outline-offset: -2px; }
+.chunk-strip-detail { display: flex; flex-direction: row; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); min-width: 0; }
+.chunk-strip-detail > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chunk-strip-detail-failed { color: var(--fail, #e5484d); }
+@keyframes chunk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 .reader-card { flex: none; margin: 0 -6px; padding: 6px 8px 8px; border: 1px solid var(--line); border-radius: 8px; }
 .reader-card .card-label { margin: 0 0 6px; font-family: var(--font-ui); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
 .chunk-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-left-width: 3px; border-radius: 6px; background: var(--bg); transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
@@ -278,6 +293,8 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 /* Fullscreen shows only the text itself: hide the panel chrome and controls. */
 .app.text-fullscreen-mode .text-panel .panel-head,
 .app.text-fullscreen-mode .text-panel .stats,
+.app.text-fullscreen-mode .text-panel .chunk-strip,
+.app.text-fullscreen-mode .text-panel .chunk-strip-detail,
 .app.text-fullscreen-mode .text-panel .row,
 .app.text-fullscreen-mode .text-panel .reason {
     display: none;
@@ -322,6 +339,8 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .clip-msg { color: var(--muted); font-size: 12px; padding: 12px; }
 .reader-panel.editor-open .chunk-list, .reader-panel.editor-open .reader-card,
 .reader-panel.mixer-open .chunk-list, .reader-panel.mixer-open .reader-card { display: none; }
+.app.mixer-mode .text-panel .chunk-strip,
+.app.mixer-mode .text-panel .chunk-strip-detail { display: none; }
 .columns:has(.reader-panel.editor-open) { grid-template-columns: minmax(0, 25fr) 12px minmax(0, 75fr) !important; }
 .columns:has(.reader-panel.editor-open[style*="grid-column: 1"]) { grid-template-columns: minmax(0, 75fr) 12px minmax(0, 25fr) !important; }
 .columns:has(.reader-panel.mixer-open) { grid-template-columns: 1fr !important; }
@@ -639,6 +658,8 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 /* Editor mode (desktop): slide the Text panel chrome out of sight so the panels fill the height. Elements stay mounted. The bottom player bar stays, exactly as in Mixer mode. */
 .app.editor-mode .text-panel .find-row,
 .app.editor-mode .text-panel .stats,
+.app.editor-mode .text-panel .chunk-strip,
+.app.editor-mode .text-panel .chunk-strip-detail,
 .app.editor-mode .text-panel .row,
 .app.editor-mode .text-panel .reason {
   opacity: 0;
@@ -699,6 +720,8 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 
 /* Reader panel library-open width override (desktop only) */
 .reader-panel.library-open .chunk-list, .reader-panel.library-open .reader-card { display: none; }
+.app:has(.reader-panel.library-open) .text-panel .chunk-strip,
+.app:has(.reader-panel.library-open) .text-panel .chunk-strip-detail { display: none; }
 .columns:has(.reader-panel.library-open) { grid-template-columns: minmax(0, 75fr) 12px minmax(0, 25fr) !important; }
 .columns:has(.reader-panel.library-open[style*="grid-column: 1"]) { grid-template-columns: minmax(0, 25fr) 12px minmax(0, 75fr) !important; }
 
@@ -889,3 +912,9 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mobile-only { display: none; }
 
 .start-btn .start-icon { display: none; }
+
+/* Phone layout: the chunk strip segment is taller for touch and hides with the stats row. */
+@media (max-width: 768px) {
+  .chunk-seg { height: 28px; }
+  .text-panel .stats, .text-panel .chunk-strip, .text-panel .chunk-strip-detail { display: none; }
+}

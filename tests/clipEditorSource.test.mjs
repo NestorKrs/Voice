@@ -368,7 +368,9 @@ test('the clip row puts download after the name, ends with the select dot and us
   assert.ok(source.includes('clip-select-dot'));
   assert.ok(!source.includes('✓'));
   assert.ok(!css.includes('.clip-row.selected'), 'no selected-row highlight line remains');
-  assert.ok(!css.includes('opacity: 0.55'), 'the dragged row is no longer dimmed');
+  const dragAt = css.indexOf('.clip-row.reordering, .clip-row.drop-target:not(.selected) {');
+  const dragRule = css.slice(dragAt, css.indexOf('\n', dragAt));
+  assert.ok(!dragRule.includes('opacity'), 'the dragged row is no longer dimmed');
   assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--clip-row-hl); border-color: var(--clip-row-hl); border-radius: 10px; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }'), 'both drag states use the same subtle highlight and keep the 10px radius');
   assert.ok(css.includes('--clip-row-hl: rgba(79, 169, 162, 0.32);'), 'one variable holds the highlight colour');
   assert.ok(!css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--accent);'), 'the solid accent fill is gone');

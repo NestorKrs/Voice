@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-const chunkList = readFileSync(new URL('../src/ChunkList.jsx', import.meta.url), 'utf8');
+const chunkStrip = readFileSync(new URL('../src/ChunkStrip.jsx', import.meta.url), 'utf8');
 
-test('ChunkList is defined only in src/ChunkList.jsx and App.jsx imports and renders it', () => {
-  assert.ok(chunkList.includes('export default function ChunkList('), 'ChunkList must be exported from its own file');
-  assert.ok(!app.includes('function ChunkList'), 'ChunkList must not be declared in App.jsx');
-  assert.ok(app.includes("import ChunkList from './ChunkList.jsx';"), 'App.jsx imports ChunkList');
-  assert.ok(app.includes('<ChunkList'), 'App.jsx renders ChunkList');
+test('ChunkStrip is defined only in src/ChunkStrip.jsx and App.jsx imports and renders it', () => {
+  assert.ok(chunkStrip.includes('export default function ChunkStrip('), 'ChunkStrip must be exported from its own file');
+  assert.ok(!app.includes('function ChunkStrip'), 'ChunkStrip must not be declared in App.jsx');
+  assert.ok(app.includes("import ChunkStrip from './ChunkStrip.jsx';"), 'App.jsx imports ChunkStrip');
+  assert.ok(app.includes('<ChunkStrip'), 'App.jsx renders ChunkStrip');
   assert.equal(app.includes('className="chunk-list"'), false, 'the chunk-list JSX is gone from App.jsx');
+  assert.equal(app.includes('chunk-row'), false, 'the old row class is absent from App.jsx');
 });
 
 test('PlayerBar is defined only in src/PlayerBar.jsx and App.jsx imports and renders it', () => {

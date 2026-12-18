@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.339-beta - 2026-12-18
+- Task 2: added the pure strip model (MAX_SEGMENTS 60, groupSize ceil(count/60), buildStrip with failed > playing > generating > queued > partial > played > ready) and its hand-derived tests.
+- Task 3: added the presentational ChunkStrip (equal-width segments, 2px selected outline, coral --fill progress, detail line with Play/Download/Retry) and the CSS states with literal fallbacks, 20px/2px/3px, 28px phone, and the four hide-list extensions.
+- Task 4: wired the strip into App.jsx (stripSel, buildStrip, selected/failed detail, the three actions with the old disabled/title rules, reset clears it) and added the wiring/no-speech/no-counter tests.
+- Task 5: removed the ChunkList mount and import from the Reader chain, the row-only wrappers/ref entries and handleCancel, and retargeted the refactorMoves/chunkRowSource/progressStore assertions to the strip and the retained handlers; ChunkList.jsx/chunkRow.jsx remain dead modules with their tests.
+
 ## 0.2.338-beta - 2026-12-18
 - Fullscreen exit button kept free of the redesign's control transition: the global button rule was giving it a 120ms transition, so it could slide; it now carries transition none and animation none like the play button (measured in Chromium at 1366x768: both fixed, 48x48, animation none, transition none).
 

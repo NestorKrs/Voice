@@ -120,6 +120,7 @@ test('the seek bar, its time label and the active chunk row read the store; inac
   const inactiveProgress = chunkList.slice(mapAt, chunkList.indexOf('<ActiveChunkRow', mapAt));
   assert.ok(inactiveProgress.includes("const progress = status === 'queued' || status === 'generating'"), 'inactive rows keep the constant progress');
   assert.ok(!inactiveProgress.includes('position'), 'inactive rows receive no position');
-  assert.ok(!app.includes('playerState.position'), 'no App code reads the position from playerState any more');
-  assert.ok(!app.includes('playerState.duration'), 'no App code reads the duration from playerState any more');
+  assert.ok(!rowSource.includes('playerState.position'), 'the active row does not read position from playerState');
+  assert.ok(!rowSource.includes('playerState.duration'), 'the active row does not read duration from playerState');
+  assert.ok(app.includes('const stripProgress'), 'the strip is the App position consumer for its fill');
 });

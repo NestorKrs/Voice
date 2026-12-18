@@ -20,14 +20,18 @@ test('the chunk row is a memoized component fed by primitives and stable handler
   assert.ok(!chunkList.includes('playerState={'), 'no playerState object prop');
   assert.ok(!chunkList.includes('schedState={'), 'no schedState object prop');
 
-  // Handlers: one ref of latest closures, six stable wrappers with empty deps.
+  // Handlers: one ref of latest closures, three stable wrappers for the strip,
+  // and the Download/Retry handlers called directly by the strip actions.
   assert.ok(appSource.includes('const chunkActionsRef = useRef(null);'), 'the latest closures live in a ref');
-  assert.ok(appSource.includes('chunkActionsRef.current = { jumpToChunk, handleRetry, handleResume, handlePause, handleCancel, handleDownloadChunk };'), 'the ref holds every row handler');
-  for (const wrapper of ['rowJump', 'rowRetry', 'rowResume', 'rowPause', 'rowCancel', 'rowDownload']) {
+  assert.ok(appSource.includes('chunkActionsRef.current = { jumpToChunk, handleResume, handlePause };'), 'the ref holds the strip handlers');
+  for (const wrapper of ['rowJump', 'rowResume', 'rowPause']) {
     assert.ok(appSource.includes('const ' + wrapper + ' = useCallback('), 'there is a stable ' + wrapper);
   }
   assert.ok(appSource.includes('const rowJump = useCallback((index) => chunkActionsRef.current.jumpToChunk(index), []);'), 'the jump wrapper is stable');
-  assert.ok(appSource.includes('const rowDownload = useCallback((index) => chunkActionsRef.current.handleDownloadChunk(index), []);'), 'the download wrapper is stable');
+  assert.ok(appSource.includes('const rowResume = useCallback(() => chunkActionsRef.current.handleResume(), []);'), 'the resume wrapper is stable');
+  assert.ok(appSource.includes('const rowPause = useCallback(() => chunkActionsRef.current.handlePause(), []);'), 'the pause wrapper is stable');
+  assert.ok(appSource.includes('onClick: () => handleDownloadChunk(selectedIndex)'), 'Download calls the handler directly');
+  assert.ok(appSource.includes('onClick: () => handleRetry(selectedIndex)'), 'Retry calls the handler directly');
 
   // Only the active row gets a changing progress value; the rest pass a constant.
   assert.ok(rowSource.includes('const progress = status === \'queued\' || status === \'generating\''), 'queued and generating bars are empty');

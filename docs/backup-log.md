@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 2
+Counter: 3
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-18 | 0.2.339-beta | v0.2.339-beta | batch 20261218-2: chunk cards replaced by a grouped chunk strip (Play/Download/Retry, hide rules, tests); 2400/0; dead ChunkList/chunkRow modules retained with their tests |
 | 2026-12-17 | 0.2.335-beta | v0.2.335-beta | mixer video dock now takes the measured four-lane height (size slider and max included), size slider gets the shared thumb and a "Size" bubble, MUSIC/VIDEO captions inside their lanes so all four lanes are equal, video Duck now works live and in the export |
 | 2026-12-17 | 0.2.336-beta | v0.2.336-beta | All three Mixer Duck buttons now use the video lane's speaker-with-X icon and the shared play-active highlight when toggled; the VIDEO Duck button gained the class so it highlights too. |
 | 2026-12-17 | 0.2.333-beta | v0.2.333-beta | backup made |
