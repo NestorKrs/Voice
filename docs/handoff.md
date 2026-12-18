@@ -1,46 +1,48 @@
 # Handoff
-Date: 2026-12-17. Version: 0.2.336-beta. Backup counter: 0 in docs/backup-log.md (the backup was made; the table keeps one row per version). This file is current.
+Date: 2026-12-18. Version: 0.2.338-beta. Backup counter: 2 in docs/backup-log.md. This file is current.
 
 ## What was done
-20261217-3 (0.2.336-beta): Duck icon/highlight parity. The SFX and MUSIC Duck buttons now use the video lane's speaker-with-X icon (the down-arrow is gone from all three), and the VIDEO Duck button gained the shared play-active class, so all three are the same icon and fully highlighted when toggled. Before: MUSIC/SFX used a down-arrow with the full accent and VIDEO had no play-active (a hover tint when on); after: all three use the speaker-with-X icon and the same accent fill when on. The audio logic is unchanged.
-20261217-2 (0.2.335-beta): Mixer video dock and Duck fix. The video dock now measures the four-lane block and takes that exact height through a `--mixer-dock-height` CSS variable, so the dock and the lanes share one height at every size-slider value, including the maximum; the old ~171 px overlap is gone. The MUSIC and VIDEO captions moved inside their lanes and the VIDEO lane is a flex column, so all four lane boxes are equal (112 px each at the 112 px minimum). The size slider uses the shared `.pill-slider` thumb and a "Size" bubble. The video Duck now works: a persistent per-element Web Audio graph (source -> duck gain -> volume gain) is created once per video element and the duck gain is written every frame from the engine clock with the voice envelope, so the video ducks under the voice live; mixDown/renderMix apply the same voice envelope to the video PCM when `videoDuck` is on, so the export matches. The music duck still uses the voice+video minimum.
-Backup done 2026-12-17: the counter was reset to 0; the 0.2.336-beta row in docs/backup-log.md is the informative bookkeeping row, and a new "backup made" row would duplicate that version, so none was added (one row per version).
+20261218-1 (0.2.337-beta): Visual redesign pass 1, CSS only (no .jsx or .js in src touched). Six tasks: 1 style inventory (docs/ui-inventory.md), 2 two literals to var(--danger)/var(--accent-text) with the :root block unchanged, 3 palette/radius/elevation/type tokens plus the Instrument Sans face and the mono list, 4 matte surfaces and controls, 5 motion tokens/transitions/pop-in/reduced-motion, 6 this handoff and docs/ui-redesign-plan.md. All six DONE; 2384 pass, 0 fail.
+0.2.338-beta (2026-12-18, review FIX t_2a27bbb6): .fullscreen-exit given transition none and animation none, matching .fullscreen-play, after measurement showed it had inherited the redesign's global button transition; version bump, one CHANGELOG line and counter 2 with it. 2384 pass, 0 fail.
 
 ## Verified here
-- Full npm test (the good-night run): 2383 pass, 0 fail, 10 suites, duration 19762.528626 ms; full output /home/nestor/.hermes/profiles/coder/cache/terminal-output/out-1797481941-353546-c30.log.
-- Focused `node --test tests/mixerFxButtonsSource.test.mjs`: 9 pass, 0 fail (the retargeted Duck icon test + the new video play-active test).
-- Browser before/after at 1366x768 (the duck task): before MUSIC/SFX were the down-arrow with the full accent and VIDEO had no play-active (hover tint when on); after all three are the speaker-with-X icon with the same full accent when on (`icon-btn play-active`, background rgb(79,169,162), color rgb(20,24,36)). Logs: /root/outbox/review/20261217-041416/duck-before.txt and duck-after.txt; screenshots pre-change-before/after.png and after-change-before/after.png.
-- Build: `npx vite build --outDir /tmp/dist-check`, exit 0 (existing chunk-size warning).
-- node --check on the changed test file: ok.
+- Full npm test: 2384 pass, 0 fail, 10 suites, duration 19696.469375 ms; tee'd log /root/outbox/review/20261218-012820/npm-test.txt.
+- Baseline before task 2: 2384 pass, 0 fail, 10 suites, duration 19439.324225 ms (/tmp/baseline.log).
+- Task 2: var(-- count 265 -> 266 in App.css, colour-literal lines 35 -> 34, theme.css 17/17 unchanged; :root block diff empty.
+- Task 3: every new value present once in theme.css; body uses var(--font-ui); 20 App.css rules on var(--font-mono); themeTokens.test.mjs retargeted to the new palette values (1 assertion, named).
+- Task 4: 8 source tests retargeted to the new accent-fill/accent-strong/bg-hover state (named in the batch report); full suite 2384/0 after.
+- Task 5: --dur-fast/--dur/--ease once each, @keyframes pop-in once, reduced-motion block once in App.css, animation: pop-in twice; .playerbar and both fullscreen rules byte-identical to the before-copy; no new transition names a layout property; 3 clip-row/icon-btn assertions retargeted, full suite 2384/0.
+- Build: NOT RUN here (.css is not compiled by the sandbox build check; the owner's vship build is the real gate).
 
 ## Owner must test live
-1. The new visual: load a music and an SFX clip, press each Duck on/off, and confirm all three (MUSIC, SFX, VIDEO when a video is loaded) show the same speaker-with-X icon and the same highlighted fill; no down-arrow and no unhighlighted VIDEO. With no video audio, the VIDEO Duck stays disabled with its exact reason.
-2. Mixer with a voice and a video: load the video, press Duck on, play, and hear the video drop under the voice; press Duck off and hear it return. Check the export with Duck on/off matches.
-3. Resize the window and drag the size slider to the minimum and maximum: the dock and the four lanes stay the same height, no overlap.
-4. MUSIC/VIDEO captions sit inside their lanes with the name centred and the duration at the right; all four lanes equal height.
-5. The size slider looks like the other sliders (shared thumb, "Size" bubble).
-6. Removed video audio still mutes the picture and the lane; volume/mute still work.
+1. The whole app looks matte and graphite instead of navy; panels, buttons and inputs share one radius and edge look.
+2. Small labels are uppercase and quiet; chrome text is the sans font (the font file is present) while the text area, timecodes, counters, clip names and the status bar stay monospace.
+3. Loop, Duck and every toggle read clearly as on or off in teal; Start Reading and the other primary buttons are filled teal and nothing else is.
+4. Buttons press in and release smoothly; the slash menu and shortcuts panel fade in; with the OS reduce-motion setting on nothing animates.
+5. The fullscreen Play and exit buttons do not slide; .playerbar keeps its existing collapse transition (it predates this batch and was not modified).
+6. The phone layout at 360px is unchanged in layout; the Mixer, the clip editor, the Tag library and Settings still work and look consistent.
+7. The waveforms and lanes keep their old colours (expected until the canvas batch); the Requests counter never changes.
 
-## Known bugs
-- Lane height: stable at the 112 px minimum, not filling the extra mixer height (separate height-chain fix; this task only aligns the dock to whatever the lanes are).
-- Duck on video: FIXED (live + export); the owner's live listen is the remaining check.
-- Video stutter: UNPROVEN (likely video.currentTime correction per RAF when drift > 0.15 s).
-- Test media note: a MediaRecorder WebM reports Infinity duration until seeked, so the browser harness reloads the clip once before the split; a real MP4/MOV loads and ducks without that step.
+## Known bugs / gaps
+- Canvas colours are still hard-coded in JS (src/clipDraw.js 8, src/MixerVideo.jsx 2) — the canvas batch is next.
+- The UI font is present (font/InstrumentSans.ttf and -Italic.ttf, added by the owner mid-batch) and is used by --font-ui; the italic face is not declared yet.
+- Native title tooltips are unstyled by design.
+- The Mixer/Clip editor switch (.switch-view-btn) has no JSX usage today, so its new surface is inert until it is wired.
 
 ## Open decisions
-- Whether the mixer lanes should fill the available mixer height (separate fix) or stay at the 112 px minimum.
+- Whether the Mixer lanes should fill the available mixer height (separate fix).
 - The folder panel redesign (separate topic).
 - Video stutter after the owner's live check (next batch).
 
 ## Next steps
-1. Owner runs lint and the vship build, live-checks items 1-6, commits. vship stages code/tests/package/CHANGELOG/docs/backup-log but not docs/handoff, so git add docs/handoff.md separately (vdocs).
-2. Backup counter is 0 (the backup was done): no backup due; the next backup resets it and adds its row.
-3. If a live check fails, send the status-bar line and the panel; the next batch fixes that path.
+1. Owner runs lint and the vship build, live-checks items 1-7, commits. vship stages code/tests/package/CHANGELOG/docs/backup-log but not docs/handoff or the new docs/ui-redesign-plan.md, so git add those two separately (vdocs).
+2. Backup counter is 1; the next backup resets it and adds its row.
+3. Canvas colours (next batch), then Mixer/clip editor layout, then one signature motion piece.
 
 ## Files not yet committed
 No git in the sandbox and the P75 repo is not reachable from here, so this is inferred; check `git status --short` on the P75.
-- src/MixerPanel.jsx (duck icon/highlight parity: SFX/MUSIC icons, VIDEO play-active class)
-- tests/mixerFxButtonsSource.test.mjs (retargeted Duck icon test + new video play-active test)
-- package.json, CHANGELOG.md (0.2.336)
-- docs/handoff.md (this file), docs/backup-log.md (counter 0, 0.2.336 row)
-vship stages code/tests/package/CHANGELOG/docs/backup-log, not docs/handoff; vdocs stages docs/handoff.md.
+- src/theme.css, src/App.css (redesign tokens, surfaces, controls, motion)
+- tests/themeTokens.test.mjs, tests/clipEditorSource.test.mjs, tests/clipRowPlaySource.test.mjs (retargeted assertions)
+- package.json, CHANGELOG.md (0.2.337), docs/backup-log.md (counter 1)
+- docs/handoff.md (this file), docs/ui-redesign-plan.md (new), docs/ui-inventory.md (new, task 1), docs/batch.md (status line)
+vship stages code/tests/package/CHANGELOG/docs/backup-log, not docs/handoff.md or docs/ui-redesign-plan.md; vdocs stages docs/handoff.md, docs/ui-redesign-plan.md, docs/ui-inventory.md and docs/batch.md.

@@ -1,0 +1,41 @@
+# UI redesign plan (batch 20261218-1)
+
+Direction: "matte console". Flat matte surfaces, thin lines, one raised-edge highlight on controls, real pressed states, strong type hierarchy (small uppercase labels, big tabular timecodes). Teal = selected or on, coral = playhead and live. No gradients, no glow, no blur or glass, no purple, no drop shadows on panels.
+
+## Tokens (task 3)
+
+| Role | Value | Source |
+| --- | --- | --- |
+| --bg-app / --bg / --panel / --bg-panel | #0e1013 / var(--bg-app) / var(--bg-panel) / #15181c | changed in place; --bg and --panel are aliases |
+| --bg-card | #202636 | unchanged |
+| --bg-raised | #1c2025 | changed in place |
+| --bg-hover | #252a31 | new |
+| --line / --line-strong | #262b32 / #363c45 | --line changed, --line-strong new |
+| --text / --text-dim / --text-faint | #e9e7e2 / #a0a5ac / #6a7078 | --text changed, two new |
+| --muted / --accent-text / --danger / --disabled / --bg-card | unchanged | not in the role list |
+| --accent / --accent-strong | #4fa9a2 / #6bd1c8 | --accent unchanged, --accent-strong new |
+| --accent-fill | color-mix(in srgb, #4fa9a2 16%, transparent) | was rgba(79,169,162,0.16), same colour |
+| --coral / --coral-fill / --warn | #ff6f6f / rgba(255,111,111,0.16) / #e9b25f | --coral unchanged, --warn new |
+| --radius-sm / --radius / --radius-lg / --radius-pill | 6px / 8px / 12px / 999px | new |
+| --raise / --press / --pop | inset highlight, inset press, pop shadow | new |
+| --font / --font-mono | JetBrains Mono stack, --font-mono: var(--font) | unchanged / new alias |
+| --font-ui | "Instrument Sans", ui-sans-serif, system-ui, sans-serif | new; face added from font/InstrumentSans.ttf |
+| --dur-fast / --dur / --ease | 120ms / 200ms / cubic-bezier(0.2,0.8,0.2,1) | new / new / --ease value changed |
+
+## What this batch did
+
+Task 1 (read-only): docs/ui-inventory.md, the full style inventory.
+Task 2: two literals replaced with var(--danger) and var(--accent-text); no custom property value changed; the :root block is byte-identical to before.
+Task 3: palette/radius/elevation/type tokens, the Instrument Sans @font-face, body on --font-ui, and 20 mono rules on the text areas, inputs, timecodes, counters, slider pills, clip name fields and the status bar/event log.
+Task 4: panels, panel labels, shared buttons and icon buttons, on-state rules, primary actions, the mode switch and slash tabs, drawer inputs, the slider track, and the three popovers.
+Task 5: motion tokens, transitions on the task 4 controls, the pop-in keyframes for the slash menu and shortcuts panel, and the reduced-motion block.
+Task 6: this file and the handoff.
+
+Status: all six tasks DONE. 2384 pass, 0 fail.
+
+## Next batches, in this order
+
+1. Canvas colours (waveforms, ruler, playhead, lanes) read once per draw from the CSS variables, using the answer h list (src/clipDraw.js 8 literals, src/MixerVideo.jsx 2 fallbacks).
+2. Mixer and clip editor layout and hierarchy (fill the empty space, one view).
+3. One signature motion piece chosen by the owner.
+4. The owner's note that three.js is not used unless the owner decides it after seeing (3).
