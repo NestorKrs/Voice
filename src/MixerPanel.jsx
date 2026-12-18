@@ -123,12 +123,19 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (!browserOpen) return;
     const onMouseDown = (event) => {
       if (railRef.current && railRef.current.contains(event.target)) return;
-      const overlay = document.querySelector('.mixer-folder-overlay');
-      if (overlay && overlay.contains(event.target)) return;
+      const browser = document.querySelector('.mixer-browser');
+      if (browser && browser.contains(event.target)) return;
       setBrowserOpen(false);
     };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setBrowserOpen(false);
+    };
     document.addEventListener('mousedown', onMouseDown);
-    return () => document.removeEventListener('mousedown', onMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [browserOpen]);
   const [videoStripBox, setVideoStripBox] = useState(null);
   const [dockOffset, setDockOffset] = useState(0);

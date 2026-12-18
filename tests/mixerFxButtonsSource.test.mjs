@@ -66,7 +66,7 @@ test('the pressed style is the shared play-active highlight and the shared switc
   const rule = css.split('\n').find((l) => l.includes('.mixer-track-controls .icon-btn.play-active'));
   assert.ok(rule, 'expected the track-controls play-active rule (same highlight as the mute buttons)');
   assert.ok(rule.includes('.mixer-mix-row .icon-btn.play-active'), 'mix-row Loop button shares the same rule');
-  assert.ok(rule.includes('background: var(--accent)'), 'pressed background');
+  assert.ok(rule.includes('background: var(--accent-fill)'), 'pressed background');
   assert.equal(css.includes('.mixer-mix-row .icon-btn.active'), false, 'the old mix-row active rule must be gone');
   assert.equal(css.includes('.mixer-panel .switch'), false, 'Mixer-only switch CSS removed');
   assert.equal(css.includes('.mixer-mix-label'), false, 'label CSS removed');

@@ -1,34 +1,55 @@
+@font-face { font-family: 'Instrument Sans'; src: url('../font/InstrumentSans.ttf') format('truetype'); font-weight: 400 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'JetBrains Mono'; src: url('../font/variable/JetBrainsMono[wght].ttf') format('truetype'); font-weight: 100 800; font-style: normal; font-display: swap; }
-/* --bg and --panel are the older names kept for the existing rules; they carry the same values as --bg-app and --bg-panel. */
+/* --bg and --panel are the older names kept for the existing rules; they are aliases of --bg-app and --bg-panel. */
 :root {
-  --bg-app: #141824;
-  --bg-panel: #1a1f2c;
+  --bg-app: #0e1013;
+  --bg-panel: #15181c;
   --bg-card: #202636;
-  --bg-raised: #283042;
-  --line: #313a4d;
-  --text: #e6e9f0;
+  --bg-raised: #1c2025;
+  --bg-hover: #252a31;
+  --line: #262b32;
+  --line-strong: #363c45;
+  --text: #e9e7e2;
+  --text-dim: #a0a5ac;
+  --text-faint: #6a7078;
   --muted: #8d97ab;
   --accent: #4fa9a2;
+  --accent-strong: #6bd1c8;
   --accent-hover: #62bdb5;
-  --accent-fill: rgba(79, 169, 162, 0.16);
+  --accent-fill: color-mix(in srgb, #4fa9a2 16%, transparent);
   --coral: #ff6f6f;
   --coral-fill: rgba(255, 111, 111, 0.16);
-  --bg: #141824;
-  --panel: #1a1f2c;
+  --warn: #e9b25f;
+  --bg: var(--bg-app);
+  --panel: var(--bg-panel);
   --accent-text: #79c7c0;
   --danger: #c9605f;
   --disabled: #1c2023;
   --ease: 0.25s ease;
   --font: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --font-mono: var(--font);
+  --font-ui: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --raise: inset 0 1px 0 rgba(255,255,255,0.04), 0 1px 0 rgba(0,0,0,0.4);
+  --press: inset 0 1px 3px rgba(0,0,0,0.45);
+  --pop: 0 8px 24px rgba(0,0,0,0.45), 0 0 0 1px var(--line-strong);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--bg-app); color: var(--text); font: 13px/1.5 var(--font); font-weight: var(--font-weight, 400); }
-button { font: inherit; color: var(--accent-text); background: var(--accent-fill); border: 1px solid var(--accent); border-radius: 6px; padding: 6px 12px; cursor: pointer; transition: border-color var(--ease), background var(--ease), color var(--ease); }
-button:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-fill); color: var(--accent-text); }
+body { margin: 0; background: var(--bg-app); color: var(--text); font: 13px/1.5 var(--font-ui); font-weight: var(--font-weight, 400); }
+button { font: inherit; color: var(--text); background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--raise); padding: 6px 12px; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+button:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--line-strong); color: var(--text); }
+button:active:not(:disabled) { box-shadow: var(--press); transform: translateY(1px); }
 button:disabled { background: var(--disabled); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-input, select, textarea { font: inherit; color: var(--text); background: var(--bg-raised); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; color-scheme: dark; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+input, select, textarea { font: inherit; font-family: var(--font-mono); color: var(--text); background: var(--bg-app); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 8px; color-scheme: dark; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 textarea { resize: vertical; }
 @supports (appearance: base-select) {
   select { appearance: base-select; }
@@ -51,7 +72,7 @@ textarea { resize: vertical; }
     color: var(--accent-text);
   }
 }
-* { scrollbar-width: thin; scrollbar-color: var(--line) var(--bg-panel); }
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg-panel); }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }

@@ -8,7 +8,7 @@ test('the muted selector shares the highlighted player button rule', () => {
   const rule = css.split('\n').find((l) => l.includes('.mixer-track-controls .icon-btn.play-active'));
   assert.ok(rule, 'the muted selector must exist');
   assert.ok(rule.includes('.playerbar button.play-active'), 'it must be in the same rule as the highlighted player button');
-  assert.ok(rule.includes('background: var(--accent)'), 'the rule must keep the accent background');
+  assert.ok(rule.includes('background: var(--accent-fill)'), 'the rule must keep the accent-filled background');
 });
 
 test('the muted selector block adds no new colour literal', () => {

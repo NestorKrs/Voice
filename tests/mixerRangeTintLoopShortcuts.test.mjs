@@ -32,8 +32,8 @@ test('preview Loop button highlights like mute and play', () => {
   const ruleStart = css.lastIndexOf('{', at);
   const ruleEnd = css.indexOf('}', at);
   const rule = css.slice(ruleStart, ruleEnd + 1);
-  assert.ok(rule.includes('background: var(--accent)'), 'mix row play-active paints accent background');
-  assert.ok(rule.includes('color: var(--bg)'), 'mix row play-active paints bg color');
+  assert.ok(rule.includes('background: var(--accent-fill)'), 'mix row play-active paints accent-filled background');
+  assert.ok(rule.includes('color: var(--accent-strong)'), 'mix row play-active paints accent-strong color');
   assert.ok(rule.includes('border-color: var(--accent)'), 'mix row play-active paints accent border');
 });
 

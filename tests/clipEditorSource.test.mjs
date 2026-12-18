@@ -270,9 +270,9 @@ test('select dot has no transition and stays teal when hovered while selected', 
   const selectLine = css.slice(selectAt, css.indexOf('\n', selectAt));
   assert.ok(selectLine.includes('transition: none;'), 'the dot button has no transition');
   assert.ok(!selectLine.includes('transition: background var(--ease)'), 'the old transition is gone');
-  const selectedHover = '.clip-select.selected:hover:not(:disabled), .clip-select.selected:active:not(:disabled) { background: var(--accent); border-color: var(--accent); }';
+  const selectedHover = '.clip-select.selected:hover:not(:disabled), .clip-select.selected:active:not(:disabled) { background: var(--accent-fill); border-color: var(--accent); }';
   const plainHover = '.clip-select:hover:not(:disabled):not(.selected) { border-color: var(--accent-hover); background: transparent; }';
-  assert.ok(css.includes(selectedHover), 'selected hover and active stay teal');
+  assert.ok(css.includes(selectedHover), 'selected hover and active stay accent-filled');
   assert.ok(css.includes(plainHover), 'unselected hover uses the accent hover colour');
   assert.equal(css.split('.clip-select.selected:hover:not(:disabled)').length - 1, 1, 'selected hover appears once');
   assert.equal(css.split('.clip-select.selected:active:not(:disabled)').length - 1, 1, 'selected active appears once');
@@ -369,7 +369,7 @@ test('the clip row puts download after the name, ends with the select dot and us
   assert.ok(!source.includes('✓'));
   assert.ok(!css.includes('.clip-row.selected'), 'no selected-row highlight line remains');
   assert.ok(!css.includes('opacity: 0.55'), 'the dragged row is no longer dimmed');
-  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--clip-row-hl); border-color: var(--clip-row-hl); border-radius: 10px; }'), 'both drag states use the same subtle highlight and keep the 10px radius');
+  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--clip-row-hl); border-color: var(--clip-row-hl); border-radius: 10px; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }'), 'both drag states use the same subtle highlight and keep the 10px radius');
   assert.ok(css.includes('--clip-row-hl: rgba(79, 169, 162, 0.32);'), 'one variable holds the highlight colour');
   assert.ok(!css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--accent);'), 'the solid accent fill is gone');
   assert.ok(!css.includes('.clip-row.reordering { background: var(--accent-fill);'), 'the old faded-teal rule is gone');
@@ -408,7 +408,7 @@ test('fade handles split into upper in and lower out sub-lanes', () => {
 
 test('the reader head right-aligns the export buttons and highlights only Close', () => {
   assert.ok(css.includes('.reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end;'), 'the export slot is right-aligned next to Close');
-  assert.ok(css.includes('.close-editor-btn:hover:not(:disabled) { background: var(--accent); color: var(--bg); border-color: var(--accent); }'), 'only Close gets the settings-style hover highlight');
+  assert.ok(css.includes('.close-editor-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); border-color: var(--line-strong); }'), 'only Close gets the neutral hover highlight');
   assert.ok(appSource.includes('className="close-editor-btn"'), 'the Close button carries that class');
   assert.ok(appSource.includes('mixerOpen ? closeMixer'), 'the Close button binds closeMixer when mixerOpen');
   assert.ok(appSource.includes('closeClipEditor(); focusIfConnected(editorOpenerRef.current)'), 'the Close button closes the clip editor and refocuses when editorOpen');
@@ -580,7 +580,7 @@ test('highlighted rows keep the normal text, button and dot colours', () => {
   assert.ok(!highlight.includes(' color:'), 'the highlight rule does not repaint the row text');
   assert.ok(css.includes('.clip-row > span { white-space: normal; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }'), 'times and duration keep their muted colour');
   assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col); padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel);'), 'an unselected dot stays unfilled');
-  assert.ok(css.includes('.icon-btn { width: 28px; height: 28px; border-radius: 50%; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }'), 'row buttons keep their normal look');
+  assert.ok(css.includes('.icon-btn { width: 28px; height: 28px; border-radius: var(--radius); padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--bg-raised); border: 1px solid var(--line); box-shadow: var(--raise); color: var(--text); transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }'), 'row buttons keep their normal look');
 });
 
 test('each clip row has a hover trash button with an inline confirm in its own column', () => {

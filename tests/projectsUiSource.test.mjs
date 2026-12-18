@@ -286,7 +286,7 @@ test('the one New project button is disabled with the exact reason in its title'
 test('the New project button keeps the drawer button states and never moves', () => {
   assert.ok(newProjectButton.includes('className="btn-primary project-btn"'));
   assert.ok(css.includes('.drawer .project-btn { flex: 0 0 auto; width: auto;'));
-  assert.ok(css.includes('.drawer .btn-primary { color: var(--accent);'));
+  assert.ok(css.includes('.drawer .btn-primary { color: #0b0d0f; background: var(--accent);'));
   assert.ok(css.includes('.drawer button:hover:not(:disabled)'));
   assert.ok(css.includes('.drawer .segmented-text-button:focus-visible'));
 });

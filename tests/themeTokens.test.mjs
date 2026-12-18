@@ -6,16 +6,16 @@ const theme = readFileSync(new URL('../src/theme.css', import.meta.url), 'utf8')
 const appCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 const PALETTE = {
-  '--bg-app': '#141824',
-  '--bg-panel': '#1a1f2c',
+  '--bg-app': '#0e1013',
+  '--bg-panel': '#15181c',
   '--bg-card': '#202636',
-  '--bg-raised': '#283042',
-  '--line': '#313a4d',
-  '--text': '#e6e9f0',
+  '--bg-raised': '#1c2025',
+  '--line': '#262b32',
+  '--text': '#e9e7e2',
   '--muted': '#8d97ab',
   '--accent': '#4fa9a2',
   '--accent-hover': '#62bdb5',
-  '--accent-fill': 'rgba(79,169,162,0.16)',
+  '--accent-fill': 'color-mix(insrgb,#4fa9a216%,transparent)',
   '--coral': '#ff6f6f',
   '--coral-fill': 'rgba(255,111,111,0.16)',
 };

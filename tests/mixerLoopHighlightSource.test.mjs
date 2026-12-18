@@ -42,8 +42,8 @@ test('the active CSS rule covers the lane button context', () => {
   const ruleStart = css.lastIndexOf('{', at);
   const ruleEnd = css.indexOf('}', at);
   const rule = css.slice(ruleStart, ruleEnd + 1);
-  assert.ok(rule.includes('background: var(--accent)'), 'active class paints the accent background');
-  assert.ok(rule.includes('color: var(--bg)'), 'active class paints the bg color');
+  assert.ok(rule.includes('background: var(--accent-fill)'), 'active class paints the accent-filled background');
+  assert.ok(rule.includes('color: var(--accent-strong)'), 'active class paints the accent-strong color');
   assert.ok(rule.includes('border-color: var(--accent)'), 'active class paints the accent border');
 });
 

@@ -73,5 +73,5 @@ test('playing class is added to clip-row when isPlaying', () => {
 });
 
 test('reorder/drop-target CSS priority unchanged', () => {
-  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--clip-row-hl); border-color: var(--clip-row-hl); border-radius: 10px; }'), 'reorder/drop-target rule must remain');
+  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--clip-row-hl); border-color: var(--clip-row-hl); border-radius: 10px; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }'), 'reorder/drop-target rule must remain');
 });

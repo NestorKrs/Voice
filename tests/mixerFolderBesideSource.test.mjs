@@ -53,9 +53,12 @@ test('the folder overlay is a 280px fixed panel portaled to body', () => {
   assert.ok(browserCssAt >= 0, 'the browser rule exists');
   const browserRule = css.slice(browserCssAt, css.indexOf('}', browserCssAt));
   assert.ok(browserRule.includes('position: fixed'), 'browser is fixed (portaled)');
-  assert.ok(browserRule.includes('left: 40px'), 'browser starts after 40px rail');
+  assert.ok(browserRule.includes('left: 44px'), 'browser starts after 40px rail + 4px gap');
+  assert.ok(browserRule.includes('top: 56px'), 'browser is below top bar');
   assert.ok(browserRule.includes('width: 280px'), 'browser is 280px wide');
-  assert.ok(browserRule.includes('height: 100vh'), 'browser fills viewport height');
+  assert.ok(browserRule.includes('max-height: 300px'), 'browser is quarter-page height');
+  assert.ok(browserRule.includes('height: auto'), 'browser height is content-based');
+  assert.ok(browserRule.includes('border-radius: 6px'), 'browser has rounded corners');
   assert.ok(browserRule.includes('box-shadow'), 'browser has shadow');
   assert.ok(browserRule.includes('z-index: 15'), 'browser z-index is 15');
 });

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.338-beta - 2026-12-18
+- Fullscreen exit button kept free of the redesign's control transition: the global button rule was giving it a 120ms transition, so it could slide; it now carries transition none and animation none like the play button (measured in Chromium at 1366x768: both fixed, 48x48, animation none, transition none).
+
+## 0.2.337-beta - 2026-12-18
+- Visual redesign pass 1 (CSS only, no .jsx or .js in src): theme.css gains the Instrument Sans face, the --bg-app/--bg-panel/--bg-raised/--line/--text role values with the new --bg-hover/--line-strong/--text-dim/--text-faint/--accent-strong/--warn/--radius-*/--raise/--press/--pop/--dur-fast/--dur/--ease tokens, --font-mono/--font-ui, and body moves to --font-ui; 20 App.css rules stay on --font-mono for the text areas, inputs, timecodes, counters, slider pills, clip name fields and the status bar/event log.
+- Task 2: two literals became var(--danger) (.chunk-row.failed) and var(--accent-text) (.grip); no custom property value changed and the :root block is identical to the previous version.
+- Task 3: the new palette/radius/elevation/type tokens, the Instrument Sans @font-face (font/InstrumentSans.ttf was added by the owner mid-batch), body on --font-ui, and the mono list extended to every input/select, timecode, counter, slider pill, clip name field and the status bar/event log; themeTokens.test.mjs retargeted to the new values.
+- Task 4: matte surfaces and controls — panels, panel labels, shared buttons and icon buttons with real press states, on-state rules in accent-fill/accent/accent-strong, .btn-primary/.start-btn filled teal, the mode switch and slash tabs, drawer inputs, the slider track, and the slash menu/shortcuts panel/selection speaker popovers.
+- Task 5: motion tokens, transitions on the task 4 controls (no layout properties), the pop-in keyframes for the slash menu and shortcuts panel, and the reduced-motion block; the fullscreen Play/exit and .playerbar rules are untouched.
+
 ## 0.2.336-beta - 2026-12-17
 - Fix: all three Mixer Duck buttons now use the video lane's speaker-with-X icon and the shared play-active highlight when toggled; the VIDEO Duck button gained the class so it highlights too. Before: MUSIC/SFX used a down-arrow with the full accent and VIDEO had no play-active (a hover tint when on); after: all three use the same icon and the same accent fill. 9/9 focused mixerFxButtonsSource tests; full npm run after bookkeeping (packet npm-test.txt).
 
