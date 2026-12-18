@@ -232,6 +232,7 @@ export default function App() {
   const textRef = useRef(null);
   const textPanelRef = useRef(null);
   const findInputRef = useRef(null);
+  const [findOpen, setFindOpen] = useState(false);
   const findLoggedRef = useRef(false);
   const dismissedSlashRef = useRef('');
   const flashTimerRef = useRef(null);
@@ -415,11 +416,10 @@ export default function App() {
   // that matches no listed voice implies it after a reload.
   const voiceIsCustom = voiceCustom || (voiceInput !== '' && !voiceIsNamed);
   const voiceSelectValue = voiceIsCustom ? '__custom__' : voiceIsNamed ? voiceInput : '';
-  const findSlash = parseSlashInput(findQuery, support);
   const textSlash = editorSlash ? parseSlashInput(editorSlash.query, support) : null;
   const slashFromText = !!(textSlash && textSlash.active);
-  const slash = slashFromText ? textSlash : findSlash;
-  const slashInput = slashFromText ? editorSlash.query : findQuery;
+  const slash = slashFromText ? textSlash : { active: false, items: [], hint: '' };
+  const slashInput = slashFromText ? editorSlash.query : '';
   const slashItems = slash.items;
   const slashFiltering = slashInput.slice(1).trim() !== '';
   const slashGroups = slashGroupNames(slashItems);
@@ -1196,7 +1196,6 @@ export default function App() {
     setSlashCategory(null);
     setFindIndex(-1);
     findLoggedRef.current = false;
-    if (parseSlashInput(q, support).active) return;
     const list = findMatches(text, q);
     if (list.length === 0) return;
     const ta = textRef.current;
@@ -1230,27 +1229,15 @@ export default function App() {
   const handleFindNext = () => { jumpToMatch(nextIndex(findIndex, matches.length, 1)); };
   const handleFindPrev = () => { jumpToMatch(nextIndex(findIndex, matches.length, -1)); };
   const handleFindClear = () => { setFindQuery(''); setEditorSlash(null); setSlashCategory(null); setFindIndex(-1); findLoggedRef.current = false; };
+  const closeFind = () => { handleFindClear(); setFindOpen(false); };
+  const toggleFind = () => { if (findOpen) { closeFind(); return; } setFindOpen(true); };
+  useEffect(() => { if (findOpen) findInputRef.current?.focus(); }, [findOpen]);
   const handleFindKeyDown = (e) => {
-    if (findSlash.active && !slashFromText) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setSlashIndex(moveHighlight(slashIndex, 1, slashEntriesList));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setSlashIndex(moveHighlight(slashIndex, -1, slashEntriesList));
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        handleSlashEntry(slashEntriesList[slashIndex]);
-      } else if (e.key === 'Escape') {
-        handleFindClear();
-      }
-      return;
-    }
     if (e.key === 'Enter') {
       e.preventDefault();
       if (e.shiftKey) handleFindPrev(); else handleFindNext();
     } else if (e.key === 'Escape') {
-      handleFindClear();
+      closeFind();
     }
   };
   const handleEditorKeyDown = (e) => {
@@ -1280,7 +1267,7 @@ export default function App() {
         return;
       }
     }
-    if (e.ctrlKey && (e.key === '+' || e.key === '=')) { e.preventDefault(); setTextZoom((z) => Math.min(200, z + 10)); }
+    if (e.ctrlKey && (e.key === '+' || e.key === '=')) { e.preventDefault(); setTextZoom((z) => Math.min(300, z + 10)); }
     if (e.ctrlKey && (e.key === '-')) { e.preventDefault(); setTextZoom((z) => Math.max(60, z - 10)); }
     if (e.ctrlKey && (e.key === '0')) { e.preventDefault(); setTextZoom(100); }
   };
@@ -2430,7 +2417,7 @@ export default function App() {
     const onWheel = (e) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      setTextZoom((z) => Math.min(200, Math.max(60, z - e.deltaY * 0.05)));
+      setTextZoom((z) => Math.min(300, Math.max(60, z - e.deltaY * 0.05)));
     };
     ta.addEventListener('wheel', onWheel, { passive: false });
     return () => ta.removeEventListener('wheel', onWheel, { passive: false });
@@ -2501,27 +2488,30 @@ export default function App() {
               <span>{plural(stats.pages, 'page')}</span>
               <span>{plural(stats.chunks, 'chunk')}</span>
             </div>
+            {findOpen && text !== '' ? (
+              <div className="text-find">
+                <input
+                  ref={findInputRef}
+                  className="find-input"
+                  type="text"
+                  placeholder="Find in text"
+                  value={findQuery}
+                  disabled={reading}
+                  title={reading ? 'Find works when reading is stopped' : 'Find in text'}
+                  aria-label="Find in text"
+                  onChange={handleFindChange}
+                  onKeyDown={handleFindKeyDown}
+                />
+                <span className="find-count">{findIndex + 1} / {matches.length}</span>
+                <button type="button" className="find-btn" onClick={handleFindPrev} disabled={reading || matches.length === 0} title={reading ? 'Find works when reading is stopped' : (matches.length === 0 ? (findQuery ? 'No matches' : 'Type something to find') : undefined)} aria-label="Previous match">↑</button>
+                <button type="button" className="find-btn" onClick={handleFindNext} disabled={reading || matches.length === 0} title={reading ? 'Find works when reading is stopped' : (matches.length === 0 ? (findQuery ? 'No matches' : 'Type something to find') : undefined)} aria-label="Next match">↓</button>
+                {findQuery ? <button type="button" className="find-clear" onClick={handleFindClear} disabled={reading} title="Clear find query" aria-label="Clear find query">×</button> : null}
+              </div>
+            ) : null}
+            <button type="button" className="icon-btn find-icon-btn text-head-find" aria-label="Find in text" title={text === '' ? 'Nothing to search.' : 'Find in text'} disabled={text === ''} onClick={toggleFind}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
             <span style={{ flex: 1 }} />
         <button className="icon-btn library-btn text-head-tags" aria-label="Tag library" aria-pressed={libraryOpen} style={{ marginLeft: 'auto' }} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen || mixerOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen || mixerOpen) return; const opened = !libraryOpen; if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
-          </div>
-          <div className="find-row">
-            <input
-              ref={findInputRef}
-              className="find-input"
-              type="text"
-              placeholder="Find in text, or type / to insert a tag or pause"
-              value={findQuery}
-              disabled={reading}
-              title={reading ? 'Find works when reading is stopped' : 'Find in text, or type / to insert a tag or pause'}
-              aria-label="Find in text, or type / to insert a tag or pause"
-              onChange={handleFindChange}
-              onKeyDown={handleFindKeyDown}
-            />
-            <span className="find-count">{findIndex + 1} / {matches.length}</span>
-            <button type="button" className="find-btn" onClick={handleFindPrev} disabled={reading || matches.length === 0} title={reading ? 'Find works when reading is stopped' : (matches.length === 0 ? (findQuery ? 'No matches' : 'Type something to find') : undefined)} aria-label="Previous match">↑</button>
-            <button type="button" className="find-btn" onClick={handleFindNext} disabled={reading || matches.length === 0} title={reading ? 'Find works when reading is stopped' : (matches.length === 0 ? (findQuery ? 'No matches' : 'Type something to find') : undefined)} aria-label="Next match">↓</button>
-            {findQuery ? <button type="button" className="find-clear" onClick={handleFindClear} disabled={reading} title="Clear find query" aria-label="Clear find query">×</button> : null}
-            {slash.active ? (
+          {slash.active ? (
               <div className="slash-menu" role="listbox">
                 {!slashFiltering ? (
                   <div className="slash-tabs">

@@ -17,9 +17,10 @@ test('App uses parseSlashInput, insertAt( and lastSelRef', () => {
   assert.match(src, /lastSelRef/);
 });
 
-test('App shows the stop-playback reason and the new placeholder', () => {
+test('App shows the stop-playback reason and the new find placeholder', () => {
   assert.match(src, /Stop playback to edit the text\./);
-  assert.match(src, /Find in text, or type \/ to insert a tag or pause/);
+  assert.match(src, /placeholder="Find in text"/);
+  assert.equal(src.includes('or type / to insert'), false, 'the find placeholder no longer mentions a slash');
 });
 
 test('App renders the slash-menu', () => {
@@ -30,12 +31,12 @@ test('App never logs the document text', () => {
   assert.equal(/logEvent\(text\)/.test(src), false);
 });
 
-test('slash menu sits inside the find row it is positioned against', () => {
-  const rowStart = src.indexOf('<div className="find-row">');
+test('slash menu sits inside the panel head it is positioned against', () => {
+  const headStart = src.indexOf('<div className="panel-head">');
   const menuStart = src.indexOf('<div className="slash-menu"');
-  const rowEnd = src.indexOf('</div>\n          <textarea', rowStart);
-  assert.ok(rowStart !== -1 && menuStart !== -1 && rowEnd !== -1);
-  assert.ok(menuStart > rowStart && menuStart < rowEnd);
+  const headEnd = src.indexOf('</div>\n          <textarea', headStart);
+  assert.ok(headStart !== -1 && menuStart !== -1 && headEnd !== -1);
+  assert.ok(menuStart > headStart && menuStart < headEnd);
 });
 
 test('slash menu shows category tabs and tag buttons in a grid', () => {
@@ -60,7 +61,8 @@ test('insertion scrolls to the caret and flashes the tag text in teal', () => {
 });
 
 test('slash menu stays visible in fullscreen and on phones with text-sized buttons', () => {
-  assert.match(css, /\.app\.text-fullscreen-mode \.text-panel \.find-row input/);
+  assert.match(css, /\.app\.text-fullscreen-mode \.text-panel \.text-find/);
+  assert.match(css, /\.app\.text-fullscreen-mode \.text-panel \.find-icon-btn/);
   assert.equal(css.includes('.app.text-fullscreen-mode .text-panel .find-row,'), false);
   assert.equal(css.includes('  .find-row { display: none; }'), false);
   assert.match(css, /\.slash-menu \.slash-grid \{ display: flex; flex-wrap: wrap;/);

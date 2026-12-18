@@ -487,26 +487,31 @@ test('Selected n/N sits before the Select all switch', () => {
 });
 
 test('one pill-slider rule set is shared by the player bar and the Settings sliders', () => {
-  assert.ok(css.includes('.pill-slider { position: relative; display: inline-flex; align-items: center; flex: none; --thumb: 16px; --pill: 46px;'), 'the shared wrapper owns the 46px pill and thumb variables');
-  assert.ok(css.includes('.playerbar .slider-seek { flex: 1 1 auto; min-width: 0; --pill: 54px; }'), 'seek keeps the 54px pill');
+  assert.ok(css.includes('.pill-slider { position: relative; display: flex; align-items: center; gap: 8px; flex: none; margin: 0 8px; }'), 'the shared wrapper is one flex row without the old pill variables');
+  assert.ok(css.includes('.playerbar .slider-seek { flex: 1 1 auto; min-width: 0; }'), 'seek keeps the flex size without the 54px pill');
   for (const rule of ['.pill-slider input[type="range"] {', '.pill-slider .slider-bubble {']) {
     const start = css.indexOf(rule);
-    const end = css.indexOf('\n', start);
-    const line = css.slice(start, end);
+    assert.ok(start > -1, rule + ' exists');
+    const line = css.slice(start, css.indexOf('\n', start));
+    assert.ok(!line.includes('var(--pill)'), rule + ' no longer uses the pill variable');
     if (rule.includes('bubble')) {
-      assert.ok(line.includes('width: var(--pill); height: 18px; box-sizing: border-box;'), rule + ' has a fixed box');
-      assert.ok(line.includes('text-align: center;'), rule + ' centres the text');
+      assert.ok(line.includes('min-width: 40px;'), rule + ' has the 40px label min-width');
+      assert.ok(line.includes('text-align: right;'), rule + ' right-aligns the label');
       assert.ok(line.includes('font-variant-numeric: tabular-nums;'), rule + ' uses tabular numerals');
     }
-    assert.ok(line.includes('calc(var(--pill) / 2 + var(--val, 0) * (100% - var(--pill)))'), rule + ' uses the shared pill offset');
-    assert.ok(!line.includes('left: calc(var(--thumb) / 2'), rule + ' does not centre on the native thumb size');
   }
-  assert.ok(css.includes('.pill-slider input[type="range"]::-webkit-slider-thumb') && css.includes('.pill-slider input[type="range"]::-moz-range-thumb') && css.includes('.pill-slider input[type="range"]::-moz-range-track'), 'the thick track and thumb are shared');
-  assert.equal(css.split('.slider-bubble { position: absolute').length - 1, 1, 'one bubble rule serves every pill slider');
+  assert.ok(css.includes('.pill-slider input[type="range"]::-webkit-slider-runnable-track') && css.includes('.pill-slider input[type="range"]::-moz-range-track') && css.includes('.pill-slider input[type="range"]::-moz-range-thumb'), 'the thin track and round thumb are shared');
+  const trackAt = css.indexOf('.pill-slider input[type="range"]::-webkit-slider-runnable-track');
+  const track = css.slice(trackAt, css.indexOf('}', trackAt));
+  assert.ok(track.includes('calc(var(--val, 0) * 100%)'), 'the track fill uses the value percentage');
+  assert.ok(track.includes('var(--accent'), 'the filled part uses the accent colour');
+  assert.ok(track.includes('var(--line-strong'), 'the unfilled part uses the line-strong colour');
+  assert.equal(css.split('.pill-slider .slider-bubble {').length - 1, 1, 'one base bubble rule serves every pill slider');
+  assert.ok(css.includes('.playerbar .slider-seek .slider-bubble { min-width: 54px; }'), 'the seek label keeps its 54px min-width');
   assert.ok(!css.includes('.playerbar .slider-bubble {') && !css.includes('.slider-volume .slider-bubble {'), 'the player-only bubble rules are gone');
   assert.ok(!css.includes('.playerbar .slider {'), 'the player-only wrapper rule is gone');
-  assert.ok(css.includes('.pill-slider { --thumb: 20px; margin: 0; }'), 'the shared mobile thumb height stays');
-  assert.ok(css.includes('.pill-slider .slider-bubble { font-size: 10px; height: 20px; line-height: 20px;'), 'the shared mobile pill keeps its 20px height');
+  assert.ok(css.includes('.pill-slider { margin: 0; }'), 'the shared phone rule drops the old thumb variable');
+  assert.ok(!css.includes('--thumb: 20px') && !css.includes('font-size: 10px; height: 20px'), 'the shared phone rule no longer resizes the thumb or the label');
   assert.ok(css.includes('.drawer .slider { position: absolute; inset: 0;') && css.includes('.drawer .switch input:checked + .slider { background: var(--accent); }'), 'the drawer switch keeps its own .slider rules');
   assert.equal(appSource.split('className="slider pill-slider ').length - 1 + playerBarSource.split('className="slider pill-slider ').length - 1 + seekBarSource.split('className="slider pill-slider ').length - 1, 3, 'seek, volume and speed all use the shared class');
 });

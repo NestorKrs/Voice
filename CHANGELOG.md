@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.341-beta - 2026-12-18
+- Task 2: one slider design everywhere (3px track, 14px round text thumb, value as text right, 46/54px pill variables gone), the flat layout (no cards), the serif reading surface (Literata, --text-reading, 860px measure) and the Ctrl+wheel max raised to 300% with the reading width widened ~70%.
+- Task 3: find reduced to a Text-head icon; the find box no longer opens any slash/tag/pause menu; the editor slash menu is 280px/260px with 28px rows; the old row and its slash branches are gone; tests/findIconSource.test.mjs added.
+- Task 4: compact Tag library (name-only rows, no play icon, click again to stop, 340px drawer, drag handle hidden, search by tag/category label only); tests/libraryCompactSource.test.mjs added.
+- Task 5: the soft reading surface and flat layout completed (serif, margins, card look removed) and the handoff.
+
 ## 0.2.340-beta - 2026-12-18
 - Task 1: the primary button reads "Narrate" in scheduler.js, ProjectsCard.jsx, PlayerBar.jsx and TextIconRow.jsx, with copy and negative assertions in the tests.
 - Task 2: chunkStrip.js labelMode/labelFor and the presentational src/ChunkStrip.jsx, with the label boundary tests.

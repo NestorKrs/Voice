@@ -20,9 +20,9 @@ function ruleBody(selector) {
   assert.fail('no CSS rule for ' + selector);
 }
 
-test('library-open rule gives Text panel two thirds and Reader one third, with swapped-order variant and no phone override', () => {
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*75fr\)\s+12px\s+minmax\(0,\s*25fr\)/.test(css), 'library-open should give Text panel two-thirds (75fr) and Reader one-third (25fr)');
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\]\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*25fr\)\s+12px\s+minmax\(0,\s*75fr\)/.test(css), 'swapped-order variant for library-open');
+test('library-open rule gives Text the rest and Reader 340px, with swapped-order variant and no phone override', () => {
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+12px\s+340px/.test(css), 'library-open should give Text the rest (1fr) and Reader 340px');
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\]\)\s*\{[^}]*grid-template-columns:\s*340px\s+12px\s+minmax\(0,\s*1fr\)/.test(css), 'swapped-order variant for library-open');
   const phoneBlock = css.slice(css.indexOf('@media (max-width: 768px)'));
   assert.ok(!/\.library-open/.test(phoneBlock), 'Phone block must not have library-open width override');
 });
@@ -138,10 +138,11 @@ test('Insert calls stopPropagation', () => {
   assert.ok(/onClick=\{\s*\(e\)\s*=>\s*\{[^}]*e\.stopPropagation\(\)[^}]*insertTag\(tag\)[^}]*\}\s*\}/.test(panel) || /onClick=\{\s*\(e\)\s*=>\s*\{[^}]*insertTag\(tag\)[^}]*e\.stopPropagation\(\)[^}]*\}\s*\}/.test(panel), 'Insert button must call stopPropagation');
 });
 
-test('play icon is a decorative aria-hidden span, not a button', () => {
-  assert.ok(/<span[^>]*className="library-play-icon"[^>]*aria-hidden="true"/.test(panel), 'Play icon must be an aria-hidden span');
-  assert.ok(/\.library-play-icon\s*\{[^}]*pointer-events:\s*none/.test(css), 'Play icon span must not receive pointer events (CSS)');
-  assert.ok(!/library-play-btn/.test(panel), 'Should not have a separate library-play-btn button in the row');
+test('the row is the play target and the play icon is gone', () => {
+  assert.equal(panel.includes('library-play-icon'), false, 'the play icon must be gone');
+  assert.equal(css.includes('.library-play-icon'), false, 'the play icon CSS must be gone');
+  assert.ok(/onClick=\{\(\) => \{ if \(rs\.playDisabled\) return; playTag\(tag\); \}\}/.test(panel), 'the row click must call playTag');
+  assert.ok(/if \(playingId === tag\.id\) \{\s*stopSample\(\);\s*return;\s*\}/.test(panel), 'the same row click must stop the audio');
 });
 
 test('Close sits in the same container and class as the clip editor Close', () => {

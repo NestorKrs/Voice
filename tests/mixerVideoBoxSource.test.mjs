@@ -43,7 +43,9 @@ test('the size slider uses the shared thumb and a Size bubble', () => {
   assert.ok(sizeRow.includes('min="0"') && sizeRow.includes('max="100"'), 'the slider runs 0 to 100');
   const thumbAt = css.indexOf('.pill-slider input[type="range"]::-webkit-slider-thumb');
   const thumb = css.slice(thumbAt, css.indexOf('}', thumbAt));
-  assert.equal(/#/.test(thumb), false, 'the thumb uses the accent variable, not a literal');
+  assert.ok(thumb.includes('background: var(--text'), 'the thumb uses the shared text variable');
+  assert.ok(thumb.includes('#e9e7e2'), 'the thumb carries a literal fallback');
+  assert.equal(thumb.includes('#4fa9a2'), false, 'the thumb no longer uses the accent');
 });
 
 test('the fullscreen button is inside the video box, not in the icon row', () => {

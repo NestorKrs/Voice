@@ -1,5 +1,6 @@
 @font-face { font-family: 'Instrument Sans'; src: url('../font/InstrumentSans.ttf') format('truetype'); font-weight: 400 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'JetBrains Mono'; src: url('../font/variable/JetBrainsMono[wght].ttf') format('truetype'); font-weight: 100 800; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Literata'; src: url('../font/Literata.ttf') format('truetype'); font-weight: 200 900; font-style: normal; font-display: swap; }
 /* --bg and --panel are the older names kept for the existing rules; they are aliases of --bg-app and --bg-panel. */
 :root {
   --bg-app: #0e1013;
@@ -12,6 +13,7 @@
   --text: #e9e7e2;
   --text-dim: #a0a5ac;
   --text-faint: #6a7078;
+  --text-reading: #c5c2bc;
   --muted: #8d97ab;
   --accent: #4fa9a2;
   --accent-strong: #6bd1c8;
@@ -29,6 +31,7 @@
   --font: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
   --font-mono: var(--font);
   --font-ui: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-text: "Literata", Georgia, "Iowan Old Style", "Times New Roman", serif;
   --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 12px;

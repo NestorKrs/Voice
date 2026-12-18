@@ -113,7 +113,7 @@ export function TextReadView({ chunk, mode, engineRef, chunkIndex, mapRef, textZ
     const onWheel = (e) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      onZoom((z) => Math.min(200, Math.max(60, z - e.deltaY * 0.05)));
+      onZoom((z) => Math.min(300, Math.max(60, z - e.deltaY * 0.05)));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel, { passive: false });
@@ -127,7 +127,7 @@ export function TextReadView({ chunk, mode, engineRef, chunkIndex, mapRef, textZ
       tabIndex={0}
       ref={viewRef}
       onMouseDown={() => { selectingRef.current = true; }}
-      onKeyDown={(e) => { if (e.ctrlKey && (e.key === '+' || e.key === '=')) { e.preventDefault(); onZoom((z) => Math.min(200, z + 10)); } if (e.ctrlKey && (e.key === '-')) { e.preventDefault(); onZoom((z) => Math.max(60, z - 10)); } if (e.ctrlKey && (e.key === '0')) { e.preventDefault(); onZoom(100); } }}
+      onKeyDown={(e) => { if (e.ctrlKey && (e.key === '+' || e.key === '=')) { e.preventDefault(); onZoom((z) => Math.min(300, z + 10)); } if (e.ctrlKey && (e.key === '-')) { e.preventDefault(); onZoom((z) => Math.max(60, z - 10)); } if (e.ctrlKey && (e.key === '0')) { e.preventDefault(); onZoom(100); } }}
     >
       {mode === 'none' && !staticRange ? chunk : (
         <>

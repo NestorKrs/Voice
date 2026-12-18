@@ -82,7 +82,7 @@ export const SHORTCUT_GROUPS = [
       {
         id: 'text-slash-menu',
         keys: ['/'],
-        text: 'Insert a tag or pause at the line start or in Find',
+        text: 'Insert a tag or pause at the line start',
         file: 'src/App.jsx',
         token: 'slashContext',
       },
@@ -99,7 +99,7 @@ export const SHORTCUT_GROUPS = [
         or: ['Ctrl', '-'],
         text: 'Zoom the text in or out; Ctrl+0 resets',
         file: 'src/App.jsx',
-        token: 'Math.min(200, z + 10)',
+        token: 'Math.min(300, z + 10)',
       },
       {
         id: 'text-find-nav',

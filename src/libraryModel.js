@@ -6,6 +6,7 @@ import { formatTag } from './directives.js';
 
 const GENDERS = ['male', 'female', 'other'];
 const CATEGORY_IDS = TAG_CATEGORIES.map((c) => c.id);
+const CATEGORY_LABEL = Object.fromEntries(TAG_CATEGORIES.map((c) => [c.id, c.label]));
 
 function isString(v) {
   return typeof v === 'string';
@@ -132,7 +133,7 @@ export function voicesFor(manifest, gender) {
 }
 
 // Filter tags by category ("all" or a category id), by having a file for the
-// voice, and by a case-insensitive substring of the tag or sentence.
+// voice, and by a case-insensitive substring of the tag or its category label.
 export function tagsFor(manifest, { category = 'all', voiceId = '', query = '' } = {}) {
   const tags = manifest && Array.isArray(manifest.tags) ? manifest.tags : [];
   const q = isString(query) ? query.trim().toLowerCase() : '';
@@ -140,7 +141,7 @@ export function tagsFor(manifest, { category = 'all', voiceId = '', query = '' }
     if (category && category !== 'all' && t.category !== category) return false;
     if (voiceId && !(t.files && t.files[voiceId])) return false;
     if (q) {
-      const hay = (t.tag + ' ' + t.sentence).toLowerCase();
+      const hay = (t.tag + ' ' + (CATEGORY_LABEL[t.category] || t.category)).toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;

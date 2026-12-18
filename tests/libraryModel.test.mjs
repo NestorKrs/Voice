@@ -67,8 +67,9 @@ test('tagsFor filters by category, voice file and query', () => {
   assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'nadine' }).map((t) => t.id), ['happy', 'firm']);
   assert.deepEqual(tagsFor(m, { category: 'emotion', voiceId: 'nadine' }).map((t) => t.id), ['happy']);
   assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'bram' }).map((t) => t.id), ['happy']);
-  assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'nadine', query: 'AGREED' }).map((t) => t.id), ['firm']);
-  assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'nadine', query: 'smil' }).map((t) => t.id), ['happy']);
+  assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'nadine', query: 'tone' }).map((t) => t.id), ['firm']);
+  assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'nadine', query: 'happy' }).map((t) => t.id), ['happy']);
+  assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'nadine', query: 'smil' }).map((t) => t.id), []);
 });
 
 test('sampleUrl joins safely (no double slash) and rejects .. and absolute paths', () => {

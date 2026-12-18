@@ -227,26 +227,13 @@ export default function LibraryPanel({ base, rootOverride, onInsert, reading, on
                 }
               }}
             >
-              {/* Line 1: tag name on the left, then one adjacent group: play/stop icon + Insert */}
+              {/* Line 1: tag name on the left, Insert on the right. The whole row is the play target. */}
               <div className="library-row-line1">
                 <span className="library-tag-name">{tag.tag}</span>
                 <div className="library-row-actions">
-                  <span className="library-play-icon" aria-hidden="true">
-                    {isPlaying
-                      ? <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
-                      : <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>}
-                  </span>
                   <button type="button" className="btn-secondary library-insert-btn" disabled={rs.insertDisabled} title={rs.insertReason || 'Insert tag'} onClick={(e) => { e.stopPropagation(); insertTag(tag); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }}>Insert</button>
                 </div>
               </div>
-              {/* Line 2: the sentence in small dim text */}
-              <div className="library-row-line2">
-                <span className="library-sentence">{tag.sentence}</span>
-              </div>
-              {/* Line 3: the note in accent colour (only when present) */}
-              {tag.note ? <div className="library-row-line3"><span className="library-note">{tag.note}</span></div> : null}
-              {/* No file message */}
-              {!hasFile && <div className="library-no-file">No sample for this voice.</div>}
             </div>
           );
         })}
