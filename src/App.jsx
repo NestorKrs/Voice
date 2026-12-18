@@ -38,7 +38,7 @@ import { ShortcutsPanel } from './ShortcutsPanel.jsx';
 import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
 import ChunkStrip from './ChunkStrip.jsx';
-import { ChunkFailure } from './ChunkStrip.jsx';
+import { ChunkBusy, ChunkFailure } from './ChunkStrip.jsx';
 import DownloadMenu from './DownloadMenu.jsx';
 import { TextReadView } from './TextReadView.jsx';
 import PlayerBar from './PlayerBar.jsx';
@@ -2285,6 +2285,17 @@ export default function App() {
     },
   ];
 
+  const handleStopGeneration = () => {
+    cancelScheduler();
+    logEvent('Generation stopped');
+  };
+
+  const busyIndex = schedState.chunks.findIndex((c) => c && c.status === 'generating');
+  const busy = busyIndex >= 0 ? {
+    text: 'Generating part ' + (busyIndex + 1) + '...',
+    actions: [{ key: 'stop', label: 'Stop', onClick: handleStopGeneration, disabled: false, title: undefined }],
+  } : null;
+
   const panelClass = (id, extra) =>
     'panel ' + extra + (dragId === id ? ' dragging' : '') + (drop && drop.id === id ? ' drop-' + drop.side : '');
 
@@ -2573,10 +2584,11 @@ export default function App() {
                       {canResume && !editorOpen ? <div className="reader-actions"><button disabled={!canResume} title={resumeReason} onClick={handleResume}>Resume</button></div> : null}
                     </div>
           ) : null}
+{busy ? <ChunkBusy text={busy.text} actions={busy.actions} /> : null}
 <ChunkFailure text={failure ? failure.text : ''} actions={failure ? failure.actions : []} />
           <div className="row write-footer">
             <ChunkStrip segments={stripSegments} progress={stripProgress} onSelect={(index) => rowJump(index)} />
-            <button type="button" className="icon-btn" title="Stop generation" aria-label="Stop generation" disabled={schedState.state !== 'generating' && schedState.state !== 'running'} onClick={() => { cancelScheduler(); logEvent('Generation stopped'); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7h10v10H7z"/></svg></button>
+            <button type="button" className="icon-btn" title="Stop generation" aria-label="Stop generation" disabled={schedState.state !== 'generating' && schedState.state !== 'running'} onClick={handleStopGeneration}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7h10v10H7z"/></svg></button>
             <span style={{ flex: 1 }} />
             <DownloadMenu items={downloadItems} />
             <button className="icon-btn" title="Load file (.txt .md)" aria-label="Load file" onClick={() => fileInputRef.current && fileInputRef.current.click()}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></button>

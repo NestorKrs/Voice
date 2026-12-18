@@ -50,3 +50,24 @@ export function ChunkFailure({ text, actions }) {
     </div>
   );
 }
+
+export function ChunkBusy({ text, actions }) {
+  if (!text) return null;
+  return (
+    <div className="chunk-busy">
+      <span>{text}</span>
+      {(actions || []).map((action) => (
+        <button
+          key={action.key}
+          type="button"
+          className="btn-secondary"
+          disabled={action.disabled}
+          title={action.title}
+          onClick={action.onClick}
+        >
+          {action.label}
+        </button>
+      ))}
+    </div>
+  );
+}

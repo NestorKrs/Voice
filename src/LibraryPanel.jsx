@@ -38,6 +38,7 @@ export default function LibraryPanel({ base, rootOverride, onInsert, reading, on
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [prefs, setPrefs] = useState(readPrefs);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [playingId, setPlayingId] = useState(null);
   const [sampleError, setSampleError] = useState('');
@@ -201,8 +202,12 @@ export default function LibraryPanel({ base, rootOverride, onInsert, reading, on
       {/* Row B: the category filter, wrapping when narrow. */}
       <TabRow items={CATEGORY_TABS} value={prefs.category} onChange={(id) => setPrefs((p) => ({ ...p, category: id }))} label="Tag categories" />
 
-      {/* Row C: the search input, full width, directly above the list. */}
-      <input className="find-input library-search" type="text" placeholder="Search tags" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search tags" />
+      {/* Row C: the search string, opened by the same search icon the Find text panel uses. */}
+      {searchOpen ? (
+        <input className="find-input library-search" type="text" placeholder="Search tags" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search tags" autoFocus />
+      ) : (
+        <button type="button" className="icon-btn find-icon-btn" aria-label="Search tags" title="Search tags" onClick={() => setSearchOpen(true)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      )}
 
       {/* The list, the ONLY element that scrolls */}
       <div className="library-list" ref={listRef} role="list" aria-label="Tags">

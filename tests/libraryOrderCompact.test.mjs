@@ -36,6 +36,6 @@ test('the compact tabs and select rules are in place', () => {
   assert.ok(css.includes('.slash-tabs.library-tabs { flex-wrap: nowrap; padding: 3px; gap: 2px; min-width: 0; }'), 'the library tab row is nowrap and compact');
   assert.ok(css.includes('.slash-tabs.library-tabs button { padding: 4px 7px; font-size: 11px; min-width: 0; }'), 'the library tabs are 4px 7px at 11px');
   assert.ok(css.includes('.library-voice-select { flex: 0 1 104px; min-width: 0; max-width: 104px; margin-left: auto;'), 'the voice select is capped at 104px and pushed right');
-  assert.ok(css.includes('grid-template-columns: minmax(0, 1fr) 12px 320px !important;'), 'the library drawer is 320px in the default order');
-  assert.ok(css.includes('grid-template-columns: 320px 12px minmax(0, 1fr) !important;'), 'the library drawer is 320px in the swapped order');
+  assert.ok(css.includes('grid-template-columns: minmax(0, 1fr) 12px 336px !important;'), 'the library drawer is 336px in the default order');
+  assert.ok(css.includes('grid-template-columns: 336px 12px minmax(0, 1fr) !important;'), 'the library drawer is 336px in the swapped order');
 });

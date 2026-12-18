@@ -61,6 +61,8 @@
 .chunk-seg:hover { background: color-mix(in srgb, var(--text, #e9e7e2) 6%, var(--bg-raised, #1c2025)); }
 .chunk-failure { display: flex; flex-direction: row; gap: 8px; align-items: center; font-size: 12px; color: var(--fail, #e5484d); min-width: 0; }
 .chunk-failure > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chunk-busy { display: flex; flex-direction: row; gap: 8px; align-items: center; font-size: 12px; color: var(--text-dim, #a0a5ac); min-width: 0; }
+.chunk-busy > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .download-menu { position: relative; display: inline-flex; flex: none; }
 .download-menu-btn { display: inline-flex; align-items: center; gap: 4px; }
 .download-menu-pop { position: absolute; bottom: 100%; right: 0; z-index: 20; display: flex; flex-direction: column; gap: 2px; min-width: 160px; padding: 4px; background: var(--bg-raised, #1c2025); border: 1px solid var(--line-strong, #363c45); border-radius: 8px; box-shadow: var(--pop, 0 8px 24px rgba(0,0,0,0.45)); }
@@ -350,7 +352,8 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .reader-panel.mixer-open .chunk-list, .reader-panel.mixer-open .reader-card { display: none; }
 .app.mixer-mode .text-panel .chunk-strip,
 .app.mixer-mode .text-panel .write-footer,
-.app.mixer-mode .text-panel .chunk-failure { display: none; }
+.app.mixer-mode .text-panel .chunk-failure,
+.app.mixer-mode .text-panel .chunk-busy { display: none; }
 .columns:has(.reader-panel.editor-open) { grid-template-columns: minmax(0, 25fr) 12px minmax(0, 75fr) !important; }
 .columns:has(.reader-panel.editor-open[style*="grid-column: 1"]) { grid-template-columns: minmax(0, 75fr) 12px minmax(0, 25fr) !important; }
 .columns:has(.reader-panel.mixer-open) { grid-template-columns: 1fr !important; }
@@ -710,6 +713,8 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .slash-tabs.library-tabs button { padding: 4px 7px; font-size: 11px; min-width: 0; }
 /* Row C: the search input, the find input look at full width. */
 .library-search { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-family: var(--font-mono); font-size: 12px; color: inherit; }
+.find-input { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-family: var(--font-mono); font-size: 12px; color: inherit; }
+.find-btn { width: 18px; height: 18px; min-width: 18px; min-height: 18px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; }
 .library-status { flex: 0 0 auto; min-height: 20px; }
 .library-hint { color: var(--muted); font-size: 12px; padding: 4px 2px; }
 .library-error { color: var(--danger); }
@@ -728,9 +733,10 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .reader-panel.library-open .chunk-list, .reader-panel.library-open .reader-card { display: none; }
 .app:has(.reader-panel.library-open) .text-panel .chunk-strip,
 .app:has(.reader-panel.library-open) .text-panel .write-footer,
-.app:has(.reader-panel.library-open) .text-panel .chunk-failure { display: none; }
-.columns:has(.reader-panel.library-open) { grid-template-columns: minmax(0, 1fr) 12px 320px !important; }
-.columns:has(.reader-panel.library-open[style*="grid-column: 1"]) { grid-template-columns: 320px 12px minmax(0, 1fr) !important; }
+.app:has(.reader-panel.library-open) .text-panel .chunk-failure,
+.app:has(.reader-panel.library-open) .text-panel .chunk-busy { display: none; }
+.columns:has(.reader-panel.library-open) { grid-template-columns: minmax(0, 1fr) 12px 336px !important; }
+.columns:has(.reader-panel.library-open[style*="grid-column: 1"]) { grid-template-columns: 336px 12px minmax(0, 1fr) !important; }
 .app:has(.reader-panel.library-open) .col-handle { display: none; }
 
 /* Studio mode changes animate the shared columns and panel contents. */

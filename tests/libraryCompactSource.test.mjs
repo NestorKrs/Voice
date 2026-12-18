@@ -33,8 +33,8 @@ test('the search no longer reads the sentence field', () => {
 });
 
 test('the library-open rule is 340px once per order and hides the drag handle', () => {
-  assert.equal((css.match(/grid-template-columns: minmax\(0, 1fr\) 12px 320px/g) || []).length, 1, 'one 1fr 320px rule');
-  assert.equal((css.match(/grid-template-columns: 320px 12px minmax\(0, 1fr\)/g) || []).length, 1, 'one 320px 1fr rule');
+  assert.equal((css.match(/grid-template-columns: minmax\(0, 1fr\) 12px 336px/g) || []).length, 1, 'one 1fr 336px rule');
+  assert.equal((css.match(/grid-template-columns: 336px 12px minmax\(0, 1fr\)/g) || []).length, 1, 'one 336px 1fr rule');
   assert.ok(css.includes('.app:has(.reader-panel.library-open) .col-handle { display: none; }'), 'the handle must be hidden while the library is open');
 });
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.344-beta - 2026-12-18
+- FIX: added the missing searchOpen state to LibraryPanel (the app crashed with ReferenceError without it); the drawer measurement evidence for the follow-up review.
+
+## 0.2.343-beta - 2026-12-18
+- Find in Text: the previous/next arrow buttons are now 18px, the same size as the search icon.
+- Tag library: the search opens from the same 18px search icon as the Find text panel, and the input uses the find input styling (no arrows).
+- Tag library: the drawer is 336px, about 5% wider than 320px, so category words no longer cut.
+
 ## 0.2.342-beta - 2026-12-18
 - Task 1: patch diagnosis (docs/patch-diagnosis.md, 94 lines) of the status bar, notice, Text head and switcher.
 - Task 2: no focus highlights at all (one safety rule at the end of App.css, button-only hover cue, tap highlight off, moz-focus-inner reset); quiet messages (new eventLevel.js, StatusBar shows the latest error only and colours log errors, PlayerBar shows an error notice); Script as the third switcher, Text chevron only while the clip editor is open, one .text-head-right cluster.

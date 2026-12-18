@@ -151,6 +151,8 @@ export function createScheduler({ chunks, voice, lookahead, cache, speak, counte
           currentController = null;
 
           if (result && result.ok === false && result.error && result.error.kind === 'aborted') {
+            state.chunks[idx].status = 'queued';
+            state.chunks[idx].error = null;
             state.state = 'cancelled';
             emit();
             break;

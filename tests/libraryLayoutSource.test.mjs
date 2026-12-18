@@ -21,8 +21,8 @@ function ruleBody(selector) {
 }
 
 test('library-open rule gives Text the rest and Reader 340px, with swapped-order variant and no phone override', () => {
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+12px\s+320px/.test(css), 'library-open should give Text the rest (1fr) and Reader 320px');
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\]\)\s*\{[^}]*grid-template-columns:\s*320px\s+12px\s+minmax\(0,\s*1fr\)/.test(css), 'swapped-order variant for library-open');
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+12px\s+336px/.test(css), 'library-open should give Text the rest (1fr) and Reader 336px');
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\]\)\s*\{[^}]*grid-template-columns:\s*336px\s+12px\s+minmax\(0,\s*1fr\)/.test(css), 'swapped-order variant for library-open');
   const phoneBlock = css.slice(css.indexOf('@media (max-width: 768px)'));
   assert.ok(!/\.library-open/.test(phoneBlock), 'Phone block must not have library-open width override');
 });
