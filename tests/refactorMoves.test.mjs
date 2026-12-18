@@ -84,12 +84,15 @@ test('ChunkSizeCard is defined only in src/ChunkSizeCard.jsx and App.jsx imports
 
 test('TextIconRow is defined only in src/TextIconRow.jsx and App.jsx imports and renders it once', () => {
   const textIconRow = readFileSync(new URL('../src/TextIconRow.jsx', import.meta.url), 'utf8');
+  const playerBar = readFileSync(new URL('../src/PlayerBar.jsx', import.meta.url), 'utf8');
   assert.ok(textIconRow.includes('export function TextIconRow('), 'TextIconRow must be exported from its own file');
   assert.ok(!app.includes('function TextIconRow'), 'TextIconRow must not be declared in App.jsx');
   assert.ok(app.includes("import { TextIconRow } from './TextIconRow.jsx';"), 'App.jsx imports TextIconRow');
   assert.equal((app.match(/<TextIconRow/g) || []).length, 1, 'App.jsx renders TextIconRow exactly once');
   // If the block were pasted back into App.jsx, the start-text-btn absence assertion fails.
   assert.equal(app.includes('start-text-btn'), false, 'the icon row JSX is gone from App.jsx');
-  assert.ok(textIconRow.includes('start-text-btn'), 'the icon row lives in TextIconRow.jsx');
+  assert.ok(!textIconRow.includes('start-text-btn'), 'the icon row holds only the hidden file input');
+  assert.ok(playerBar.includes('start-bar-btn'), 'the start button lives in PlayerBar.jsx');
+  assert.ok(playerBar.includes('<span className="start-label">Narrate</span>'), 'the player bar button reads Narrate');
   assert.equal(/(useState|useEffect|useRef|memo|fetch|requestSpeech)\s*\(/.test(textIconRow), false, 'TextIconRow has no hooks or network calls');
 });

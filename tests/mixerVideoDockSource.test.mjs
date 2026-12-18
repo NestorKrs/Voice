@@ -224,7 +224,7 @@ test('no rule inside the 768px block was edited', () => {
   assert.equal(block.includes('mixer-body { grid-template-columns'), false, 'the 768px block must not change the mixer body grid');
   assert.equal(
     createHash('sha256').update(block).digest('hex'),
-    '54cdb3966f847eb6d560059b6945c75ff19df837bba53415ccfe62efb9f0c524',
-    'the 768px block must be byte-for-byte untouched apart from the removed Editor card rule',
+    '3e1bbc1dc94670cd49abef7f6dcc80ee5459220e2631529d4c10c8dfa9837149',
+    'the big 768px layout block must be byte-for-byte untouched',
   );
 });

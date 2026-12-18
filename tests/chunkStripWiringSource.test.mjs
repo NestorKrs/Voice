@@ -7,31 +7,33 @@ const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 test('App.jsx imports and mounts the strip before the stats row', () => {
   assert.ok(app.includes("import ChunkStrip from './ChunkStrip.jsx';"), 'imports the component');
   assert.ok(app.includes("import { buildStrip } from './chunkStrip.js';"), 'imports the model');
-  assert.ok(app.includes('const [stripSel, setStripSel] = useState(-1);'), 'selection state');
+  assert.ok(!app.includes('const [stripSel, setStripSel] = useState(-1);'), 'no strip selection state');
   const stripAt = app.indexOf('<ChunkStrip');
   const statsAt = app.indexOf('<TextIconRow');
-  assert.ok(stripAt > -1 && statsAt > -1 && stripAt < statsAt, 'the strip renders before the icon/stats row');
+  assert.ok(stripAt > -1 && statsAt > -1 && stripAt < statsAt, 'the strip renders before the icon row');
   const element = app.slice(stripAt, app.indexOf('/>', stripAt) + 2);
-  assert.ok(element.includes('onSelect={(index) => { setStripSel(index); rowJump(index); }}'), 'onSelect selects then jumps');
+  assert.ok(element.includes('onSelect={(index) => rowJump(index)}'), 'onSelect jumps only');
   assert.ok(element.includes('segments={stripSegments}'), 'passes segments');
-  assert.ok(element.includes('total={chunks.length}'), 'passes the total');
+  assert.ok(!element.includes('total='), 'the component takes the total from segments');
 });
 
-test('the strip actions reuse the row handlers with the row disabled/title rules', () => {
-  assert.ok(app.includes('onClick: () => handleDownloadChunk(selectedIndex)'), 'Download uses handleDownloadChunk');
-  assert.ok(app.includes('onClick: () => handleRetry(selectedIndex)'), 'Retry uses handleRetry');
-  assert.ok(app.includes('disabled: !canPause && !canResume'), 'Play keeps the row disabled rule');
-  assert.ok(app.includes('title: canResume ? resumeReason : pauseReason'), 'Play keeps the row title rule');
-  assert.ok(app.includes("disabled: selectedStatus !== 'ready'"), 'Download keeps the row disabled rule');
-  assert.ok(app.includes('is not ready yet: no audio in the cache.'), 'Download keeps the row title rule');
+test('the download menu reuses the row handlers with the disabled and title rules', () => {
+  assert.ok(app.includes('onClick: () => handleDownloadChunk(currentPartIndex)'), 'Download uses handleDownloadChunk');
+  assert.ok(app.includes('onClick: () => handleRetry(failedIndex)'), 'Retry uses handleRetry');
+  assert.ok(app.includes("disabled: !hasCurrentPart || currentPartStatus !== 'ready'"), 'the current part keeps the ready rule');
+  assert.ok(app.includes('Chunk ${currentPartIndex + 1} is not ready yet: no audio in the cache.'), 'the current part keeps the title rule');
+  assert.ok(app.includes('disabled: zipRunning || joinedRunning || readyCount === 0'), 'All parts keeps the ready rule');
+  assert.ok(app.includes('disabled: zipRunning || joinedRunning || !allChunksReady'), 'All joined keeps the ready rule');
 });
 
-test('resetForNewText clears the strip selection', () => {
+test('resetForNewText clears the job and the notes, not the strip selection', () => {
   const at = app.indexOf('const resetForNewText');
   assert.ok(at > -1, 'resetForNewText exists');
   const end = app.indexOf('\n  };', at);
   const body = app.slice(at, end);
-  assert.ok(body.includes('setStripSel(-1);'), 'reset clears the selection');
+  assert.ok(body.includes("setJobError('')"), 'reset clears the job error');
+  assert.ok(body.includes('setChunkNotes({})'), 'reset clears the chunk notes');
+  assert.ok(!body.includes('setStripSel'), 'there is no strip selection to clear');
 });
 
 test('the new strip code makes no speech, request or counter call', () => {

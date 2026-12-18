@@ -24,7 +24,7 @@ export default function ProjectsCard({
         <button type="button" className="btn-primary project-btn" disabled={!!newProjectReason} title={newProjectReason || 'Save the current text and start a new project.'} onClick={newProject}>New project</button>
       </div>
       {projectList.length === 0 ? (
-        <div className="footnote">No saved projects yet. A project is saved when you press Start Reading.</div>
+        <div className="footnote">No saved projects yet. A project is saved when you press Narrate.</div>
       ) : (
         <div className="project-list">
           {projectList.map((record) => {

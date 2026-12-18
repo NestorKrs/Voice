@@ -116,3 +116,4 @@ Counter: 0
 | 2026-11-09 | 0.1.96-alpha | v0.1.96-alpha | highlight map retry failed maps |
 | 2026-12-10 | 0.2.251-beta | v0.2.251-beta | backup made |
 | 2026-12-10 | 0.2.254-beta | v0.2.254-beta | backup made |
+| 2026-12-18 | 0.2.340-beta | v0.2.340-beta | backup made |

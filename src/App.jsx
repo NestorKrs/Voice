@@ -38,6 +38,8 @@ import { ShortcutsPanel } from './ShortcutsPanel.jsx';
 import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
 import ChunkStrip from './ChunkStrip.jsx';
+import { ChunkFailure } from './ChunkStrip.jsx';
+import DownloadMenu from './DownloadMenu.jsx';
 import { TextReadView } from './TextReadView.jsx';
 import PlayerBar from './PlayerBar.jsx';
 import LibraryPanel from './LibraryPanel.jsx';
@@ -179,7 +181,6 @@ export default function App() {
   const [pauseNotes, setPauseNotes] = useState({});
   const [zipRunning, setZipRunning] = useState(false);
   const [joinedRunning, setJoinedRunning] = useState(false);
-  const [stripSel, setStripSel] = useState(-1);
 
   useEffect(() => {
     const preventBrowserZoom = (e) => { if (e.ctrlKey) e.preventDefault(); };
@@ -531,7 +532,7 @@ export default function App() {
       setSelIcon(null);
       stopSelectionAudio();
       setJobError('');
-      setNotice('Provider: ' + providerLabel(next) + '. Press Start Reading to continue.');
+      setNotice('Provider: ' + providerLabel(next) + '. Press Narrate to continue.');
     } catch (e) {
       const m = e && e.message ? e.message : 'error';
       setJobError(m);
@@ -958,13 +959,13 @@ export default function App() {
       setSettings(loaded);
       setUsedToday(services ? services.counter.count() : 0);
       if (schedState.state === 'generating') {
-        setNotice('Settings saved. They apply on the next Start Reading.');
+        setNotice('Settings saved. They apply on the next Narrate.');
       } else {
         cancelScheduler();
         resetSchedToIdle();
         setPauseNotes({});
         setJobError('');
-        setNotice('Settings saved. Press Start Reading to use them.');
+        setNotice('Settings saved. Press Narrate to use them.');
       }
     } catch (e) {
       const m = e && e.message ? e.message : 'error';
@@ -1089,7 +1090,7 @@ export default function App() {
             logEvent(m);
           });
       }
-      setNotice('File loaded. Cache cleared. Press Start Reading to analyze it.');
+      setNotice('File loaded. Cache cleared. Press Narrate to analyze it.');
     };
     reader.readAsText(file);
   };
@@ -2118,7 +2119,6 @@ export default function App() {
     mapRef.current.clear();
     setPauseNotes({});
     setChunkNotes({});
-    setStripSel(-1);
     setSelIcon(null);
     stopSelectionAudio();
   };
@@ -2177,7 +2177,7 @@ export default function App() {
       refreshProjectList();
       setDrawerOpen(false);
       logEvent('Recalled project: ' + record.chars + ' characters');
-      setNotice('Project recalled. Press Start Reading to continue.');
+      setNotice('Project recalled. Press Narrate to continue.');
     } catch (e) {
       reportProjectError(e);
     }
@@ -2246,6 +2246,58 @@ export default function App() {
     if (el && el !== document.body && el.isConnected) el.focus();
   };
 
+  const notReadyChunks = [];
+  for (let i = 0; i < chunks.length; i += 1) {
+    if (!(schedState.chunks[i] && schedState.chunks[i].status === 'ready')) notReadyChunks.push(i + 1);
+  }
+  const readyCount = schedState.chunks.filter((c) => c.status === 'ready').length;
+  const allChunksReady = notReadyChunks.length === 0;
+  const notReadyTitle = 'Chunks ' + notReadyChunks.slice(0, 5).join(', ') + (notReadyChunks.length > 5 ? ' and ' + (notReadyChunks.length - 5) + ' more' : '') + ' are not ready yet.';
+
+  const failedIndex = chunks.findIndex((c, i) => schedState.chunks[i] && schedState.chunks[i].status === 'failed');
+  const failure = failedIndex >= 0 ? {
+    index: failedIndex,
+    text: 'Part ' + (failedIndex + 1) + ' failed: ' + (() => {
+      const err = schedState.chunks[failedIndex].error;
+      return err ? (typeof err.status === 'number' ? 'HTTP ' + err.status + ': ' : '') + err.message : '';
+    })(),
+    actions: [{
+      key: 'retry',
+      label: 'Retry',
+      onClick: () => handleRetry(failedIndex),
+      disabled: false,
+      title: undefined,
+    }],
+  } : null;
+
+  const currentPartIndex = playerState.index;
+  const hasCurrentPart = chunks.length > 0 && currentPartIndex >= 0 && currentPartIndex < chunks.length;
+  const currentPartEntry = hasCurrentPart ? schedState.chunks[currentPartIndex] : null;
+  const currentPartStatus = currentPartEntry ? currentPartEntry.status : 'queued';
+  const downloadItems = [
+    {
+      key: 'current',
+      label: 'Current part',
+      onClick: () => handleDownloadChunk(currentPartIndex),
+      disabled: !hasCurrentPart || currentPartStatus !== 'ready',
+      title: !hasCurrentPart ? 'No part to download yet.' : currentPartStatus === 'ready' ? 'Download this chunk' : `Chunk ${currentPartIndex + 1} is not ready yet: no audio in the cache.`,
+    },
+    {
+      key: 'zip',
+      label: 'All parts',
+      onClick: () => handleDownloadZip(),
+      disabled: zipRunning || joinedRunning || readyCount === 0,
+      title: zipRunning || joinedRunning ? 'A download is being prepared.' : readyCount === 0 ? 'No chunk has audio in the cache yet.' : 'Download the ready chunks as one ZIP.',
+    },
+    {
+      key: 'joined',
+      label: 'All joined',
+      onClick: () => handleDownloadJoined(),
+      disabled: zipRunning || joinedRunning || !allChunksReady,
+      title: zipRunning || joinedRunning ? 'A download is being prepared.' : allChunksReady ? 'Download the whole text as one joined audio file.' : notReadyTitle,
+    },
+  ];
+
   const panelClass = (id, extra) =>
     'panel ' + extra + (dragId === id ? ' dragging' : '') + (drop && drop.id === id ? ' drop-' + drop.side : '');
 
@@ -2259,13 +2311,6 @@ export default function App() {
     cancelled: 'Cancelled',
   }[schedState.state] || 'Idle';
   const jobLive = schedState.chunks.length > 0;
-  const readyCount = schedState.chunks.filter((c) => c.status === 'ready').length;
-  const notReadyChunks = [];
-  for (let i = 0; i < chunks.length; i += 1) {
-    if (!(schedState.chunks[i] && schedState.chunks[i].status === 'ready')) notReadyChunks.push(i + 1);
-  }
-  const allChunksReady = notReadyChunks.length === 0;
-  const notReadyTitle = 'Chunks ' + notReadyChunks.slice(0, 5).join(', ') + (notReadyChunks.length > 5 ? ' and ' + (notReadyChunks.length - 5) + ' more' : '') + ' are not ready yet.';
   const noReadyReason = 'No chunk is ready yet. The editor opens as soon as the first chunk has audio.';
   const chunkReady = readyFlags(schedState.chunks);
   const editorScopes = editorScopeOptions(chunkReady, editorChunkLabel);
@@ -2281,7 +2326,7 @@ export default function App() {
   const canPause = jobLive && (schedState.state === 'generating' || schedState.state === 'idle');
   const canResume = ['paused', 'cancelled', 'waiting_reset', 'error'].includes(schedState.state);
   const canCancel = jobLive && ['generating', 'idle', 'paused'].includes(schedState.state);
-  const pauseReason = canPause ? 'Stop making new audio. The request in progress finishes. Audio already made keeps playing.' : (!jobLive ? 'No job yet. Press Start Reading.' : 'Nothing to pause (' + stateWord + ').');
+  const pauseReason = canPause ? 'Stop making new audio. The request in progress finishes. Audio already made keeps playing.' : (!jobLive ? 'No job yet. Press Narrate.' : 'Nothing to pause (' + stateWord + ').');
   const resumeReason = canResume ? 'Continue making audio from the chunk that is playing now.' : 'Nothing to resume (' + stateWord + ').';
   const cancelReason = canCancel ? 'Stop the job. Audio already made is kept.' : (!jobLive ? 'No job yet.' : 'Nothing to cancel (' + stateWord + ').');
   const stripStatuses = chunks.map((chunk, i) => {
@@ -2291,35 +2336,7 @@ export default function App() {
   });
   const playingIndex = activeRowIndex(playerState);
   const stripSegments = buildStrip({ statuses: stripStatuses, playingIndex });
-  const selectedIndex = stripSel >= 0 && stripSel < chunks.length ? stripSel : Math.max(-1, chunks.findIndex((c, i) => schedState.chunks[i] && schedState.chunks[i].status === 'failed'));
-  const selectedEntry = selectedIndex >= 0 ? schedState.chunks[selectedIndex] : null;
-  const selectedStatus = selectedEntry ? selectedEntry.status : 'queued';
-  const selectedError = selectedEntry && selectedEntry.error ? (typeof selectedEntry.error.status === 'number' ? 'HTTP ' + selectedEntry.error.status + ': ' : '') + selectedEntry.error.message : '';
   const stripProgress = playingIndex >= 0 && playerState.duration > 0 ? Math.max(0, Math.min(100, (playerState.position / playerState.duration) * 100)) : 0;
-  const stripDetailText = selectedIndex < 0 ? '' : `Chunk ${selectedIndex + 1}: ${selectedStatus}` + (selectedStatus === 'failed' && selectedError ? `: ${selectedError}` : '');
-  const stripActions = [
-    {
-      key: 'play',
-      label: 'Play',
-      onClick: () => { if (canResume) rowResume(); else rowPause(); },
-      disabled: !canPause && !canResume,
-      title: canResume ? resumeReason : pauseReason,
-    },
-    ...(selectedStatus === 'ready' ? [{
-      key: 'download',
-      label: 'Download',
-      onClick: () => handleDownloadChunk(selectedIndex),
-      disabled: selectedStatus !== 'ready',
-      title: selectedStatus === 'ready' ? 'Download this chunk' : `Chunk ${selectedIndex + 1} is not ready yet: no audio in the cache.`,
-    }] : []),
-    ...(selectedStatus === 'failed' ? [{
-      key: 'retry',
-      label: 'Retry',
-      onClick: () => handleRetry(selectedIndex),
-      disabled: false,
-      title: undefined,
-    }] : []),
-  ];
   const noteState = ['paused', 'waiting_reset', 'cancelled', 'error'].includes(schedState.state);
   const firstErrChunk = schedState.chunks.find((c) => c && c.error && c.error.message);
   const firstChunkError = firstErrChunk ? (typeof firstErrChunk.error.status === 'number' ? 'HTTP ' + firstErrChunk.error.status + ': ' : '') + firstErrChunk.error.message : '';
@@ -2420,13 +2437,14 @@ export default function App() {
   }, []);
 
   return (
-    <div ref={appRef} className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerFullscreen ? "mixer-fullscreen" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
+    <div ref={appRef} className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerFullscreen ? "mixer-fullscreen" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""} ${!mixerOpen && !editorOpen && !libraryOpen ? "reader-idle" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
         <span className="title">Voice</span>
         <span className="version">v{APP_VERSION}</span>
         <select className="provider-select" value={provider.id} onChange={(e) => handleProviderChange(e.target.value)} disabled={switchLocked} title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Choose the voice provider (free models only).'} aria-label="Voice provider">
           {providers.map((p) => (<option key={p.id} value={p.id}>{providerLabel(p)}</option>))}
         </select>
+        <span className="topbar-voice" title="Voice">{voiceLabel(provider, settings.voice)}</span>
         {switchLocked ? <span className="provider-reason">Wait for the request or press Cancel.</span> : null}
         <div className="studio-tabs" role="tablist" aria-label="Studio view">
             <button
@@ -2457,7 +2475,7 @@ export default function App() {
         <span className="req-pill" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
           Requests: {usedToday} / {settings.dailyLimit}
         </span>
-        <button className="icon-btn library-btn" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen || mixerOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen || mixerOpen) return; const opened = !libraryOpen; if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
+
         <button className="icon-btn shortcuts-btn" aria-label="Shortcuts" aria-expanded={shortcutsOpen} title="Shortcuts and tips (press ?)" onClick={(e) => { e.stopPropagation(); const opened = !shortcutsOpen; if (opened) shortcutsOpenerRef.current = document.activeElement; setShortcutsOpen(opened); logEvent('Shortcuts panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
         <button className="settings-btn" onClick={() => { if (!drawerOpen) drawerOpenerRef.current = document.activeElement; setDrawerOpen((o) => !o); }} title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.62 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.24l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.23.25.4.49.4h4c.24 0 .44-.17.49-.4l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.26.1.55 0 .69-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
       </header>
@@ -2478,6 +2496,13 @@ export default function App() {
           <div className="panel-head">
             <button type="button" className="text-panel-collapse" aria-label={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} title={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} aria-expanded={studioTextOpen} onClick={() => setStudioTextOpen((open) => !open)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={studioTextOpen ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} /></svg></button>
             <span className="panel-title">Text</span>
+            <div className="stats text-head-stats">
+              <span>{plural(stats.characters, 'character')}</span>
+              <span>{plural(stats.pages, 'page')}</span>
+              <span>{plural(stats.chunks, 'chunk')}</span>
+            </div>
+            <span style={{ flex: 1 }} />
+        <button className="icon-btn library-btn text-head-tags" aria-label="Tag library" aria-pressed={libraryOpen} style={{ marginLeft: 'auto' }} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen || mixerOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen || mixerOpen) return; const opened = !libraryOpen; if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
           </div>
           <div className="find-row">
             <input
@@ -2543,16 +2568,22 @@ export default function App() {
           {editorPanelShown ? (
             <TextReadView chunk={editorPanelText} mode={editorOpen && (clipView || editorTextIndex !== null) ? 'none' : settings.highlightMode} engineRef={playerEngineRef} chunkIndex={reading ? playerState.index : 0} mapRef={mapRef} textZoom={textZoom} onZoom={setTextZoom} onSelectText={setSelectedChars} onSelectIcon={setSelIcon} staticRange={editorOpen && clipView ? { start: clipView.start, end: clipView.end } : null} />
           ) : null}
-          <ChunkStrip
-            segments={stripSegments}
-            progress={stripProgress}
-            selected={selectedIndex}
-            detailText={stripDetailText}
-            actions={stripActions}
-            onSelect={(index) => { setStripSel(index); rowJump(index); }}
-            total={chunks.length}
-          />
-          <TextIconRow handleStart={handleStart} canStart={canStart} stats={stats} plural={plural} fileInputRef={fileInputRef} handleClearText={handleClearText} setTextFullscreen={setTextFullscreen} handleLoadFile={handleLoadFile} />
+                            {(jobError || (noteState && !(editorOpen && schedState.state === 'cancelled'))) && !mixerOpen ? (
+                    <div className={'job-note' + (jobError || schedState.state === 'error' ? ' job-note-error' : '')}>
+                      {jobError ? <span>{jobError}</span> : <span>{schedState.state === 'cancelled' ? 'CANCELLED' : 'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>}
+                      {canResume && !editorOpen ? <div className="reader-actions"><button disabled={!canResume} title={resumeReason} onClick={handleResume}>Resume</button></div> : null}
+                    </div>
+          ) : null}
+<ChunkFailure text={failure ? failure.text : ''} actions={failure ? failure.actions : []} />
+          <div className="row write-footer">
+            <ChunkStrip segments={stripSegments} progress={stripProgress} onSelect={(index) => rowJump(index)} />
+            <span style={{ flex: 1 }} />
+            <DownloadMenu items={downloadItems} />
+            <button className="icon-btn" title="Load file (.txt .md)" aria-label="Load file" onClick={() => fileInputRef.current && fileInputRef.current.click()}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button className="icon-btn" title="Clear text" aria-label="Clear text" onClick={handleClearText}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <button className="icon-btn" title="Fullscreen text (Ctrl+Shift+Space)" aria-label="Toggle text fullscreen" onClick={() => setTextFullscreen((v) => !v)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          </div>
+          <TextIconRow fileInputRef={fileInputRef} handleLoadFile={handleLoadFile} />
           {startReason ? <div className="reason">{startReason}</div> : null}
           {textFullscreen ? (
             <button className="icon-btn fullscreen-exit" title="Exit fullscreen (Ctrl+Shift+Space)" aria-label="Exit text fullscreen" onClick={(e) => { e.stopPropagation(); setTextFullscreen(false); }}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
@@ -2599,23 +2630,7 @@ export default function App() {
                   ) : (
                     <LibraryPanel base={import.meta.env.BASE_URL} rootOverride={libraryRootOverride} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} />
                   )}
-                  {(jobError || (noteState && !(editorOpen && schedState.state === 'cancelled'))) && !mixerOpen ? (
-                    <div className={'job-note' + (jobError || schedState.state === 'error' ? ' job-note-error' : '')}>
-                      {jobError ? <span>{jobError}</span> : <span>{schedState.state === 'cancelled' ? 'CANCELLED' : 'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>}
-                      {canResume && !editorOpen ? <div className="reader-actions"><button disabled={!canResume} title={resumeReason} onClick={handleResume}>Resume</button></div> : null}
-                    </div>
-                  ) : null}
-                  {! (libraryOpen && !editorOpen) && !mixerOpen ? (
-                    <>
-                      <div className="reader-card">
-                        <div className="card-label">Download</div>
-                        <div className="reader-actions">
-                          <button onClick={handleDownloadZip} disabled={zipRunning || joinedRunning || readyCount === 0} title={zipRunning || joinedRunning ? 'A download is being prepared.' : readyCount === 0 ? 'No chunk has audio in the cache yet.' : 'Download the ready chunks as one ZIP.'}>All chunks</button>
-                          <button onClick={handleDownloadJoined} disabled={zipRunning || joinedRunning || !allChunksReady} title={zipRunning || joinedRunning ? 'A download is being prepared.' : allChunksReady ? 'Download the whole text as one joined audio file.' : notReadyTitle}>All joined</button>
-                        </div>
-                      </div>
-                    </>
-                  ) : null}
+
                 </section>
                 <div className="col-handle" role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Resize the two panels" title="Drag to resize. Keyboard: Left or Right arrow, Shift for bigger steps." style={{ gridColumn: 2, gridRow: 1 }} onPointerDown={onHandlePointerDown(0)} onPointerMove={onHandlePointerMove} onPointerUp={onHandlePointerUp} onPointerCancel={onHandlePointerUp} onKeyDown={onHandleKeyDown(0)} />
       </div>

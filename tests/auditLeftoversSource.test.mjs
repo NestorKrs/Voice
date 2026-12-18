@@ -8,6 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const app = readFileSync(join(here, '../src/App.jsx'), 'utf8');
 const apiKeyCard = readFileSync(join(here, '../src/ApiKeyCard.jsx'), 'utf8');
 const textIconRow = readFileSync(join(here, '../src/TextIconRow.jsx'), 'utf8');
+const playerBar = readFileSync(join(here, '../src/PlayerBar.jsx'), 'utf8');
 const engine = readFileSync(join(here, '../src/playerEngine.js'), 'utf8');
 const speech = readFileSync(join(here, '../src/speechClient.js'), 'utf8');
 
@@ -34,10 +35,12 @@ test('3b the text-save effect reports a failure once via a ref', () => {
   assert.ok(block.includes('logEvent(msg)'), 'must log the event');
 });
 
-test('3c the API key input and the two Text panel icon buttons have aria-labels', () => {
+test('3c the API key input and the footer icon buttons have aria-labels, and Narrate appears once', () => {
   assert.ok(apiKeyCard.includes('className="api-key-input" type="password"') && apiKeyCard.includes('aria-label="API key"'), 'API key input needs aria-label');
-  assert.ok(textIconRow.includes('title="Load file (.txt .md)" aria-label="Load file"'), 'Load button needs aria-label');
-  assert.ok(textIconRow.includes('title="Clear text" aria-label="Clear text"'), 'Clear button needs aria-label');
+  assert.ok(app.includes('title="Load file (.txt .md)" aria-label="Load file"'), 'Load button needs aria-label');
+  assert.ok(app.includes('title="Clear text" aria-label="Clear text"'), 'Clear button needs aria-label');
+  assert.equal(playerBar.split('<span className="start-label">Narrate</span>').length - 1, 1, 'exactly one Narrate label, in the player bar');
+  assert.ok(!textIconRow.includes('start-label'), 'TextIconRow must not render the start button');
 });
 
 test('3d playerEngine play collapses the duplicate if/else and drops the leftover comment', () => {

@@ -155,7 +155,8 @@ test('Recall applies only provider, voice and chunkSize and leaves lookahead and
 test('Recall touches the record, closes the drawer and logs counts only', () => {
   assert.ok(recallBody.includes('store.put(updated)'));
   assert.ok(recallBody.includes("logEvent('Recalled project: ' + record.chars + ' characters')"));
-  assert.ok(recallBody.includes("setNotice('Project recalled. Press Start Reading to continue.')"));
+  assert.ok(recallBody.includes("setNotice('Project recalled. Press Narrate to continue.')"));
+  assert.equal(recallBody.includes('Press Start Reading'), false);
   const logs = [...recallBody.matchAll(/logEvent\(([^\n]*?)\)/g)].map((match) => match[1]);
   assert.equal(logs.some((line) => /record\.(text|title)/.test(line)), false);
 });

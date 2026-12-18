@@ -13,7 +13,8 @@ test('ChunkStrip is a presentational component with the group label and no side 
   assert.ok(component.includes('aria-label="Chunks"'), 'group aria-label');
   assert.ok(component.includes('chunk-seg-${segment.state}'), 'state class form');
   assert.ok(component.includes('--fill'), 'progress fill custom property');
-  assert.ok(component.includes('chunk-strip-detail'), 'detail line class');
+  assert.ok(component.includes('chunk-failure'), 'failure block class');
+  assert.ok(component.includes('btn-secondary'), 'shared secondary button class');
   assert.ok(component.includes('if (!segments || segments.length === 0) return null;'), 'null without segments');
   assert.ok(component.includes('onClick={() => onSelect(segment.from)}'), 'click jumps to the segment start');
   for (const token of ['fetch(', 'localStorage', 'setInterval', 'useEffect', 'requestSpeech']) {
@@ -21,58 +22,74 @@ test('ChunkStrip is a presentational component with the group label and no side 
   }
 });
 
-test('ChunkStrip labels single chunks and groups, and marks the selected segment', () => {
-  assert.ok(component.includes('`Chunks ${segment.from + 1} to ${segment.to + 1} of ${total}, ${segment.state}`'), 'group label');
-  assert.ok(component.includes('`Chunk ${segment.from + 1} of ${total}, ${segment.state}`'), 'single label');
-  assert.ok(component.includes('`${label} Click to jump.`'), 'title invites the jump');
-  assert.ok(component.includes("chunk-seg-selected"), 'selected class');
+test('ChunkStrip labels single chunks and groups with the Part word and no selected class', () => {
+  assert.ok(component.includes('`Parts ${segment.from + 1} to ${segment.to + 1} of ${total}, ${segment.state}`'), 'group label');
+  assert.ok(component.includes('`Part ${segment.from + 1} of ${total}, ${segment.state}`'), 'single label');
+  assert.ok(component.includes('`${label}. Click to jump.`'), 'title invites the jump');
+  assert.ok(component.includes('chunk-seg-${mode}'), 'mode class');
+  assert.ok(!component.includes('chunk-seg-selected'), 'no selected class');
 });
 
 test('App.css defines each new selector once', () => {
   const selectors = [
     '.chunk-strip',
-    '.chunk-seg.queued',
     '.chunk-seg.generating',
     '.chunk-seg.ready',
     '.chunk-seg.played',
     '.chunk-seg.playing',
+    '.chunk-seg.playing::after',
     '.chunk-seg.partial',
     '.chunk-seg.failed',
-    '.chunk-seg-selected',
-    '.chunk-strip-detail',
-    '.chunk-strip-detail-failed',
+    '.chunk-seg-part',
+    '.chunk-seg-number',
+    '.chunk-seg-none',
+    '.chunk-failure',
+    '.chunk-failure > span',
   ];
   for (const selector of selectors) {
     assert.equal(ruleLines(selector).length, 1, selector + ' appears once');
   }
-  assert.equal(css.split('\n').filter((line) => line.trim() === '.chunk-seg { flex: 1 1 0; min-width: 0; height: 20px; padding: 0; border: 0; border-radius: 3px; cursor: pointer; background: var(--bg-hover, #252a31); }').length, 1, 'base segment rule once');
   assert.equal(css.split('\n').filter((line) => line.trim().startsWith('@keyframes chunk-pulse {')).length, 1, 'keyframes once');
 });
 
-test('App.css paints the playing fill, the failed colour and the selected outline', () => {
-  assert.ok(css.includes('linear-gradient(to right, var(--signal, #ff6f6f) 0'), 'playing coral gradient');
+test('App.css paints the playing fill, the failed colour and the focus-visible outline', () => {
+  assert.ok(css.includes('color-mix(in srgb, var(--accent, #4fa9a2) 24%, var(--bg-panel, #15181c))'), 'playing tint');
+  assert.ok(css.includes('width: var(--fill, 0%)'), 'progress fill');
   assert.ok(css.includes('var(--fail, #e5484d)'), 'failed colour');
-  assert.ok(css.includes('var(--accent-strong, #6bd1c8)'), 'selected outline colour');
+  assert.ok(css.includes('var(--accent-strong, #6bd1c8)'), 'focus-visible outline colour');
   assert.ok(css.includes('chunk-pulse 1.6s ease-in-out infinite'), 'slow pulse');
-  assert.ok(css.includes('50% { opacity: 0.55; }'), 'pulse reaches 0.55');
+  assert.ok(css.includes('50% { opacity: 0.6; }'), 'pulse reaches 0.6');
+  const base = css.split('\n').filter((line) => line.trim() === '.chunk-seg { position: relative; flex: 0 1 64px; min-width: 4px; overflow: hidden; height: 24px; padding: 0 4px; border: 1px solid var(--line, #262b32); border-radius: 6px; cursor: pointer; background: var(--bg-raised, #1c2025); color: var(--text-faint, #6a7078); font-size: 11px; font-family: inherit; line-height: 1; white-space: nowrap; }');
+  assert.equal(base.length, 1, 'base chip rule once');
+  assert.ok(css.includes('.chunk-seg-part { flex-basis: 64px; }'), 'part basis');
+  assert.ok(css.includes('.chunk-seg-number { flex-basis: 30px; }'), 'number basis');
+  assert.ok(css.includes('.chunk-seg-none { flex-basis: 14px; }'), 'none basis');
 });
 
-test('the phone block gives the segment 28px and hides the strip with the stats row', () => {
+test('the phone block gives the segment 28px and puts the strip on its own full-width row', () => {
   assert.ok(css.includes('.chunk-seg { height: 28px; }'), 'phone segment height');
-  assert.ok(css.includes('.text-panel .stats, .text-panel .chunk-strip, .text-panel .chunk-strip-detail { display: none; }'), 'phone hide list');
+  assert.ok(css.includes('.write-footer > .chunk-strip { flex: 0 1 100%; width: 100%; min-width: 0; }'), 'phone strip takes the full footer row');
+  assert.ok(css.includes('.text-panel .write-footer { flex-wrap: wrap; }'), 'phone footer wraps');
+  assert.ok(css.includes('.text-panel .stats { display: none; }'), 'phone hides the stats row');
+  assert.ok(!component.includes('chunk-strip-detail'), 'the strip component renders no detail line');
 });
 
 test('the strip is hidden in fullscreen, editor, mixer and tag-library modes', () => {
   for (const selector of [
+    '.app.text-fullscreen-mode .text-panel .stats,',
     '.app.text-fullscreen-mode .text-panel .chunk-strip,',
-    '.app.text-fullscreen-mode .text-panel .chunk-strip-detail,',
+    '.app.text-fullscreen-mode .text-panel .row,',
+    '.app.editor-mode .text-panel .stats,',
     '.app.editor-mode .text-panel .chunk-strip,',
-    '.app.editor-mode .text-panel .chunk-strip-detail,',
-    '.app.mixer-mode .text-panel .chunk-strip',
-    '.app.mixer-mode .text-panel .chunk-strip-detail',
-    '.app:has(.reader-panel.library-open) .text-panel .chunk-strip',
-    '.app:has(.reader-panel.library-open) .text-panel .chunk-strip-detail',
+    '.app.editor-mode .text-panel .row,',
+    '.app.mixer-mode .text-panel .chunk-strip,',
+    '.app.mixer-mode .text-panel .write-footer,',
+    '.app.mixer-mode .text-panel .chunk-failure',
+    '.app:has(.reader-panel.library-open) .text-panel .chunk-strip,',
+    '.app:has(.reader-panel.library-open) .text-panel .write-footer,',
+    '.app:has(.reader-panel.library-open) .text-panel .chunk-failure',
   ]) {
     assert.ok(css.includes(selector), selector);
   }
+  assert.ok(!component.includes('chunk-strip-detail'), 'the strip component renders no detail line');
 });

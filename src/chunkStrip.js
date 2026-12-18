@@ -34,3 +34,16 @@ export function buildStrip({ statuses, playingIndex, max } = {}) {
   }
   return out;
 }
+
+export function labelMode(count) {
+  if (!Number.isFinite(count)) return 'none';
+  if (count >= 1 && count <= 10) return 'part';
+  if (count >= 11 && count <= 40) return 'number';
+  return 'none';
+}
+
+export function labelFor(segment, mode) {
+  if (mode === 'part') return 'Part ' + (segment.from + 1);
+  if (mode === 'number') return String(segment.from + 1);
+  return '';
+}

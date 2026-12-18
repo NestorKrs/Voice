@@ -30,8 +30,9 @@ test('the chunk row is a memoized component fed by primitives and stable handler
   assert.ok(appSource.includes('const rowJump = useCallback((index) => chunkActionsRef.current.jumpToChunk(index), []);'), 'the jump wrapper is stable');
   assert.ok(appSource.includes('const rowResume = useCallback(() => chunkActionsRef.current.handleResume(), []);'), 'the resume wrapper is stable');
   assert.ok(appSource.includes('const rowPause = useCallback(() => chunkActionsRef.current.handlePause(), []);'), 'the pause wrapper is stable');
-  assert.ok(appSource.includes('onClick: () => handleDownloadChunk(selectedIndex)'), 'Download calls the handler directly');
-  assert.ok(appSource.includes('onClick: () => handleRetry(selectedIndex)'), 'Retry calls the handler directly');
+  assert.ok(appSource.includes('onClick: () => handleDownloadChunk(currentPartIndex)'), 'Download calls the handler directly');
+  assert.ok(appSource.includes('onClick: () => handleRetry(failedIndex)'), 'Retry calls the handler directly');
+  assert.ok(!appSource.includes('const stripActions'), 'the strip actions object is gone');
 
   // Only the active row gets a changing progress value; the rest pass a constant.
   assert.ok(rowSource.includes('const progress = status === \'queued\' || status === \'generating\''), 'queued and generating bars are empty');

@@ -18,13 +18,18 @@ test('the Editor card is gone from the front page', () => {
   assert.equal(app.includes('<div className="card-label">Editor</div>'), false, 'the Editor card label is gone');
 });
 
-test('the Download card remains with All chunks and All joined', () => {
-  const cardAt = app.indexOf('<div className="reader-card">');
-  assert.ok(cardAt !== -1, 'the Download card exists');
-  const card = app.slice(cardAt, app.indexOf('</section>', cardAt));
-  assert.ok(card.includes('<div className="card-label">Download</div>'), 'the card is labelled Download');
-  assert.ok(card.includes('>All chunks</button>'), 'the card holds All chunks');
-  assert.ok(card.includes('>All joined</button>'), 'the card holds All joined');
+test('the download controls are one footer menu with All chunks and All joined', () => {
+  const menuAt = app.indexOf('<DownloadMenu items={downloadItems} />');
+  assert.ok(menuAt !== -1, 'the footer menu exists');
+  assert.equal(app.includes('<div className="reader-card">'), false, 'the reader Download card is gone');
+  assert.equal(css.includes('reader-card-edit'), false, 'no reader-card-edit CSS remains');
+  assert.equal(app.includes('>Edit clips</button>'), false, 'the Edit clips button is gone');
+  assert.equal(app.includes('<div className="card-label">Editor</div>'), false, 'the Editor card label is gone');
+  const menu = app.slice(menuAt, menuAt + 400);
+  assert.ok(menu.includes('downloadItems'), 'the menu is fed by the download items');
+  assert.ok(app.includes("label: 'All joined'"), 'the items hold All joined');
+  assert.ok(app.includes("label: 'All parts'"), 'the items hold All parts');
+  assert.ok(app.includes("label: 'Current part'"), 'the items hold the current part');
 });
 
 test('the header switch renders with no view open', () => {

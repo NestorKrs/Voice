@@ -299,7 +299,7 @@ export function createScheduler({ chunks, voice, lookahead, cache, speak, counte
             if (key === c.failedKey) {
               skippedCount += 1;
               if (!note) {
-                note = 'Chunk ' + (i + 1) + ' was rejected (HTTP 400) and its text, voice and provider have not changed. Edit the text or change the voice, then press Start Reading.';
+                note = 'Chunk ' + (i + 1) + ' was rejected (HTTP 400) and its text, voice and provider have not changed. Edit the text or change the voice, then press Narrate.';
               }
               continue;
             }

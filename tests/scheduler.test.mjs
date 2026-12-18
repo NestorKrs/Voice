@@ -348,7 +348,7 @@ function makeSched({ texts, speak, makeKey, counter, lookahead = 1 }) {
   });
 }
 
-const NOTE_400 = 'Chunk 1 was rejected (HTTP 400) and its text, voice and provider have not changed. Edit the text or change the voice, then press Start Reading.';
+const NOTE_400 = 'Chunk 1 was rejected (HTTP 400) and its text, voice and provider have not changed. Edit the text or change the voice, then press Narrate.';
 
 async function waitFor(fn, ms = 1000) {
   const end = Date.now() + ms;
@@ -373,6 +373,7 @@ test('a 400 failure stays failed after resume with the same text and shows the n
   const s = sched.getState();
   assert.equal(s.chunks[0].status, 'failed');
   assert.equal(s.note, NOTE_400);
+  assert.equal(s.note.includes('Start Reading'), false);
 });
 
 test('resume re-queues a 400 chunk when the key changed and calls speak once', async () => {

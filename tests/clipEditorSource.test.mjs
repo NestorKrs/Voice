@@ -212,10 +212,10 @@ test('ClipEditor names exported files from the clip text', () => {
   assert.ok(source.includes('Download clip'));
 });
 
-test('Start Reading is disabled while the clip editor is open', () => {
+test('Narrate is disabled while the clip editor is open', () => {
   assert.ok(appSource.includes('const canStart = !editorOpen &&'));
   assert.ok(appSource.includes('Close the clip editor before starting to read.'));
-  assert.ok(textIconRowSource.includes('disabled={!canStart}'));
+  assert.ok(playerBarSource.includes('disabled={!canStart}'), 'the player bar Narrate button keeps the disabled rule');
 });
 
 test('clip rows reorder visually by grip drag without changing cuts or exports', () => {

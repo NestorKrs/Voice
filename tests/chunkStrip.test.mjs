@@ -95,3 +95,25 @@ test('empty and non-array statuses give [] and the input is not mutated', () => 
   const fractional = buildStrip({ statuses: ['ready', 'ready'], playingIndex: 1.5, max: 2 });
   assert.deepEqual(fractional.map((s) => s.state), ['ready', 'ready']);
 });
+
+import { labelMode, labelFor } from '../src/chunkStrip.js';
+
+test('labelMode is part up to 10 segments, number up to 40 and none beyond', () => {
+  assert.equal(labelMode(0), 'none');
+  assert.equal(labelMode(-3), 'none');
+  assert.equal(labelMode(1), 'part');
+  assert.equal(labelMode(10), 'part');
+  assert.equal(labelMode(11), 'number');
+  assert.equal(labelMode(40), 'number');
+  assert.equal(labelMode(41), 'none');
+  assert.equal(labelMode(60), 'none');
+  assert.equal(labelMode(NaN), 'none');
+  assert.equal(labelMode(Infinity), 'none');
+});
+
+test('labelFor builds the chip text from the segment start and the mode', () => {
+  assert.equal(labelFor({ from: 2, to: 2 }, 'part'), 'Part 3');
+  assert.equal(labelFor({ from: 2, to: 2 }, 'number'), '3');
+  assert.equal(labelFor({ from: 2, to: 2 }, 'none'), '');
+  assert.equal(labelFor({ from: 60, to: 61 }, 'number'), '61');
+});

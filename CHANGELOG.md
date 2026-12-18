@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.340-beta - 2026-12-18
+- Task 1: the primary button reads "Narrate" in scheduler.js, ProjectsCard.jsx, PlayerBar.jsx and TextIconRow.jsx, with copy and negative assertions in the tests.
+- Task 2: chunkStrip.js labelMode/labelFor and the presentational src/ChunkStrip.jsx, with the label boundary tests.
+- Task 3: src/DownloadMenu.jsx, the chip palette, chunk-failure and download-menu CSS, tests/downloadMenuSource.test.mjs, and the retargeted strip/row/mixer refactor tests.
+- Task 4: stats moved into the Text head, one Download menu in the footer (Current part / All parts / All joined), ChunkFailure above it, the Reader download card removed, the Tag library drawer and the note strip moved above ChunkFailure.
+- Task 5: the reader-idle class and App.css rules, the Tag button in the Text head (text-head-tags), topbar-voice, the note strip in the footer, and tests/readerIdleSource.test.mjs.
 ## 0.2.339-beta - 2026-12-18
 - Task 2: added the pure strip model (MAX_SEGMENTS 60, groupSize ceil(count/60), buildStrip with failed > playing > generating > queued > partial > played > ready) and its hand-derived tests.
 - Task 3: added the presentational ChunkStrip (equal-width segments, 2px selected outline, coral --fill progress, detail line with Play/Download/Retry) and the CSS states with literal fallbacks, 20px/2px/3px, 28px phone, and the four hide-list extensions.

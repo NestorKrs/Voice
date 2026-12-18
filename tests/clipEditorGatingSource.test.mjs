@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const lines = app.split('\n');
 const editLine = lines.find((line) => line.includes('editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0'));
 const editTitleLine = lines.find((line) => line.includes("'Open the clip editor to cut the audio into separate clips'") && line.includes('title={'));
@@ -54,15 +55,13 @@ test('the partial-scope note is shown only while generating', () => {
   assert.ok(noteLine.includes("editorScope.startsWith('chunk-')"), 'a single chunk shows it');
 });
 
-test('the Download card remains with only the two downloads and the Editor card is gone', () => {
-  const card = app.indexOf('<div className="reader-card">');
-  assert.ok(card !== -1, 'the Download card exists');
-  assert.equal(app.includes('<div className="reader-card reader-card-edit">'), false, 'the Editor card is gone');
+test('the download controls are one footer menu with All chunks and All joined, and the Editor card is gone', () => {
+  assert.ok(app.includes('<DownloadMenu items={downloadItems} />'), 'the footer menu is the download control');
+  assert.ok(app.includes("label: 'All joined'"), 'the menu holds All joined');
+  assert.ok(app.includes("label: 'All parts'"), 'the menu holds All parts');
+  assert.ok(app.includes("label: 'Current part'"), 'the menu holds the current part');
+  assert.equal(app.includes('<div className="reader-card">'), false, 'the reader Download card is gone');
+  assert.equal(css.includes('reader-card-edit'), false, 'no reader-card-edit CSS remains');
   assert.equal(app.includes('>Edit clips</button>'), false, 'the Edit clips button is gone');
-  const cardSlice = app.slice(card, app.indexOf('</section>', card));
-  assert.ok(cardSlice.includes('<div className="card-label">Download</div>'), 'the card is labelled Download');
-  assert.ok(cardSlice.includes('>All chunks</button>'), 'the card holds All chunks');
-  assert.ok(cardSlice.includes('>All joined</button>'), 'the card holds All joined');
-  assert.equal(cardSlice.includes('Edit clips'), false, 'Edit clips is not inside the Download card');
-  assert.equal(cardSlice.includes('reader-card-edit'), false, 'no Editor card follows the Download card');
+  assert.equal(app.includes('<div className="card-label">Editor</div>'), false, 'the Editor card label is gone');
 });
