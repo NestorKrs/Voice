@@ -39,10 +39,9 @@ Decision: a chunk strip replaces the per-chunk cards in the Reader column with o
 
 The Reader column stays the host of the modes and the cards: the Mixer, the clip editor, the Tag library, the Download card, the Editor card and the Reader note strip keep living there exactly as now. Only the chunk cards are removed; ChunkList.jsx/chunkRow.jsx stay in the tree as dead modules with their tests (batch rule), and their App.css rules stay because the 768px block is hash-pinned.
 
-## Next batches, in this order
+## Write view (batch 20261218-3, 0.2.340-beta)
 
-1. Reader column layout now that the cards are gone (move the Download and Editor cards, reclaim the width).
-2. Merge the Mixer and the clip editor into one editing view with one timeline look (one ruler, one playhead, one colour language, the top switch becoming Write, Edit clips, Mix).
-3. Canvas colours from CSS variables.
-4. The palette tuning.
+Layout: the Text head carries the stats and the Tag library button at its right end (text-head-tags); the text follows; the note strip sits directly above the ChunkFailure in the footer; the footer holds the Part chip strip, a spacer, the Download menu (Current part / All parts / All joined) and the icon buttons. The primary button reads "Narrate" everywhere, including its disabled reasons; chips read "Part N" (Part N up to 10 segments, N up to 40, none beyond). The Reader column is hidden in the plain write view (app reader-idle, full-width text) and is used only by the Tag library drawer, the Mixer and the clip editor; the old collapse icons stay untouched.
+
+Next batches, in this order: 1. Merge the Mixer and the clip editor into one editing view with one timeline (one ruler, one playhead, one colour language) and remove the Reader panel concept. 2. Canvas colours from CSS variables. 3. Palette tuning. 4. One signature motion piece.
 5. One signature motion piece.
