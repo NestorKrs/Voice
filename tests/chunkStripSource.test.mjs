@@ -52,11 +52,12 @@ test('App.css defines each new selector once', () => {
   assert.equal(css.split('\n').filter((line) => line.trim().startsWith('@keyframes chunk-pulse {')).length, 1, 'keyframes once');
 });
 
-test('App.css paints the playing fill, the failed colour and the focus-visible outline', () => {
+test('App.css paints the playing fill, the failed colour and drops the focus ring', () => {
   assert.ok(css.includes('color-mix(in srgb, var(--accent, #4fa9a2) 24%, var(--bg-panel, #15181c))'), 'playing tint');
   assert.ok(css.includes('width: var(--fill, 0%)'), 'progress fill');
   assert.ok(css.includes('var(--fail, #e5484d)'), 'failed colour');
-  assert.ok(css.includes('var(--accent-strong, #6bd1c8)'), 'focus-visible outline colour');
+  assert.ok(css.includes('*:focus, *:focus-visible { outline: none !important; }'), 'one safety rule removes the focus ring');
+  assert.ok(!css.includes('.chunk-seg:focus-visible'), 'the chip has no focus ring');
   assert.ok(css.includes('chunk-pulse 1.6s ease-in-out infinite'), 'slow pulse');
   assert.ok(css.includes('50% { opacity: 0.6; }'), 'pulse reaches 0.6');
   const base = css.split('\n').filter((line) => line.trim() === '.chunk-seg { position: relative; flex: 0 1 64px; min-width: 4px; overflow: hidden; height: 24px; padding: 0 4px; border: 1px solid var(--line, #262b32); border-radius: 6px; cursor: pointer; background: var(--bg-raised, #1c2025); color: var(--text-faint, #6a7078); font-size: 11px; font-family: inherit; line-height: 1; white-space: nowrap; }');

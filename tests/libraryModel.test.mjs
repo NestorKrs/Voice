@@ -64,7 +64,7 @@ test('voicesFor filters by gender; other shows only under all', () => {
 
 test('tagsFor filters by category, voice file and query', () => {
   const m = parseManifest(MANIFEST).manifest;
-  assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'nadine' }).map((t) => t.id), ['happy', 'firm']);
+  assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'nadine' }).map((t) => t.id), ['firm', 'happy']);
   assert.deepEqual(tagsFor(m, { category: 'emotion', voiceId: 'nadine' }).map((t) => t.id), ['happy']);
   assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'bram' }).map((t) => t.id), ['happy']);
   assert.deepEqual(tagsFor(m, { category: 'all', voiceId: 'nadine', query: 'tone' }).map((t) => t.id), ['firm']);

@@ -227,12 +227,10 @@ export default function LibraryPanel({ base, rootOverride, onInsert, reading, on
                 }
               }}
             >
-              {/* Line 1: tag name on the left, Insert on the right. The whole row is the play target. */}
-              <div className="library-row-line1">
-                <span className="library-tag-name">{tag.tag}</span>
-                <div className="library-row-actions">
-                  <button type="button" className="btn-secondary library-insert-btn" disabled={rs.insertDisabled} title={rs.insertReason || 'Insert tag'} onClick={(e) => { e.stopPropagation(); insertTag(tag); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }}>Insert</button>
-                </div>
+              {/* One flex line: tag name, then Insert. The whole row is the play target. */}
+              <span className="library-tag-name">{tag.tag}</span>
+              <div className="library-row-actions">
+                <button type="button" className="btn-secondary library-insert-btn" disabled={rs.insertDisabled} title={rs.insertReason || 'Insert tag'} onClick={(e) => { e.stopPropagation(); insertTag(tag); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }}>Insert</button>
               </div>
             </div>
           );

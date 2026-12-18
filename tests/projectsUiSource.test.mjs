@@ -289,7 +289,8 @@ test('the New project button keeps the drawer button states and never moves', ()
   assert.ok(css.includes('.drawer .project-btn { flex: 0 0 auto; width: auto;'));
   assert.ok(css.includes('.drawer .btn-primary { color: #0b0d0f; background: var(--accent);'));
   assert.ok(css.includes('.drawer button:hover:not(:disabled)'));
-  assert.ok(css.includes('.drawer .segmented-text-button:focus-visible'));
+  assert.ok(!css.includes('.drawer .segmented-text-button:focus-visible'), 'the segmented button has no focus ring');
+  assert.ok(css.includes('*:focus, *:focus-visible { outline: none !important; }'), 'the safety rule removes every ring');
 });
 
 test('the note text is the last line inside the Projects card', () => {

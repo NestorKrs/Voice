@@ -23,8 +23,9 @@ test('the tab strip is in the top bar, before panel actions', () => {
   assert.ok(topbarBlock.includes('Clip editor') && topbarBlock.includes('Mixer'), 'both tab labels are in the top bar');
 
   const actionsBlock = panel.slice(actionsAt, actionsAt + 1400);
-  assert.ok(actionsBlock.includes('Close mixer'), 'Close mixer is in the actions zone');
-  assert.ok(actionsBlock.includes('Close editor'), 'Close editor is in the actions zone');
+  assert.ok(actionsBlock.includes('Close tag library'), 'the Tag library Close is in the actions zone');
+  assert.equal(actionsBlock.includes('Close mixer'), false, 'no Mixer Close in the actions zone');
+  assert.equal(actionsBlock.includes('Close editor'), false, 'no Clip editor Close in the actions zone');
 });
 
 test('each tab calls the existing close and open handlers', () => {
@@ -47,12 +48,13 @@ test('the tab copies the target disabled condition and exact reason', () => {
   assert.ok(tabsAt > 0 && actionsAt > tabsAt, 'the single tab strip exists');
 
   const strip = panel.slice(tabsAt, actionsAt).replace(/\s+/g, ' ');
-  // Clip editor tab: the switch target when in the Mixer (the old Edit clips disabled/title)
-  assert.match(strip, /disabled=\{\!editorOpen && \(zipRunning \|\| joinedRunning \|\| editorScopeOptions\(readyFlags\(schedState\.chunks\), editorChunkLabel\)\.length === 0 \|\| window\.matchMedia\('\(max-width: 768px\)'\)\.matches\)\}/);
-  assert.match(strip, /title=\{\!editorOpen \? \(window\.matchMedia\('\(max-width: 768px\)'\)\.matches \? 'The clip editor works on desktop only \(window wider than 768px\)\.' : zipRunning \|\| joinedRunning \? 'A download is being prepared\.' : editorScopes\.length === 0 \? noReadyReason : 'Open the clip editor to cut the audio into separate clips'\) : undefined\}/);
-  // Mixer tab: the switch target when in the Clip editor
-  assert.match(strip, /disabled=\{\!mixerOpen && \(playerState\.status === 'playing' \|\| editorScopes\.length === 0\)\}/);
-  assert.match(strip, /title=\{\!mixerOpen \? \(playerState\.status === 'playing' \? 'Stop playback first\.' : editorScopes\.length === 0 \? noReadyReason : 'Open the Mixer to put music under the voice'\) : undefined\}/);
+  const topbar = panel.slice(panel.indexOf('className="studio-tabs"'), panel.indexOf('</header>'));
+  assert.equal(/disabled=\{/.test(topbar), false, 'the switcher has no disabled tabs');
+  assert.ok(strip.includes('aria-selected={!mixerOpen && !editorOpen}'), 'Script is selected when neither view is open');
+  assert.ok(strip.includes('title="Back to the script"'), 'the Script tab title is Back to the script');
+  assert.ok(strip.includes('if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor();'), 'the Script tab closes both modes');
+  assert.ok(strip.includes("'Open the clip editor to cut the audio into separate clips'"), 'the Clip editor half keeps its open title');
+  assert.ok(strip.includes("'Open the Mixer to put music under the voice'"), 'the Mixer half keeps its open title');
 });
 
 test('the tabs are desktop only and render with no view open', () => {

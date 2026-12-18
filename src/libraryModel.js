@@ -145,7 +145,9 @@ export function tagsFor(manifest, { category = 'all', voiceId = '', query = '' }
       if (!hay.includes(q)) return false;
     }
     return true;
-  });
+  })
+    .slice()
+    .sort((a, b) => a.tag.localeCompare(b.tag, undefined, { sensitivity: 'base' }));
 }
 
 // Join root and a tag's file path for a voice. Returns '' for a missing file,

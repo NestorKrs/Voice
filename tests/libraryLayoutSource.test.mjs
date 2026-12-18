@@ -21,13 +21,13 @@ function ruleBody(selector) {
 }
 
 test('library-open rule gives Text the rest and Reader 340px, with swapped-order variant and no phone override', () => {
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+12px\s+340px/.test(css), 'library-open should give Text the rest (1fr) and Reader 340px');
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\]\)\s*\{[^}]*grid-template-columns:\s*340px\s+12px\s+minmax\(0,\s*1fr\)/.test(css), 'swapped-order variant for library-open');
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+12px\s+320px/.test(css), 'library-open should give Text the rest (1fr) and Reader 320px');
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\]\)\s*\{[^}]*grid-template-columns:\s*320px\s+12px\s+minmax\(0,\s*1fr\)/.test(css), 'swapped-order variant for library-open');
   const phoneBlock = css.slice(css.indexOf('@media (max-width: 768px)'));
   assert.ok(!/\.library-open/.test(phoneBlock), 'Phone block must not have library-open width override');
 });
 
-test('Row A is one flex row: gender TabRow on the left, a shorter voice select on the right, no fixed widths', () => {
+test('Row A is one flex row: gender TabRow on the left, a capped voice select on the right, no fixed width', () => {
   const row = ruleBody('.library-toolbar-row1');
   assert.match(row, /display:\s*flex/, 'Row A must be a flex row');
   assert.match(row, /gap:\s*8px/, 'Row A uses the 8px gap');
@@ -36,7 +36,9 @@ test('Row A is one flex row: gender TabRow on the left, a shorter voice select o
   assert.match(row, /flex:\s*0\s+0\s+auto/, 'Row A never shrinks');
 
   const select = ruleBody('.library-voice-select');
-  assert.match(select, /flex:\s*0\s+1\s+45%/, 'the select does not grow, so it stays shorter than the row');
+  assert.match(select, /flex:\s*0\s+1\s+104px;/, 'the select is capped at 104px so it stays shorter than the row');
+  assert.match(select, /max-width:\s*104px;/, 'voice select has a 104px max width');
+  assert.match(select, /margin-left:\s*auto/, 'voice select is pushed to the right edge');
   assert.match(select, /min-width:\s*0/, 'voice select may shrink below its content');
   assert.match(select, /text-overflow:\s*ellipsis/, 'voice select ellipsizes');
   assert.ok(!/(^|[^-])width:/.test(select), 'voice select has no fixed width');

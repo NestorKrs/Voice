@@ -50,9 +50,7 @@ button { font: inherit; color: var(--text); background: var(--bg-raised); border
 button:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--line-strong); color: var(--text); }
 button:active:not(:disabled) { box-shadow: var(--press); transform: translateY(1px); }
 button:disabled { background: var(--disabled); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 input, select, textarea { font: inherit; font-family: var(--font-mono); color: var(--text); background: var(--bg-app); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 8px; color-scheme: dark; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
-input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 textarea { resize: vertical; }
 @supports (appearance: base-select) {
   select { appearance: base-select; }

@@ -14,7 +14,7 @@ test('cancelScheduler is defined exactly once', () => {
 });
 
 test('cancelScheduler is called at each extracted site', () => {
-  assert.equal(count('cancelScheduler();'), 4);
+  assert.equal(count('cancelScheduler();'), 5);
 });
 
 test('downloadBlob is defined exactly once', () => {

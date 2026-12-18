@@ -116,5 +116,6 @@ Counter: 1
 | 2026-11-09 | 0.1.96-alpha | v0.1.96-alpha | highlight map retry failed maps |
 | 2026-12-10 | 0.2.251-beta | v0.2.251-beta | backup made |
 | 2026-12-10 | 0.2.254-beta | v0.2.254-beta | backup made |
-| 2026-12-18 | 0.2.341-beta | v0.2.341-beta | batch 20261218-4: one slider design, flat layout, serif reading surface, find as a head icon with no insertion from it, compact 340px Tag library (name-only rows, click again to stop, search by tag/category), 300% Ctrl+wheel max and ~70% wider reading text; 2430/0 |
+| 2026-12-18 | 0.2.342-beta | v0.2.342-beta | batch 20261218-6: focus-free UI, quiet error messages, Script switcher, compact sorted Tag library, Stop generation; 2442/0 |
+| 2026-12-18 | 0.2.341-beta | v0.2.341-beta | batch 20261218-4: one slider design, flat layout, serif reading surface, find as a head icon, compact 340px Tag library, 300% Ctrl+wheel max; 2430/0 |
 | 2026-12-18 | 0.2.340-beta | v0.2.340-beta | backup made |

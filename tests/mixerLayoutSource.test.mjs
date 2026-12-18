@@ -26,13 +26,12 @@ test('MixerPanel is rendered exactly once and not inside the library branch', ()
   assert.ok(mixerAt < libraryAt, 'MixerPanel must not sit inside the library branch');
 });
 
-test('the Reader head Close is bound to closeMixer when mixerOpen and to closeClipEditor otherwise', () => {
-  const headClose = app.indexOf('mixerOpen ? closeMixer');
-  assert.ok(headClose !== -1, 'head Close bound to closeMixer when mixerOpen missing');
-  const around = app.slice(headClose - 200, headClose + 400);
-  assert.ok(around.includes('close-editor-btn'), 'head Close must use the close-editor-btn class');
-  assert.ok(around.includes('closeClipEditor()'), 'head Close must close the clip editor when editorOpen');
-  assert.ok(around.includes('focusIfConnected(editorOpenerRef.current)'), 'head Close must refocus the editor when editorOpen');
+test('the Script tab in the reader head closes both modes', () => {
+  assert.ok(!app.includes('mixerOpen ? closeMixer'), 'the reader head must not bind a mode Close');
+  const scriptAt = app.indexOf('title="Back to the script"');
+  assert.ok(scriptAt !== -1, 'the Script tab is missing');
+  const around = app.slice(scriptAt - 200, scriptAt + 600);
+  assert.ok(around.includes('if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor();'), 'the Script tab closes both modes');
 });
 
 test('the library opener guards against mixerOpen', () => {

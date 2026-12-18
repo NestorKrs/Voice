@@ -34,15 +34,15 @@ test('the tab switch is a 32px segmented control with the accent active state', 
   assert.ok(active.includes('color: var(--accent)'), active);
 });
 
-test('the right zone holds the portal target and closes with the mode Close in both modes', () => {
+test('the right zone holds the portal target and the Tag library Close in both modes', () => {
   const blocks = app.split('className="studio-head-actions"').slice(1);
   assert.equal(blocks.length, 2, 'expected the fixed studio actions zone and the tag-library-only zone');
 
   const studio = blocks[0];
   assert.ok(studio.includes('className="reader-head-slot"'), 'studio zone lost the portal target');
-  assert.ok(studio.includes('mixerOpen ? closeMixer'), 'studio zone Close bound to closeMixer when mixerOpen');
-  assert.ok(studio.includes("'Close editor'") && studio.includes("'Close mixer'"), 'studio zone carries both mode Close labels');
-  assert.ok(studio.includes('closeClipEditor()'), 'studio zone closes the clip editor when editorOpen');
+  assert.ok(studio.includes('close-editor-btn'), 'studio zone carries the Tag library Close');
+  assert.ok(studio.includes('aria-label="Close tag library"'), 'studio zone carries the Tag library Close label');
+  assert.ok(!studio.includes("'Close editor'") && !studio.includes("'Close mixer'"), 'studio zone has no mode Close labels');
 
   const libraryOnly = blocks[1];
   assert.ok(libraryOnly.includes('aria-label="Close tag library"'), 'tag-library-only zone lost its Close');

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.342-beta - 2026-12-18
+- Task 1: patch diagnosis (docs/patch-diagnosis.md, 94 lines) of the status bar, notice, Text head and switcher.
+- Task 2: no focus highlights at all (one safety rule at the end of App.css, button-only hover cue, tap highlight off, moz-focus-inner reset); quiet messages (new eventLevel.js, StatusBar shows the latest error only and colours log errors, PlayerBar shows an error notice); Script as the third switcher, Text chevron only while the clip editor is open, one .text-head-right cluster.
+- Task 3: compact Tag library (tagsFor sorted case-insensitively, one flex row with name then Insert at 6px 10px/10px gap, 104px capped voice select, nowrap compact .slash-tabs.library-tabs, 320px drawer in both orders); 2442 tests.
+- Task 4: a Stop generation button in the write footer that cancels the scheduler (cancelsScheduler path, state 'cancelled'); two invariants retargeted to the new counts.
+- Task 5: full progress line above the footer still pending.
+
 ## 0.2.341-beta - 2026-12-18
 - Task 2: one slider design everywhere (3px track, 14px round text thumb, value as text right, 46/54px pill variables gone), the flat layout (no cards), the serif reading surface (Literata, --text-reading, 860px measure) and the Ctrl+wheel max raised to 300% with the reading width widened ~70%.
 - Task 3: find reduced to a Text-head icon; the find box no longer opens any slash/tag/pause menu; the editor slash menu is 280px/260px with 28px rows; the old row and its slash branches are gone; tests/findIconSource.test.mjs added.

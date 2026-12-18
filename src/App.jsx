@@ -2440,7 +2440,6 @@ export default function App() {
               role="tab"
               aria-selected={mixerOpen}
               className="studio-tab"
-              disabled={!mixerOpen && (playerState.status === 'playing' || editorScopes.length === 0)}
               title={!mixerOpen ? (playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice') : undefined}
               onClick={mixerOpen ? () => {} : () => { setStudioTextOpen(false); if (editorOpen) closeClipEditor(); if (libraryOpen) setLibraryOpen(false); openMixer(true); }}
             >
@@ -2452,11 +2451,20 @@ export default function App() {
               role="tab"
               aria-selected={editorOpen}
               className="studio-tab"
-              disabled={!editorOpen && (zipRunning || joinedRunning || editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0 || window.matchMedia('(max-width: 768px)').matches)}
               title={!editorOpen ? (window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips') : undefined}
               onClick={editorOpen ? () => {} : () => { setStudioTextOpen(true); if (mixerOpen) closeMixer(); openClipEditor(); }}
             >
               Clip editor
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!mixerOpen && !editorOpen}
+              className="studio-tab"
+              title="Back to the script"
+              onClick={() => { if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor(); setStudioTextOpen(true); }}
+            >
+              Script
             </button>
           </div>
         <span className="req-pill" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
@@ -2481,13 +2489,14 @@ export default function App() {
       <div className={'columns' + (resizing ? ' resizing' : '')} ref={columnsRef} style={{ gridTemplateColumns: columnsTemplate(shown) }}>
         <section className={panelClass('text', 'text-panel')} ref={textPanelRef} style={{ gridColumn: order.indexOf('text') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('text')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('text')}>
           <div className="panel-head">
-            <button type="button" className="text-panel-collapse" aria-label={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} title={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} aria-expanded={studioTextOpen} onClick={() => setStudioTextOpen((open) => !open)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={studioTextOpen ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} /></svg></button>
+            {editorOpen ? (<button type="button" className="text-panel-collapse" aria-label={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} title={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} aria-expanded={studioTextOpen} onClick={() => setStudioTextOpen((open) => !open)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={studioTextOpen ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} /></svg></button>) : null}
             <span className="panel-title">Text</span>
             <div className="stats text-head-stats">
               <span>{plural(stats.characters, 'character')}</span>
               <span>{plural(stats.pages, 'page')}</span>
               <span>{plural(stats.chunks, 'chunk')}</span>
             </div>
+            <div className="text-head-right">
             {findOpen && text !== '' ? (
               <div className="text-find">
                 <input
@@ -2509,8 +2518,8 @@ export default function App() {
               </div>
             ) : null}
             <button type="button" className="icon-btn find-icon-btn text-head-find" aria-label="Find in text" title={text === '' ? 'Nothing to search.' : 'Find in text'} disabled={text === ''} onClick={toggleFind}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-            <span style={{ flex: 1 }} />
-        <button className="icon-btn library-btn text-head-tags" aria-label="Tag library" aria-pressed={libraryOpen} style={{ marginLeft: 'auto' }} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen || mixerOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen || mixerOpen) return; const opened = !libraryOpen; if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
+            <button className="icon-btn library-btn text-head-tags" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen || mixerOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen || mixerOpen) return; const opened = !libraryOpen; if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
+            </div>
           {slash.active ? (
               <div className="slash-menu" role="listbox">
                 {!slashFiltering ? (
@@ -2567,6 +2576,7 @@ export default function App() {
 <ChunkFailure text={failure ? failure.text : ''} actions={failure ? failure.actions : []} />
           <div className="row write-footer">
             <ChunkStrip segments={stripSegments} progress={stripProgress} onSelect={(index) => rowJump(index)} />
+            <button type="button" className="icon-btn" title="Stop generation" aria-label="Stop generation" disabled={schedState.state !== 'generating' && schedState.state !== 'running'} onClick={() => { cancelScheduler(); logEvent('Generation stopped'); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7h10v10H7z"/></svg></button>
             <span style={{ flex: 1 }} />
             <DownloadMenu items={downloadItems} />
             <button className="icon-btn" title="Load file (.txt .md)" aria-label="Load file" onClick={() => fileInputRef.current && fileInputRef.current.click()}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -2591,7 +2601,7 @@ export default function App() {
                           <span className="panel-title">Reader</span>
                           <span className="now" style={{color:"var(--accent)"}}>{voiceLabel(provider, settings.voice)}</span>
                         </div>
-                        {editorOpen ? <span className="editor-subtitle">Clip Editor</span> : null}
+                        {editorOpen ? <span className="editor-subtitle">Script</span> : null}
                         {libraryOpen && !editorOpen ? <span className="editor-subtitle">Tag Library</span> : null}
                         {mixerOpen ? <span className="editor-subtitle">Mixer</span> : null}
                         {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
@@ -2601,7 +2611,6 @@ export default function App() {
                       <div className="studio-head-actions">
                           <span className="reader-head-slot" ref={setHeadSlot}></span>
                           {editorOpen && libraryOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library" title="Close tag library">Close</button>) : null}
-                          <button type="button" className="close-editor-btn" onClick={mixerOpen ? closeMixer : () => { closeClipEditor(); focusIfConnected(editorOpenerRef.current); }} aria-label={mixerOpen ? 'Close mixer' : 'Close editor'} title={mixerOpen ? 'Close mixer' : 'Close editor'}>Close</button>
                         </div>
                     ) : libraryOpen && !editorOpen ? (
                       <div className="studio-head-actions">

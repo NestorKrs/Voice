@@ -30,11 +30,12 @@ test('ClipEditor source wires zoom and scroll from clipView', () => {
   assert.ok(source.includes('Math.round(rate * 0.4)'));
 });
 
-test('the reader panel head owns the mode close button', () => {
-  assert.ok(appSource.includes("'Close editor'"), 'the Clip editor Close label must be in App.jsx');
-  assert.ok(appSource.includes("'Close mixer'"), 'the Mixer Close label must be in App.jsx');
-  assert.ok(appSource.includes("aria-label={mixerOpen ? 'Close mixer' : 'Close editor'}"), 'the Close aria-label must follow the mode');
+test('the reader panel head has no mode close button, only the Tag library Close', () => {
+  assert.ok(!appSource.includes("'Close editor'"), 'the Clip editor Close label must be gone from App.jsx');
+  assert.ok(!appSource.includes("'Close mixer'"), 'the Mixer Close label must be gone from App.jsx');
+  assert.ok(!appSource.includes("aria-label={mixerOpen ? 'Close mixer' : 'Close editor'}"), 'the mode-dependent Close aria-label must be gone');
   assert.ok(appSource.includes('className="close-editor-btn"'));
+  assert.ok(appSource.includes('aria-label="Close tag library"'), 'the Tag library Close remains');
   assert.ok(!appSource.includes('className="close-btn reader-close-editor"'));
   assert.ok(!/>Close editor<\/button>/.test(appSource), 'no hardcoded Close editor label');
   assert.ok(!source.includes('Close editor'));
@@ -352,8 +353,9 @@ test('the editor head exports and the old fade UI are gone', () => {
   for (const s of ['Download all', 'Download selected', 'fadeScope', 'fadeOn', 'Apply fades to', 'Download CSV', 'exportCsv']) {
     assert.ok(!source.includes(s), 'ClipEditor.jsx must not contain ' + s);
   }
-  assert.ok(appSource.includes("'Close editor'"), 'the Close control lives in the App.jsx reader head (mode-dependent label)');
-  assert.ok(appSource.includes("aria-label={mixerOpen ? 'Close mixer' : 'Close editor'}"), 'the Close aria-label follows the mode');
+  assert.ok(!appSource.includes("'Close editor'"), 'the mode Close label is gone from App.jsx');
+  assert.ok(!appSource.includes("aria-label={mixerOpen ? 'Close mixer' : 'Close editor'}"), 'the mode-dependent Close aria-label is gone');
+  assert.ok(appSource.includes('aria-label="Close tag library"'), 'the Tag library Close remains');
   assert.ok(appSource.includes('className="reader-head-slot"'));
   assert.ok(appSource.includes('headSlot={headSlot}'));
 });
@@ -411,9 +413,9 @@ test('fade handles split into upper in and lower out sub-lanes', () => {
 test('the reader head right-aligns the export buttons and highlights only Close', () => {
   assert.ok(css.includes('.reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end;'), 'the export slot is right-aligned next to Close');
   assert.ok(css.includes('.close-editor-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); border-color: var(--line-strong); }'), 'only Close gets the neutral hover highlight');
-  assert.ok(appSource.includes('className="close-editor-btn"'), 'the Close button carries that class');
-  assert.ok(appSource.includes('mixerOpen ? closeMixer'), 'the Close button binds closeMixer when mixerOpen');
-  assert.ok(appSource.includes('closeClipEditor(); focusIfConnected(editorOpenerRef.current)'), 'the Close button closes the clip editor and refocuses when editorOpen');
+  assert.ok(appSource.includes('className="close-editor-btn"'), 'the Tag library Close carries that class');
+  assert.ok(!appSource.includes('mixerOpen ? closeMixer'), 'no mode Close binds closeMixer');
+  assert.ok(appSource.includes('if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor();'), 'the Script tab closes both modes');
 });
 
 test('the editor highlight uses mapper ranges and follows the live preview', () => {
@@ -425,7 +427,7 @@ test('the editor highlight uses mapper ranges and follows the live preview', () 
 });
 
 test('the reader head carries the clip editor subtitle', () => {
-  assert.ok(appSource.includes('className="editor-subtitle">Clip Editor</span>'));
+  assert.ok(appSource.includes('className="editor-subtitle">Script</span>'));
   assert.ok(appSource.includes('className="reader-head-titles"'));
   assert.ok(appSource.includes('<div className="reader-head-line">'));
   assert.ok(!appSource.includes('editor-head-title'), 'the old centred head title is gone');
@@ -753,7 +755,8 @@ test('Select all is a real app-style switch beside the counter', () => {
   assert.ok(source.includes('<input type="checkbox" checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all clips" />'), 'the checkbox is bound to the select-all state');
   assert.ok(!source.includes('aria-pressed={allClipsSelected}'), 'the old dot button is gone');
   assert.ok(css.includes('.clip-select-all .switch input:checked + .slider { background: var(--accent); }'), 'checked state matches the drawer switch');
-  assert.ok(css.includes('.clip-select-all .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }'), 'the focus ring matches the drawer switch');
+  assert.ok(!css.includes('.clip-select-all .switch input:focus-visible + .slider'), 'the switch has no focus ring');
+  assert.ok(css.includes('*:focus, *:focus-visible { outline: none !important; }'), 'the safety rule removes every ring');
   const rowAt = css.indexOf('.clip-select-all {');
   const row = css.slice(rowAt, css.indexOf('\n', rowAt));
   assert.ok(row.includes('margin-top: 20px;'), 'extra space sits above the row and the clip list');

@@ -41,8 +41,9 @@ test('slot and Close are not wrapped in a Mixer-only span in App.jsx', () => {
   const fixedBlock = appJsx.slice(fixedStart, fixedEnd);
   assert.ok(!fixedBlock.includes('mixer-head-wrap'), 'the fixed block must not wrap slot and Close in mixer-head-wrap');
   assert.ok(fixedBlock.includes('reader-head-slot'), 'the fixed block must have reader-head-slot');
-  assert.ok(fixedBlock.includes('close-editor-btn'), 'the fixed block must have the Close button');
-  assert.ok(fixedBlock.includes('Close mixer'), 'the fixed block must carry the Mixer Close label');
+  assert.ok(fixedBlock.includes('close-editor-btn'), 'the fixed block must carry the Tag library Close');
+  assert.ok(fixedBlock.includes('Close tag library'), 'the fixed block must carry the Tag library Close label');
+  assert.ok(!fixedBlock.includes('Close mixer'), 'the fixed block must not carry a Mixer Close label');
 });
 
 test('reader-head-slot is not positioned in mixer mode, so the centred title resolves against the head row', () => {

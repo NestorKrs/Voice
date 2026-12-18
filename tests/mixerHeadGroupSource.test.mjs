@@ -43,8 +43,9 @@ test('Close button is in App.jsx fixed studio head actions, not in portal', () =
   assert.ok(fixedStart > 0 && fixedEnd > fixedStart, 'the fixed studio head actions zone exists');
   const fixedBlock = app.slice(fixedStart, fixedEnd);
   assert.ok(fixedBlock.includes('reader-head-slot'), 'fixed block must have reader-head-slot');
-  assert.ok(fixedBlock.includes('Close mixer'), 'fixed block must have the Mixer Close label');
-  assert.ok(fixedBlock.includes('closeMixer'), 'fixed block Close must bind closeMixer');
+  assert.ok(fixedBlock.includes('Close tag library'), 'fixed block must have the Tag library Close label');
+  assert.ok(!fixedBlock.includes('Close mixer'), 'fixed block has no Mixer Close label');
+  assert.ok(!fixedBlock.includes('mixerOpen ? closeMixer'), 'fixed block has no mode Close binding');
   // Portal in MixerPanel.jsx should NOT have Close button
   const portalStart = mixer.indexOf('{headSlot ? createPortal(');
   const portalEnd = mixer.indexOf(', headSlot) : null}', portalStart);

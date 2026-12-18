@@ -1,4 +1,5 @@
 import { PlayerSeekBar } from './PlayerSeekBar.jsx';
+import { eventLevel } from './eventLevel.js';
 
 export default function PlayerBar({
   handleStart,
@@ -34,7 +35,7 @@ export default function PlayerBar({
         </div>
       )}
       {mixerFullscreenError ? <span className="notice" role="alert">{mixerFullscreenError}</span> : null}
-      <span style={{flex:1,textAlign:'center'}}>{notice}</span>
+      {eventLevel(notice) === 'error' ? <span style={{flex:1,textAlign:'center'}}>{notice}</span> : null}
     </footer>
   );
 }

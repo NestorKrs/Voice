@@ -10,12 +10,13 @@ const editTitleLine = lines.find((line) => line.includes("'Open the clip editor 
 const zeroReason = 'No chunk is ready yet. The editor opens as soon as the first chunk has audio.';
 const partialNote = 'Generation continues. Cuts on a partial scope are saved for that scope only.';
 
-test('the Clip editor switch half is disabled by the pure ready-scope list', () => {
-  assert.ok(editLine, 'the Clip editor switch half is present');
-  assert.match(editLine, /disabled=\{[^}]*editorScopeOptions\(readyFlags\(schedState\.chunks\), editorChunkLabel\)\.length === 0/, 'the disabled expression calls editorScopeOptions');
-  assert.equal(editLine.includes('!allChunksReady'), false, 'the old all-chunks gate is gone');
-  assert.ok(editLine.includes('zipRunning || joinedRunning'), 'download reasons stay');
-  assert.ok(editLine.includes("window.matchMedia('(max-width: 768px)').matches"), 'the phone reason stays');
+test('the Clip editor switch half is never disabled and still uses the pure ready-scope list', () => {
+  const topbar = app.slice(app.indexOf('className="studio-tabs"'), app.indexOf('</header>'));
+  assert.equal(/disabled=\{/.test(topbar), false, 'no switcher tab is disabled');
+  assert.ok(app.includes('const editorScopes = editorScopeOptions(chunkReady, editorChunkLabel);'), 'the pure ready-scope list still builds the editor options');
+  assert.ok(app.includes('editorScopes.length === 0 ? noReadyReason'), 'the title still reads the no-ready reason');
+  assert.ok(!app.includes('editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0'), 'the old disabled expression is gone');
+  assert.equal(topbar.includes('!allChunksReady'), false, 'the switcher has no all-chunks gate');
 });
 
 test('the zero-ready reason is exact and used once', () => {
