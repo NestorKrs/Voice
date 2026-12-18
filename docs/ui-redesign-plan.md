@@ -33,9 +33,16 @@ Task 6: this file and the handoff.
 
 Status: all six tasks DONE. 2384 pass, 0 fail.
 
+## Chunk strip (batch 20261218-2, 0.2.339-beta)
+
+Decision: a chunk strip replaces the per-chunk cards in the Reader column with one thin row of equal-width segments, not proportional to characters. Past 60 chunks, chunks are grouped with group size ceil(count/60), so the strip never exceeds 60 segments, never wraps and never scrolls; a group stands for several chunks and its title says "Chunks a to b". Each segment is coloured by state (queued, generating with a pulse, ready, playing with a coral progress fill, played, partial, failed) and clicking it calls the same handler as the old row click. The selected segment has a 2px outline; a detail line under the strip shows the chunk state and, for a failed chunk, its exact reason, with Play/Download/Retry reusing the old row handlers and their disabled conditions. The strip and its detail line hide in text fullscreen, the clip editor, the Mixer and the Tag library by extending the existing stats-row hide rules.
+
+The Reader column stays the host of the modes and the cards: the Mixer, the clip editor, the Tag library, the Download card, the Editor card and the Reader note strip keep living there exactly as now. Only the chunk cards are removed; ChunkList.jsx/chunkRow.jsx stay in the tree as dead modules with their tests (batch rule), and their App.css rules stay because the 768px block is hash-pinned.
+
 ## Next batches, in this order
 
-1. Canvas colours (waveforms, ruler, playhead, lanes) read once per draw from the CSS variables, using the answer h list (src/clipDraw.js 8 literals, src/MixerVideo.jsx 2 fallbacks).
-2. Mixer and clip editor layout and hierarchy (fill the empty space, one view).
-3. One signature motion piece chosen by the owner.
-4. The owner's note that three.js is not used unless the owner decides it after seeing (3).
+1. Reader column layout now that the cards are gone (move the Download and Editor cards, reclaim the width).
+2. Merge the Mixer and the clip editor into one editing view with one timeline look (one ruler, one playhead, one colour language, the top switch becoming Write, Edit clips, Mix).
+3. Canvas colours from CSS variables.
+4. The palette tuning.
+5. One signature motion piece.
