@@ -1,6 +1,6 @@
 # Backup log
 
-Counter: 3
+Counter: 0
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
@@ -119,3 +119,4 @@ Counter: 3
 | 2026-12-18 | 0.2.342-beta | v0.2.342-beta | batch 20261218-6: focus-free UI, quiet error messages, Script switcher, compact sorted Tag library, Stop generation; 2442/0 |
 | 2026-12-18 | 0.2.341-beta | v0.2.341-beta | batch 20261218-4: one slider design, flat layout, serif reading surface, find as a head icon, compact 340px Tag library, 300% Ctrl+wheel max; 2430/0 |
 | 2026-12-18 | 0.2.340-beta | v0.2.340-beta | backup made |
+| 2026-12-18 | 0.2.344-beta | v0.2.344-beta | backup made |
