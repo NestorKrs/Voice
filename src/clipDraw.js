@@ -10,6 +10,7 @@ import { xAtSample } from './clipView.js';
 import { segments, formatTime } from './clipCuts.js';
 import { hasAnyFade } from './clipFades.js';
 import { snapToQuiet } from './clipSnap.js';
+import { EDITOR_COLORS } from './editorColors.js';
 
 export function drawWaveform(ctx, { deviceWidth, deviceHeight, peaks, samples, offsets, view, total, cuts, fades, selectedMarker, dragPreview, sliceMode, hoverSample, shiftDown, rate, accent, line, panel }) {
   const centre = deviceHeight / 2;
@@ -43,7 +44,7 @@ export function drawWaveform(ctx, { deviceWidth, deviceHeight, peaks, samples, o
   ctx.stroke();
 
   if (hasAnyFade(fades) && cuts && cuts.total === total) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillStyle = EDITOR_COLORS.fadeWash;
     ctx.strokeStyle = accent;
     segments(cuts).forEach((clip, i) => {
       const fade = fades[i];
@@ -82,16 +83,16 @@ export function drawWaveform(ctx, { deviceWidth, deviceHeight, peaks, samples, o
 
   ctx.font = '11px monospace';
   if (cuts && cuts.total === total && cuts.markers.length > 0) {
-    ctx.fillStyle = '#ff6f6f';
-    ctx.strokeStyle = '#ff6f6f';
+    ctx.fillStyle = EDITOR_COLORS.marker;
+    ctx.strokeStyle = EDITOR_COLORS.marker;
     ctx.lineWidth = 2;
     cuts.markers.forEach((marker, i) => {
       if (dragPreview && i === dragPreview.index) return;
       const x = xAtSample(v, marker, deviceWidth);
       if (x < 0 || x > deviceWidth) return;
       const selected = i === selectedMarker;
-      ctx.strokeStyle = selected ? accent : '#ff6f6f';
-      ctx.fillStyle = selected ? accent : '#ff6f6f';
+      ctx.strokeStyle = selected ? accent : EDITOR_COLORS.marker;
+      ctx.fillStyle = selected ? accent : EDITOR_COLORS.marker;
       ctx.lineWidth = selected ? 3 : 2;
       ctx.beginPath();
       ctx.moveTo(x, 0);
@@ -111,8 +112,8 @@ export function drawWaveform(ctx, { deviceWidth, deviceHeight, peaks, samples, o
   if (dragPreview) {
     const x = xAtSample(v, dragPreview.sample, deviceWidth);
     if (x >= 0 && x <= deviceWidth) {
-      ctx.strokeStyle = '#ff6f6f';
-      ctx.fillStyle = '#ff6f6f';
+      ctx.strokeStyle = EDITOR_COLORS.playhead;
+      ctx.fillStyle = EDITOR_COLORS.playhead;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(x, 0);
@@ -133,8 +134,8 @@ export function drawWaveform(ctx, { deviceWidth, deviceHeight, peaks, samples, o
     const shown = shiftDown ? snapToQuiet(samples, rate, hoverSample) : hoverSample;
     const x = xAtSample(v, shown, deviceWidth);
     if (x >= 0 && x <= deviceWidth) {
-      ctx.strokeStyle = '#ff6f6f';
-      ctx.fillStyle = '#ff6f6f';
+      ctx.strokeStyle = EDITOR_COLORS.playhead;
+      ctx.fillStyle = EDITOR_COLORS.playhead;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(x, 0);

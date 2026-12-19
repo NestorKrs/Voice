@@ -62,8 +62,8 @@ test('mixer-range-times sits in the ruler row spacer on the ruler line, before t
   assert.match(css, /\.mixer-range-times\s*\{[^}]*font-size:\s*10px/);
 });
 
-test('mixer-lanes-wrap gap is 0', () => {
-  assert.match(css, /\.mixer-lanes-wrap\s*\{[^}]*gap:\s*0\b/);
+test('mixer-lanes-wrap gap is 12', () => {
+  assert.match(css, /\.mixer-lanes-wrap\s*\{[^}]*gap:\s*12px\b/);
 });
 
 test('the VOICE head stretches and the chip row keeps the readout height', () => {

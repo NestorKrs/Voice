@@ -27,15 +27,16 @@ test('Download button exists in the head group with the exact titles and no Choo
   assert.equal(mixer.includes('>Choose File</button>'), false, 'the Choose File button must be gone');
 });
 
-test('Download carries the same classNames as the clip editor head download button (none)', () => {
+test('Download carries the same classNames as the clip editor head download button (head-btn)', () => {
   const mixAt = mixer.indexOf('>Download</button>');
   const mixTag = mixer.slice(mixer.lastIndexOf('<button', mixAt), mixAt);
-  assert.ok(!mixTag.includes('className'), mixTag);
+  assert.ok(mixTag.includes('className="head-btn"'), mixTag);
   const clipAt = clipEditor.indexOf('>Download</button>');
   assert.ok(clipAt >= 0);
   const clipTag = clipEditor.slice(clipEditor.lastIndexOf('<button', clipAt), clipAt);
-  assert.ok(!clipTag.includes('className'), clipTag);
-  // The shared head-group button rule styles it (theme.css gives plain buttons their look).
+  assert.ok(clipTag.includes('className="head-btn"'), clipTag);
+  // The shared head-btn class styles it; the group rule provides the layout.
+  assert.ok(css.includes('.head-btn {'));
   assert.ok(css.includes('.mixer-head-group button'));
 });
 

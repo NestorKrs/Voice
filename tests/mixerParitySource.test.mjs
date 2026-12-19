@@ -32,14 +32,15 @@ test('lane and ruler rules carry the copied clip editor values', () => {
   assert.ok(lane.includes('flex: none'), lane);
   assert.ok(!lane.includes('flex: 1 1 0'), lane);
   assert.ok(!lane.includes('min-height: 112px'), lane);
-  assert.ok(lane.includes('border: 1px solid var(--line)'), lane);
-  assert.ok(lane.includes('border-radius: 6px'), lane);
+  assert.ok(lane.includes('border: 1px solid var(--line, #262b32)'), lane);
+  assert.ok(lane.includes('border-radius: var(--radius, 8px)'), lane);
+  assert.ok(lane.includes('background: var(--bg-app, #0e1013)'), lane);
   assert.ok(lane.includes('overflow: hidden'), lane);
   const ruler = rule('.mixer-ruler');
   assert.ok(ruler.includes('height: var(--mixer-ruler-height)'), ruler);
   assert.ok(css.includes('--mixer-ruler-height: 20px'), 'the ruler height token keeps the clip editor 20px value');
   assert.ok(ruler.includes('background: rgba(0, 0, 0, 0.35)'), ruler);
-  assert.ok(panel.includes('className="clip-time"'), 'timer chip reuses clip-time');
+  assert.ok(panel.includes('className="edit-timecode"'), 'timer chip reuses edit-timecode');
   assert.equal(panel.includes('mixer-playhead-handle'), false, 'the old ruler handle is gone');
   assert.equal(css.includes('.mixer-playhead-handle'), false, 'the old ruler handle CSS is gone');
   assert.ok(panel.includes('className="mixer-playhead"'), 'the playhead line is rendered');

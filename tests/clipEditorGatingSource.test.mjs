@@ -48,12 +48,9 @@ test('editorScopeOptions is imported from the new module', () => {
   assert.ok(app.includes('editorScopes.some((o) => o.value === editorScope)'), 'an open scope that disappears stays offered');
 });
 
-test('the partial-scope note is shown only while generating', () => {
-  assert.equal(app.split(partialNote).length - 1, 1, 'the note text appears once');
-  const noteLine = lines.find((line) => line.includes(partialNote));
-  assert.ok(noteLine.includes("schedState.state === 'generating'"), 'it needs a running job');
-  assert.ok(noteLine.includes("editorScope === 'ready'"), 'the joined ready scope shows it');
-  assert.ok(noteLine.includes("editorScope.startsWith('chunk-')"), 'a single chunk shows it');
+test('the reader head has one edit-title and no partial-scope note', () => {
+  assert.equal(app.split(partialNote).length - 1, 0, 'the partial-scope note is gone from the head');
+  assert.ok(app.includes('className="edit-title">'), 'the head carries one edit-title');
 });
 
 test('the download controls are one footer menu with All chunks and All joined, and the Editor card is gone', () => {

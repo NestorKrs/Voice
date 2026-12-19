@@ -22,7 +22,7 @@ test('every Loop button reads its own state and carries aria-pressed', () => {
     const end = panel.indexOf('>', at);
     assert.ok(start > -1 && end > at, 'button element surrounds the label: ' + btn.title);
     const slice = panel.slice(start, end + 1);
-    assert.ok(slice.includes('className={\'icon-btn\' + (' + btn.classExpr + ' ? \' play-active\' : \'\')}'), 'active class driven by ' + btn.classExpr + ' for ' + btn.title);
+    assert.ok(slice.includes('className={\'icon-btn edit-tool\' + (' + btn.classExpr + ' ? \' play-active\' : \'\')}'), 'active class driven by ' + btn.classExpr + ' for ' + btn.title);
     assert.ok(slice.includes('aria-pressed={' + btn.ariaExpr + '}'), 'aria-pressed driven by ' + btn.ariaExpr + ' for ' + btn.title);
     found += 1;
   }

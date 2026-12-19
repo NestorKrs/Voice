@@ -27,7 +27,8 @@ test('the SRT export lives in the Mixer header between Download and Close, not i
   assert.ok(button.includes("title={srtReason !== '' ? srtReason : 'Export the voice captions as an SRT file'}"), 'the disabled title must be the exact reason');
   assert.equal(button.includes('No voice caption to export yet.'), false, 'the old generic reason must be gone');
   assert.ok(button.includes('onClick={onExportVideoSrt}'), 'the SRT button must call the panel handler');
-  assert.ok(button.includes('Export SRT'), 'the button must keep its label');
+  assert.ok(button.includes('aria-label="Export SRT"'), 'the SRT button must keep Export SRT as its aria-label');
+  assert.ok(button.includes('>SRT</button>'), 'the visible SRT label must be SRT');
 });
 
 test('MixerPanel exports the voice captions as an SRT through the mixer cue builder and saveFile', () => {

@@ -29,8 +29,8 @@ test('both buttons exist with aria-pressed and the exact titles', () => {
 });
 
 test('both buttons carry the highlighted-state class driven by their param', () => {
-  assert.ok(buttonSlice('Duck the music under the voice').includes("className={'icon-btn' + (params.duck ? ' play-active' : '')}"));
-  assert.ok(buttonSlice('Loop the music until the end of the voice').includes("className={'icon-btn' + (params.loop ? ' play-active' : '')}"));
+  assert.ok(buttonSlice('Duck the music under the voice').includes("className={'icon-btn edit-tool' + (params.duck ? ' play-active' : '')}"));
+  assert.ok(buttonSlice('Loop the music until the end of the voice').includes("className={'icon-btn edit-tool' + (params.loop ? ' play-active' : '')}"));
 });
 
 test('the Loop button svg is copied exactly from the clip editor loop button', () => {
@@ -74,14 +74,14 @@ test('the pressed style is the shared play-active highlight and the shared switc
 });
 
 test("the clip editor's loop button markup is untouched", () => {
-  assert.ok(editor.includes("className={'icon-btn' + (loopOn ? ' active' : '')}"), 'clip loop class');
+  assert.ok(editor.includes("className={'icon-btn edit-tool' + (loopOn ? ' active' : '')}"), 'clip loop class');
   assert.ok(editor.includes('aria-label="Loop clips"'), 'clip loop label');
   assert.ok(editor.includes('aria-pressed={loopOn}'), 'clip loop pressed');
 });
 
 test('the video Duck button carries the shared play-active class', () => {
   const duck = buttonSlice('Duck the video audio under the voice');
-  assert.ok(duck.includes("className={'icon-btn' + (params.videoDuck ? ' play-active' : '')}"), 'video Duck active class');
+  assert.ok(duck.includes("className={'icon-btn edit-tool' + (params.videoDuck ? ' play-active' : '')}"), 'video Duck active class');
   assert.ok(duck.includes('aria-pressed={params.videoDuck}'), 'video Duck pressed state');
   assert.ok(duck.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'video Duck disabled only without audio');
 });

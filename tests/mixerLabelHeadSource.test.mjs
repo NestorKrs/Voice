@@ -24,7 +24,7 @@ test('no mixer-head-name remains; the track titles live in the header column in 
   assert.ok(panel.includes('mixer-track-head-name">SFX</span>'), 'the SFX title is in the header');
   assert.ok(panel.includes('mixer-track-head-name">MUSIC</span>'), 'the MUSIC title is in the header');
   const accentRule = css.split('\n').find((l) => l.includes('.mixer-track-head-name {'));
-  assert.ok(accentRule && accentRule.includes('color: var(--accent)'), 'the header title is teal');
+  assert.ok(accentRule && accentRule.includes('color: var(--text-faint, #6a7078)'), 'the header title is faint');
 });
 
 test('mixer-head-group is inline-flex with nowrap', () => {
@@ -32,7 +32,7 @@ test('mixer-head-group is inline-flex with nowrap', () => {
   assert.ok(groupRule, '.mixer-head-group rule must exist');
   assert.ok(groupRule.includes('display: inline-flex'), 'must have display: inline-flex');
   assert.ok(groupRule.includes('align-items: center'), 'must have align-items: center');
-  assert.ok(groupRule.includes('gap: 16px'), 'must have gap: 16px');
+  assert.ok(groupRule.includes('gap: 8px'), 'must have gap: 8px');
   assert.ok(groupRule.includes('flex: none'), 'must have flex: none');
   assert.ok(groupRule.includes('white-space: nowrap'), 'must have white-space: nowrap');
 });

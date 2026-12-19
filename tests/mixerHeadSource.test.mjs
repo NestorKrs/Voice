@@ -19,14 +19,14 @@ test('.mixer-head-group has the nowrap rule', () => {
   assert.ok(rule.includes('white-space: nowrap'), '.mixer-head-group must have white-space: nowrap');
 });
 
-test('no mixer-head-name remains; the track titles live in the header column in teal', () => {
+test('no mixer-head-name remains; the track titles live in the header column faint', () => {
   assert.equal(css.includes('.mixer-head-name'), false, 'head-name rules must be gone');
   assert.equal(mixerJsx.includes('mixer-head-name'), false, 'no head name span may remain');
   assert.ok(mixerJsx.includes('mixer-track-head-name">VOICE</span>'), 'the voice title is in the header');
   assert.ok(mixerJsx.includes('mixer-track-head-name">SFX</span>'), 'the SFX title is in the header');
   assert.ok(mixerJsx.includes('mixer-track-head-name">MUSIC</span>'), 'the MUSIC title is in the header');
   const headNameRule = css.split('\n').find((l) => l.includes('.mixer-track-head-name {'));
-  assert.ok(headNameRule && headNameRule.includes('color: var(--accent)'), 'header titles must be teal');
+  assert.ok(headNameRule && headNameRule.includes('color: var(--text-faint, #6a7078)'), 'header titles are faint');
 });
 
 test("clip editor's .clip-head-actions rule still exists", () => {

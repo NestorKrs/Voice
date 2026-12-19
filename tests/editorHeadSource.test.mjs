@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+const clipEditor = readFileSync(new URL('../src/ClipEditor.jsx', import.meta.url), 'utf8');
+const mixerPanel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+
+const clipHeadStart = clipEditor.indexOf('<div className="studio-head-group">');
+const clipHeadEnd = clipEditor.indexOf(', headSlot) : null}', clipHeadStart);
+const clipHead = clipEditor.slice(clipHeadStart, clipHeadEnd);
+
+const mixerHeadStart = mixerPanel.indexOf('<span className="studio-head-group mixer-head-group">');
+const mixerHeadEnd = mixerPanel.indexOf(', headSlot) : null}', mixerHeadStart);
+const mixerHead = mixerPanel.slice(mixerHeadStart, mixerHeadEnd);
+
+const titlesStart = app.indexOf('className="reader-head-titles"');
+const titlesEnd = app.indexOf('studio-head-actions', titlesStart);
+const readerTitles = app.slice(titlesStart, titlesEnd);
+
+test('the Text panel head reads Script and the old Text title is gone', () => {
+  assert.ok(app.includes('aria-label="Script">Script</span>'), 'the Text panel title must read Script with an aria-label');
+  assert.equal(app.includes('<span className="panel-title">Text</span>'), false, 'the old Text title must be gone');
+});
+
+test('the clip editor and Mixer heads carry the edit-title and the library head keeps Reader', () => {
+  assert.ok(readerTitles.includes('className="edit-title">{editorOpen ? \'Clip editor\' : \'Mixer\'}'), 'one edit-title must choose the mode');
+  assert.ok(readerTitles.includes('>Clip editor<') || readerTitles.includes("'Clip editor'"), 'the Clip editor mode title must exist');
+  assert.ok(readerTitles.includes("'Mixer'"), 'the Mixer mode title must exist');
+  assert.ok(readerTitles.includes('editor-subtitle">Tag Library'), 'the library subtitle must remain');
+  assert.equal(readerTitles.includes('editor-subtitle">Script'), false, 'no Script subtitle in the head');
+  assert.equal(readerTitles.includes('editor-subtitle">Mixer'), false, 'no Mixer subtitle in the head');
+  assert.ok(readerTitles.includes('>Reader<'), 'the library head keeps the Reader word');
+  assert.ok(readerTitles.includes('reader-head-line'), 'the library head keeps the voice-name line');
+  assert.ok(!clipHead.includes('>Reader<') && !mixerHead.includes('>Reader<'), 'the editor portals must not carry the Reader word');
+  assert.ok(!clipHead.includes('text-panel-collapse') && !mixerHead.includes('text-panel-collapse'), 'no collapse square in the editor portals');
+});
+
+test('both editor heads list the scope dropdown, Download and SRT in that order', () => {
+  const ceSelect = clipHead.indexOf('aria-label="Audio to edit"');
+  const ceDownload = clipHead.indexOf('>Download</button>');
+  const ceSrt = clipHead.indexOf('>SRT</button>');
+  assert.ok(ceSelect > -1 && ceDownload > ceSelect && ceSrt > ceDownload, 'clip editor order: dropdown, Download, SRT');
+  const mpSelect = mixerHead.indexOf('aria-label="Voice source"');
+  const mpDownload = mixerHead.indexOf('>Download</button>');
+  const mpSrt = mixerHead.indexOf('>SRT</button>');
+  assert.ok(mpSelect > -1 && mpDownload > mpSelect && mpSrt > mpDownload, 'Mixer order: dropdown, Download, SRT');
+});
+
+test('Send to Mixer exists only in the clip editor head', () => {
+  assert.ok(clipHead.indexOf('>Send to Mixer</button>') > clipHead.indexOf('>SRT</button>'), 'clip editor must have Send to Mixer after SRT');
+  assert.equal(mixerHead.includes('Send to Mixer'), false, 'the Mixer head must not have Send to Mixer');
+});
+
+test('the Mixer SRT button reads SRT and keeps Export SRT as its accessible name', () => {
+  const srtAt = mixerHead.indexOf('>SRT</button>');
+  assert.ok(srtAt > -1, 'the Mixer SRT button text must be SRT');
+  const buttonStart = mixerHead.lastIndexOf('<button', srtAt);
+  const button = mixerHead.slice(buttonStart, srtAt + '</button>'.length);
+  assert.ok(button.includes('aria-label="Export SRT"'), 'the SRT button must keep Export SRT as its aria-label');
+  assert.equal(button.includes('>Export SRT</button>'), false, 'the visible SRT label must not be Export SRT');
+});
+
+test('the shared head button class, the edit title and the 32px dropdown rules exist once', () => {
+  assert.equal((css.match(/\.head-btn \{/g) || []).length, 1, 'one head-btn rule');
+  assert.ok(css.includes('.head-btn { height: 32px; padding: 0 12px; border-radius: var(--radius, 8px); }'), 'head-btn is 32px with the radius token');
+  assert.ok(css.includes('.edit-title { flex: none; font-family: var(--font-ui); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint, #6a7078); white-space: nowrap; }'), 'edit-title uses the small label style');
+  for (const group of ['.studio-head-group', '.mixer-head-group']) {
+    const rule = css.split('\n').find((l) => l.includes(group + ' {'));
+    assert.ok(rule && rule.includes('gap: 8px'), group + ' must use an 8px gap');
+    const selectRule = css.split('\n').find((l) => l.includes(group + ' select'));
+    assert.ok(selectRule && selectRule.includes('height: 32px') && selectRule.includes('border-radius: var(--radius, 8px)'), group + ' select must be 32px with the radius token');
+  }
+  assert.equal((clipEditor.match(/className="head-btn"/g) || []).length, 3, 'clip editor has three head-btn buttons');
+  assert.equal((mixerPanel.match(/className="head-btn"/g) || []).length, 2, 'Mixer has two head-btn buttons');
+});

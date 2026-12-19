@@ -111,7 +111,7 @@ test('the four lane titles and the chunk dropdown use var(--accent)', () => {
     assert.ok(panel.includes('<span className="mixer-track-head-name">' + title + '</span>'), title + ' label');
   }
   const titleRule = rule('mixer-track-head-name');
-  assert.match(titleRule, /color:\s*var\(--accent\)/, 'lane titles use the accent');
+  assert.match(titleRule, /color:\s*var\(--text-faint, #6a7078\)/, 'lane titles use the faint label colour');
   assert.match(rule('mixer-head-group .editor-scope-select'), /color:\s*var\(--accent\)/, 'the chunk dropdown uses the accent');
 });
 

@@ -19,6 +19,7 @@ import { createPortal } from 'react-dom';
 import { buildSrt } from './srt.js';
 import { cutsAtSentences } from './sentenceCuts.js';
 import { drawWaveform } from './clipDraw.js';
+import { EDITOR_COLORS } from './editorColors.js';
 
 const SHORT_CLIP_MS = 100;
 const POSITION_COMMIT_MS = 250;
@@ -511,10 +512,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     canvas.height = deviceHeight;
 
     const ctx = canvas.getContext('2d');
-    const styles = getComputedStyle(rootRef.current);
-    const accent = styles.getPropertyValue('--accent').trim();
-    const line = styles.getPropertyValue('--line').trim();
-    const panel = styles.getPropertyValue('--panel').trim();
+    const accent = EDITOR_COLORS.wave;
+    const line = EDITOR_COLORS.frame;
+    const panel = EDITOR_COLORS.surface;
     const v = view || fullView(total);
     drawWaveform(ctx, { deviceWidth, deviceHeight, peaks, samples: audio.samples, offsets: audio.offsets, view: v, total, cuts, fades, selectedMarker, dragPreview, sliceMode, hoverSample, shiftDown, rate, accent, line, panel });
   }, [audio, peaks, total, width, message, view, cuts, selectedMarker, hoverSample, sliceMode, dragPreview, shiftDown, fades]);
@@ -1336,9 +1336,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
-          <button type="button" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download</button>
-          <button type="button" disabled={Boolean(srtDisabledReason)} title={srtDisabledReason || 'Export the clips as one SRT file'} onClick={() => exportSrt(selectedClips)}>SRT</button>
-          <button type="button" disabled={!audio || !cuts || cuts.markers.length === 0 || (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches)} title={!audio ? 'No audio loaded.' : (!cuts || cuts.markers.length === 0) ? 'Cut the audio first.' : (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches) ? 'Desktop only.' : 'Send the clips to the Mixer as blocks'} onClick={sendToMixer}>Send to Mixer</button>
+          <button type="button" className="head-btn" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download</button>
+          <button type="button" className="head-btn" disabled={Boolean(srtDisabledReason)} title={srtDisabledReason || 'Export the clips as one SRT file'} onClick={() => exportSrt(selectedClips)}>SRT</button>
+          <button type="button" className="head-btn" disabled={!audio || !cuts || cuts.markers.length === 0 || (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches)} title={!audio ? 'No audio loaded.' : (!cuts || cuts.markers.length === 0) ? 'Cut the audio first.' : (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches) ? 'Desktop only.' : 'Send the clips to the Mixer as blocks'} onClick={sendToMixer}>Send to Mixer</button>
         </div>, headSlot) : null}
       {exportMsg ? (
         <div className="clip-msg">{exportMsg}</div>
@@ -1348,7 +1348,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       ) : (
         <>
           <div className="clip-time-row">
-            <span className="clip-time" ref={timeRef} />
+            <span className="edit-timecode" ref={timeRef} />
           </div>
           <div
             className={`clip-wave${dragging ? ' dragging' : ''}${sliceMode ? ' slice' : ''}${dragPreview ? ' marker-drag' : ''}${nearPlayhead ? ' near-playhead' : ''}`}
@@ -1388,7 +1388,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             <div className="transport-side transport-left">
               <button
                 type="button"
-                className={'icon-btn' + (loopOn ? ' active' : '')}
+                className={'icon-btn edit-tool' + (loopOn ? ' active' : '')}
                 aria-label="Loop clips"
                 aria-pressed={loopOn}
                 title={!audio ? 'No audio loaded' : (loopOn ? "Loop clips: ON. A clip's play button repeats between its two cuts." : "Loop clips: OFF. A clip's play button plays it once.")}
@@ -1397,7 +1397,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
               <button
                 type="button"
-                className={'icon-btn' + (sliceMode ? ' active' : '')}
+                className={'icon-btn edit-tool' + (sliceMode ? ' active' : '')}
                 aria-label="Blade tool"
                 aria-pressed={sliceMode}
                 title={!audio ? 'No audio loaded' : (sliceMode ? 'Blade tool: click the waveform to cut there (on). Right-click to turn it off.' : 'Blade tool: click the waveform to cut there (off). Shortcut: B.')}
@@ -1407,7 +1407,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v12M16 6v12M3 12h18"/></svg></button>
               <button
                 type="button"
-                className="icon-btn"
+                className="icon-btn edit-tool"
                 aria-label="Cut at sentences"
                 title={!audio ? 'No audio loaded.' : 'Cut at sentence boundaries using the existing alignment'}
                 disabled={!audio}
@@ -1415,7 +1415,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
               <button
                 type="button"
-                className="icon-btn"
+                className="icon-btn edit-tool"
                 aria-label="Undo"
                 title={!audio ? 'No audio loaded' : (!cuts || cuts.past.length === 0 ? 'Nothing to undo' : 'Undo (Ctrl+Z)')}
                 disabled={!audio || !cuts || cuts.past.length === 0}
@@ -1423,7 +1423,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
               <button
                 type="button"
-                className="icon-btn"
+                className="icon-btn edit-tool"
                 aria-label="Redo"
                 title={!audio ? 'No audio loaded' : (!cuts || cuts.future.length === 0 ? 'Nothing to redo' : 'Redo (Ctrl+Shift+Z)')}
                 disabled={!audio || !cuts || cuts.future.length === 0}
@@ -1431,14 +1431,14 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
               <button
                 type="button"
-                className="icon-btn"
+                className="icon-btn edit-tool"
                 aria-label="Delete cut"
                 title={!audio ? 'No audio loaded' : (deleteIndex < 0 ? 'Select a cut first, or move the playhead within 0.25 s of one' : (selectedMarker !== null ? 'Delete the selected cut (Delete or Backspace)' : 'Delete the cut nearest the playhead (Delete or Backspace)'))}
                 disabled={!audio || deleteIndex < 0}
                 onClick={deleteNearestMarker}
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
-              <button type="button" className="icon-btn" aria-label="Zoom out" title={isFullView(current, total) ? 'Already showing the whole audio' : 'Zoom out'} disabled={!audio || isFullView(current, total)} onClick={() => zoomBy(1 / 1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/></svg></button>
-              <button type="button" className="icon-btn" aria-label="Zoom in" title={!audio ? 'No audio loaded' : (current.span <= minSpan ? 'Zoomed in to the maximum (' + formatTime(minSpan, rate) + ' visible)' : 'Zoom in')} disabled={!audio || current.span <= minSpan} onClick={() => zoomBy(1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14"/></svg></button>
+              <button type="button" className="icon-btn edit-tool" aria-label="Zoom out" title={isFullView(current, total) ? 'Already showing the whole audio' : 'Zoom out'} disabled={!audio || isFullView(current, total)} onClick={() => zoomBy(1 / 1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/></svg></button>
+              <button type="button" className="icon-btn edit-tool" aria-label="Zoom in" title={!audio ? 'No audio loaded' : (current.span <= minSpan ? 'Zoomed in to the maximum (' + formatTime(minSpan, rate) + ' visible)' : 'Zoom in')} disabled={!audio || current.span <= minSpan} onClick={() => zoomBy(1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14"/></svg></button>
             </div>
           </div>
         </>
@@ -1524,6 +1524,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                       : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 5l11 7-11 7z"/></svg>}
                   </button>
                   <input
+                    className="clip-name"
                     maxLength={60}
                     aria-label="Clip name"
                     placeholder={rowText || previewText || defaultClipName(segment.index)}

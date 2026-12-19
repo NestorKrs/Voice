@@ -15,7 +15,7 @@ test('the single CSS rule pins the row to the bottom of its header cell', () => 
   assert.ok(at >= 0, 'the shared rule exists');
   const end = css.indexOf('}', at);
   const rule = css.slice(at, end);
-  for (const decl of ['display: flex', 'flex-wrap: wrap', 'gap: 6px', 'margin-top: auto', 'align-items: center']) {
+  for (const decl of ['display: flex', 'flex-wrap: wrap', 'gap: 8px', 'margin-top: auto', 'align-items: center']) {
     assert.ok(rule.includes(decl), 'missing ' + decl);
   }
   assert.equal(css.includes('.mixer-head-actions'), false, 'the old loose-row rule is gone');

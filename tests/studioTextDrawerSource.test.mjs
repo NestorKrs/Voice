@@ -10,7 +10,7 @@ const phone = css.slice(css.indexOf('@media (max-width: 768px)'));
 
 test('the Text panel chevron collapses from its own panel and replaces the header toggle', () => {
   const panel = app.indexOf('className="text-panel-collapse"');
-  const title = app.indexOf('<span className="panel-title">Text</span>');
+  const title = app.indexOf('<span className="panel-title" aria-label="Script">Script</span>');
   assert.ok(panel !== -1 && title !== -1, 'Text panel chevron or title not found');
   assert.ok(panel < title, 'the chevron must appear before the Text panel title');
   assert.ok(app.includes("aria-label={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'}"), 'chevron labels missing');

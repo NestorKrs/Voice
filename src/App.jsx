@@ -2512,7 +2512,7 @@ export default function App() {
         <section className={panelClass('text', 'text-panel')} ref={textPanelRef} style={{ gridColumn: order.indexOf('text') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('text')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('text')}>
           <div className="panel-head">
             {editorOpen ? (<button type="button" className="text-panel-collapse" aria-label={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} title={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} aria-expanded={studioTextOpen} onClick={() => setStudioTextOpen((open) => !open)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={studioTextOpen ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} /></svg></button>) : null}
-            <span className="panel-title">Text</span>
+            <span className="panel-title" aria-label="Script">Script</span>
             <div className="stats text-head-stats">
               <span>{plural(stats.characters, 'character')}</span>
               <span>{plural(stats.pages, 'page')}</span>
@@ -2617,14 +2617,17 @@ export default function App() {
                     <div className="studio-head-left">
                       <span className="grip" role="button" tabIndex={0} draggable="true" title="Drag to move this panel. Keyboard: Alt+Left or Alt+Right." aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
                       <div className="reader-head-titles">
-                        <div className="reader-head-line">
-                          <span className="panel-title">Reader</span>
-                          <span className="now" style={{color:"var(--accent)"}}>{voiceLabel(provider, settings.voice)}</span>
-                        </div>
-                        {editorOpen ? <span className="editor-subtitle">Script</span> : null}
-                        {libraryOpen && !editorOpen ? <span className="editor-subtitle">Tag Library</span> : null}
-                        {mixerOpen ? <span className="editor-subtitle">Mixer</span> : null}
-                        {editorOpen && schedState.state === 'generating' && (editorScope === 'ready' || editorScope.startsWith('chunk-')) ? <span className="editor-subtitle">Generation continues. Cuts on a partial scope are saved for that scope only.</span> : null}
+                        {editorOpen || mixerOpen ? (
+                          <span className="edit-title">{editorOpen ? 'Clip editor' : 'Mixer'}</span>
+                        ) : (
+                          <>
+                            <div className="reader-head-line">
+                              <span className="panel-title">Reader</span>
+                              <span className="now" style={{color:"var(--accent)"}}>{voiceLabel(provider, settings.voice)}</span>
+                            </div>
+                            {libraryOpen ? <span className="editor-subtitle">Tag Library</span> : null}
+                          </>
+                        )}
                       </div>
                     </div>
                     {mixerOpen || editorOpen ? (

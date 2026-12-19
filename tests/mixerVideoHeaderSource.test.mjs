@@ -44,7 +44,8 @@ test('the preview box keeps only the fullscreen button; Export SRT is in the Mix
   assert.equal((dock.match(/className="icon-btn mixer-remove"/g) || []).length, 0, 'the dock must hold no Remove video X');
   assert.equal(dock.includes('Export SRT'), false, 'Export SRT moved to the Mixer header');
   const portalAt = panel.indexOf('mixer-head-group');
-  assert.ok(panel.slice(portalAt, panel.indexOf(', headSlot)', portalAt)).includes('>Export SRT</button>'), 'Export SRT sits in the header portal after Download');
+  assert.ok(panel.slice(portalAt, panel.indexOf(', headSlot)', portalAt)).includes('>SRT</button>'), 'SRT sits in the header portal after Download');
+  assert.ok(panel.slice(portalAt, panel.indexOf(', headSlot)', portalAt)).includes('aria-label="Export SRT"'), 'SRT keeps Export SRT as its aria-label');
   assert.ok(dock.includes('mixer-video-fullscreen-btn'), 'the fullscreen button is the only round icon in the box');
   const stageAt = panel.indexOf("className={'mixer-video-stage'");
   const stageEnd = panel.indexOf('mixer-video-dock-size-row', stageAt);

@@ -50,16 +50,20 @@ test('play button has stopPropagation', () => {
   assert.ok(playBtn.includes('playClip(segment)'), 'play button must still call playClip');
 });
 
-test('CSS hover rule contains both library-row and clip-row selectors once each', () => {
-  const hoverRule = '.library-row:hover, .clip-row:hover { background: var(--accent-fill); border-color: var(--accent); }';
-  assert.ok(css.includes(hoverRule), 'hover selector list must contain both library-row:hover and clip-row:hover exactly once');
-  assert.equal(css.split('.library-row:hover, .clip-row:hover').length - 1, 1, 'combined hover rule appears once');
+test('CSS hover rules keep the library accent and give the clip row the hover wash', () => {
+  const hoverLibrary = '.library-row:hover { background: var(--accent-fill); border-color: var(--accent); }';
+  const hoverClip = '.clip-row:hover { background: var(--bg-hover, #252a31); }';
+  assert.ok(css.includes(hoverLibrary) && css.includes(hoverClip), 'each hover selector exists once');
+  assert.equal(css.split('.library-row:hover { background: var(--accent-fill); border-color: var(--accent); }').length - 1, 1, 'library hover appears once');
+  assert.equal(css.split('.clip-row:hover { background: var(--bg-hover, #252a31); }').length - 1, 1, 'clip hover appears once');
 });
 
-test('CSS playing rule contains both library-row and clip-row selectors once each', () => {
-  const playingRule = '.library-row.playing, .clip-row.playing { outline: 2px solid var(--accent); outline-offset: -2px; border-color: var(--accent); background: #182322; }';
-  assert.ok(css.includes(playingRule), 'playing selector list must contain both library-row.playing and clip-row.playing exactly once');
-  assert.equal(css.split('.library-row.playing, .clip-row.playing').length - 1, 1, 'combined playing rule appears once');
+test('CSS playing rules keep the library outline and give the clip row its left bar', () => {
+  const playingLibrary = '.library-row.playing { outline: 2px solid var(--accent); outline-offset: -2px; border-color: var(--accent); background: #182322; }';
+  const playingClip = '.clip-row.playing { background: color-mix(in srgb, var(--accent, #4fa9a2) 8%, transparent); box-shadow: inset 2px 0 0 var(--accent, #4fa9a2); }';
+  assert.ok(css.includes(playingLibrary) && css.includes(playingClip), 'each playing selector exists once');
+  assert.equal(css.split('.library-row.playing').length - 1, 1, 'library playing appears once');
+  assert.equal(css.split('.clip-row.playing {').length - 1, 1, 'clip playing appears once');
 });
 
 test('clip-row has cursor: pointer in CSS', () => {
@@ -73,5 +77,5 @@ test('playing class is added to clip-row when isPlaying', () => {
 });
 
 test('reorder/drop-target CSS priority unchanged', () => {
-  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--clip-row-hl); border-color: var(--clip-row-hl); border-radius: 10px; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }'), 'reorder/drop-target rule must remain');
+  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--clip-row-hl); border: 1px solid var(--clip-row-hl); border-radius: 10px; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }'), 'reorder/drop-target rule must remain with its box');
 });

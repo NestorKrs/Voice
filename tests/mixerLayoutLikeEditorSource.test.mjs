@@ -6,7 +6,7 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('the Mixer renders the clip editor timer class before the ruler', () => {
-  const timer = panel.indexOf('className="clip-time"');
+  const timer = panel.indexOf('className="edit-timecode"');
   const ruler = panel.indexOf('className="mixer-ruler"');
   assert.ok(timer > -1, 'expected the clip-time timer');
   assert.ok(ruler > -1, 'expected the mixer ruler');

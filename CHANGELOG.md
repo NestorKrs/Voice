@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.348-beta - 2026-12-19
+- Batch 20261219-1 task 2: one head for both editors (edit-title, shared head-btn, SRT label/aria, Script label), tests/editorHeadSource.test.mjs; 2470/0.
+- Task 3: shared canvas colours (src/editorColors.js, clipDraw literals swapped), edit-timecode, frames and edit-tool, tests/editorColors.test.mjs and editorFrameSource.test.mjs; 2476/0.
+- Task 4: flat clip rows (44px, bottom line, selected/playing bars, ghost 28px row buttons, UI 13px name, mono 12 times, pinned footer), tests/clipRowLookSource.test.mjs; 2483/0.
+- Task 5: flat Mixer lane headers, preview panel, 12px lane gap, 4px panel gap, hidden OS file inputs (no custom popup), tests/mixerLookSource.test.mjs; 2490/0.
+
 ## 0.2.347-beta - 2026-12-19
 - Review fix for the chip-only generation feedback: Stop cancels without detaching the scheduler, Resume refuses with a message when there is nothing to resume, the cancelled state shows the resume hint on the one dim 12px note line, the top-bar hint moved into the provider dropdown title, and the generating chip is tinted with a dashed resume outline; 2463/0.
 
