@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.347-beta - 2026-12-19
+- Review fix for the chip-only generation feedback: Stop cancels without detaching the scheduler, Resume refuses with a message when there is nothing to resume, the cancelled state shows the resume hint on the one dim 12px note line, the top-bar hint moved into the provider dropdown title, and the generating chip is tinted with a dashed resume outline; 2463/0.
+
 ## 0.2.346-beta - 2026-12-19
 - Generation feedback moved onto the part chips: the generating chip carries a 3px sweeping progress line and a stop/resume control, the footer Stop button and the CANCELLED panel with its Resume button are gone, and the paused/cap/error note is one dim 12px line; 2453/0.
 

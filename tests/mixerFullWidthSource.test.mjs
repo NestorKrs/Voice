@@ -23,9 +23,9 @@ test('mixer-open hides the Text panel and the column handles', () => {
 });
 
 test('the note strip is not rendered while the Mixer is open', () => {
-  const line = app.split('\n').find((l) => l.includes('jobError || (noteState'));
+  const line = app.split('\n').find((l) => l.includes("schedState.state === 'cancelled' || noteState"));
   assert.ok(line, 'expected the note strip condition line');
-  assert.match(line, /&& !mixerOpen/);
+  assert.match(line, /!mixerOpen &&/);
 });
 
 test('the player bar Mixer titles are the new disabled reasons', () => {

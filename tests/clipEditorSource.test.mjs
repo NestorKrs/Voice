@@ -724,16 +724,21 @@ test('restore-on-open feeds saved names and fades into the editor', () => {
 test('the Reader note is one plain line and the Resume handler still works', () => {
   const lines = appSource.split('\n');
   assert.ok(appSource.includes("'PAUSED (chunk #'") && appSource.includes('chunk-note'), 'paused and error notes stay visible as one line');
-  assert.ok(appSource.includes("!(editorOpen && schedState.state === 'cancelled')"), 'the note keeps its editor/cancelled condition');
+  assert.ok(appSource.includes('Generation stopped. Press the play icon on the part to resume.'), 'the cancelled note shows the resume hint');
+  assert.ok(!appSource.includes("schedState.state !== 'cancelled'"), 'the cancelled suppression is gone');
+  assert.ok(!appSource.includes("!(editorOpen && schedState.state === 'cancelled')"), 'the editor/cancelled suppression is gone');
   assert.ok(!appSource.includes('CANCELLED'), 'the cancelled label is gone');
   assert.ok(!appSource.includes('reader-actions'), 'the big Resume button is gone');
-  assert.ok(appSource.includes("schedState.state !== 'cancelled'"), 'the cancelled state renders nothing');
   const start = lines.findIndex((line) => line.startsWith('  const handleResume ='));
   let end = start;
   while (end < lines.length && !/^  };$/.test(lines[end])) end += 1;
   assert.ok(start !== -1 && end < lines.length, 'handleResume still exists');
-  assert.equal(end - start + 1, 17, 'handleResume still has its original 17 lines');
-  assert.ok(lines.slice(start, end + 1).some((line) => line.includes("logEvent('Resume pressed')")), 'the handler still logs Resume pressed');
+  const body = lines.slice(start, end + 1).join('\n');
+  assert.ok(body.indexOf('resumeDecision(') > -1, 'handleResume refuses before resuming when there is nothing to resume');
+  assert.ok(body.indexOf('resumeDecision(') < body.indexOf('return'), 'resumeDecision comes before the first return');
+  assert.ok(body.includes('setJobError(d.message)'), 'the refusal shows d.message');
+  assert.ok(body.includes('await schedulerRef.current.resume()'), 'the handler still resumes the scheduler');
+  assert.ok(body.includes("logEvent('Resume pressed')"), 'the handler still logs Resume pressed');
 });
 
 test('the Text panel follows the editor chunk scope', () => {

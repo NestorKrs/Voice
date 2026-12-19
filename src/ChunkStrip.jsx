@@ -12,12 +12,13 @@ export default function ChunkStrip({ segments, progress, onSelect, control }) {
           ? `Parts ${segment.from + 1} to ${segment.to + 1} of ${total}, ${segment.state}`
           : `Part ${segment.from + 1} of ${total}, ${segment.state}`;
         const hasControl = Boolean(control) && control.index >= segment.from && control.index <= segment.to;
+        const resumeClass = hasControl && control.kind === 'play' ? ' chunk-seg-resume' : '';
         const style = segment.state === 'playing' ? { '--fill': `${clamped}%` } : undefined;
         return (
           <button
             key={segment.from}
             type="button"
-            className={`chunk-seg chunk-seg-${segment.state} chunk-seg-${mode}${hasControl ? ' chunk-seg-ctl' : ''}`}
+            className={`chunk-seg chunk-seg-${segment.state} chunk-seg-${mode}${hasControl ? ' chunk-seg-ctl' : ''}${resumeClass}`}
             aria-label={label}
             title={`${label}. Click to jump.`}
             style={style}

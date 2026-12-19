@@ -26,7 +26,7 @@ export function buildStrip({ statuses, playingIndex, max } = {}) {
     const states = [];
     for (let i = from; i <= to; i += 1) {
       let state = statuses[i];
-      if (i === playing) state = 'playing';
+      if (i === playing && state !== 'generating') state = 'playing';
       else if (state === 'ready' && i < playing) state = 'played';
       states.push(state);
     }

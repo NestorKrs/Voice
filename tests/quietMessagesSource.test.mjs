@@ -72,6 +72,6 @@ test('the status bar keeps the log and colours only the error entries', () => {
   assert.ok(theme.includes('option:focus-visible'), 'the dropdown option focus style is not a ring and stays');
 });
 
-test('the logEvent caller count includes the new Stop button', () => {
-  assert.equal((app.match(/logEvent\(/g) || []).length, 134);
+test('the logEvent caller count includes the new Stop and Resume refusal logs', () => {
+  assert.equal((app.match(/logEvent\(/g) || []).length, 135, 'the stop log and the refusal log are counted');
 });

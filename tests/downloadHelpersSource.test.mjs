@@ -13,8 +13,8 @@ test('cancelScheduler is defined exactly once', () => {
   assert.equal(count('const cancelScheduler ='), 1);
 });
 
-test('cancelScheduler is called at each extracted site', () => {
-  assert.equal(count('cancelScheduler();'), 5);
+test('cancelScheduler is called at each remaining extracted site (Stop no longer detaches)', () => {
+  assert.equal(count('cancelScheduler();'), 4);
 });
 
 test('downloadBlob is defined exactly once', () => {

@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 2
+Counter: 3
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-19 | 0.2.347-beta | v0.2.347-beta | review fix for the chip-only generation feedback: Stop keeps the scheduler attached, Resume refuses with a message when there is nothing to resume, the cancelled note shows the resume hint, the top-bar hint moved into the provider title, the generating chip is tinted with a dashed resume outline; 2463/0 |
 | 2026-12-19 | 0.2.346-beta | v0.2.346-beta | part chip progress line and stop/resume toggle: generating chip carries a 3px sweeping line and a stop/play control; footer Stop and CANCELLED/Resume removed; paused/cap/error note is one dim 12px line; 2453/0 |
 | 2026-12-18 | 0.2.345-beta | v0.2.345-beta | review fix batch 20261218-6: generation progress line above the write footer, Stop handler reuse, scheduler abort returns the in-flight chunk to queued; 2444/0 |
 | 2026-12-18 | 0.2.339-beta | v0.2.339-beta | batch 20261218-2: chunk cards replaced by a grouped chunk strip (Play/Download/Retry, hide rules, tests); 2400/0; dead ChunkList/chunkRow modules retained with their tests |

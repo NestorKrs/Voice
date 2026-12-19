@@ -13,6 +13,7 @@ import { alignTimeMap } from './alignMap.js';
 import { extractPauses, hasPauses } from './pauseMarkers.js';
 import { applyPauses, mapPausesToSpoken } from './pauseApply.js';
 import { createScheduler } from './scheduler.js';
+import { resumeDecision } from './resumePlan.js';
 import { stripWithMap, stripDirectives } from './directives.js';
 import { createServices } from './wiring.js';
 import { createPlayerEngine } from './playerEngine.js';
@@ -704,6 +705,13 @@ export default function App() {
   const handleResume = async () => {
     stopSelectionAudio();
     logEvent('Resume pressed');
+    const d = resumeDecision({ hasScheduler: Boolean(schedulerRef.current), state: schedState.state });
+    if (!d.ok) {
+      setJobError(d.message);
+      logEvent(d.message);
+      return;
+    }
+    setJobError('');
     try {
       if (schedulerRef.current) {
         schedulerRef.current.setPlayhead(playerState.index);
@@ -2286,16 +2294,19 @@ export default function App() {
   ];
 
   const handleStopGeneration = () => {
-    cancelScheduler();
+    try {
+      if (schedulerRef.current) schedulerRef.current.cancel();
+    } catch (e) {
+      setJobError(e && e.message ? e.message : 'error');
+    }
     logEvent('Generation stopped');
   };
 
-  const canResume = ['paused', 'cancelled', 'waiting_reset', 'error'].includes(schedState.state);
   const busyIndex = schedState.chunks.findIndex((c) => c && c.status === 'generating');
   const firstUnreadyIndex = schedState.chunks.findIndex((c) => c && c.status !== 'ready' && c.status !== 'played');
   const chunkControl = busyIndex >= 0
     ? { index: busyIndex, kind: 'stop', onClick: handleStopGeneration }
-    : (canResume && !editorOpen && firstUnreadyIndex >= 0
+    : (resumeDecision({ hasScheduler: Boolean(schedulerRef.current), state: schedState.state }).ok && !editorOpen && firstUnreadyIndex >= 0
       ? { index: firstUnreadyIndex, kind: 'play', onClick: handleResume }
       : null);
 
@@ -2440,11 +2451,10 @@ export default function App() {
       <header className="topbar">
         <span className="title">Voice</span>
         <span className="version">v{APP_VERSION}</span>
-        <select className="provider-select" value={provider.id} onChange={(e) => handleProviderChange(e.target.value)} disabled={switchLocked} title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Choose the voice provider (free models only).'} aria-label="Voice provider">
+        <select className="provider-select" value={provider.id} onChange={(e) => handleProviderChange(e.target.value)} disabled={switchLocked} title={switchLocked ? 'Wait for the request or press Stop on the part.' : 'Choose the voice provider (free models only).'} aria-label="Voice provider">
           {providers.map((p) => (<option key={p.id} value={p.id}>{providerLabel(p)}</option>))}
         </select>
         <span className="topbar-voice" title="Voice">{voiceLabel(provider, settings.voice)}</span>
-        {switchLocked ? <span className="provider-reason">Wait for the request or press Cancel.</span> : null}
         <div className="studio-tabs" role="tablist" aria-label="Studio view">
             <button
               ref={mixerTabRef}
@@ -2579,9 +2589,9 @@ export default function App() {
           {editorPanelShown ? (
             <TextReadView chunk={editorPanelText} mode={editorOpen && (clipView || editorTextIndex !== null) ? 'none' : settings.highlightMode} engineRef={playerEngineRef} chunkIndex={reading ? playerState.index : 0} mapRef={mapRef} textZoom={textZoom} onZoom={setTextZoom} onSelectText={setSelectedChars} onSelectIcon={setSelIcon} staticRange={editorOpen && clipView ? { start: clipView.start, end: clipView.end } : null} />
           ) : null}
-                            {schedState.state !== 'cancelled' && !mixerOpen && (jobError || (noteState && !(editorOpen && schedState.state === 'cancelled'))) ? (
+                            {!mixerOpen && (jobError || schedState.state === 'cancelled' || noteState) ? (
                     <div className="chunk-note">
-                      {jobError ? <span>{jobError}</span> : <span>{'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>}
+                      <span>{jobError ? jobError : schedState.state === 'cancelled' ? 'Generation stopped. Press the play icon on the part to resume.' : 'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>
                     </div>
           ) : null}
 <ChunkFailure text={failure ? failure.text : ''} actions={failure ? failure.actions : []} />
@@ -2679,7 +2689,7 @@ export default function App() {
                   onClick={() => handleProviderChange('fish')}
                   selected={provider.id === 'fish'}
                   disabled={switchLocked}
-                  title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Fish 2.1'}
+                  title={switchLocked ? 'Wait for the request or press Stop on the part.' : 'Fish 2.1'}
                   ariaLabel="Fish 2.1"
                 >
                   Fish 2.1
@@ -2688,7 +2698,7 @@ export default function App() {
                   onClick={() => handleProviderChange('fish-s3')}
                   selected={provider.id === 'fish-s3'}
                   disabled={switchLocked}
-                  title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Fish 3'}
+                  title={switchLocked ? 'Wait for the request or press Stop on the part.' : 'Fish 3'}
                   ariaLabel="Fish 3"
                 >
                   Fish 3
@@ -2697,7 +2707,7 @@ export default function App() {
                   onClick={() => handleProviderChange('heygen')}
                   selected={provider.id === 'heygen'}
                   disabled={switchLocked}
-                  title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'HeyGen'}
+                  title={switchLocked ? 'Wait for the request or press Stop on the part.' : 'HeyGen'}
                   ariaLabel="HeyGen"
                 >
                   HeyGen
@@ -2706,14 +2716,14 @@ export default function App() {
                   onClick={() => handleProviderChange('kokoro')}
                   selected={provider.id === 'kokoro'}
                   disabled={switchLocked}
-                  title={switchLocked ? 'Wait for the current request to finish, or press Cancel.' : 'Kokoro - Local'}
+                  title={switchLocked ? 'Wait for the request or press Stop on the part.' : 'Kokoro - Local'}
                   ariaLabel="Kokoro - Local"
                 >
                   Kokoro - Local
                 </TextToggle>
               </div>
             </div>
-            {switchLocked ? <span className="provider-reason">Wait for the request or press Cancel.</span> : null}
+            {switchLocked ? <span className="provider-reason">Wait for the request or press Stop on the part.</span> : null}
             <div className="settings-row voice-row">
               <div className="row-text"><span className="row-label">Voice ({voiceRowLabel})</span></div>
               {namedVoices.length ? (
