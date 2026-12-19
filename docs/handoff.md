@@ -1,28 +1,36 @@
-# Handoff — 20261218-6 and follow-up
+# Handoff — 20261219 wrap-up
 
-Status: 0.2.345-beta, 2444/0. Batch 20261218-6 was HALTED at task 5; the review blocker (the progress line above the write footer) is fixed in 0.2.345. Counter 1. Before-copies: /root/outbox/review/20261218-6/before. Review card for the batch: t_a99044f9 (Luna). This FIX card (t_a55e9318) is a FIX, so it has no review card.
+Status: 0.2.345-beta, 2444/0, counter 1. Batch 20261218-6 is HALTED at task 5 in docs/batch.md; its review blocker is fixed in 0.2.345. This session was a wrap-up only: no code, no version bump, README and CHANGELOG left as they are.
 
-## What shipped
-- Task 1: docs/patch-diagnosis.md (94 lines), a-i with file:line, 8 Risks, Proposal. Nothing else touched, no npm test.
-- Task 2: focus rings gone (one safety block in App.css, tap highlight off, moz-focus-inner reset); new eventLevel.js makes StatusBar show only the latest error while the log keeps every event with .event-error, and PlayerBar shows an error notice only; Script is the third switcher, the Text chevron renders only while the clip editor is open, the Text head right cluster is one .text-head-right div, the Clip Editor subtitle reads "Script". 12 assertions retargeted across 8 test files.
-- Task 3: tagsFor sorts case-insensitively with localeCompare(base); one-flex-line rows (name then Insert, gap 10, padding 6px 10px); voice select capped at 104px; .slash-tabs.library-tabs nowrap compact; drawer 320px in both orders. New tests/libraryOrderCompact.test.mjs; three retarget files.
-- Task 4: Stop generation button in the write footer (title/aria-label "Stop generation", disabled unless generating/running) calls cancelScheduler and logs "Generation stopped"; state 'cancelled'. Two invariants retargeted (cancelScheduler 4->5, logEvent 133->134).
-- Task 5: the progress line above the write footer is fixed in 0.2.345 (ChunkBusy "Generating part N..." with Stop, directly above ChunkFailure; the footer Stop reuses one handler; the scheduler returns the in-flight chunk to queued on abort so the line clears). The batch's chip sweep (the old generating border pulse) is still open; the progress line was the review blocker.
-- Follow-up: .find-btn is 18x18 (same as the search icon); the Tag library search opens from the same 18px search icon and uses the .find-input styling with no arrows; the library drawer is 336px (about 5% wider than 320px) so category words no longer cut. Three test files retargeted from 320px to 336px.
-- 0.2.344-beta: added the missing searchOpen state in LibraryPanel (the app crashed with ReferenceError without it); drawer and library-search measurement evidence added to the follow-up packet.
+## What was done
+- Version check: package.json 0.2.345-beta, first CHANGELOG entry 0.2.345-beta - 2026-12-18, old handoff also 0.2.345 — no gap in the range.
+- One unfiltered npm test: 2444 tests, 10 suites, 2444 pass, 0 fail, 0 cancelled/skipped/todo (about 20.4 s).
+- Rewrote this handoff whole; docs/backup-log.md still reads Counter: 1.
+- Carried forward from 0.2.345: the generation progress line above the write footer (ChunkBusy "Generating part N..." with Stop directly above ChunkFailure, one footer Stop handler, the scheduler returns the in-flight chunk to queued on abort); the 0.2.344 LibraryPanel searchOpen fix; the 18px find arrows and the 336px Tag library drawer.
 
-## Version / bookkeeping
-- Before 0.2.344-beta, after 0.2.345-beta (PATCH +1, this FIX). The handoff said 0.2.343 while package.json/CHANGELOG/backup-log had 0.2.344 from the searchOpen fix; the handoff is now aligned to 0.2.345.
-- CHANGELOG.md has the 0.2.345-beta section. Counter 1 in docs/backup-log.md.
+## Verified
+- npm test, unfiltered, full suite: 2444/0 (raw block in the report).
+- This handoff written and line-counted with wc -l (see the report).
 
-## Next steps for 20261218-7
+## Not verified — the owner must test live
+- The app in a real browser: after a generation Stop the progress line and footer Stop clear, but the strip chip still reads "playing" while the player stays on part 1; the scheduler chunk itself is "queued" (tests/generationStop.test.mjs). A player-pause-on-cancel change would be needed for the chip to read queued.
+- The 18px arrows are source-only (the Find panel is disabled while the text is empty). The 336px drawer and the 279x32 library search were browser-measured at 1920x1080/1600x900/1366x768.
+- Lint and the build are the owner's vship gates; the sandbox runs neither.
+
+## Known bugs / open
+- The batch's chip sweep is still the old .chunk-seg.generating pulse; the indeterminate top sweep and the pulse removal are not done.
+- The chip-after-Stop reading "playing" (above).
+
+## Open decisions
+- Batch 20261218-7 is not started; the four next steps below are the direction, the owner chooses.
+- Whether to pause the player on generation cancel so the strip chip reads queued (not done).
+
+## Next steps in order
 1. Merge Mixer and the clip editor into one editing view with one timeline, and drop the Reader panel concept.
 2. Canvas colours from CSS variables.
 3. Palette tuning.
 4. One signature motion piece.
 
-## Known bugs / open
-- The batch's chip sweep is still the old .chunk-seg.generating pulse; the indeterminate top sweep and the pulse removal are not done.
-- In the browser, after the generation Stop the progress line and footer Stop clear, but the strip chip still reads "playing" because the player stays on part 1; the scheduler chunk itself is "queued" (new tests/generationStop.test.mjs). A player-pause-on-cancel change would be needed for the chip to read queued.
-- 0.2.344-beta: added the missing searchOpen state in LibraryPanel (the app crashed with ReferenceError without it); drawer and library-search measurement evidence added to the follow-up packet.
-- Build passes and the progress line was checked in a headless browser with mocked speech; lint is the owner's vship gate. The 18px arrows are source-only (the Find panel is disabled while the text is empty); the 336px drawer and the 279x32 library search are browser-measured at 1920x1080/1600x900/1366x768.
+## Files not yet committed
+- No git in the sandbox (.git is not synced), so commit state is not checkable here; on the P75 `git status --short` is the record. Nothing changed this session, so the change record is the mtime listing plus that status.
+- This handoff is the only file touched this session.
