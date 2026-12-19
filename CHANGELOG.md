@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.345-beta - 2026-12-18
+- Review fix for batch 20261218-6: the generation progress line above the write footer (ChunkBusy "Generating part N..." with Stop, directly above ChunkFailure), the footer Stop reuses one cancel handler, and the scheduler returns the in-flight chunk to queued on abort so the line clears; 2444/0.
+
 ## 0.2.344-beta - 2026-12-18
 - FIX: added the missing searchOpen state to LibraryPanel (the app crashed with ReferenceError without it); the drawer measurement evidence for the follow-up review.
 
