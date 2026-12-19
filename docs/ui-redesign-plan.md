@@ -24,14 +24,11 @@ Direction: "matte console". Flat matte surfaces, thin lines, one raised-edge hig
 
 ## What this batch did
 
-Task 1 (read-only): docs/ui-inventory.md, the full style inventory.
-Task 2: two literals replaced with var(--danger) and var(--accent-text); no custom property value changed; the :root block is byte-identical to before.
+Task 1 (read-only): docs/ui-inventory.md, the full style inventory. Task 2: two literals replaced with var(--danger) and var(--accent-text); no custom property value changed; the :root block is byte-identical to before.
 Task 3: palette/radius/elevation/type tokens, the Instrument Sans @font-face, body on --font-ui, and 20 mono rules on the text areas, inputs, timecodes, counters, slider pills, clip name fields and the status bar/event log.
 Task 4: panels, panel labels, shared buttons and icon buttons, on-state rules, primary actions, the mode switch and slash tabs, drawer inputs, the slider track, and the three popovers.
 Task 5: motion tokens, transitions on the task 4 controls, the pop-in keyframes for the slash menu and shortcuts panel, and the reduced-motion block.
-Task 6: this file and the handoff.
-
-Status: all six tasks DONE. 2384 pass, 0 fail.
+Task 6: this file and the handoff. Status: all six tasks DONE. 2384 pass, 0 fail.
 
 ## Chunk strip (batch 20261218-2, 0.2.339-beta)
 
@@ -58,4 +55,7 @@ Quiet messages: a pure eventLevel(message) (error word list, else info, non-stri
 Script and switcher: the section is called Script (not Editor), identifiers, classes and log strings unchanged; the chevron renders only while the clip editor is open; the Text head right cluster is one div.text-head-right (margin-left auto, flex, gap 8) holding the find group (open only), the find icon and the Tag button so the find icon sits at the far right, and the arrow buttons use the same icon class, size and stroke as the search and Tag buttons; the switcher is Mixer, Clip editor, Script, Script selected when neither is open, never disabled, title "Back to the script", clicking closes whichever is open; the Mixer and clip editor head Close buttons are gone while the Tag library Close stays, and Escape behaviour is unchanged.
 Tag library: tagsFor sorted case-insensitively with localeCompare(base) in every category and All (manifest untouched, tab order unchanged); rows are one flex line, name then Insert, gap 10, no margin-left auto, padding 6px 10px, whole row still the play target; the gender tabs and voice select share one row (select max-width 104px, ellipsis, margin-left auto) and the category tabs share one nowrap row (padding 3px, tabs 4px 7px at 11px, gap 2px, min-width 0) using only .slash-tabs.library-tabs; the drawer is 320px in both panel orders.
 Generation: while generating the chip gets a 2px indeterminate top sweep (::before, linear-gradient of var(--accent-strong, #6bd1c8) over 40%, 1.2s linear infinite, chip position relative and overflow hidden) and the old border pulse is removed; a line above the footer, directly above the failure line, reads "Generating part N..." with a Stop button on the shared secondary class; Stop cancels the in-flight request and the rest of the job, the chunk returns to queued (never failed, no failure note), cached audio stays, the playhead stays, the status bar logs "Generation stopped", and Narrate resumes from the first chunk that is not ready; the bottom bar Stop still stops playback only, and a sent request still counts.
-Next batches, in order: (1) merge the Mixer and the clip editor into one editing view with direct switching and one timeline, and remove the Reader panel concept; (2) canvas colours from CSS variables; (3) palette tuning; (4) one signature motion piece.
+Next batches, in this order: (1) merge the Mixer and the clip editor into one editing view with direct switching and one timeline, and remove the Reader panel concept; (2) canvas colours from CSS variables; (3) palette tuning; (4) one signature motion piece.
+## 20261219-1 (0.2.348-beta) - editor look and shell, pass 1
+- Tasks 1-5 DONE (2490/0): one head, shared EDITOR_COLORS, edit-timecode/frames/edit-tool, flat clip rows, flat Mixer lane headers/preview; no custom audio popup (OS inputs only).
+- Next pass 2 (structure): clip editor lane layout with a VOICE/duration header and ruler under the timecode, Mixer voice cut markers, clip list under the Mixer lanes, direct switching through one shared timeline, video preview in the same layout, audio popup anchored below its trigger, canvas colours from CSS variables for the rest of the app.
