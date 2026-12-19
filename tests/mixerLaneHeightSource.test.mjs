@@ -30,8 +30,8 @@ test('the lanes wrapper is an equal-height grid', () => {
   assert.ok(wrapper, 'the .mixer-lanes wrapper rule must exist');
   assert.ok(wrapper.includes('display: grid'), 'the wrapper must be display: grid');
   assert.ok(
-    wrapper.includes('grid-template-rows: repeat(var(--mixer-lane-count), minmax(112px, 1fr))'),
-    'the wrapper must share equal minmax(112px, 1fr) rows');
+    wrapper.includes('grid-template-rows: repeat(var(--mixer-lane-count), minmax(123.2px, 1fr))'),
+    'the wrapper must share equal minmax(123.2px, 1fr) rows');
   assert.ok(wrapper.includes('height: 100%'), 'the wrapper must fill its parent');
   assert.ok(wrapper.includes('min-height: 0'), 'the wrapper must have min-height: 0');
   assert.ok(wrapper.includes('overflow: hidden'), 'the wrapper must not scroll');
@@ -77,11 +77,11 @@ test('the wrapper and its height-chain ancestors have min-height: 0', () => {
   }
 });
 
-// Pure arithmetic restating the minmax(112px, 1fr) equal-share rule:
-// each lane is max(112px, available / laneCount), no imported helper.
+// Pure arithmetic restating the minmax(123.2px, 1fr) equal-share rule:
+// each lane is max(123.2px, available / laneCount), no imported helper.
 test('equal lane share arithmetic restates the grid rule', () => {
-  const laneHeight = (total, count) => Math.max(112, total / count);
+  const laneHeight = (total, count) => Math.max(123.2, total / count);
   assert.equal(Math.round(laneHeight(740, 3) * 100) / 100, 246.67, '740 px over 3 lanes is 246.67 px each');
   assert.equal(laneHeight(740, 4), 185, '740 px over 4 lanes is 185 px each');
-  assert.equal(laneHeight(300, 4), 112, '300 px over 4 lanes clamps to the 112 px minimum');
+  assert.equal(laneHeight(300, 4), 123.2, '300 px over 4 lanes clamps to the 123.2 px minimum');
 });

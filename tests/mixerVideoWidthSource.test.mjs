@@ -22,7 +22,7 @@ test('the stage row carries --mixer-video-w and is flex 1 1 0', () => {
   const row = panel.slice(at, at + 300);
   assert.ok(row.includes('ref={stageRowRef}'), 'stage row has a ref');
   assert.ok(row.includes('--mixer-video-w'), 'stage row sets --mixer-video-w');
-  assert.ok(row.includes('computeVideoWidthPx(videoDockWidth, stageRowWidth, 0)'), 'width comes from mixVideoWidth.js with 0 folder width');
+  assert.ok(row.includes('computeVideoWidthPx(videoDockWidth, stageRowWidth, 0, portraitVideo ? portraitPanelWidth : null)'), 'width comes from mixVideoWidth.js with 0 folder width and the portrait cap');
 });
 
 test('.mixer-stage-row CSS is flex 1 1 0', () => {

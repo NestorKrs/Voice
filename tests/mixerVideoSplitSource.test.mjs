@@ -55,7 +55,10 @@ test('the dock content is wrapped in the error boundary with a Remove video fall
   const dockAt = panel.indexOf("className={'mixer-video-dock'");
   assert.ok(dockAt > -1, 'the dock must exist');
   const wrapAt = panel.indexOf('<VideoPanelBoundary', dockAt);
-  assert.ok(wrapAt > dockAt && wrapAt - dockAt < 400, 'the boundary must wrap the dock content');
+  assert.ok(wrapAt > dockAt, 'the boundary must follow the dock opening');
+  const dockEnd = panel.lastIndexOf(': null}', panel.indexOf('mixer-message'));
+  const boundaryEnd = panel.indexOf('</VideoPanelBoundary>', wrapAt);
+  assert.ok(boundaryEnd > wrapAt && boundaryEnd < dockEnd, 'the boundary must close inside the dock');
   assert.ok(panel.includes('onRemove={handleRemoveVideo}'), 'the boundary must offer Remove video');
   assert.ok(boundary.includes('Remove video'), 'the fallback must show a Remove video button');
   assert.ok(boundary.includes('getDerivedStateFromError'), 'the boundary must catch render errors');

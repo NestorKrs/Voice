@@ -75,3 +75,26 @@ test('non-finite reservedPx counts as 0', (t) => {
   assert.deepStrictEqual(videoWidthLimits(1800, NaN), videoWidthLimits(1800, 0));
   assert.deepStrictEqual(videoWidthLimits(1800, Infinity), videoWidthLimits(1800, 0));
 });
+
+test('videoWidthLimits maxPx 280 caps below the 360 floor', (t) => {
+  const { min, max } = videoWidthLimits(1800, 0, 280);
+  assert.strictEqual(min, 280);
+  assert.strictEqual(max, 280);
+  assert.strictEqual(videoWidthPx(0, 1800, 0, 280), 280);
+  assert.strictEqual(videoWidthPx(100, 1800, 0, 280), 280);
+});
+
+test('videoWidthLimits maxPx 500 caps above the floor but below the normal max', (t) => {
+  const { min, max } = videoWidthLimits(1800, 0, 500);
+  assert.strictEqual(min, 360);
+  assert.strictEqual(max, 500);
+  assert.strictEqual(videoWidthPx(0, 1800, 0, 500), 360);
+  assert.strictEqual(videoWidthPx(100, 1800, 0, 500), 500);
+});
+
+test('videoWidthLimits maxPx 1200 leaves the normal max at 900', (t) => {
+  const { min, max } = videoWidthLimits(1800, 0, 1200);
+  assert.strictEqual(min, 360);
+  assert.strictEqual(max, 900);
+  assert.strictEqual(videoWidthPx(100, 1800, 0, 1200), 900);
+});

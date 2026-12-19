@@ -328,7 +328,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         return;
       }
       const dock = dockRef.current;
-      setDockHeight(0);
+      setDockHeight(dock ? lanesRect.height : 0);
       const lastTrack = lanes.lastElementChild;
       const lastLane = lastTrack && lastTrack.children[1];
       if (!dock || !lastLane) return;
@@ -3651,7 +3651,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             onClick={() => setBrowserOpen(!browserOpen)}
           ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
         </div>
-        <div className="mixer-stage-row" ref={stageRowRef} style={videoUrl ? { '--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, 0) + 'px' } : undefined}>
+        <div className="mixer-stage-row" ref={stageRowRef} style={videoUrl ? { '--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, 0, portraitVideo ? portraitPanelWidth : null) + 'px' } : undefined}>
           <div className="mixer-lanes-block">
                 <div className="mixer-rows-area">
                 <div className="mixer-timeline-rows" ref={timelineRef}>
@@ -4038,7 +4038,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         {videoUrl ? (
           <div
             ref={dockRef}
-            className={'mixer-video-dock' + (dockDragOver ? ' drag-over' : '')}
+            className={'mixer-video-dock' + (portraitVideo ? ' mixer-video-dock-portrait' : '') + (dockDragOver ? ' drag-over' : '')}
             style={{ marginTop: dockOffset + 'px', '--mixer-dock-height': dockHeight > 0 ? dockHeight + 'px' : undefined }}
             onDragEnter={onDockDragEnter}
             onDragOver={onDockDragOver}
@@ -4093,7 +4093,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             </div>
             <div className="mixer-video-dock-size-row">
                 <div className="pill-slider mixer-video-dock-size-slider" style={{'--val': videoDockWidth / 100}}>
-                  <input type="range" min="0" max="100" step="1" value={videoDockWidth} onChange={(e) => setVideoDockWidth(Number(e.target.value))} aria-label="Video width" title="Video width" />
+                  <input type="range" min="0" max="100" step="1" value={videoDockWidth} onChange={(e) => setVideoDockWidth(Number(e.target.value))} aria-label="Video width" title={portraitVideo ? 'Portrait video is sized to the lane height.' : 'Video width'} disabled={portraitVideo} />
                   <span className="slider-bubble">Size</span>
                 </div>
               </div>

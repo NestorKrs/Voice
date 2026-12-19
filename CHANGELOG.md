@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.350-beta - 2026-12-19
+- FEAT: Mixer lane minimum raised 10% per lane (112px -> 123.2px) in `grid-template-rows` (`minmax(123.2px, 1fr)`), gaps stay 16px; four lanes go from 496 to 540.8px of lane height. The portrait dock already pins to the lanes height, so the 9:16 dock is 280x540.8 with a 260x440.8 picture and the slider still disabled; 16:9/1:1 docks are 926x540.8 at 1920 (649x540.8 at 1366/1280) with the slider working. 1024 keeps the existing 420px media-query dock (478/514 height, pre-existing) while portrait stays 280x540.8. Tests retargeted from 112 to 123.2; 2495/0.
+
+## 0.2.349-beta - 2026-12-19
+- FIX: Mixer portrait video no longer oversizes. The layout effect pins the portrait dock to the measured lane height, caps the slider width at the computed portrait fill (280px at 1080p), disables the size slider with the reason "Portrait video is sized to the lane height.", and the <=1100px media query no longer forces a 420px dock for portrait; the width helper gained an optional max cap below its 360px floor; 2495/0. Before: 926x1748 dock and 906x1612 picture at slider 100.
+
 ## 0.2.348-beta - 2026-12-19
 - Batch 20261219-1 task 2: one head for both editors (edit-title, shared head-btn, SRT label/aria, Script label), tests/editorHeadSource.test.mjs; 2470/0.
 - Task 3: shared canvas colours (src/editorColors.js, clipDraw literals swapped), edit-timecode, frames and edit-tool, tests/editorColors.test.mjs and editorFrameSource.test.mjs; 2476/0.

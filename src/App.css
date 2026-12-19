@@ -436,7 +436,8 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mixer-range-times { padding-left: 4px; padding-bottom: 2px; line-height: 10px; font-size: 10px; font-family: var(--font-mono); white-space: nowrap; color: var(--accent); font-variant-numeric: tabular-nums; }
 .mixer-range-handle { position: absolute; top: 14px; bottom: 0; width: 8px; margin-left: -4px; background: var(--accent); cursor: ew-resize; touch-action: none; z-index: 6; }
 .mixer-range-zoom { position: absolute; top: auto; bottom: 0; height: 18px; padding: 0 6px; font-size: 11px; line-height: 1; background: var(--panel); color: var(--danger); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; z-index: 6; pointer-events: auto; }
-.mixer-lanes { position: relative; display: grid; grid-template-rows: repeat(var(--mixer-lane-count), minmax(112px, 1fr)); gap: 16px; height: 100%; min-height: 0; overflow: hidden; }
+/* Lanes: 112px min raised 10% (123.2px) for the owner's taller-lane request; gaps stay 16px. */
+.mixer-lanes { position: relative; display: grid; grid-template-rows: repeat(var(--mixer-lane-count), minmax(123.2px, 1fr)); gap: 16px; height: 100%; min-height: 0; overflow: hidden; }
 .mixer-track-row.mixer-track-muted .mixer-lane { opacity: 0.45; }
 .mixer-volume { flex: none; width: 140px; margin: 0; }
 .mixer-volume-muted { opacity: 0.5; }
@@ -520,6 +521,8 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mixer-video-drop-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(0, 0, 0, 0.68); color: #fff; font-size: 13px; text-align: center; border-radius: 4px; pointer-events: none; }
 .mixer-video-dock-error { position: absolute; left: 8px; right: 8px; bottom: 6px; color: var(--danger); font-size: 11px; background: rgba(0, 0, 0, 0.72); padding: 4px 6px; border-radius: 3px; }
 .mixer-video-dock { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 8px; padding: 8px; background: var(--bg-app, #0e1013); border: 1px solid var(--line, #262b32); border-radius: var(--radius, 8px); min-width: 280px; width: var(--mixer-video-w); flex: 0 0 var(--mixer-video-w); align-self: stretch; height: var(--mixer-dock-height, auto); }
+/* The portrait fill width must beat the <=1100px 420px cap below. */
+.mixer-video-dock.mixer-video-dock-portrait { width: var(--mixer-video-w); flex-basis: var(--mixer-video-w); }
 .mixer-video-dock.drag-over { border: 1px solid var(--accent); background: var(--accent-fill); }
 .mixer-video-dock-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint, #6a7078); }
 .mixer-video-dock-size-row { display: flex; align-items: center; gap: 8px; min-width: 0; }

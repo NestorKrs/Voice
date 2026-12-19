@@ -113,7 +113,7 @@ test('the old width classes are gone and the dock has no hardcoded max-width cap
   assert.equal((css.match(/\.mixer-video-dock-[sml]\s*\{/g) || []).length, 0, 'App.css must not define a size class');
   assert.ok(css.includes('var(--mixer-video-w)'), 'the dock width comes from the video width variable');
   assert.ok(!css.includes('max-width: 45%'), 'dock has no hardcoded max-width cap');
-  assert.ok(panel.includes("'--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, 0)"), 'the slider drives the video width variable');
+  assert.ok(panel.includes("'--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, 0, portraitVideo ? portraitPanelWidth : null)"), 'the slider drives the video width variable');
 });
 
 test('the frame fills the stage and the video fills it with object-fit contain', () => {

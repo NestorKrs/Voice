@@ -113,7 +113,7 @@ test('the video header carries Replace/Remove and the video box corner carries F
 test('the dock width comes from the video width variable with no hardcoded cap and the slider drives it', () => {
   assert.ok(css.includes('var(--mixer-video-w)'), 'the dock width comes from the video width variable');
   assert.ok(!css.includes('max-width: 45%'), 'dock has no hardcoded max-width cap');
-  assert.ok(panel.includes("'--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, 0)"), 'the slider drives the video width variable');
+  assert.ok(panel.includes("'--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, 0, portraitVideo ? portraitPanelWidth : null)"), 'the slider drives the video width variable');
   for (const name of ['.mixer-video-dock-s {', '.mixer-video-dock-m {', '.mixer-video-dock-l {', '.video-rail', '.video-rail-collapsed', '.video-rail-panel', '.video-rail-action']) {
     assert.equal(css.includes(name), false, 'App.css must not define ' + name);
   }
