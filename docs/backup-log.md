@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 1
+Counter: 2
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-19 | 0.2.349-beta | v0.2.349-beta | Mixer portrait dock capped to the lane height, slider disabled with reason, <=1100px cap fixed, width helper max cap; 2495/0 |
 | 2026-12-19 | 0.2.348-beta | v0.2.348-beta | batch 20261219-1 tasks 2-5: one head, shared canvas colours, edit-timecode/frames/tools, flat clip rows, flat Mixer lane headers and preview; 2490/0 |
 | 2026-12-19 | 0.2.347-beta | v0.2.347-beta | review fix for the chip-only generation feedback: Stop keeps the scheduler attached, Resume refuses with a message when there is nothing to resume, the cancelled note shows the resume hint, the top-bar hint moved into the provider title, the generating chip is tinted with a dashed resume outline; 2463/0 |
 | 2026-12-19 | 0.2.346-beta | v0.2.346-beta | part chip progress line and stop/resume toggle: generating chip carries a 3px sweeping line and a stop/play control; footer Stop and CANCELLED/Resume removed; paused/cap/error note is one dim 12px line; 2453/0 |
