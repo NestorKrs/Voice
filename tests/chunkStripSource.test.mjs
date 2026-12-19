@@ -33,7 +33,8 @@ test('ChunkStrip labels single chunks and groups with the Part word and no selec
 test('App.css defines each new selector once', () => {
   const selectors = [
     '.chunk-strip',
-    '.chunk-seg.generating',
+    '.chunk-seg-generating',
+    '.chunk-seg-generating::before',
     '.chunk-seg.ready',
     '.chunk-seg.played',
     '.chunk-seg.playing',
@@ -49,7 +50,11 @@ test('App.css defines each new selector once', () => {
   for (const selector of selectors) {
     assert.equal(ruleLines(selector).length, 1, selector + ' appears once');
   }
-  assert.equal(css.split('\n').filter((line) => line.trim().startsWith('@keyframes chunk-pulse {')).length, 1, 'keyframes once');
+  assert.equal(css.split('\n').filter((line) => line.trim().startsWith('@keyframes chunk-sweep {')).length, 1, 'keyframes once');
+  const baseCss = css.slice(0, css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  const countRule = (source, selector) => source.split('\n').filter((line) => line.trim().startsWith(selector + ' ')).length;
+  assert.equal(countRule(baseCss, '.chunk-seg-generating::after'), 1, 'the base bar rule appears once outside reduced motion');
+  assert.equal(countRule(css, '.chunk-seg-generating::after'), 2, 'the base and reduced-motion bar rules');
 });
 
 test('App.css paints the playing fill, the failed colour and drops the focus ring', () => {
@@ -58,8 +63,8 @@ test('App.css paints the playing fill, the failed colour and drops the focus rin
   assert.ok(css.includes('var(--fail, #e5484d)'), 'failed colour');
   assert.ok(css.includes('*:focus, *:focus-visible { outline: none !important; }'), 'one safety rule removes the focus ring');
   assert.ok(!css.includes('.chunk-seg:focus-visible'), 'the chip has no focus ring');
-  assert.ok(css.includes('chunk-pulse 1.6s ease-in-out infinite'), 'slow pulse');
-  assert.ok(css.includes('50% { opacity: 0.6; }'), 'pulse reaches 0.6');
+  assert.ok(css.includes('animation: chunk-sweep 1.2s linear infinite'), 'the sweep animation');
+  assert.ok(css.includes('@keyframes chunk-sweep { from { left: -40%; } to { left: 100%; } }'), 'the sweep moves from left -40% to 100%');
   const base = css.split('\n').filter((line) => line.trim() === '.chunk-seg { position: relative; flex: 0 1 64px; min-width: 4px; overflow: hidden; height: 24px; padding: 0 4px; border: 1px solid var(--line, #262b32); border-radius: 6px; cursor: pointer; background: var(--bg-raised, #1c2025); color: var(--text-faint, #6a7078); font-size: 11px; font-family: inherit; line-height: 1; white-space: nowrap; }');
   assert.equal(base.length, 1, 'base chip rule once');
   assert.ok(css.includes('.chunk-seg-part { flex-basis: 64px; }'), 'part basis');

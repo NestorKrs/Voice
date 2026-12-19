@@ -38,7 +38,7 @@ import { ShortcutsPanel } from './ShortcutsPanel.jsx';
 import { nudgeTarget } from './seekNudge.js';
 import ClipEditor from './ClipEditor.jsx';
 import ChunkStrip from './ChunkStrip.jsx';
-import { ChunkBusy, ChunkFailure } from './ChunkStrip.jsx';
+import { ChunkFailure } from './ChunkStrip.jsx';
 import DownloadMenu from './DownloadMenu.jsx';
 import { TextReadView } from './TextReadView.jsx';
 import PlayerBar from './PlayerBar.jsx';
@@ -2290,11 +2290,14 @@ export default function App() {
     logEvent('Generation stopped');
   };
 
+  const canResume = ['paused', 'cancelled', 'waiting_reset', 'error'].includes(schedState.state);
   const busyIndex = schedState.chunks.findIndex((c) => c && c.status === 'generating');
-  const busy = busyIndex >= 0 ? {
-    text: 'Generating part ' + (busyIndex + 1) + '...',
-    actions: [{ key: 'stop', label: 'Stop', onClick: handleStopGeneration, disabled: false, title: undefined }],
-  } : null;
+  const firstUnreadyIndex = schedState.chunks.findIndex((c) => c && c.status !== 'ready' && c.status !== 'played');
+  const chunkControl = busyIndex >= 0
+    ? { index: busyIndex, kind: 'stop', onClick: handleStopGeneration }
+    : (canResume && !editorOpen && firstUnreadyIndex >= 0
+      ? { index: firstUnreadyIndex, kind: 'play', onClick: handleResume }
+      : null);
 
   const panelClass = (id, extra) =>
     'panel ' + extra + (dragId === id ? ' dragging' : '') + (drop && drop.id === id ? ' drop-' + drop.side : '');
@@ -2322,10 +2325,8 @@ export default function App() {
     return loadMixerVoice(scopeId);
   };
   const canPause = jobLive && (schedState.state === 'generating' || schedState.state === 'idle');
-  const canResume = ['paused', 'cancelled', 'waiting_reset', 'error'].includes(schedState.state);
   const canCancel = jobLive && ['generating', 'idle', 'paused'].includes(schedState.state);
   const pauseReason = canPause ? 'Stop making new audio. The request in progress finishes. Audio already made keeps playing.' : (!jobLive ? 'No job yet. Press Narrate.' : 'Nothing to pause (' + stateWord + ').');
-  const resumeReason = canResume ? 'Continue making audio from the chunk that is playing now.' : 'Nothing to resume (' + stateWord + ').';
   const cancelReason = canCancel ? 'Stop the job. Audio already made is kept.' : (!jobLive ? 'No job yet.' : 'Nothing to cancel (' + stateWord + ').');
   const stripStatuses = chunks.map((chunk, i) => {
     const entry = schedState.chunks[i];
@@ -2578,17 +2579,14 @@ export default function App() {
           {editorPanelShown ? (
             <TextReadView chunk={editorPanelText} mode={editorOpen && (clipView || editorTextIndex !== null) ? 'none' : settings.highlightMode} engineRef={playerEngineRef} chunkIndex={reading ? playerState.index : 0} mapRef={mapRef} textZoom={textZoom} onZoom={setTextZoom} onSelectText={setSelectedChars} onSelectIcon={setSelIcon} staticRange={editorOpen && clipView ? { start: clipView.start, end: clipView.end } : null} />
           ) : null}
-                            {(jobError || (noteState && !(editorOpen && schedState.state === 'cancelled'))) && !mixerOpen ? (
-                    <div className={'job-note' + (jobError || schedState.state === 'error' ? ' job-note-error' : '')}>
-                      {jobError ? <span>{jobError}</span> : <span>{schedState.state === 'cancelled' ? 'CANCELLED' : 'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>}
-                      {canResume && !editorOpen ? <div className="reader-actions"><button disabled={!canResume} title={resumeReason} onClick={handleResume}>Resume</button></div> : null}
+                            {schedState.state !== 'cancelled' && !mixerOpen && (jobError || (noteState && !(editorOpen && schedState.state === 'cancelled'))) ? (
+                    <div className="chunk-note">
+                      {jobError ? <span>{jobError}</span> : <span>{'PAUSED (chunk #' + (schedState.chunks.findIndex((c) => c && c.status !== 'ready') + 1 || playerState.index + 1) + ')'}{schedState.state === 'waiting_reset' ? ' - ' + new Date(schedState.resetAt).toLocaleString() : ''}{schedState.state === 'error' && schedState.note ? ' - ' + schedState.note : (schedState.state === 'error' && firstChunkError ? ' - ' + firstChunkError : '')}</span>}
                     </div>
           ) : null}
-{busy ? <ChunkBusy text={busy.text} actions={busy.actions} /> : null}
 <ChunkFailure text={failure ? failure.text : ''} actions={failure ? failure.actions : []} />
           <div className="row write-footer">
-            <ChunkStrip segments={stripSegments} progress={stripProgress} onSelect={(index) => rowJump(index)} />
-            <button type="button" className="icon-btn" title="Stop generation" aria-label="Stop generation" disabled={schedState.state !== 'generating' && schedState.state !== 'running'} onClick={handleStopGeneration}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7h10v10H7z"/></svg></button>
+            <ChunkStrip segments={stripSegments} progress={stripProgress} onSelect={(index) => rowJump(index)} control={chunkControl} />
             <span style={{ flex: 1 }} />
             <DownloadMenu items={downloadItems} />
             <button className="icon-btn" title="Load file (.txt .md)" aria-label="Load file" onClick={() => fileInputRef.current && fileInputRef.current.click()}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></button>

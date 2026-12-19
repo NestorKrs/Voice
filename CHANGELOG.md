@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.346-beta - 2026-12-19
+- Generation feedback moved onto the part chips: the generating chip carries a 3px sweeping progress line and a stop/resume control, the footer Stop button and the CANCELLED panel with its Resume button are gone, and the paused/cap/error note is one dim 12px line; 2453/0.
+
 ## 0.2.345-beta - 2026-12-18
 - Review fix for batch 20261218-6: the generation progress line above the write footer (ChunkBusy "Generating part N..." with Stop, directly above ChunkFailure), the footer Stop reuses one cancel handler, and the scheduler returns the in-flight chunk to queued on abort so the line clears; 2444/0.
 

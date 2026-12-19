@@ -721,14 +721,13 @@ test('restore-on-open feeds saved names and fades into the editor', () => {
   assert.ok(restore.includes('fadesRef.current = nextFades') && restore.includes('setFades(nextFades)'), 'fades reach the ref and state');
 });
 
-test('the Reader note Resume button is hidden only while the clip editor is open', () => {
+test('the Reader note is one plain line and the Resume handler still works', () => {
   const lines = appSource.split('\n');
-  assert.ok(appSource.includes("(jobError || (noteState && !(editorOpen && schedState.state === 'cancelled')))"), 'the cancelled note panel is hidden while the editor is open');
-  assert.ok(appSource.includes("'PAUSED (chunk #'") && appSource.includes('job-note-error'), 'paused, cap and error notes stay visible');
-  const noteLine = lines.find((line) => line.includes('>Resume</button>'));
-  assert.ok(noteLine, 'the Resume button is still in the Reader note strip');
-  assert.ok(noteLine.includes('{canResume && !editorOpen ? <div className="reader-actions">'), 'the note render is gated on the editor being closed');
-  assert.ok(noteLine.includes('title={resumeReason}') && noteLine.includes('onClick={handleResume}'), 'the note strip keeps its reason and handler');
+  assert.ok(appSource.includes("'PAUSED (chunk #'") && appSource.includes('chunk-note'), 'paused and error notes stay visible as one line');
+  assert.ok(appSource.includes("!(editorOpen && schedState.state === 'cancelled')"), 'the note keeps its editor/cancelled condition');
+  assert.ok(!appSource.includes('CANCELLED'), 'the cancelled label is gone');
+  assert.ok(!appSource.includes('reader-actions'), 'the big Resume button is gone');
+  assert.ok(appSource.includes("schedState.state !== 'cancelled'"), 'the cancelled state renders nothing');
   const start = lines.findIndex((line) => line.startsWith('  const handleResume ='));
   let end = start;
   while (end < lines.length && !/^  };$/.test(lines[end])) end += 1;

@@ -42,29 +42,20 @@ test('cancel while a chunk is in flight returns that chunk to queued with no fai
   assert.equal(calls, 1, 'no request starts after the cancel');
 });
 
-test('the progress line is a named component that renders its text and Stop action, and the app puts it above the failure line', () => {
+test('the footer Stop button is gone and the chip carries the stop control', () => {
   const component = readFileSync(new URL('../src/ChunkStrip.jsx', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-  assert.ok(component.includes('export function ChunkBusy'), 'ChunkBusy is exported');
-  assert.ok(component.includes('if (!text) return null;'), 'ChunkBusy renders null without text');
-  assert.ok(component.includes('className="chunk-busy"'), 'ChunkBusy uses the chunk-busy class');
-  assert.ok(component.includes('btn-secondary'), 'ChunkBusy uses the shared secondary button class');
-
-  assert.ok(app.includes('import { ChunkBusy, ChunkFailure }'), 'App.jsx imports ChunkBusy');
-  assert.ok(app.includes('const busyIndex = schedState.chunks.findIndex'), 'the first generating chunk drives the line');
-  assert.ok(app.includes("'Generating part ' + (busyIndex + 1) + '...'"), 'the line reads Generating part N...');
-  assert.ok(app.includes('const handleStopGeneration = () => {'), 'one stop handler');
-  assert.ok(app.includes('onClick={handleStopGeneration}'), 'the footer Stop reuses the handler');
-
-  const busy = app.indexOf('<ChunkBusy text={busy.text} actions={busy.actions} />');
-  const failure = app.indexOf('<ChunkFailure');
-  assert.ok(busy > 0, 'ChunkBusy is rendered');
-  assert.ok(busy < failure, 'ChunkBusy renders directly above ChunkFailure');
-
-  assert.equal(css.split('\n').filter((line) => line.trim().startsWith('.chunk-busy {')).length, 1, '.chunk-busy defined once');
-  assert.equal(css.split('\n').filter((line) => line.trim().startsWith('.chunk-busy > span {')).length, 1, '.chunk-busy span defined once');
-  assert.ok(css.includes('.app.mixer-mode .text-panel .chunk-busy'), 'hidden in Mixer mode');
-  assert.ok(css.includes('.app:has(.reader-panel.library-open) .text-panel .chunk-busy'), 'hidden in the Tag library');
+  assert.ok(!component.includes('export function ChunkBusy'), 'ChunkBusy is no longer exported');
+  assert.ok(!app.includes('ChunkBusy'), 'App.jsx has no ChunkBusy');
+  assert.ok(app.includes('import { ChunkFailure }'), 'App.jsx imports only ChunkFailure');
+  assert.ok(!app.includes('title="Stop generation"'), 'the footer square Stop button is gone');
+  assert.ok(app.includes('control={chunkControl}'), 'ChunkStrip gets the control');
+  const block = app.slice(app.indexOf('const chunkControl ='), app.indexOf('const panelClass'));
+  assert.ok(block.includes("kind: 'stop'") && block.includes("kind: 'play'"), 'the control has stop and play kinds');
+  assert.ok(block.includes('onClick: handleStopGeneration'), 'the stop action is the handler');
+  assert.ok(block.includes('onClick: handleResume'), 'the play action is the resume handler');
+  assert.ok(!css.includes('.chunk-busy'), 'the chunk-busy CSS is gone');
+  assert.ok(css.includes('animation: chunk-sweep 1.2s linear infinite'), 'the generating chip sweeps');
 });

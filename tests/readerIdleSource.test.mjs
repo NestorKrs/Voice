@@ -33,7 +33,7 @@ test('the reader-idle hide rule hides the panel, handles and grips once, plus th
 });
 
 test('the note strip is in the Text footer before ChunkFailure and not inside the Reader', () => {
-  const note = app.indexOf('job-note');
+  const note = app.indexOf('chunk-note');
   const failure = app.indexOf('<ChunkFailure');
   const reader = app.indexOf("panelClass('reader'");
   assert.ok(note > 0, 'the note strip exists');
@@ -41,7 +41,7 @@ test('the note strip is in the Text footer before ChunkFailure and not inside th
   assert.ok(reader > 0, 'the Reader panel exists');
   assert.ok(note < failure, 'the note strip renders before ChunkFailure');
   assert.ok(failure < reader, 'the Reader panel opens after the footer');
-  assert.ok(app.lastIndexOf('job-note') < reader, 'no note strip inside the Reader panel JSX');
+  assert.ok(app.lastIndexOf('chunk-note') < reader, 'no note strip inside the Reader panel JSX');
 });
 
 test('the Tag library button sits in the Text head and is the only library button', () => {

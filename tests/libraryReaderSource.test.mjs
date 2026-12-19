@@ -29,9 +29,9 @@ test('the chunk list and Download card are not rendered while library is open', 
 });
 
 test('the Reader note strip is outside the conditional', () => {
-  // The job-note (errors, paused/cap messages, Resume) should render regardless of libraryOpen
-  const jobNoteMatches = [...app.matchAll(/job-note/g)];
-  assert.ok(jobNoteMatches.length > 0, 'job-note must exist in App.jsx');
+  // The chunk-note (errors, paused/cap messages) should render regardless of libraryOpen
+  const noteMatches = [...app.matchAll(/chunk-note/g)];
+  assert.ok(noteMatches.length > 0, 'chunk-note must exist in App.jsx');
 });
 
 test('libraryOpen never adds editor-mode', () => {
