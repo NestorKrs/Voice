@@ -24,6 +24,14 @@
 
 The clip editor gets the same lane layout as the Mixer: a lane header column with VOICE and its duration, the same ruler under the timecode, and the clip list docked under the Mixer lanes so one view can cut and mix. The Mixer voice lane shows the cut markers. Clip editor and Mixer switch directly through one shared timeline instead of only through Script. The video lane preview moves into the same layout. The audio popup, if built, anchors below its trigger; canvas colours come from CSS variables for the rest of the app.
 
+## Pass 2 built (20261220-1, 0.2.354-beta, 2536/0)
+- Lane header column: --lane-head-w declared once on .app (208px) and used by the Mixer's ruler-row, ruler-spacer, track-row, playhead-layer and range-area; the clip timeline is a two-column grid with a ruler spacer and a VOICE/duration head left, and the timecode/ruler/waveform right. One .edit-lane-head rule covers all four Mixer lane heads and the clip head. tests/editorLaneHeadSource.test.mjs.
+- Cut markers: new src/markerOverlay.js (pure, numbered over the whole sorted list, view-filtered, frozen input); App.jsx loads the saved markers read-only per Mixer scope with the same store/key and passes cutMarkers; the Mixer voice lane renders .edit-cutmarks/.edit-cutmark from markerOverlay at the current view. tests/markerOverlay.test.mjs and tests/mixerCutMarksSource.test.mjs.
+- Straight switching: switchStudio(target) in App.jsx drives the Mixer, Clip editor and Script tabs in one click; the other-mode reason is gone from those segments and their real reasons stay. tests/studioSwitchSource.test.mjs plus retargeted switch/studio-text tests.
+- Narrow clip list: .clip-list is a container and @container (max-width: 700px) shrinks the name column to 120px minimum, hides the times span and reuses --clip-actions-w on .clip-select-all. tests/narrowClipListSource.test.mjs.
+- The audio popup step is SKIPPED: no audio popup exists (hidden OS file inputs only). The Mixer shortcuts group already existed and was verified, not duplicated.
+## What is left
+Mixer settings are not saved (trim, fades, offset, loop, duck); one shared timeline with the clip list docked under the Mixer lanes; the video lane preview in the same layout; canvas colours from CSS variables for the rest of the app; a signature motion piece chosen by the owner; palette tuning after live use. The audio popup remains unbuilt because the code has none, and the opener optional argument was not needed (the existing force flag covers the stale read).
 ## Guardrails
 
 - Never edit scheduler, wiring, speechClient, playerEngine, mixEngine/mixCore/mixPlan/mixDuck/mixExport, clipPlayer/clipCuts/clipView/clipFades/clipExport/waveformPeaks, or any pointer/zoom/drag/cut/trim/fade/loop/duck/export/playback logic.

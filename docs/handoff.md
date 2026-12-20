@@ -1,48 +1,44 @@
-# Handoff — 20261219 Editor consistency patch
+# Handoff — 20261220 Editor unification, pass 2 (structure)
 
-Status: 0.2.352-beta, 2520/0 before the 02:52 edit; FIX 20261220-1 is partial: Select all aligned (66px) and the drag/drop wash/bar source use `var(--accent, #4fa9a2)`, but the Script slide still overshoots (615/703) and is NOT fixed; counter 5. This session completed batch 20261219-2 tasks 1-5 (Task 6 this handoff). Batch 20261219-1 tasks 1-5 are DONE (0.2.348-beta). No speech, logic, scheduling, playback, pointer, zoom, drag, cut, trim, fade, loop, duck or export logic was touched; the removed undo/redo/zoom buttons were UI only, the zoomBy/applySpan/minSpan helpers were only used by those buttons, and wheel zoom still calls zoomAt.
+Status: 0.2.354-beta, 2536/0 before the final bookkeeping; batch 20261220-1 tasks 1-5 DONE (Task 1 read-only, Tasks 2-5 code + source tests, Task 6 docs). The audio popup step is SKIPPED: no audio popup exists in the code (the Mixer uses hidden OS file inputs), so nothing was repositioned. The Mixer shortcuts group already existed, so Task 5 step 3 verified it instead of duplicating. Counter 1. Batch 20261219-2 tasks 1-5 are DONE (0.2.351-beta); 20261219-1 tasks 1-5 are DONE (0.2.348-beta). No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/duck/export or pointer/zoom logic was touched.
 
 ## What was done
 
-- Task 1 (read-only): docs/editor-patch-diagnosis.md (71 lines, under the 130 limit) with answers a-k, Risks and the Proposal for tasks 2-5.
-- Task 2: src/editorTicks.js (rulerTicks) plus tests/editorTicks.test.mjs and tests/editorRulerSource.test.mjs; ClipEditor renders an edit-ruler row (20px, pointer-events none) above the waveform from the current view; the Mixer playhead is DOM and gained a CSS-only 8px triangle handle; EDITOR_COLORS.marker is #e9b25f and playhead stays #ff6f6f; the clip playhead CSS uses var(--signal, #ff6f6f). No hex literal in the ClipEditor playhead/marker code.
-- Task 3: removed the undo, redo, zoom-out and zoom-in buttons from the clip tool row (keyboard Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y and wheel zoom stay; zoomBy/applySpan/minSpan were only used by the buttons and are gone); the Tag library button is conditional on !editorOpen in App.jsx; the empty mixer-chip-spacer is gone and .mixer-chip-row is one column; selects use var(--font-ui), 13px, 32px; the clip footer and Script stats say "part"/"parts", the dropdowns "Part N"; the head square buttons were not present (diagnosis h). Tests retargeted.
-- Task 4: the clip row is a grid with a 40% name column clamped 180-420px, a 1fr free track and a 76px nowrap right-aligned duration column; dragged rows get a 30% accent wash plus a 3px left bar and drop targets 20%, both 10px corners; the Script slide is one 220ms grid-template-columns transition with no overshoot and none while .columns.resizing, and the old panel transition/4px nudge is gone; the Select all switch is pushed to the row's right edge. tests/clipListSlideSource.test.mjs (5).
-- Task 5: removed the head "Send to Mixer" button, its sendToMixer handler, the onSendToMixer prop and the App pass-through; the per-row "Push voice to Mixer lane" icon is unchanged and still works (diagnosis a: the head and per-row paths were both wired, the per-row path closes the editor and opens the Mixer). tests/sendToMixerSource.test.mjs (1) and the retargeted mixerBlocks/studioTabs/editorHead tests.
-- Bookkeeping: version 0.2.351-beta, CHANGELOG entry, backup-log counter 4 + row, this handoff, editor-unify-plan and ui-redesign-plan updated.
+- Task 1 (read-only): docs/editor-structure-diagnosis.md (100 lines, under the 130 limit) with answers a-j, Risks (max 8) and Proposal (max 12) for tasks 2-5. It records that the "collapse square in the Reader head" premise is wrong (only .text-panel-collapse at App.jsx:2514) and that no audio popup exists.
+- Task 2: --lane-head-w declared once on .app (App.css root, 208px) and used by the Mixer's ruler-row, ruler-spacer, track-row, playhead-layer and range-area; .edit-lane-head is one shared rule applied to all four Mixer lane heads and the clip editor's VOICE head (label + total duration, no slider/mute); the clip timeline is a two-column grid (clip-timeline-grid/clip-lane-left/clip-lane-right, ruler spacer + VOICE head left, timecode/ruler/waveform right). New tests/editorLaneHeadSource.test.mjs (4).
+- Task 3: new src/markerOverlay.js (pure, numbered over the whole sorted list, view-filtered, no mutation); App.jsx loads the saved markers read-only per Mixer scope with the same store/key and passes cutMarkers to MixerPanel; the voice lane renders .edit-cutmarks/.edit-cutmark from markerOverlay at the current view; App.css one shared rule set with pointer-events none. New tests/markerOverlay.test.mjs (5) and tests/mixerCutMarksSource.test.mjs (3).
+- Task 4: switchStudio(target) in App.jsx drives the Mixer, Clip editor and Script tabs (closes the other mode and opens the target in one click); the other-mode reason is gone from those two segments and their real reasons (playing, no ready, mobile, download) stay; the existing openMixer(force) flag covers the same-event stale read, so no new opener argument was needed (see Unsure). New tests/studioSwitchSource.test.mjs (2) and retargeted headerSwitchFrontPageSource, editorMixerSwitchSource, studioTabsSource, studioTextDrawerSource, clipEditorSource and mixerLayoutSource assertions.
+- Task 5: narrow clip list -- .clip-list is a container (container-type: inline-size) and @container (max-width: 700px) shrinks the name column to minmax(120px, min(320px, 40%, calc(100% - 324px))), hides the times span (7th child) and keeps --clip-actions-w on .clip-select-all; new tests/narrowClipListSource.test.mjs (2). The audio popup step is SKIPPED (no popup); no rule was invented. The Mixer group already existed and was verified by the existing token test; no duplicate group was added.
+- Bookkeeping: version 0.2.354-beta, CHANGELOG entry, backup-log counter 1 + row, this handoff, editor-unify-plan and ui-redesign-plan updated.
 
 ## Verified
 
-- Unfiltered `npm test`: 2520 tests, 10 suites, 2520 pass, 0 fail, 0 cancelled/skipped/todo (~22.5 s).
-- `npx vite build --outDir /tmp/dist-check --emptyOutDir` succeeds (146 modules; only the pre-existing >500 kB chunk warning).
-- Retargeted tests: clipRowLookSource (grid + reorder/drop rules), clipEditorSource (drag rules, grid, 76px column), clipRowPlaySource (drag rules), editorModeSource (reduced-motion .columns), mixerBlocksSource (per-row push, no head button), studioTabsSource (head order, no Send to Mixer), editorHeadSource (no Send to Mixer, two head buttons), mixerTrackRowsSource and mixerVideoLayoutSource (chip row one column, ruler still 208px).
-- node --check on changed .js/.mjs files clean; the JSX/CSS build compiles.
-- Not browser-measured: colour, layout, hover, pointer, animation and audio cannot be proven in this sandbox (the batch says so); the owner's vship build/live browser is the real check.
+- Unfiltered `npm test`: 2536 tests, 10 suites, 2536 pass, 0 fail, 0 cancelled/skipped/todo (~23 s).
+- `npx vite build --outDir /tmp/dist-check --emptyOutDir` succeeds (only the pre-existing >500 kB chunk warning).
+- node --check / build on the new .js and the edited .jsx/.css; the JSX/CSS build compiles.
+- Retargeted tests: headerSwitchFrontPageSource, editorMixerSwitchSource, studioTabsSource, studioTextDrawerSource, clipEditorSource, mixerLayoutSource, mixerPushSource, mixerSourcesSource, mixerShellSource, mixerTrackRowsSource, mixerTrackLayoutSource, mixerTrackHeadersSource, mixerVideoLayoutSource, mixerRangeSource, mixerTimelineSource, mixerVideoRailSource, clipListSlideSource, clipRowLookSource and the new editorLaneHeadSource, markerOverlay, mixerCutMarksSource, narrowClipListSource and studioSwitchSource.
+- Not browser-measured: no post-change browser run (the harness exited 2 before these edits and was not re-run); the lane header alignment, the cut marks' left edges and the 1024 clip-list containment are not proven by numbers here. The owner's vship build and live browser are the real check.
 
 ## Not verified — the owner must test live
 
-- Real browser: the clip row name column (40%, 180-420), the 76px duration on a long clip, the 30%/20% drag washes and the 3px bar, the Select all switch at the right edge, and the Script slide (220ms, no jump/overshoot, handles immediate) at desktop and phone widths.
-- The per-row push still opens the Mixer with one clip; the head no longer offers Send to Mixer by design.
-- The Mixer timecode now spans the full chip row (one column) instead of the old 208px spacer column.
+- The lane header column aligned with the Mixer's and the ruler/waveform in the same position at five widths, and clicks/drags on the ruler still landing under the pointer.
+- The cut marks appearing in the Mixer voice lane after cutting in the clip editor, following zoom/scroll, and not intercepting lane clicks.
+- The one-click Clip editor <-> Mixer switch keeping the scope and the exact disabled titles when there is no audio.
+- The 1024 clip rows staying inside the list with the delete button visible and the Select all switch aligned.
+- The audio popup: none exists, so the 6px below/flip behaviour is untested by design.
 
 ## Known gaps
 
-- The clip editor still has no lane header column; Mixer and Clip editor still switch only through Script; the cut marker colour is a first pass (one constant in editorColors.js); the audio popup is still not built (OS file inputs only).
-- 1024 non-portrait Mixer dock height is the pre-existing media-query content height, not pinned to the lanes.
+- Mixer settings are not saved (trim, fades, offset, loop, duck); one shared timeline with the clip list docked under the lanes, the video lane preview in the same layout, canvas colours from CSS variables for the rest of the app, a signature motion piece and palette tuning are still open.
+- The audio popup step and the opener optional argument were skipped (no popup; the force flag covers the stale read).
+- The 1024 non-portrait Mixer dock height remains the pre-existing media-query height.
 
 ## Live-test list
 
-- Clip editor: a time ruler with labels above the waveform follows zoom/scroll like the Mixer's; the playhead is coral with a small triangle handle and the cut markers/numbers are amber; undo/redo/zoom keys and wheel zoom work without their buttons; the tool row shows loop, table, align and trash only; no Tag library button in the clip editor, still there in plain Script; the head has no square button and no Send to Mixer; the timecode sits at the same height in both editors; the dropdowns use the UI font; "Part/part/parts" replace "chunk" visibly; empty Music and SFX lanes look the same; clip names are ~40% wide, clicking empty row area plays, the third row's duration stays on one line; dragging shows a stronger highlight on the dragged row and the drop target; opening/closing the Script panel slides smoothly with no jump/reflow/overshoot and handles follow immediately; there is no Send to Mixer button and the per-row push still pushes; cuts, fades, markers, M key, scrub, trim, loop, duck, file drop, video and export work as before; the phone layout is unchanged; the Requests counter never changes.
+- Clip editor: a VOICE header column on the left with the label and total duration, aligned with the Mixer's; the ruler and waveform sit where the Mixer's do; clicks/drags on the ruler still land under the pointer; after cutting in the clip editor and switching to the Mixer, amber numbered cut marks appear in the voice lane at the right places, follow zoom/scroll, and clicks in the lane still work; the switcher goes Clip editor <-> Mixer in one click, keeps the scope when it can, and the segments are disabled with their exact reason when there is no audio; at ~1024 with the Script panel open the rows stay inside the list, the delete is visible and the Select all switch lines up; the keyboard shortcuts panel shows the Mixer group with only working keys; cuts, fades, markers, M, scrub, trim, loop, duck, file drop, video and export work as before; the Script view, chunk strip and Tag library are unchanged; the Requests counter never changes.
 
 ## Open decisions
 
-- None new; the batch made every design decision. The 1024 non-portrait dock height and the pass 2 structure order are still open as in the previous handoff.
-
-## Next steps in order
-
-1. Fix the Script slide overshoot (615/703) — the 20261220-1 packet is blocked on it; then the review packet/card for this batch (Luna), then the owner's vship build and live browser checks.
-2. Pass 2 structure: clip editor lane header, Mixer voice cut markers, one shared timeline with direct switching, clip list under the Mixer lanes, video preview in the same layout, audio popup anchored below its trigger.
-
-## Files not yet committed
+- None new; the batch made every design decision. The pass 2 structure order and the popup step remain as listed in the batch.
 
 - No git in the sandbox (.git is not synced); the owner commits from his machine. Nothing outside /workspace/voice was written.
