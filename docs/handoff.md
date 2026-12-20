@@ -1,51 +1,47 @@
-# Handoff — 20261219 Mixer lane +10% and portrait cap
+# Handoff — 20261219 Editor consistency patch
 
-Status: 0.2.350-beta, 2495/0, counter 3. This session implemented the owner's +10% lane minimum and kept the portrait cap from 0.2.349-beta. Batch 20261219-1 tasks 1-5 are DONE (0.2.348-beta). No speech, logic, scheduling, playback, pointer, zoom, drag, cut, trim, fade, loop, duck or export logic was touched.
+Status: 0.2.352-beta, 2520/0 before the 02:52 edit; FIX 20261220-1 is partial: Select all aligned (66px) and the drag/drop wash/bar source use `var(--accent, #4fa9a2)`, but the Script slide still overshoots (615/703) and is NOT fixed; counter 5. This session completed batch 20261219-2 tasks 1-5 (Task 6 this handoff). Batch 20261219-1 tasks 1-5 are DONE (0.2.348-beta). No speech, logic, scheduling, playback, pointer, zoom, drag, cut, trim, fade, loop, duck or export logic was touched; the removed undo/redo/zoom buttons were UI only, the zoomBy/applySpan/minSpan helpers were only used by those buttons, and wheel zoom still calls zoomAt.
 
 ## What was done
 
-- Task 8 (this handoff): `.mixer-lanes` grid minimum changed from 112px to 123.2px per lane (`minmax(123.2px, 1fr)`), gaps stay 16px. Four lanes go from 4x112+3x16=496 to 4x123.2+3x16=540.8 (+44.8px; the lane content height is 40% taller, the block span about 9% taller because the gaps are fixed). The portrait dock already pins to the lanes height, so the 9:16 dock is 280x540.8 with a 260x440.8 picture and the slider still disabled. 16:9/1:1 docks are 926x540.8 at 1920 (649x540.8 at 1366/1280) with the slider working. At 1024 the existing 420px media-query dock stays (478/514 height for landscape/square, pre-existing) while portrait stays 280x540.8.
-- Tests: retargeted the four source assertions from 112 to 123.2 (`mixerVisualSource`, `mixerLaneHeightSource`, `mixerVideoRailSource`, and the pure arithmetic clamp in `mixerLaneHeightSource`). `npm test` 2495/0.
-- Bookkeeping: version 0.2.350-beta, CHANGELOG entry, backup-log counter 3 + row, this handoff.
+- Task 1 (read-only): docs/editor-patch-diagnosis.md (71 lines, under the 130 limit) with answers a-k, Risks and the Proposal for tasks 2-5.
+- Task 2: src/editorTicks.js (rulerTicks) plus tests/editorTicks.test.mjs and tests/editorRulerSource.test.mjs; ClipEditor renders an edit-ruler row (20px, pointer-events none) above the waveform from the current view; the Mixer playhead is DOM and gained a CSS-only 8px triangle handle; EDITOR_COLORS.marker is #e9b25f and playhead stays #ff6f6f; the clip playhead CSS uses var(--signal, #ff6f6f). No hex literal in the ClipEditor playhead/marker code.
+- Task 3: removed the undo, redo, zoom-out and zoom-in buttons from the clip tool row (keyboard Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y and wheel zoom stay; zoomBy/applySpan/minSpan were only used by the buttons and are gone); the Tag library button is conditional on !editorOpen in App.jsx; the empty mixer-chip-spacer is gone and .mixer-chip-row is one column; selects use var(--font-ui), 13px, 32px; the clip footer and Script stats say "part"/"parts", the dropdowns "Part N"; the head square buttons were not present (diagnosis h). Tests retargeted.
+- Task 4: the clip row is a grid with a 40% name column clamped 180-420px, a 1fr free track and a 76px nowrap right-aligned duration column; dragged rows get a 30% accent wash plus a 3px left bar and drop targets 20%, both 10px corners; the Script slide is one 220ms grid-template-columns transition with no overshoot and none while .columns.resizing, and the old panel transition/4px nudge is gone; the Select all switch is pushed to the row's right edge. tests/clipListSlideSource.test.mjs (5).
+- Task 5: removed the head "Send to Mixer" button, its sendToMixer handler, the onSendToMixer prop and the App pass-through; the per-row "Push voice to Mixer lane" icon is unchanged and still works (diagnosis a: the head and per-row paths were both wired, the per-row path closes the editor and opens the Mixer). tests/sendToMixerSource.test.mjs (1) and the retargeted mixerBlocks/studioTabs/editorHead tests.
+- Bookkeeping: version 0.2.351-beta, CHANGELOG entry, backup-log counter 4 + row, this handoff, editor-unify-plan and ui-redesign-plan updated.
 
 ## Verified
 
-- Unfiltered `npm test`: 2495 tests, 10 suites, 2495 pass, 0 fail, 0 cancelled/skipped/todo (about 22.0 s).
-- `npx vite build --outDir /tmp/dist-check3` succeeds.
-- Browser (Playwright preview, real files, corrected format-aware measure script): 1920/1366/1280/1024, 3 formats, default/slider0/slider100 states. Portrait: dock 280x540.8, video 260x440.8, slider disabled at every viewport; lanes 123.2, lanes block 540.8, docScroll == innerH, overflowX 0. Landscape/square at 1920: dock 926x540.8, video 906x418.2 (16:9) / 906x442.6 (1:1); at 1366/1280 dock 649/606x540.8, video 629x406.5/586x410.3 (16:9) and 629x429.3/586x428.6 (1:1); slider enabled, dock height equals lanes block. 1024 landscape/square: dock 420x478/514 (existing media-query content height, pre-existing; before the 10% it was 420x478 against 496 lanes), video 400x364/400x400; portrait 1024 is 280x540.8/260x440.8. The 1024 non-portrait dock height is a pre-existing media-query behavior, not a 10% regression.
-- `wc -l`: handoff under 80; changed test files normal; `node --check` clean on the changed .js files.
+- Unfiltered `npm test`: 2520 tests, 10 suites, 2520 pass, 0 fail, 0 cancelled/skipped/todo (~22.5 s).
+- `npx vite build --outDir /tmp/dist-check --emptyOutDir` succeeds (146 modules; only the pre-existing >500 kB chunk warning).
+- Retargeted tests: clipRowLookSource (grid + reorder/drop rules), clipEditorSource (drag rules, grid, 76px column), clipRowPlaySource (drag rules), editorModeSource (reduced-motion .columns), mixerBlocksSource (per-row push, no head button), studioTabsSource (head order, no Send to Mixer), editorHeadSource (no Send to Mixer, two head buttons), mixerTrackRowsSource and mixerVideoLayoutSource (chip row one column, ruler still 208px).
+- node --check on changed .js/.mjs files clean; the JSX/CSS build compiles.
+- Not browser-measured: colour, layout, hover, pointer, animation and audio cannot be proven in this sandbox (the batch says so); the owner's vship build/live browser is the real check.
 
 ## Not verified — the owner must test live
 
-- `.jsx`/`.css` are not compiled in this sandbox; the owner's `vship` build/live browser is the real check. `npm run build`/`lint`/`dev` were not run (no network/system-wide install allowed).
-- Real browser chrome height changes availableHeight, so exact 280/260/440.8 can shift by a pixel or two; the cap/lane logic is the invariant.
-- The 1024 non-portrait dock height (478/514) is the pre-existing media-query content height, not pinned to the 540.8 lanes; the portrait 1024 dock is pinned. If the owner wants all formats pinned at 1024, that is a separate media-query fix.
-- The cap review card t_3fea1968 is running; the FIX card t_b9c83e13 had the measure.cjs/measure-before/after evidence and is still being closed. The 10% review packet/card is the follow-up.
+- Real browser: the clip row name column (40%, 180-420), the 76px duration on a long clip, the 30%/20% drag washes and the 3px bar, the Select all switch at the right edge, and the Script slide (220ms, no jump/overshoot, handles immediate) at desktop and phone widths.
+- The per-row push still opens the Mixer with one clip; the head no longer offers Send to Mixer by design.
+- The Mixer timecode now spans the full chip row (one column) instead of the old 208px spacer column.
 
 ## Known gaps
 
-- Pass 2 items from the editor-unification plan are still pending: the clip editor's ruler/lane header column, the Mixer voice lane cut markers, the shared timeline/direct switching, and the video lane preview moving into that layout.
-- The portrait slider is disabled; no free resize while a portrait video is loaded.
-- 1024 non-portrait dock height is not pinned to the lanes height (pre-existing media-query behavior).
+- The clip editor still has no lane header column; Mixer and Clip editor still switch only through Script; the cut marker colour is a first pass (one constant in editorColors.js); the audio popup is still not built (OS file inputs only).
+- 1024 non-portrait Mixer dock height is the pre-existing media-query content height, not pinned to the lanes.
 
 ## Live-test list
 
-- Load a 9:16 video at 1920/1366/1280/1024: the dock is 280 wide, 540.8 tall, the picture 260x440.8, the slider disabled with the reason tooltip; nothing doubles to 926 wide or grows past the lanes.
-- Load 16:9 and 1:1: at 1920/1366/1280 the dock is 926/649/606 x 540.8 and the slider moves 0→100; at 1024 the existing 420px dock remains (478/514 height, pre-existing) with the slider working.
-- The lanes are 123.2px each with 16px gaps; the lane block is 540.8px; the page does not scroll horizontally and the document height equals the viewport at the measured sizes.
-- No overlap with the player bar/seat area; the lanes and dock stay inside their row.
+- Clip editor: a time ruler with labels above the waveform follows zoom/scroll like the Mixer's; the playhead is coral with a small triangle handle and the cut markers/numbers are amber; undo/redo/zoom keys and wheel zoom work without their buttons; the tool row shows loop, table, align and trash only; no Tag library button in the clip editor, still there in plain Script; the head has no square button and no Send to Mixer; the timecode sits at the same height in both editors; the dropdowns use the UI font; "Part/part/parts" replace "chunk" visibly; empty Music and SFX lanes look the same; clip names are ~40% wide, clicking empty row area plays, the third row's duration stays on one line; dragging shows a stronger highlight on the dragged row and the drop target; opening/closing the Script panel slides smoothly with no jump/reflow/overshoot and handles follow immediately; there is no Send to Mixer button and the per-row push still pushes; cuts, fades, markers, M key, scrub, trim, loop, duck, file drop, video and export work as before; the phone layout is unchanged; the Requests counter never changes.
 
 ## Open decisions
 
-- The owner's 40% lane-content gain is implemented as a 10% per-lane minimum; the block span gain is 9% (44.8px) because the 16px gaps are fixed. Scaling the gaps or reducing chrome would be needed for a full 40% block gain. The owner accepted the 10% per lane.
-- 1024 non-portrait dock height: keep the pre-existing media-query content height, or pin it to the lanes height like portrait. Owner's call.
-- Pass 2 (structure) order from the editor-unification plan.
+- None new; the batch made every design decision. The 1024 non-portrait dock height and the pass 2 structure order are still open as in the previous handoff.
 
 ## Next steps in order
 
-1. Wait for/close the cap review card t_3fea1968 and the FIX card t_b9c83e13; the 10% review packet/card is the follow-up.
-2. If the owner wants the 1024 non-portrait dock pinned, add the height to the <=1100px media-query rule and re-measure.
-3. Pass 2: the clip editor lane layout, Mixer cut markers, shared timeline, and video preview in the same layout.
+1. Fix the Script slide overshoot (615/703) — the 20261220-1 packet is blocked on it; then the review packet/card for this batch (Luna), then the owner's vship build and live browser checks.
+2. Pass 2 structure: clip editor lane header, Mixer voice cut markers, one shared timeline with direct switching, clip list under the Mixer lanes, video preview in the same layout, audio popup anchored below its trigger.
 
 ## Files not yet committed
 

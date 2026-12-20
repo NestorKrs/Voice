@@ -1,5 +1,5 @@
 Batch ID: 20261219-2
-Status: READY
+Status: DONE 0.2.351-beta 2026-12-20
 
 Editor consistency patch: one ruler and one playhead look in both editors, tool row and head cleanup, shorter clip names with a stronger drag highlight, a smooth script panel slide, Send to Mixer removed or fixed, "Part" wording. Six tasks in order. Dependencies: tasks 2, 3, 4 and 5 need 1. Every design decision is made below. Do not ask. Halt on the first failure (Batch mode halt rule).
 Start version: read package.json first; expect 0.2.350-beta or higher. The bump at the end is that version plus one PATCH if any code task finished.
