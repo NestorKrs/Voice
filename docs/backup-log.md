@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 3
+Counter: 0
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-21 | 0.2.356-beta | v0.2.356-beta | backup made; batch 20261221-2 task 3: docked audio library under the Mixer lanes, old popup removed, 16 tests retargeted and 15 retired, 2561/0; review fix: measure.cjs and raw per-viewport geometry |
 | 2026-12-20 | 0.2.356-beta | v0.2.356-beta | batch 20261220-2 task 2: pure audio library modules (filter/sort/view, recursive scan, peak queue) and 23 tests; 2569/0; batch halted at task 3 on the 20-test rewrite cap (30 popup + 8 video tests read the removed popup) |
 | 2026-12-20 | 0.2.355-beta | v0.2.355-beta | batch 20261221-1: clip editor parity proof, 2546/0, 140/140 |
 | 2026-12-20 | 0.2.354-beta | v0.2.354-beta | batch 20261220-1 tasks 1-5: lane header column and shared --lane-head-w, read-only Mixer cut markers with a pure overlay helper, switchStudio direct switching with retargeted switch tests, 700px container query for the clip list; audio popup skipped (none exists); 2536/0; build clean |
