@@ -138,7 +138,7 @@ test('the timer chip sits in the wave-area grid, above the lanes', () => {
   const chipAt = panel.indexOf('className="mixer-chip-row"');
   const lanesAt = panel.indexOf('className="mixer-lanes-wrap"');
   const rulerRowAt = panel.indexOf('className="mixer-ruler-row"');
-  const rulerAt = panel.indexOf('className="mixer-ruler"');
+  const rulerAt = panel.indexOf('className="mixer-ruler edit-ruler"');
   assert.ok(chipAt > rowsAt, 'the chip row is inside the timeline rows');
   assert.ok(chipAt < lanesAt, 'the chip row is above the lanes wrap');
   assert.ok(rulerRowAt > lanesAt, 'the ruler row is inside the lanes wrap');

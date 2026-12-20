@@ -7,7 +7,7 @@ const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('the Mixer renders the clip editor timer class before the ruler', () => {
   const timer = panel.indexOf('className="edit-timecode"');
-  const ruler = panel.indexOf('className="mixer-ruler"');
+  const ruler = panel.indexOf('className="mixer-ruler edit-ruler"');
   assert.ok(timer > -1, 'expected the clip-time timer');
   assert.ok(ruler > -1, 'expected the mixer ruler');
   assert.ok(timer < ruler, 'the timer must sit above the ruler');

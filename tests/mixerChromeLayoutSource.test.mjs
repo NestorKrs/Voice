@@ -11,7 +11,7 @@ const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 test('the timer chip is inside mixer-timeline-rows, above the lanes, and the ruler sits above the lanes', () => {
   const timelineRows = panel.indexOf('className="mixer-timeline-rows"');
   const lanesWrap = panel.indexOf('className="mixer-lanes-wrap"');
-  const ruler = panel.indexOf('className="mixer-ruler"');
+  const ruler = panel.indexOf('className="mixer-ruler edit-ruler"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const lanes = panel.indexOf('className="mixer-lanes"');
 
@@ -39,7 +39,7 @@ test('mixer-mix-row is inside mixer-timeline-rows, after mixer-lanes', () => {
 });
 
 test('mixer-range-times sits in the ruler row spacer on the ruler line, before the ruler, not absolutely positioned', () => {
-  const ruler = panel.indexOf('className="mixer-ruler"');
+  const ruler = panel.indexOf('className="mixer-ruler edit-ruler"');
   const rangeTimesInRuler = panel.slice(ruler, panel.indexOf('</div>', ruler) + 6).includes('mixer-range-times');
   assert.equal(rangeTimesInRuler, false, 'mixer-range-times must not be inside mixer-ruler');
 
@@ -62,13 +62,14 @@ test('mixer-range-times sits in the ruler row spacer on the ruler line, before t
   assert.match(css, /\.mixer-range-times\s*\{[^}]*font-size:\s*10px/);
 });
 
-test('mixer-lanes-wrap gap is 12', () => {
-  assert.match(css, /\.mixer-lanes-wrap\s*\{[^}]*gap:\s*12px\b/);
+test('mixer-lanes-wrap gap is 6', () => {
+  assert.match(css, /\.mixer-lanes-wrap\s*\{[^}]*gap:\s*6px\b/);
 });
 
 test('the VOICE head stretches and the chip row keeps the readout height', () => {
   assert.match(css, /\.mixer-track-head \{[^}]*align-self: stretch/);
   assert.match(css, /\.mixer-track-head\.is-short \{[^}]*height: auto/);
   assert.match(css, /\.mixer-chip-row \.clip-time-row \{[^}]*height: var\(--mixer-readout-height\)/);
-  assert.match(css, /\.mixer-ruler \{[^}]*height: var\(--mixer-ruler-height\)/);
+  assert.match(css, /\.edit-ruler \{[^}]*height: 20px/);
+  assert.match(css, /\.mixer-ruler \{[^}]*flex: none/);
 });

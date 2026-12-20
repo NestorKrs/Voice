@@ -40,7 +40,7 @@ test('the under-lane controls row is gone', () => {
 
 test('the toolbar row follows the lanes and keeps loop and the range toggle (folder moved to rail)', () => {
   const mixRow = panel.indexOf('className="mixer-mix-row"');
-  const ruler = panel.indexOf('className="mixer-ruler"');
+  const ruler = panel.indexOf('className="mixer-ruler edit-ruler"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const lanes = panel.indexOf('className="mixer-lanes"');
   assert.ok(mixRow > -1 && ruler > -1 && clipTimeRow > -1 && lanes > -1, 'expected all elements');

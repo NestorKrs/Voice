@@ -47,7 +47,7 @@ test('exactly one mixer-timeline-rows container holds the ruler and both wave bo
   const hits = panel.match(/className="mixer-timeline-rows"/g) || [];
   assert.equal(hits.length, 1, 'expected one mixer-timeline-rows container');
   const rows = panel.indexOf('className="mixer-timeline-rows"');
-  const ruler = panel.indexOf('className="mixer-ruler"');
+  const ruler = panel.indexOf('className="mixer-ruler edit-ruler"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const voice = panel.indexOf('ref={voiceCanvasRef}');
   const music = panel.indexOf('ref={musicCanvasRef}');

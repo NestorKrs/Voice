@@ -29,7 +29,7 @@ test('the 208px track row column is the grid and the head stretches', () => {
 
 test('the readout row is before the ruler in the markup', () => {
   const mixRow = panel.indexOf('className="mixer-mix-row"');
-  const ruler = panel.indexOf('className="mixer-ruler"');
+  const ruler = panel.indexOf('className="mixer-ruler edit-ruler"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const lanes = panel.indexOf('className="mixer-lanes"');
   assert.ok(mixRow > -1, 'expected the mix row');

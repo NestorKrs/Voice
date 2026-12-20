@@ -36,10 +36,10 @@ test('lane labels are small uppercase faint labels and values are mono 12px text
   }
 });
 
-test('the lanes are 12px apart with no divider lines between them', () => {
+test('the lanes are 6px apart with no divider lines between them', () => {
   const wrap = rule('.mixer-lanes-wrap');
   assert.ok(wrap, '.mixer-lanes-wrap rule must exist');
-  assert.ok(wrap.includes('gap: 12px'), 'lanes 12px apart');
+  assert.ok(wrap.includes('gap: 6px'), 'lanes 6px apart');
   const head = rule('.mixer-track-head');
   assert.ok(!head.includes('border: 1px'), 'the header is not a divider line');
   assert.equal((css.match(/\.mixer-track-head \{/g) || []).length, 1, 'one header rule');

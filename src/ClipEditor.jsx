@@ -56,6 +56,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const transportSentRef = useRef(0);
   const playheadLineRef = useRef(null);
   const playheadHandleRef = useRef(null);
+  const editRulerPlayheadRef = useRef(null);
   const timeRef = useRef(null);
   const [width, setWidth] = useState(0);
   const [view, setView] = useState(null);
@@ -179,6 +180,13 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     if (playheadHandleRef.current) {
       playheadHandleRef.current.style.display = visible ? '' : 'none';
       playheadHandleRef.current.style.left = x + 'px';
+    }
+    if (editRulerPlayheadRef.current && view) {
+      const span = view.span;
+      const start = view.start;
+      const inside = span > 0 && position >= start && position <= start + span;
+      editRulerPlayheadRef.current.style.display = inside ? 'block' : 'none';
+      editRulerPlayheadRef.current.style.left = (inside ? ((position - start) / span) * 100 : 0) + '%';
     }
   };
   const paintTime = (position) => {
@@ -1327,7 +1335,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             </div>
             <div className="clip-lane-right">
               <div className="edit-ruler">
-            {ticks.map((tick, i) => {
+              <div className="edit-ruler-playhead" ref={editRulerPlayheadRef} aria-hidden="true" />
+              {ticks.map((tick, i) => {
               const left = rate > 0 && view ? ((tick.sec - view.start / rate) / (view.span / rate)) * 100 : 0;
               return (
                 <span key={i} className="edit-tick" style={{ left: left + '%' }}>

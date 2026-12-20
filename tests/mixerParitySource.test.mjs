@@ -37,9 +37,12 @@ test('lane and ruler rules carry the copied clip editor values', () => {
   assert.ok(lane.includes('background: var(--bg-app, #0e1013)'), lane);
   assert.ok(lane.includes('overflow: hidden'), lane);
   const ruler = rule('.mixer-ruler');
-  assert.ok(ruler.includes('height: var(--mixer-ruler-height)'), ruler);
+  assert.ok(ruler.includes('position: relative'), ruler);
+  assert.ok(!ruler.includes('height:'), 'the Mixer ruler height comes from the shared .edit-ruler rule');
+  assert.ok(!ruler.includes('background:'), 'the Mixer ruler background comes from the shared .edit-ruler rule');
   assert.ok(css.includes('--mixer-ruler-height: 20px'), 'the ruler height token keeps the clip editor 20px value');
-  assert.ok(ruler.includes('background: rgba(0, 0, 0, 0.35)'), ruler);
+  assert.ok(rule('.edit-ruler').includes('height: 20px'), 'the shared ruler rule sets the height');
+  assert.ok(rule('.edit-ruler').includes('background: rgba(0, 0, 0, 0.35)'), 'the shared ruler rule sets the band');
   assert.ok(panel.includes('className="edit-timecode"'), 'timer chip reuses edit-timecode');
   assert.equal(panel.includes('mixer-playhead-handle'), false, 'the old ruler handle is gone');
   assert.equal(css.includes('.mixer-playhead-handle'), false, 'the old ruler handle CSS is gone');

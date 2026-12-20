@@ -13,9 +13,9 @@ test('ClipEditor imports rulerTicks and renders edit-ruler before the waveform f
 });
 
 test('edit-ruler CSS exists once with pointer-events none and fixed height', () => {
-  const rule = '.edit-ruler { position: relative; height: 20px; overflow: hidden; pointer-events: none; }';
+  const rule = '.edit-ruler { position: relative; height: 20px; overflow: hidden; pointer-events: none; box-sizing: border-box; background: rgba(0, 0, 0, 0.35); border-bottom: 1px solid var(--line, #262b32); }';
   assert.equal((css.match(/\.edit-ruler\s*\{/g) || []).length, 1, 'exactly one edit-ruler rule');
-  assert.ok(css.includes(rule), 'edit-ruler rule set: relative, 20px, overflow hidden, pointer-events none');
+  assert.ok(css.includes(rule), 'edit-ruler rule set: relative, 20px, overflow hidden, pointer-events none, border-box, the Mixer band and a 1px bottom line');
 });
 
 test('edit-tick labels are positioned absolutely with mono dim text and a strong 1px line', () => {
