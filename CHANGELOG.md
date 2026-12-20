@@ -3,6 +3,7 @@
 ## 0.2.353-beta - 2026-12-20
 
 - Clip row name column capped by the width left after the fixed tracks (180-420px, 40% preference) so the row fits at 1024 and the Select all switch aligns with the delete; hover no longer covers the 30% drag wash; the Script slide sets the final columns value and the fixed text width in one collapse handler; browser proof in docs/clip-list-browser-proof.md; 2520/0.
+- Round 2: the Script slide is a registered --script-w 220ms transition on .sliding (0 collapsed, saved width open, 187-238 ms, no overshoot, text width fixed); the clip row track and the Select all padding share --clip-actions-w; handle drag verified 1920-1280 (1.3-1.9 px) and 1024 (2.4 px); the 1024 switch -90.5 and the 2 px residual are recorded as UNPROVEN; 2520/0.
 
 ## 0.2.352-beta - 2026-12-20
 

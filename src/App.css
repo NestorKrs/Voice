@@ -1,4 +1,9 @@
 /* Voice layout. Colors and the button look live in theme.css. */
+@property --script-w {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 .app { max-width: 100%; display: flex; flex-direction: column; height: calc(100vh - 28px); padding-bottom: 0; }
 .topbar { position: relative; display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: var(--bg-app, #0e1013); border-bottom: 1px solid var(--line); }
 .title { font-weight: 700; font-size: 15px; letter-spacing: 0.02em; }
@@ -345,7 +350,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
     z-index: 101;
 }
 
-.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px; --clip-scrollbar: 8px; --clip-delete-col: 64px; flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 0 12px 12px; }
+.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px; --clip-scrollbar: 8px; --clip-delete-col: 64px; --clip-actions-w: var(--clip-delete-col); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 0 12px 12px; }
 .clip-editor > * { flex: 0 0 auto; }
 .clip-editor > .clip-list { flex: 1 1 auto; }
 .clip-wave canvas { display: block; width: 100%; height: 100%; }
@@ -355,16 +360,14 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .app.mixer-mode .text-panel .chunk-strip,
 .app.mixer-mode .text-panel .write-footer,
 .app.mixer-mode .text-panel .chunk-failure { display: none; }
-.columns:has(.reader-panel.editor-open) { grid-template-columns: minmax(0, 25fr) 12px minmax(0, 75fr) !important; }
-.columns:has(.reader-panel.editor-open[style*="grid-column: 1"]) { grid-template-columns: minmax(0, 75fr) 12px minmax(0, 25fr) !important; }
+.app.editor-mode .columns { grid-template-columns: var(--script-w) 12px minmax(0, 1fr); }
+.app.editor-mode .columns:has(.reader-panel[style*="grid-column: 1"]) { grid-template-columns: minmax(0, 1fr) 12px var(--script-w); }
 .columns:has(.reader-panel.mixer-open) { grid-template-columns: 1fr !important; }
 .columns:has(.reader-panel.mixer-open) > .text-panel, .columns:has(.reader-panel.mixer-open) > .col-handle { display: none; }
 .columns:has(.reader-panel.mixer-open) > .reader-panel,
 .columns:has(.reader-panel.mixer-open) > .reader-panel[style*="grid-column: 1"] { grid-column: 1 / -1 !important; grid-row: auto !important; order: 0 !important; width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; flex: 1 1 100% !important; }
 .reader-panel.mixer-open { grid-column: 1 / -1 !important; width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important; }
-/* Mixer with the Text drawer open: the Text panel takes a third, the Mixer two thirds. */
-.columns:has(.app.text-drawer-open) { grid-template-columns: minmax(0, 25fr) 12px minmax(0, 75fr) !important; }
-.columns:has(.app.text-drawer-open .reader-panel[style*="grid-column: 1"]) { grid-template-columns: minmax(0, 75fr) 12px minmax(0, 25fr) !important; }
+/* Mixer with the Text drawer open: the Text panel is the third track; the template comes from .app.editor-mode .columns. */
 .columns:has(.app.text-drawer-open) > .text-panel { display: flex; }
 .columns:has(.app.text-drawer-open) > .col-handle { display: block; }
 .mixer-panel { --mixer-coral: var(--coral); --mixer-readout-height: 34px; --mixer-ruler-height: 20px; --mixer-collapsed-height: 96px; display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px; }
@@ -584,7 +587,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-wave.slice { cursor: crosshair; }
 .clip-wave.marker-drag { cursor: ew-resize; }
 .clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
-.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-delete-col); align-items: center; gap: 12px; height: 44px; width: 100%; margin-right: 0; padding: 0 8px; background: transparent; border: 0; border-bottom: 1px solid var(--line, #262b32); border-radius: 0; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w); align-items: center; gap: 12px; height: 44px; width: 100%; margin-right: 0; padding: 0 8px; background: transparent; border: 0; border-bottom: 1px solid var(--line, #262b32); border-radius: 0; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 .clip-row.selected { background: color-mix(in srgb, var(--accent, #4fa9a2) 8%, transparent); box-shadow: inset 2px 0 0 var(--accent, #4fa9a2); }
 .clip-row.playing { background: color-mix(in srgb, var(--accent, #4fa9a2) 8%, transparent); box-shadow: inset 2px 0 0 var(--accent, #4fa9a2); }
 .clip-row.playing .clip-name { color: var(--accent-strong, #6bd1c8); }
@@ -610,8 +613,8 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-row:hover .clip-delete, .clip-row:focus-within .clip-delete { opacity: 1; }
 .clip-row:hover .clip-delete:disabled, .clip-row:focus-within .clip-delete:disabled { opacity: 0.35; }
 .clip-delete-confirm { display: inline-flex; align-items: center; gap: 2px; opacity: 1; }
-/* The Select all switch is 40px wide and the delete button 28px; 66px puts the switch's right edge on the delete button's right edge. */
-.clip-select-all { display: flex; align-items: center; gap: 12px; padding-right: 66px; font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }
+/* The Select all switch is 40px wide; --clip-actions-w is the delete column width the row and this padding share. */
+.clip-select-all { display: flex; align-items: center; gap: 12px; padding-right: var(--clip-actions-w); font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }
 .clip-select-count { color: var(--muted); }
 .clip-select-label { color: var(--muted); }
 .clip-select-all .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex: none; margin: 0; margin-left: auto; }
@@ -764,12 +767,11 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .columns:has(.reader-panel.library-open[style*="grid-column: 1"]) { grid-template-columns: 336px 12px minmax(0, 1fr) !important; }
 .app:has(.reader-panel.library-open) .col-handle { display: none; }
 
-/* Studio mode changes animate the shared columns. One transition only, on the
-   container; the panel content is clipped and its width is not animated. */
-.columns { transition: grid-template-columns 220ms var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); }
+/* The Script slide is one --script-w transition on .sliding, only while it runs.
+   At rest and during a handle drag there is no transition, so the panel is immediate. */
+.sliding { transition: --script-w 220ms var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); }
 .columns.resizing { transition: none; }
-.app.editor-mode:not(.text-drawer-open) .columns { grid-template-columns: 36px 12px minmax(0, 1fr) !important; }
-.app.editor-mode:not(.text-drawer-open) .columns > .text-panel { grid-column: 1 !important; padding: 6px 4px; overflow: hidden; }
+.app.editor-mode:not(.text-drawer-open) .columns > .text-panel { grid-column: 1 !important; padding: 0; overflow: hidden; }
 .app.editor-mode:not(.text-drawer-open) .columns > .text-panel > :not(.panel-head) { display: none; }
 .app.editor-mode:not(.text-drawer-open) .columns > .text-panel .panel-title { display: none; }
 .app.editor-mode:not(.text-drawer-open) .columns > .reader-panel { grid-column: 3 !important; width: 100% !important; }

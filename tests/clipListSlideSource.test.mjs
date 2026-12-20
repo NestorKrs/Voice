@@ -17,8 +17,8 @@ const rule = (selector) => {
 test('the clip row gives the name a 40% column clamped to 180-420px and a free track before the right group', () => {
   const row = rule('.clip-row');
   assert.ok(
-    row.includes('grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-delete-col)'),
-    'the row columns are grip, play, 40% name (180-420), free, download, push, times, 76px duration, select, delete'
+    row.includes('grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w)'),
+    'the row columns are grip, play, 40% name (180-420), free, download, push, times, 76px duration, select, shared actions width'
   );
   assert.ok(row.includes('minmax(180px, min(420px, 40%, calc(100% - 465.188px)))'), 'the name column is 40% with a 180px floor and a 420px ceiling');
   assert.equal((row.match(/minmax\(180px, min\(420px, 40%/g) || []).length, 1, 'exactly one name column');
@@ -47,19 +47,20 @@ test('the dragged row gets a 30% wash and a 3px left bar; the drop target 20% an
   assert.ok(!css.includes('var(--clip-row-hl)'), 'the old highlight variable is unused');
 });
 
-test('the Script slide has exactly one 220ms grid-template-columns transition with no overshoot curve', () => {
-  const at = css.indexOf('.columns { transition: grid-template-columns 220ms');
-  assert.notEqual(at, -1, 'the one 220ms columns transition exists');
+test('the Script slide has exactly one 220ms --script-w transition on .sliding with no overshoot curve', () => {
+  const at = css.indexOf('.sliding { transition: --script-w 220ms');
+  assert.notEqual(at, -1, 'the one 220ms script transition exists');
   const end = css.indexOf('}', at);
   const block = css.slice(at, end + 1);
-  assert.equal((block.match(/grid-template-columns\s*220ms/g) || []).length, 1, 'exactly one 220ms grid-template-columns transition');
-  assert.equal((block.match(/transition\s*:/g) || []).length, 1, 'the columns rule has one transition declaration');
+  assert.equal((block.match(/--script-w\s*220ms/g) || []).length, 1, 'exactly one 220ms --script-w transition');
+  assert.equal((block.match(/transition\s*:/g) || []).length, 1, 'the .sliding rule has one transition declaration');
   const curve = block.match(/cubic-bezier\(([^)]+)\)/);
   assert.ok(curve, 'the transition uses an eased curve');
   const values = curve[1].split(',').map((value) => Number(value));
   assert.ok(values.length === 4, 'a cubic-bezier has four values');
   assert.ok(values.every((value) => value >= 0 && value <= 1), 'no overshoot control point: every value is between 0 and 1');
-  assert.equal((css.match(/transition:[^;]*grid-template-columns/g) || []).length, 1, 'no other transition animates the panel width');
+  assert.equal((css.match(/transition:[^;]*--script-w/g) || []).length, 1, 'no other transition animates the Script track');
+  assert.equal((css.match(/transition:[^;]*grid-template-columns/g) || []).length, 0, 'no transition animates the panel width');
 });
 
 test('no second transition or keyframe animates the Script panel width and resizing disables the slide', () => {

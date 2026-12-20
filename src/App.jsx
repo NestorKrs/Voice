@@ -246,6 +246,7 @@ export default function App() {
   const [boxWidth, setBoxWidth] = useState(0);
   const [resizing, setResizing] = useState(false);
   const columnsRef = useRef(null);
+  const slideTimerRef = useRef(null);
   const resizeRef = useRef(null);
   const [playerState, setPlayerState] = useState({ total: 0, index: 0, status: 'stopped', rate: 1, volume: 0.8, buffering: false, position: 0, duration: 0 });
   const playerStateRef = useRef(null);
@@ -401,6 +402,10 @@ export default function App() {
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => () => {
+    if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
   }, []);
 
   const stats = useMemo(() => computeStats({ text, chunkSize: settings.chunkSize, usedToday, dailyLimit: settings.dailyLimit }), [text, settings.chunkSize, usedToday, settings.dailyLimit]);
@@ -1390,6 +1395,8 @@ export default function App() {
 
   const usablePx = usableWidth(boxWidth);
   const shown = boxWidth ? clampWidths(widths, usablePx) : widths;
+  const savedScriptWidth = Math.round((shown.left / 100) * (boxWidth || 0) * 10) / 10;
+  const scriptWidth = textLayout && textLayout.open ? savedScriptWidth : 0;
 
   const commitWidths = (next) => {
     setWidths(next);
@@ -2464,7 +2471,7 @@ export default function App() {
               aria-selected={mixerOpen}
               className="studio-tab"
               title={!mixerOpen ? (playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice') : undefined}
-              onClick={mixerOpen ? () => {} : () => { setStudioTextOpen(false); if (editorOpen) closeClipEditor(); if (libraryOpen) setLibraryOpen(false); openMixer(true); }}
+              onClick={mixerOpen ? () => {} : () => { setStudioTextOpen(false); if (editorOpen) closeClipEditor(); if (libraryOpen) setLibraryOpen(false); openMixer(true); setTextLayout({ open: false }); }}
             >
               Mixer
             </button>
@@ -2475,7 +2482,7 @@ export default function App() {
               aria-selected={editorOpen}
               className="studio-tab"
               title={!editorOpen ? (window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips') : undefined}
-              onClick={editorOpen ? () => {} : () => { setStudioTextOpen(true); if (mixerOpen) closeMixer(); openClipEditor(); }}
+              onClick={editorOpen ? () => {} : () => { setStudioTextOpen(true); if (mixerOpen) closeMixer(); openClipEditor(); setTextLayout({ open: true }); }}
             >
               Clip editor
             </button>
@@ -2485,7 +2492,7 @@ export default function App() {
               aria-selected={!mixerOpen && !editorOpen}
               className="studio-tab"
               title="Back to the script"
-              onClick={() => { if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor(); setStudioTextOpen(true); }}
+              onClick={() => { if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor(); setStudioTextOpen(true); setTextLayout({ open: true }); }}
             >
               Script
             </button>
@@ -2511,27 +2518,28 @@ export default function App() {
       })() : null}
       {/* Closed: the columns own the 36px rail; an inline percentage would animate from the old width for one frame. */}
       <div className={'columns' + (resizing ? ' resizing' : '')} ref={columnsRef} style={
-        editorOpen && !resizing
-          ? textLayout && textLayout.open === studioTextOpen
-            ? {
-                gridTemplateColumns: textLayout.columns,
-                '--text-w': textLayout.contentWidth ? `${textLayout.contentWidth}px` : undefined,
-              }
-            : undefined
+        editorOpen
+          ? {
+              '--script-w': `${scriptWidth}px`,
+              '--text-w': `${savedScriptWidth}px`,
+            }
           : { gridTemplateColumns: columnsTemplate(shown) }
       }>
         <section className={panelClass('text', 'text-panel')} ref={textPanelRef} style={{ gridColumn: order.indexOf('text') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('text')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('text')}>
           <div className="panel-head">
             {editorOpen ? (<button type="button" className="text-panel-collapse" aria-label={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} title={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} aria-expanded={studioTextOpen} onClick={() => {
           const open = !studioTextOpen;
-          const colsEl = columnsRef.current;
-          const contentWidth = colsEl ? Math.round(((colsEl.getBoundingClientRect().width - 12) * 0.25) * 10) / 10 : null;
           setStudioTextOpen(open);
-          setTextLayout({
-            open,
-            columns: open ? columnsTemplate(shown) : '36px 12px minmax(0, 1fr)',
-            contentWidth,
-          });
+          setTextLayout({ open });
+          const colsEl = columnsRef.current;
+          if (colsEl) {
+            colsEl.classList.add('sliding');
+            if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
+            slideTimerRef.current = setTimeout(() => {
+              colsEl.classList.remove('sliding');
+              slideTimerRef.current = null;
+            }, 300);
+          }
         }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={studioTextOpen ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} /></svg></button>) : null}
             <span className="panel-title" aria-label="Script">Script</span>
             <div className="stats text-head-stats">

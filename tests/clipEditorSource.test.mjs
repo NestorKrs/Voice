@@ -111,7 +111,7 @@ test('ClipEditor has no shortcut hint footer or restore note', () => {
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('App.css has the editor width override and centred transport', () => {
-  assert.ok(css.includes('.columns:has(.reader-panel.editor-open)'));
+  assert.ok(css.includes('.app.editor-mode .columns { grid-template-columns: var(--script-w) 12px minmax(0, 1fr); }'));
   assert.ok(!css.includes('rgba(255, 111, 111, 0.10)'));
   assert.ok(!css.includes('.clip-hint'));
   assert.ok(css.includes('.clip-transport { display: flex; align-items: center; gap: 8px; padding: 4px 0; }'));
@@ -476,14 +476,14 @@ test('the editor drives the shared bottom bar and renders no transport of its ow
 
 test('the clip list reserves the scrollbar and the select-all row leaves an 8px margin below it', () => {
   assert.ok(css.includes('overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable;'), 'the list always reserves the scrollbar gutter');
-  assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 12px; padding-right: 66px; font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }'), 'the select-all row is 12px text-dim with an 8px margin below it and its 66px pad puts the switch on the delete button');
+  assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 12px; padding-right: var(--clip-actions-w); font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }'), 'the select-all row is 12px text-dim with an 8px margin below it and its shared actions pad puts the switch on the delete button');
   assert.ok(css.includes('--clip-scrollbar: 8px;'), 'the reserved width matches the 8px theme scrollbar');
   assert.ok(css.includes('.clip-row .clip-name { min-width: 0; width: 97%;'));
 });
 
 test('Selected n/N sits before the Select all switch', () => {
   assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 12px;'), 'the counter, label and switch share one row');
-  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column still sits before the delete column, the name is 40% clamped and the duration is 76px');
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w);'), 'the dot column still sits before the shared actions width, the name is 40% clamped and the duration is 76px');
   assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col);'));
   assert.ok(css.includes('.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px;'));
   const all = source.indexOf('className="clip-select-all"');
@@ -625,7 +625,7 @@ test('each clip row has a hover trash button with an inline confirm in its own c
   const dot = source.indexOf("className={'clip-select'", duration);
   assert.ok(duration < dot && dot < trash, 'the selection dot sits before the trash icon');
   assert.ok(css.includes('--clip-delete-col: 64px;'), 'one variable sizes the trash column');
-  assert.ok(css.includes('76px var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column precedes the fixed trash column');
+  assert.ok(css.includes('76px var(--clip-dot-col) var(--clip-actions-w);'), 'the dot column precedes the shared actions width');
   assert.ok(css.includes('.clip-delete { opacity: 0; transition: opacity var(--ease); }'), 'the icon is hidden by default');
   assert.ok(css.includes('.clip-row:hover .clip-delete, .clip-row:focus-within .clip-delete { opacity: 1; }'), 'hover and focus reveal it');
   assert.ok(css.includes('.clip-delete-confirm { display: inline-flex; align-items: center; gap: 2px; opacity: 1; }'), 'the confirmation stays visible');

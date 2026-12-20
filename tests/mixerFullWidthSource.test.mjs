@@ -54,10 +54,10 @@ test('the scoped mixer-open rule spans every column', () => {
   assert.match(rule, /grid-column:\s*1\s*\/\s*-1\s*!important/);
 });
 
-test('the clip editor two-thirds selector lists no longer name mixer-open', () => {
-  const editorRules = css.split('\n').filter((l) => l.includes('grid-template-columns: minmax(0, 25fr) 12px minmax(0, 75fr)') || l.includes('grid-template-columns: minmax(0, 75fr) 12px minmax(0, 25fr)'));
+test('the clip editor width uses --script-w and names no mixer-open', () => {
+  const editorRules = css.split('\n').filter((l) => l.includes('var(--script-w) 12px minmax(0, 1fr)') || l.includes('minmax(0, 1fr) 12px var(--script-w)'));
   assert.ok(editorRules.length > 0, 'expected the clip editor width rules');
   for (const rule of editorRules) {
-    assert.equal(rule.includes('mixer-open'), false, 'mixer-open must not be in a two-thirds rule: ' + rule);
+    assert.equal(rule.includes('mixer-open'), false, 'mixer-open must not be in a clip editor rule: ' + rule);
   }
 });

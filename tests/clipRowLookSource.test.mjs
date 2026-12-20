@@ -15,7 +15,7 @@ test('the clip row is a flat list row with a thin bottom line and 44px height', 
   assert.ok(row.includes('background: transparent'), 'row background transparent');
   assert.ok(row.includes('border: 0'), 'row has no border box');
   assert.ok(row.includes('border-bottom: 1px solid var(--line, #262b32)'), 'row bottom line');
-  assert.ok(row.includes('grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-delete-col)'), 'the name column is 40% clamped and the duration column is 76px');
+  assert.ok(row.includes('grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w)'), 'the name column is 40% clamped, the duration column is 76px and the last track is the shared actions width');
   assert.ok(row.includes('gap: 12px'), 'row gap unchanged');
 });
 
