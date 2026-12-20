@@ -52,7 +52,7 @@ import { TextIconRow } from './TextIconRow.jsx';
 import DownloadFormatCard from './DownloadFormatCard.jsx';
 import StatusBar from './StatusBar.jsx';
 import { MixerErrorBoundary } from './MixerErrorBoundary.jsx';
-import { audioKeyFrom, createMarkerStore } from './clipMarkerStore.js';
+import { STORE_KEY, audioKeyFrom } from './clipMarkerStore.js';
 import { loadEditorAudio } from './clipEditorLoad.js';
 import { MAX_MIX_VOICE_SECONDS } from './mixPlan.js';
 import { mixerClipLabel } from './mixerClipLabel.js';
@@ -2339,6 +2339,15 @@ export default function App() {
     : editorScopes;
   const mixerVoiceOptions = [...editorScopes, ...pushedVoices];
   const mixerMarkerScope = pushedVoiceId || mixerVoiceOptions[0]?.value || '';
+  function markersFromStoredRecord(storage, audioKey) {
+    const raw = storage.getItem(STORE_KEY);
+    if (!raw) return null;
+    let state = null;
+    try { state = JSON.parse(raw); } catch { return null; }
+    const entry = state && Array.isArray(state.items) ? state.items.find((item) => item.k === audioKey) : null;
+    if (!entry || !Array.isArray(entry.markers) || entry.markers.length === 0) return null;
+    return { samples: entry.markers.slice(), rate: entry.rate };
+  }
   const [mixerCutMarkers, setMixerCutMarkers] = useState({ samples: [], rate: 1 });
   useEffect(() => {
     const scope = mixerMarkerScope;
@@ -2353,17 +2362,17 @@ export default function App() {
         : scope === 'ready' ? chunks.map((_, i) => i).slice(0, readyRun(readyFlags(schedState.chunks)))
         : [Number(scope.slice(6))];
       const keysUsed = [];
-      const getBytes = async (index) => {
+      const keyFor = async (index) => {
         const key = await services.makeKey({ text: chunks[index], voice: settings.voice, provider });
         const bytes = await services.cache.get(key);
         if (bytes !== null) keysUsed.push(key);
-        return bytes;
+        return key;
       };
       try {
-        const r = await loadEditorAudio({ indexes, getBytes, decode: decodeChunk, toMonoFn: toMono });
-        if (!r.audio) return { samples: [], rate: 1 };
-        const saved = createMarkerStore(window.localStorage).load(audioKeyFrom(keysUsed), r.audio.samples.length);
-        return { samples: saved ? saved.markers : [], rate: r.audio.sampleRate };
+        for (const index of indexes) await keyFor(index);
+        // Read the saved markers from the store; never decode voice audio for the markers.
+        const saved = markersFromStoredRecord(window.localStorage, audioKeyFrom(keysUsed));
+        return saved ? { samples: saved.samples, rate: saved.rate } : { samples: [], rate: 1 };
       } catch {
         return { samples: [], rate: 1 };
       }

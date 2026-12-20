@@ -20,8 +20,8 @@ test('the clip editor timeline is a two-column grid with the ruler and frame in 
   assert.match(clip, /className="clip-lane-left"/);
   assert.match(clip, /className="clip-lane-right"/);
   assert.ok(clip.indexOf('clip-timeline-grid') < clip.indexOf('clip-lane-left'));
-  assert.ok(clip.indexOf('clip-lane-right') < clip.indexOf('clip-time-row'));
-  assert.ok(clip.indexOf('clip-time-row') < clip.indexOf('edit-ruler'));
+  assert.ok(clip.indexOf('clip-time-row') < clip.indexOf('clip-timeline-grid'), 'the timecode row sits above the timeline grid');
+  assert.ok(clip.indexOf('clip-lane-right') < clip.indexOf('edit-ruler'));
   assert.ok(clip.indexOf('edit-ruler') < clip.indexOf('clip-wave'));
   assert.match(css, /\.clip-timeline-grid\s*{\s*display: grid;\s*grid-template-columns: var\(--lane-head-w, 200px\) minmax\(0, 1fr\)/);
 });

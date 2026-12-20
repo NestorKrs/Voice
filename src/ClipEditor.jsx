@@ -1314,6 +1314,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         <div className="clip-msg">{message}</div>
       ) : (
         <>
+          <div className="clip-time-row">
+            <span className="edit-timecode" ref={timeRef} />
+          </div>
           <div className="clip-timeline-grid">
             <div className="clip-lane-left">
               <div className="clip-ruler-spacer" aria-hidden="true" />
@@ -1323,10 +1326,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
               </div>
             </div>
             <div className="clip-lane-right">
-              <div className="clip-time-row">
-            <span className="edit-timecode" ref={timeRef} />
-          </div>
-          <div className="edit-ruler">
+              <div className="edit-ruler">
             {ticks.map((tick, i) => {
               const left = rate > 0 && view ? ((tick.sec - view.start / rate) / (view.span / rate)) * 100 : 0;
               return (

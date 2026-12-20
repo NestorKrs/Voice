@@ -7,12 +7,14 @@ const mixer = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const marker = readFileSync(new URL('../src/markerOverlay.js', import.meta.url), 'utf8');
 
-test('App computes cut markers read-only and passes them to the Mixer', () => {
+test('App computes cut markers read-only from the stored record and passes them to the Mixer', () => {
   assert.ok(app.includes('<MixerPanel scopeOptions={mixerVoiceOptions} cutMarkers={mixerCutMarkers}'), 'MixerPanel receives cutMarkers');
-  assert.match(app, /import \{ audioKeyFrom, createMarkerStore \} from '\.\/clipMarkerStore\.js';/);
+  assert.match(app, /import \{ STORE_KEY, audioKeyFrom \} from '\.\/clipMarkerStore\.js';/);
   const block = app.slice(app.indexOf('const [mixerCutMarkers'));
-  assert.ok(!block.slice(0, 2000).includes('.save('), 'the Mixer path never saves the marker store');
-  assert.ok(block.includes('createMarkerStore(window.localStorage).load('), 'the markers are loaded, not saved');
+  assert.ok(!block.slice(0, 3000).includes('.save('), 'the Mixer path never saves the marker store');
+  assert.ok(block.includes('markersFromStoredRecord('), 'the markers are read from the stored record');
+  assert.ok(!block.slice(0, 3000).includes('loadEditorAudio'), 'the marker path never decodes audio');
+  assert.ok(!block.slice(0, 3000).includes('decodeChunk'), 'the marker path never calls decodeChunk');
   assert.ok(block.includes('audioKeyFrom(keysUsed)'), 'the clip editor key function is reused');
 });
 

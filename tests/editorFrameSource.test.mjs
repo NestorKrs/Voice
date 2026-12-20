@@ -22,7 +22,7 @@ test('one edit-timecode class exists in CSS and is used by both editors', () => 
   assert.ok(ruleText.includes('border: 1px solid var(--line, #262b32)'), 'line border');
   assert.ok(ruleText.includes('border-radius: var(--radius, 8px)'), 'radius token');
   assert.ok(ruleText.includes('padding: 6px 14px'), 'padding');
-  assert.ok(ruleText.includes('margin: 12px auto 8px'), 'centring margin');
+  assert.ok(ruleText.includes('justify-self: center'), 'centring via the grid cell')
   assert.equal((clipEditor.match(/className="edit-timecode"/g) || []).length, 1, 'clip editor uses it once');
   assert.equal((mixerPanel.match(/className="edit-timecode"/g) || []).length, 1, 'Mixer uses it once');
   assert.equal(css.includes('.clip-time {'), false, 'the old per-editor timecode rule must be gone');

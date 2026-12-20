@@ -573,9 +573,9 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mixer-mix-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .mixer-num { width: 84px; flex: none; }
 .mixer-remove { flex: none; }
-.clip-time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 0; }
+.clip-time-row { display: grid; grid-template-columns: var(--lane-head-w, 200px) minmax(0, 1fr); gap: 0; align-items: center; min-height: 44px; margin: 0; }
 .mixer-chip-row .clip-time-row { flex: none; height: var(--mixer-readout-height); }
-.clip-wave { position: relative; width: 100%; height: 140px; background: var(--bg-app, #0e1013); border: 1px solid var(--line, #262b32); border-radius: var(--radius, 8px); overflow: hidden; cursor: grab; user-select: none; touch-action: none; }
+.clip-wave { position: relative; width: 100%; height: 140px; margin-top: 12px; background: var(--bg-app, #0e1013); border: 1px solid var(--line, #262b32); border-radius: var(--radius, 8px); overflow: hidden; cursor: grab; user-select: none; touch-action: none; }
 .clip-wave.dragging { cursor: grabbing; }
 .edit-tool { width: 32px; height: 32px; min-width: 32px; border-radius: var(--radius, 8px); }
 .edit-tool svg { width: 18px; height: 18px; }
@@ -584,14 +584,14 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .player-control { min-width: 64px; display: inline-flex; align-items: center; justify-content: center; }
 .player-control.play-active { background: var(--accent-fill); color: var(--accent-strong); border-color: var(--accent); }
 .player-control:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); border-color: var(--line-strong); }
-.edit-timecode { grid-column: 2; margin: 12px auto 8px; font-family: var(--font-mono); font-size: 20px; font-variant-numeric: tabular-nums; color: var(--accent, #4fa9a2); background: var(--bg-app, #0e1013); border: 1px solid var(--line, #262b32); border-radius: var(--radius, 8px); padding: 6px 14px; }
+.edit-timecode { grid-column: 2; justify-self: center; margin: 0; font-family: var(--font-mono); font-size: 20px; font-variant-numeric: tabular-nums; color: var(--accent, #4fa9a2); background: var(--bg-app, #0e1013); border: 1px solid var(--line, #262b32); border-radius: var(--radius, 8px); padding: 6px 14px; }
 .clip-now { position: sticky; bottom: 0; z-index: 1; padding: 12px; border-top: 1px solid var(--line, #262b32); font-size: 12px; color: var(--text-dim, #a0a5ac); min-height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .clip-transport .icon-btn.active { background: var(--accent-fill); border-color: var(--accent); color: var(--accent-strong); box-shadow: 0 0 0 1px var(--accent); }
 .clip-transport .icon-btn[aria-label="Blade tool"].active { background: var(--accent-fill); border-color: var(--accent); color: var(--accent-strong); box-shadow: 0 0 0 1px var(--accent); }
 .clip-wave.slice { cursor: crosshair; }
 .clip-wave.marker-drag { cursor: ew-resize; }
 .clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable; font-family: var(--font-mono); font-size: 11px; color: var(--muted); container-type: inline-size; }
-.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w); align-items: center; gap: 12px; height: 44px; width: 100%; margin-right: 0; padding: 0 8px; background: transparent; border: 0; border-bottom: 1px solid var(--line, #262b32); border-radius: 0; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w); align-items: center; gap: 12px; height: 44px; width: calc(100% - 0.2px); margin-right: 0; padding: 0 8px; background: transparent; border: 0; border-bottom: 1px solid var(--line, #262b32); border-radius: 0; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 .clip-row.selected { background: color-mix(in srgb, var(--accent, #4fa9a2) 8%, transparent); box-shadow: inset 2px 0 0 var(--accent, #4fa9a2); }
 .clip-row.playing { background: color-mix(in srgb, var(--accent, #4fa9a2) 8%, transparent); box-shadow: inset 2px 0 0 var(--accent, #4fa9a2); }
 .clip-row.playing .clip-name { color: var(--accent-strong, #6bd1c8); }
@@ -618,11 +618,12 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-row:hover .clip-delete:disabled, .clip-row:focus-within .clip-delete:disabled { opacity: 0.35; }
 .clip-delete-confirm { display: inline-flex; align-items: center; gap: 2px; opacity: 1; }
 /* The Select all switch is 40px wide; --clip-actions-w is the delete column width the row and this padding share. */
-.clip-select-all { display: flex; align-items: center; gap: 12px; padding-right: var(--clip-actions-w); font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }
+.clip-select-all { display: flex; align-items: center; gap: 12px; padding-right: calc(var(--clip-actions-w) + 2px); font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }
 @container (max-width: 700px) {
-  .clip-row { grid-template-columns: auto auto minmax(120px, min(320px, 40%, calc(100% - 324px))) minmax(0, 1fr) 28px 28px 76px var(--clip-dot-col) var(--clip-actions-w); }
+  .clip-row { grid-template-columns: auto auto minmax(120px, min(320px, 40%, calc(100% - 248px))) minmax(0, 1fr) 28px 28px var(--clip-dot-col) var(--clip-actions-w); }
   .clip-row > span:nth-child(7) { display: none; }
-  .clip-select-all { padding-right: var(--clip-actions-w); }
+  .clip-row > .clip-duration { display: none; }
+  .clip-select-all { padding-right: calc(var(--clip-actions-w) + 2px); }
 }
 .clip-select-count { color: var(--muted); }
 .clip-select-label { color: var(--muted); }
@@ -687,7 +688,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-timeline-grid { display: grid; grid-template-columns: var(--lane-head-w, 200px) minmax(0, 1fr); gap: 0; align-items: start; }
 .clip-lane-left, .clip-lane-right { min-width: 0; }
 .clip-lane-left { display: flex; flex-direction: column; }
-.clip-ruler-spacer { height: 20px; flex: none; }
+.clip-ruler-spacer { height: 32px; flex: none; }
 .edit-tick { position: absolute; top: 2px; font: 10px var(--font-mono); color: var(--text-dim, #a0a5ac); display: flex; align-items: flex-end; pointer-events: none; }
 .edit-tick-line { flex: none; width: 1px; height: 6px; background: var(--line-strong, #363c45); margin-right: 4px; }
 .clip-fade-handle { position: absolute; top: 5px; width: 10px; height: 10px; margin-left: -5px; border-radius: 2px; background: var(--accent); pointer-events: auto; cursor: ew-resize; z-index: 3; }
