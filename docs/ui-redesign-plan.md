@@ -55,3 +55,6 @@ Tasks 1-5 DONE (2520/0): one ruler (editorTicks.rulerTicks, edit-ruler row above
 ## 20261221-1 (0.2.355-beta) - clip editor parity
 
 - Script head one line/32px with the 220px label hide, highlight 4px/0 0.15em, Select all label+switch 8px at the right end, no head square existed; one lane-head and one ruler rule set shared by both editors, 6px ruler-to-frame gap, .edit-ruler-playhead through a ref; docs/editor-parity-proof.md, 2546/0.
+## 20261220-2 (halted at task 3, 0.2.356-beta)
+- The audio dock was not built; the old popup is untouched, so no dock colours, rows or drag styles were added.
+- Task 2's pure modules add no UI and no CSS.

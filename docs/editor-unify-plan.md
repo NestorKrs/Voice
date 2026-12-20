@@ -36,3 +36,6 @@ Mixer settings are not saved (trim, fades, offset, loop, duck); one shared timel
 - Only class names, head/label markup (task 2), colour literals (task 3), row look (task 4) and lane header/preview look (task 5) may change.
 - All var() carry a literal fallback; a selector with an existing rule is extended in place, never duplicated.
 - Tests pin the markup; retarget only broken assertions to the new state, never delete a test.
+## 20261220-2 (halted at task 3, 0.2.356-beta)
+- The audio dock was not built; the old popup (src/MixerBrowser.jsx) is still the folder picker. Removing it breaks 38 tests, over the batch's 20-test rewrite cap, so no MixerPanel/App.css edit was made.
+- Task 2's pure modules are in place and unwired by design.

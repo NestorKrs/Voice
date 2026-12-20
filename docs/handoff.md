@@ -1,6 +1,14 @@
 # Handoff — 20261220 Editor unification, pass 2 (structure)
 
-Status: 0.2.355-beta, 2546/0 after the final bookkeeping; batch 20261220-1 tasks 1-5 DONE (Task 1 read-only, Tasks 2-5 code + source tests, Task 6 docs). The audio popup step is SKIPPED: no audio popup exists in the code (the Mixer uses hidden OS file inputs), so nothing was repositioned. The Mixer shortcuts group already existed, so Task 5 step 3 verified it instead of duplicating. Counter 1. Batch 20261219-2 tasks 1-5 are DONE (0.2.351-beta); 20261219-1 tasks 1-5 are DONE (0.2.348-beta). No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/duck/export or pointer/zoom logic was touched. Batch 20261221-1 tasks 1-5 DONE (Task 1 read-only measurement + diagnosis, Tasks 2-4 code + source tests, Task 4 browser proof, Task 5 docs). Counter 2.
+Status: 0.2.356-beta, 2569/0 after the final bookkeeping; batch 20261220-2 HALTED at task 3 (removing the popup breaks 30 mixerBrowser* tests plus 8 mixerVideoSource tests, over the batch's 20-test rewrite cap), tasks 1-2 DONE, 3 HALTED, 4-5 NOT RUN. Counter 3. Earlier batches: 20261221-1 tasks 1-5 DONE (0.2.355-beta, 2546/0); 20261220-1 tasks 1-5 DONE (0.2.354-beta, 2536/0); 20261219-2 tasks 1-5 DONE (0.2.351-beta); 20261219-1 tasks 1-5 DONE (0.2.348-beta). No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/duck/export or pointer/zoom logic was touched.
+
+## Batch 20261220-2 (audio library, halted at task 3, 0.2.356-beta)
+
+- Task 1 (read-only): docs/audio-library-diagnosis.md (80 lines, under 130) with answers a-h, Risks (8) and Proposal (12). The popup is src/MixerBrowser.jsx (506 lines) triggered by .mixer-folder-rail-btn in MixerPanel.jsx:3646-3653 and portaled at 4116-4130; IndexedDB DB 'voice-mixer-browser'/store 'roots'/key 'root' plus 'recents'; audio-only, 500 per folder; one HTMLAudioElement preview.
+- Task 2: new pure src/audioLibrary.js (57 lines), src/audioLibraryScan.js (45) and src/peakQueue.js (99), all under 110; tests/audioLibrary.test.mjs (8), tests/audioLibraryScan.test.mjs (7), tests/peakQueue.test.mjs (9) = 23; npm test 2569/0; node --check OK. The app does not import them; audioLibraryScan.js imports audioLibrary.js internally, so the batch's literal exit-1 grep over src finds that one line and the exit-1 expectation does not hold.
+- Task 3: HALTED before any dock edit. Removing src/MixerBrowser.jsx and its CSS breaks 30 tests in the six mixerBrowser* files plus 8 in tests/mixerVideoSource.test.mjs (all read the file) = 38, over the batch's 20-test rewrite cap. No dock, no retargeting, no MixerPanel/App.css edit; the old popup stays.
+- Task 4: NOT RUN (depends on 3). Task 5: NOT RUN; docs/audio-library-browser-proof.md was not created.
+- Task 6: this handoff, docs/audio-library-plan.md, and 3-line notes in docs/editor-unify-plan.md and docs/ui-redesign-plan.md; version 0.2.356-beta, CHANGELOG 0.2.356-beta, backup-log counter 3.
 
 ## What was done
 
@@ -13,7 +21,8 @@ Status: 0.2.355-beta, 2546/0 after the final bookkeeping; batch 20261220-1 tasks
 
 ## Verified
 
-- Unfiltered `npm test`: 2536 tests, 10 suites, 2536 pass, 0 fail, 0 cancelled/skipped/todo (~23 s).
+- Unfiltered `npm test`: 2569 tests, 10 suites, 2569 pass, 0 fail, 0 cancelled/skipped/todo (~24 s).
+- Task 2 new files: src/audioLibrary.js (57), src/audioLibraryScan.js (45), src/peakQueue.js (99), all under the 110-line cap; tests/audioLibrary.test.mjs (8), tests/audioLibraryScan.test.mjs (7), tests/peakQueue.test.mjs (9); node --check OK. The app does not import them; audioLibraryScan.js imports audioLibrary.js internally.
 - `npx vite build --outDir /tmp/dist-check --emptyOutDir` succeeds (only the pre-existing >500 kB chunk warning).
 - node --check / build on the new .js and the edited .jsx/.css; the JSX/CSS build compiles.
 - Retargeted tests: headerSwitchFrontPageSource, editorMixerSwitchSource, studioTabsSource, studioTextDrawerSource, clipEditorSource, mixerLayoutSource, mixerPushSource, mixerSourcesSource, mixerShellSource, mixerTrackRowsSource, mixerTrackLayoutSource, mixerTrackHeadersSource, mixerVideoLayoutSource, mixerRangeSource, mixerTimelineSource, mixerVideoRailSource, clipListSlideSource, clipRowLookSource and the new editorLaneHeadSource, markerOverlay, mixerCutMarksSource, narrowClipListSource and studioSwitchSource.
@@ -25,13 +34,14 @@ Status: 0.2.355-beta, 2546/0 after the final bookkeeping; batch 20261220-1 tasks
 - The cut marks appearing in the Mixer voice lane after cutting in the clip editor, following zoom/scroll, and not intercepting lane clicks.
 - The one-click Clip editor <-> Mixer switch keeping the scope and the exact disabled titles when there is no audio.
 - The 1024 clip rows staying inside the list with the delete button visible and the Select all switch aligned.
-- The audio popup: none exists, so the 6px below/flip behaviour is untested by design.
+- The audio dock was not built (batch halted at task 3); the old popup still exists and behaves as before.
 
 ## Known gaps
 
 - Mixer settings are not saved (trim, fades, offset, loop, duck); one shared timeline with the clip list docked under the lanes, the video lane preview in the same layout, canvas colours from CSS variables for the rest of the app, a signature motion piece and palette tuning are still open.
-- The audio popup step and the opener optional argument were skipped (no popup; the force flag covers the stale read).
+- The opener optional argument was not needed (the existing force flag covers the stale read). The old popup is still src/MixerBrowser.jsx; the dock was not built.
 - The 1024 non-portrait Mixer dock height remains the pre-existing media-query height.
+- The audio dock, drag, preview, in-use dots and browser proof were not built (halted at task 3); the 38 tests that read src/MixerBrowser.jsx still pin the old popup, which is why the batch stopped.
 
 ## Live-test list
 
