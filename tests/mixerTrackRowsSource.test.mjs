@@ -39,7 +39,7 @@ test('four track rows, each with one head and one lane, in VOICE SFX MUSIC VIDEO
   rows.forEach((row, index) => {
     const name = names[index];
     assert.ok(row.includes('<span className="mixer-track-head-name">' + name + '</span>'), name + ' head is missing in row ' + (index + 1));
-    const headCount = (row.match(/className="mixer-track-head"/g) || []).length + (row.match(/className=\{?'mixer-track-head'/g) || []).length;
+    const headCount = (row.match(/className="mixer-track-head( edit-lane-head)?"/g) || []).length + (row.match(/className=\{?'mixer-track-head( edit-lane-head)?'[^}]*'/g) || []).length;
     assert.equal(headCount, 1, name + ' must have exactly one head');
     if (index === 3) {
       assert.equal((row.match(/<VideoAudioLane/g) || []).length, 1, 'VIDEO must have exactly one VideoAudioLane');
@@ -62,7 +62,7 @@ test('the old separate heads column and its spacer are gone', () => {
 
 test('the track row is a 208px / flexible grid and the head stretches', () => {
   assert.match(rule('mixer-track-row'), /display: grid/);
-  assert.match(rule('mixer-track-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/);
+  assert.match(rule('mixer-track-row'), /grid-template-columns: var\(--lane-head-w\) minmax\(0, 1fr\)/);
   assert.match(rule('mixer-track-head'), /align-self: stretch/);
   assert.match(rule('mixer-track-head'), /height: auto/);
 });
@@ -86,7 +86,7 @@ test('the playhead is one element inside the 208px layer with the same percent c
   assert.ok(layerAt > -1, 'the playhead layer exists');
   assert.ok(playheadAt > layerAt, 'the playhead is inside the layer');
   const layerStyle = panel.slice(layerAt, panel.indexOf('/>', layerAt));
-  assert.ok(layerStyle.includes("left: '208px'"), 'the layer starts at the 208px head column');
+  assert.ok(layerStyle.includes("left: 'var(--lane-head-w)'"), 'the layer starts at the head column');
   assert.ok(layerStyle.includes('top: 0') && layerStyle.includes('bottom: 0'), 'the layer covers the timeline vertically');
   assert.ok(layerStyle.includes("pointerEvents: 'none'"), 'the layer does not capture events');
   const playheadStyle = panel.slice(playheadAt, panel.indexOf('/>', playheadAt));

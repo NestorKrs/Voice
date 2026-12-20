@@ -52,7 +52,7 @@ import { TextIconRow } from './TextIconRow.jsx';
 import DownloadFormatCard from './DownloadFormatCard.jsx';
 import StatusBar from './StatusBar.jsx';
 import { MixerErrorBoundary } from './MixerErrorBoundary.jsx';
-import { audioKeyFrom } from './clipMarkerStore.js';
+import { audioKeyFrom, createMarkerStore } from './clipMarkerStore.js';
 import { loadEditorAudio } from './clipEditorLoad.js';
 import { MAX_MIX_VOICE_SECONDS } from './mixPlan.js';
 import { mixerClipLabel } from './mixerClipLabel.js';
@@ -2338,6 +2338,41 @@ export default function App() {
     ? [...editorScopes, { value: editorScope, label: editorScope === 'ready' ? 'Joined chunks' : editorChunkLabel(Number(editorScope.slice(6))) }]
     : editorScopes;
   const mixerVoiceOptions = [...editorScopes, ...pushedVoices];
+  const mixerMarkerScope = pushedVoiceId || mixerVoiceOptions[0]?.value || '';
+  const [mixerCutMarkers, setMixerCutMarkers] = useState({ samples: [], rate: 1 });
+  useEffect(() => {
+    const scope = mixerMarkerScope;
+    const isAudioScope = scope === 'all' || scope === 'ready' || scope.startsWith('chunk-');
+    if (!mixerOpen || !isAudioScope) {
+      setMixerCutMarkers({ samples: [], rate: 1 });
+      return undefined;
+    }
+    let cancelled = false;
+    const load = async () => {
+      const indexes = scope === 'all' ? chunks.map((_, i) => i)
+        : scope === 'ready' ? chunks.map((_, i) => i).slice(0, readyRun(readyFlags(schedState.chunks)))
+        : [Number(scope.slice(6))];
+      const keysUsed = [];
+      const getBytes = async (index) => {
+        const key = await services.makeKey({ text: chunks[index], voice: settings.voice, provider });
+        const bytes = await services.cache.get(key);
+        if (bytes !== null) keysUsed.push(key);
+        return bytes;
+      };
+      try {
+        const r = await loadEditorAudio({ indexes, getBytes, decode: decodeChunk, toMonoFn: toMono });
+        if (!r.audio) return { samples: [], rate: 1 };
+        const saved = createMarkerStore(window.localStorage).load(audioKeyFrom(keysUsed), r.audio.samples.length);
+        return { samples: saved ? saved.markers : [], rate: r.audio.sampleRate };
+      } catch {
+        return { samples: [], rate: 1 };
+      }
+    };
+    load().then((result) => {
+      if (!cancelled) setMixerCutMarkers(result);
+    });
+    return () => { cancelled = true; };
+  }, [mixerOpen, mixerMarkerScope, chunks, settings.voice, provider, schedState.chunks]);
   const loadMixerVoiceEntry = async (scopeId) => {
     const pushed = pushedVoices.find((voice) => voice.value === scopeId);
     if (pushed) return { samples: pushed.samples, rate: pushed.rate, scopeId };
@@ -2454,6 +2489,30 @@ export default function App() {
     return () => ta.removeEventListener('wheel', onWheel, { passive: false });
   }, []);
 
+  const switchStudio = (target) => {
+    if (target === 'mixer') {
+      if (editorOpen) closeClipEditor();
+      if (libraryOpen) setLibraryOpen(false);
+      openMixer(true);
+      setStudioTextOpen(false);
+      setTextLayout({ open: false });
+      return;
+    }
+    if (target === 'editor') {
+      if (mixerOpen) closeMixer();
+      if (libraryOpen) setLibraryOpen(false);
+      openClipEditor();
+      setStudioTextOpen(true);
+      setTextLayout({ open: true });
+      return;
+    }
+    if (mixerOpen) closeMixer();
+    if (editorOpen) closeClipEditor();
+    if (libraryOpen) setLibraryOpen(false);
+    setStudioTextOpen(true);
+    setTextLayout({ open: true });
+  };
+
   return (
     <div ref={appRef} className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerFullscreen ? "mixer-fullscreen" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""} ${!mixerOpen && !editorOpen && !libraryOpen ? "reader-idle" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
@@ -2471,7 +2530,7 @@ export default function App() {
               aria-selected={mixerOpen}
               className="studio-tab"
               title={!mixerOpen ? (playerState.status === 'playing' ? 'Stop playback first.' : editorScopes.length === 0 ? noReadyReason : 'Open the Mixer to put music under the voice') : undefined}
-              onClick={mixerOpen ? () => {} : () => { setStudioTextOpen(false); if (editorOpen) closeClipEditor(); if (libraryOpen) setLibraryOpen(false); openMixer(true); setTextLayout({ open: false }); }}
+              onClick={mixerOpen ? () => {} : () => switchStudio('mixer')}
             >
               Mixer
             </button>
@@ -2482,7 +2541,7 @@ export default function App() {
               aria-selected={editorOpen}
               className="studio-tab"
               title={!editorOpen ? (window.matchMedia('(max-width: 768px)').matches ? 'The clip editor works on desktop only (window wider than 768px).' : zipRunning || joinedRunning ? 'A download is being prepared.' : editorScopes.length === 0 ? noReadyReason : 'Open the clip editor to cut the audio into separate clips') : undefined}
-              onClick={editorOpen ? () => {} : () => { setStudioTextOpen(true); if (mixerOpen) closeMixer(); openClipEditor(); setTextLayout({ open: true }); }}
+              onClick={editorOpen ? () => {} : () => switchStudio('editor')}
             >
               Clip editor
             </button>
@@ -2492,7 +2551,7 @@ export default function App() {
               aria-selected={!mixerOpen && !editorOpen}
               className="studio-tab"
               title="Back to the script"
-              onClick={() => { if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor(); setStudioTextOpen(true); setTextLayout({ open: true }); }}
+              onClick={() => switchStudio('script')}
             >
               Script
             </button>
@@ -2674,7 +2733,7 @@ export default function App() {
                   </div>
                   {mixerOpen ? (
                     <MixerErrorBoundary onClose={closeMixer} onError={(error) => logEvent('Mixer error: ' + (error && error.message ? error.message : String(error)))}>
-                      <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} mixerFullscreen={mixerFullscreen} mixerFullscreenError={mixerFullscreenError} onToggleMixerFullscreen={toggleMixerFullscreen} onVideoAvailabilityChange={setMixerHasVideo} />
+                      <MixerPanel scopeOptions={mixerVoiceOptions} cutMarkers={mixerCutMarkers} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} mixerFullscreen={mixerFullscreen} mixerFullscreenError={mixerFullscreenError} onToggleMixerFullscreen={toggleMixerFullscreen} onVideoAvailabilityChange={setMixerHasVideo} />
                     </MixerErrorBoundary>
                   ) : ! (libraryOpen && !editorOpen) ? (
                     editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} transportRef={editorActionsRef} onTransportState={setPanelTransport} onPushClip={pushClipToMixer} />) : null

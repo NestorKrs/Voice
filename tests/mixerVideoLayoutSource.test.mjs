@@ -54,7 +54,7 @@ test('the VIDEO header keeps mute and volume, has no Remove audio and no Offset,
 });
 
 test('the track rows are 208px grids and the rail is a flex child', () => {
-  assert.match(rule('mixer-track-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/);
+  assert.match(rule('mixer-track-row'), /grid-template-columns: var\(--lane-head-w\) minmax\(0, 1fr\)/);
   assert.match(rule('mixer-track-head'), /align-self: stretch/);
   assert.match(rule('mixer-timeline-rows'), /flex: 1 1 auto/);
   assert.match(rule('mixer-timeline-rows'), /width: auto/);
@@ -144,6 +144,6 @@ test('the timer chip sits in the wave-area grid, above the lanes', () => {
   assert.ok(rulerRowAt > lanesAt, 'the ruler row is inside the lanes wrap');
   assert.ok(rulerAt > rulerRowAt, 'the ruler is in the ruler row');
   assert.match(rule('mixer-chip-row'), /grid-template-columns: minmax\(0, 1fr\)/, 'the chip row is one column once the dead spacer is gone');
-  assert.match(rule('mixer-ruler-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/, 'the ruler grid still aligns with the lane head column');
+  assert.match(rule('mixer-ruler-row'), /grid-template-columns: var\(--lane-head-w\) minmax\(0, 1fr\)/, 'the ruler grid still aligns with the lane head column');
   assert.ok(rule('mixer-chip-row').includes('margin-bottom: 20px'), 'the chip gap is raised by 12px');
 });

@@ -39,13 +39,14 @@ test('tabs have role="tablist" and role="tab" with aria-selected bound to the mo
   assert.ok(app.includes('aria-selected={editorOpen}'), 'Clip editor aria-selected={editorOpen} missing');
 });
 
-test('each tab handler calls existing open/close handlers (no new copy)', () => {
+test('each tab handler calls existing open/close handlers through switchStudio (no new copy)', () => {
   const mixerHalf = app.slice(app.indexOf('ref={mixerTabRef}'), app.indexOf('ref={editorTabRef}'));
   const editorHalf = app.slice(app.indexOf('ref={editorTabRef}'), app.indexOf('</header>'));
-  assert.ok(mixerHalf.includes('closeClipEditor()'), 'Mixer tab must call closeClipEditor');
-  assert.ok(mixerHalf.includes('openMixer(true)'), 'Mixer tab must call openMixer(true)');
-  assert.ok(editorHalf.includes('closeMixer()'), 'Clip editor tab must call closeMixer');
-  assert.ok(editorHalf.includes('openClipEditor()'), 'Clip editor tab must call openClipEditor');
+  assert.ok(mixerHalf.includes("switchStudio('mixer')"), 'Mixer tab calls switchStudio');
+  assert.ok(editorHalf.includes("switchStudio('editor')"), 'Clip editor tab calls switchStudio');
+  const switchStudio = app.slice(app.indexOf('const switchStudio ='), app.indexOf('return (', app.indexOf('const switchStudio =')));
+  assert.ok(switchStudio.includes('closeClipEditor()') && switchStudio.includes('openMixer(true)'), 'the Mixer target closes the editor and opens the Mixer');
+  assert.ok(switchStudio.includes('closeMixer()') && switchStudio.includes('openClipEditor()'), 'the editor target closes the Mixer and opens the editor');
 });
 
 test('new tab labels present and old switch-view-btn class absent', () => {

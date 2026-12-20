@@ -12,7 +12,7 @@ test('each track header holds its controls and the old controls row is gone', ()
   assert.equal((panel.match(/className="mixer-track-controls"/g) || []).length, 0, 'the under-lane controls row must be gone');
   assert.ok(panel.indexOf("className={'mixer-track-row' + (params.voiceGain") > -1, 'expected the VOICE track row');
   assert.equal(panel.includes('className="mixer-track-heads"'), false, 'the old header column is gone');
-  assert.ok(panel.includes('className="mixer-track-head"'), 'expected a track header');
+  assert.ok(panel.includes('mixer-track-head edit-lane-head'), 'expected a track header');
   assert.ok(panel.includes('mixer-track-head-name">VOICE</span>'), 'voice header name');
   assert.ok(panel.includes('mixer-track-head-name">SFX</span>'), 'SFX header name');
   assert.ok(panel.includes('mixer-track-head-name">MUSIC</span>'), 'MUSIC header name');
@@ -22,7 +22,7 @@ test('each track header holds its controls and the old controls row is gone', ()
 });
 
 test('the 208px track row column is the grid and the head stretches', () => {
-  assert.match(css, /\.mixer-track-row \{[^}]*grid-template-columns: 208px minmax\(0, 1fr\)/);
+  assert.match(css, /\.mixer-track-row \{[^}]*grid-template-columns: var\(--lane-head-w\) minmax\(0, 1fr\)/);
   assert.match(css, /\.mixer-track-head \{[^}]*align-self: stretch/);
   assert.match(css, /\.mixer-track-head \{[^}]*height: auto/);
 });

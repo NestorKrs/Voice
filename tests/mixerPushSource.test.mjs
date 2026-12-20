@@ -44,7 +44,7 @@ test('MixerPanel starts on the pushed voice and App passes the merged options an
   assert.ok(panelSource.includes('const first = scope || scopeOptions[0]?.value'), 'MixerPanel open must load the selected voice');
   assert.ok(appSource.includes('const mixerVoiceOptions = [...editorScopes, ...pushedVoices];'), 'App must merge the pushed entries into the dropdown');
   assert.ok(appSource.includes('return loadMixerVoice(scopeId);'), 'App must delegate reading scopes to loadMixerVoice');
-  assert.ok(appSource.includes('<MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId}'), 'App must pass the merged options, loader and selection');
+  assert.ok(appSource.includes('<MixerPanel scopeOptions={mixerVoiceOptions} cutMarkers={mixerCutMarkers} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId}'), 'App must pass the merged options, the cut markers, the loader and the selection');
 });
 
 test('App passes pushClipToMixer to ClipEditor', () => {

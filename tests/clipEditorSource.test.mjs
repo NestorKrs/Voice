@@ -416,7 +416,8 @@ test('the reader head right-aligns the export buttons and highlights only Close'
   assert.ok(css.includes('.close-editor-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); border-color: var(--line-strong); }'), 'only Close gets the neutral hover highlight');
   assert.ok(appSource.includes('className="close-editor-btn"'), 'the Tag library Close carries that class');
   assert.ok(!appSource.includes('mixerOpen ? closeMixer'), 'no mode Close binds closeMixer');
-  assert.ok(appSource.includes('if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor();'), 'the Script tab closes both modes');
+  const switchStudio = appSource.slice(appSource.indexOf('const switchStudio ='), appSource.indexOf('return (', appSource.indexOf('const switchStudio =')));
+  assert.ok(switchStudio.includes('if (mixerOpen) closeMixer();') && switchStudio.includes('if (editorOpen) closeClipEditor();'), 'the Script branch closes both modes');
 });
 
 test('the editor highlight uses mapper ranges and follows the live preview', () => {

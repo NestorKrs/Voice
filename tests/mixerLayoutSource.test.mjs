@@ -31,7 +31,9 @@ test('the Script tab in the reader head closes both modes', () => {
   const scriptAt = app.indexOf('title="Back to the script"');
   assert.ok(scriptAt !== -1, 'the Script tab is missing');
   const around = app.slice(scriptAt - 200, scriptAt + 600);
-  assert.ok(around.includes('if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor();'), 'the Script tab closes both modes');
+  const switchStudio = app.slice(app.indexOf('const switchStudio ='), app.indexOf('return (', app.indexOf('const switchStudio =')));
+  assert.ok(around.includes("switchStudio('script')"), 'the Script tab goes through switchStudio');
+  assert.ok(switchStudio.includes('if (mixerOpen) closeMixer();') && switchStudio.includes('if (editorOpen) closeClipEditor();'), 'switchStudio closes both modes');
 });
 
 test('the library opener guards against mixerOpen', () => {

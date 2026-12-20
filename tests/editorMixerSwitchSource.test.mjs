@@ -28,13 +28,14 @@ test('the tab strip is in the top bar, before panel actions', () => {
   assert.equal(actionsBlock.includes('Close editor'), false, 'no Clip editor Close in the actions zone');
 });
 
-test('each tab calls the existing close and open handlers', () => {
+test('each tab calls the existing close and open handlers through switchStudio', () => {
   const mixerHalf = panel.slice(panel.indexOf('ref={mixerTabRef}'), panel.indexOf('ref={editorTabRef}'));
   const editorHalf = panel.slice(panel.indexOf('ref={editorTabRef}'), panel.indexOf('</header>'));
-  assert.ok(mixerHalf.includes('closeClipEditor()'), 'Mixer tab must call closeClipEditor');
-  assert.ok(mixerHalf.includes('openMixer(true)'), 'Mixer tab must call openMixer(true)');
-  assert.ok(editorHalf.includes('closeMixer()'), 'Clip editor tab must call closeMixer');
-  assert.ok(editorHalf.includes('openClipEditor()'), 'Clip editor tab must call openClipEditor');
+  assert.ok(mixerHalf.includes("switchStudio('mixer')"), 'Mixer tab must call switchStudio');
+  assert.ok(editorHalf.includes("switchStudio('editor')"), 'Clip editor tab must call switchStudio');
+  const switchStudio = panel.slice(panel.indexOf('const switchStudio ='), panel.indexOf('return (', panel.indexOf('const switchStudio =')));
+  assert.ok(switchStudio.includes('closeClipEditor()') && switchStudio.includes('openMixer(true)'), 'the Mixer target closes the editor and opens the Mixer');
+  assert.ok(switchStudio.includes('closeMixer()') && switchStudio.includes('openClipEditor()'), 'the editor target closes the Mixer and opens the editor');
 });
 
 test('openMixer takes a force argument that skips only the open-state check', () => {
@@ -52,7 +53,9 @@ test('the tab copies the target disabled condition and exact reason', () => {
   assert.equal(/disabled=\{/.test(topbar), false, 'the switcher has no disabled tabs');
   assert.ok(strip.includes('aria-selected={!mixerOpen && !editorOpen}'), 'Script is selected when neither view is open');
   assert.ok(strip.includes('title="Back to the script"'), 'the Script tab title is Back to the script');
-  assert.ok(strip.includes('if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor();'), 'the Script tab closes both modes');
+  assert.ok(strip.includes("switchStudio('script')"), 'the Script tab goes through switchStudio');
+  const switchStudio = panel.slice(panel.indexOf('const switchStudio ='), panel.indexOf('return (', panel.indexOf('const switchStudio =')));
+  assert.ok(switchStudio.includes('if (mixerOpen) closeMixer();') && switchStudio.includes('if (editorOpen) closeClipEditor();'), 'the Script branch closes both modes');
   assert.ok(strip.includes("'Open the clip editor to cut the audio into separate clips'"), 'the Clip editor half keeps its open title');
   assert.ok(strip.includes("'Open the Mixer to put music under the voice'"), 'the Mixer half keeps its open title');
 });

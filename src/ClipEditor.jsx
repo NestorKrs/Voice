@@ -1314,7 +1314,16 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         <div className="clip-msg">{message}</div>
       ) : (
         <>
-          <div className="clip-time-row">
+          <div className="clip-timeline-grid">
+            <div className="clip-lane-left">
+              <div className="clip-ruler-spacer" aria-hidden="true" />
+              <div className="edit-lane-head">
+                <span className="mixer-track-head-name">VOICE</span>
+                <span className="mixer-voice-length" title="Voice length">{formatTime(total, rate)}</span>
+              </div>
+            </div>
+            <div className="clip-lane-right">
+              <div className="clip-time-row">
             <span className="edit-timecode" ref={timeRef} />
           </div>
           <div className="edit-ruler">
@@ -1361,6 +1370,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
             ) : null}
             <canvas ref={canvasRef} />
             <div className="clip-playhead-line" ref={playheadLineRef} aria-hidden="true" />
+          </div>
+            </div>
           </div>
           <div className="clip-transport">
             <div className="transport-side transport-left">

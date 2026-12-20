@@ -69,5 +69,5 @@ test('the playhead position comes from secToX over the view', () => {
 test('no hard-coded gutter pixel constant remains', () => {
   assert.equal(/laneWidth|GUTTER|gutterPx/.test(panel), false, 'no gutter constant');
   assert.ok(css.includes('.mixer-timeline-rows { position: relative;'), 'the timeline rows are the positioned container');
-  assert.ok(css.includes('grid-template-columns: 208px'), 'the header column uses the design 208px');
+  assert.ok(css.includes('grid-template-columns: var(--lane-head-w)'), 'the header column uses the lane head variable');
 });

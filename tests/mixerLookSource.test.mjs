@@ -17,7 +17,7 @@ test('the Mixer lane header column is flat: no card border or background, same w
   assert.ok(head.includes('gap: 6px'), 'header gap kept');
   assert.ok(head.includes('height: auto'), 'header height kept');
   const row = rule('.mixer-track-row');
-  assert.ok(row.includes('grid-template-columns: 208px minmax(0, 1fr)'), 'the header column width is unchanged');
+  assert.ok(row.includes('grid-template-columns: var(--lane-head-w) minmax(0, 1fr)'), 'the header column width is unchanged');
 });
 
 test('lane labels are small uppercase faint labels and values are mono 12px text-dim', () => {

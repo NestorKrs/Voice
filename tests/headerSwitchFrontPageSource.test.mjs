@@ -40,9 +40,10 @@ test('the header switch renders with no view open', () => {
   assert.equal((app.match(/className="studio-tabs"/g) || []).length, 1, 'exactly one switch strip');
 });
 
-test('the Mixer half uses the old Mixer button handler and title', () => {
-  assert.ok(mixerHalf.includes('openMixer(true)'), 'the Mixer half opens through openMixer');
-  assert.ok(mixerHalf.includes('closeClipEditor()'), 'switching from the editor closes it first');
+test('the Mixer half uses the switch handler and keeps its title', () => {
+  assert.ok(mixerHalf.includes("switchStudio('mixer')"), 'the Mixer half calls switchStudio');
+  assert.ok(app.includes("if (editorOpen) closeClipEditor();"), 'switching from the editor closes it first');
+  assert.ok(app.includes('openMixer(true)'), 'switching opens the Mixer through openMixer');
   assert.ok(!mixerHalf.includes('disabled='), 'the switcher has no disabled halves');
   assert.ok(mixerHalf.includes("'Stop playback first.'"), 'the Mixer half keeps the playing title');
   assert.ok(mixerHalf.includes('editorScopes.length === 0 ? noReadyReason'), 'the Mixer half keeps the no-ready title');
@@ -50,9 +51,10 @@ test('the Mixer half uses the old Mixer button handler and title', () => {
   assert.ok(app.includes('title="Back to the script"'), 'the Script tab is present');
 });
 
-test('the Clip editor half uses the old Edit clips handler and title', () => {
-  assert.ok(editorHalf.includes('openClipEditor()'), 'the Clip editor half opens through openClipEditor');
-  assert.ok(editorHalf.includes('closeMixer()'), 'switching from the Mixer closes it first');
+test('the Clip editor half uses the switch handler and keeps its title', () => {
+  assert.ok(editorHalf.includes("switchStudio('editor')"), 'the Clip editor half calls switchStudio');
+  assert.ok(app.includes("if (mixerOpen) closeMixer();"), 'switching from the Mixer closes it first');
+  assert.ok(app.includes('openClipEditor()'), 'switching opens the Clip editor through openClipEditor');
   assert.ok(!editorHalf.includes('disabled='), 'the switcher has no disabled halves');
   assert.ok(editorHalf.includes('zipRunning || joinedRunning'), 'the download reason stays on the Clip editor half');
   assert.ok(editorHalf.includes("'The clip editor works on desktop only (window wider than 768px).'"), 'the Clip editor half keeps the phone title');
@@ -62,7 +64,9 @@ test('the Clip editor half uses the old Edit clips handler and title', () => {
 });
 
 test('clicking either half with the Tag library open closes it first', () => {
-  assert.ok(mixerHalf.includes('if (libraryOpen) setLibraryOpen(false); openMixer(true)'), 'the Mixer half closes the library before opening');
+  assert.ok(mixerHalf.includes("switchStudio('mixer')"), 'the Mixer half goes through switchStudio');
+  const switchStudio = app.slice(app.indexOf('const switchStudio ='), app.indexOf('return (', app.indexOf('const switchStudio =')));
+  assert.ok(switchStudio.includes('if (libraryOpen) setLibraryOpen(false);'), 'switchStudio closes the library before opening');
   const openEditor = app.slice(app.indexOf('const openClipEditor = () => {'), app.indexOf('const loadMixerVoice ='));
   assert.ok(openEditor.includes('if (libraryOpen) setLibraryOpen(false)'), 'openClipEditor closes the library before opening');
 });
@@ -75,7 +79,8 @@ test('focus return targets the matching switch half', () => {
   const closeMixer = app.slice(app.indexOf('const closeMixer = () => {'), app.indexOf('const saveClipFile ='));
   assert.ok(closeMixer.includes('focusIfConnected(mixerOpenerRef.current)'), 'closing the Mixer refocuses its switch half');
   assert.ok(!app.includes('closeClipEditor(); focusIfConnected(editorOpenerRef.current)'), 'the mode Close that refocused the editor is gone');
-  assert.ok(app.includes('if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor();'), 'the Script tab closes both modes');
+  assert.ok(app.includes('if (mixerOpen) closeMixer();') && app.includes('if (editorOpen) closeClipEditor();'), 'the Script branch closes both modes');
+  assert.ok(app.includes("switchStudio('script')"), 'the Script tab calls switchStudio');
   assert.ok(app.indexOf('const mixerTabRef = useRef(null);') < app.indexOf('const openMixer ='), 'mixerTabRef is declared above openMixer');
   assert.ok(app.indexOf('const editorTabRef = useRef(null);') < app.indexOf('const openClipEditor ='), 'editorTabRef is declared above openClipEditor');
 });

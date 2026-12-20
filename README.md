@@ -24,7 +24,7 @@ Features:
 - Highlight mode (words, sentences or none).
 - Provider switch between Fish Audio and HeyGen.
 - Phone layout (the selection speaker icon is hidden on phones).
-- Clip editor (desktop only): cut one generated audio (a chunk or the whole text) into separate clips at exact sample positions, with a zoomable waveform, a moving playhead, an M-key and scissors cut tool, snap to the quietest nearby spot (hold Shift), undo/redo, saved cut markers per audio, editable clip names, per-clip and ZIP download, and a cut list CSV. No extra speech requests are used.
+- Clip editor (desktop only): cut one generated audio (a chunk or the whole text) into separate clips at exact sample positions, with a zoomable waveform, a moving playhead, an M-key and scissors cut tool, snap to the quietest nearby spot (hold Shift), Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y undo/redo with wheel zoom, saved cut markers per audio, editable clip names, per-clip and ZIP download, and a cut list CSV. No extra speech requests are used.
 - Delivery tags and pauses: type / in the Text box or the find box to insert a delivery tag such as [slowly] (the tested list is in src/deliveryTags.js) or a pause marker <break time="1.2s"/>. Tags are sent to the voice model; a pause marker is removed from the request and the app adds the silence itself, so a pause costs no extra request.
 - Pause audio is stored as WAV, so the audio cache is bigger for texts with pauses.
 - Tag library: hear a recorded sample of a delivery tag and insert it at the caret; samples are static files, so playing them makes no speech request.
@@ -63,6 +63,8 @@ The same list is in the app (keyboard button or `?`); the Mixer group comes firs
 - `Select text + Speaker icon` — Read just the selected text
 
 ### Clip editor
+
+The clip editor shows a VOICE header column on the left with the label and the total duration, aligned with the Mixer's, and the timecode, ruler and waveform sit in the same layout as the Mixer. It switches to and from the Mixer in one click from the top-bar tabs, and the clip list narrows under 700px by hiding the times column first.
 
 - `Space` — Play or pause the editor audio
 - `M` — Cut at the playhead, about 180 ms earlier while playing

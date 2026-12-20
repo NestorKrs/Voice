@@ -15,6 +15,7 @@ import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
 import { clipLayout } from './mixLayout.js';
 import { drawVoiceLane, drawMusicLane, drawRuler, drawSfxLane } from './mixerDraw.js';
 import { renderMix } from './mixExport.js';
+import { markerOverlay } from './markerOverlay.js';
 import { mixSeconds, clipEndSec } from './mixTimeline.js';
 import { MAX_SFX_CLIP_SECONDS, MAX_SFX_CLIPS, packRows } from './mixSfx.js';
 import { sfxFromPresent, sfxToPresent } from './mixSfxState.js';
@@ -60,7 +61,7 @@ const SFX_ROW_HEIGHT = 70;
 const SFX_MAX_ROWS = 2;
 const getSfxRowTop = (rowIndex) => Math.min(rowIndex, 1) * SFX_ROW_HEIGHT;
 
-export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3', selectedVoice = null, sessionRef = null, chunkTexts = null, pushedClips = [], pushedClipsRate = null, projectId = null, pushedClipsScope = null, mixerFullscreenError = '', onToggleMixerFullscreen = null, onVideoAvailabilityChange = null }) {
+export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3', selectedVoice = null, sessionRef = null, chunkTexts = null, pushedClips = [], pushedClipsRate = null, projectId = null, pushedClipsScope = null, mixerFullscreenError = '', onToggleMixerFullscreen = null, onVideoAvailabilityChange = null, cutMarkers = { samples: [], rate: 1 } }) {
   // A snapshot written by the previous mount's unmount cleanup is the initial
   // state, never an effect. It is read once and the ref cleared so a later
   // mount cannot inherit it twice.
@@ -3672,7 +3673,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                     </div>
                     <div className="mixer-lanes" ref={lanesRef} style={{'--mixer-lane-count': 3 + (videoUrl ? 1 : 0)}}>
                       <div className={'mixer-track-row' + (params.voiceGain === 0 ? ' mixer-track-muted' : '')}>
-                        <div className="mixer-track-head">
+                        <div className="mixer-track-head edit-lane-head">
                           <span className="mixer-track-head-name">VOICE</span>
                           <div className="mixer-head-row">
                             <button
@@ -3692,13 +3693,20 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                         </div>
                         <div className="mixer-lane" onClick={seekAt} onDoubleClick={showFullView}>
                           <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
+                          {cutMarkers.samples.length > 0 && voiceInfo ? (
+                            <div className="edit-cutmarks" aria-hidden="true">
+                              {markerOverlay({ markers: cutMarkers.samples, rate: cutMarkers.rate, startSec: viewSec().startSec, endSec: viewSec().startSec + viewSec().spanSec }).map((marker) => (
+                                <span key={marker.index} className="edit-cutmark" style={{ left: marker.pct + '%' }}><b>{marker.index}</b></span>
+                              ))}
+                            </div>
+                          ) : null}
                           {pushedClips.length > 0 ? <MixerBlocks blocks={blockBlocks} mixSec={mixSec} onMove={(id, offset) => commitBlockMove(Number(id), offset)} onReset={(id) => commitBlockMove(Number(id), clipsDefaultRef[Number(id)] || 0)} /> : null}
                           {blockBlocks.some((block) => block.overlap) ? <div className="mixer-blocks-message">Blocks overlap: they are summed.</div> : null}
                           {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
                         </div>
                       </div>
                       <div className={'mixer-track-row mixer-sfx-track' + (sfxMasterGain === 0 ? ' mixer-track-muted' : '')}>
-                        <div className={'mixer-track-head' + (sfxClips.length === 0 ? ' is-short' : '')}>
+                        <div className={'mixer-track-head edit-lane-head' + (sfxClips.length === 0 ? ' is-short' : '')}>
                           <span className="mixer-track-head-name">SFX</span>
                           <div className="mixer-head-row">
                             <button
@@ -3788,7 +3796,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       </div>
                       {sfxWarning ? <div className="mixer-warning mixer-sfx-warning" role="alert">{sfxWarning}</div> : null}
                       <div className={'mixer-track-row' + (params.musicGain === 0 ? ' mixer-track-muted' : '')}>
-                        <div className={'mixer-track-head' + (musicInfo ? '' : ' is-short')}>
+                        <div className={'mixer-track-head edit-lane-head' + (musicInfo ? '' : ' is-short')}>
                           <span className="mixer-track-head-name">MUSIC</span>
                           <div className="mixer-head-row">
                             <button
@@ -3924,7 +3932,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
                       {videoUrl ? (
                         <div className={'mixer-track-row mixer-video-track' + (videoMuted ? ' mixer-track-muted' : '')}>
-                          <div className="mixer-track-head">
+                          <div className="mixer-track-head edit-lane-head">
                             <span className="mixer-track-head-name">VIDEO</span>
                             <div className="mixer-head-row">
                               <button
@@ -3994,7 +4002,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                         </div>
                       ) : null}
                     </div>
-                    <div className="mixer-playhead-layer" style={{ left: '208px', right: 0, top: 0, bottom: playheadBottom === null ? undefined : playheadBottom + 'px', pointerEvents: 'none' }}>
+                    <div className="mixer-playhead-layer" style={{ left: 'var(--lane-head-w)', right: 0, top: 0, bottom: playheadBottom === null ? undefined : playheadBottom + 'px', pointerEvents: 'none' }}>
                       {playheadVisible ? <div className="mixer-playhead" ref={playheadRef} style={{ left: playheadLeft, top: 0, bottom: 0 }} aria-hidden="true" /> : null}
                     </div>
                     {rangeBand ? (

@@ -28,9 +28,10 @@ test('both text surfaces scale smoothly with Ctrl+wheel delta instead of fixed j
 test('studioTextOpen is declared once and set only by the two tab branches and the toggle', () => {
   assert.equal((app.match(/const \[studioTextOpen, setStudioTextOpen\] = useState\(/g) || []).length, 1, 'state must be declared once');
   assert.equal((app.match(/setStudioTextOpen\(/g) || []).length, 4, 'expected two tab resets, one toggle and one Script reset');
-  assert.ok(app.includes('setStudioTextOpen(true); if (mixerOpen) closeMixer(); openClipEditor();'), 'Mix-to-Clips branch does not reset to on');
-  assert.ok(app.includes('setStudioTextOpen(false); if (editorOpen) closeClipEditor(); if (libraryOpen) setLibraryOpen(false); openMixer(true);'), 'Clips-to-Mix branch does not reset to off');
-  assert.ok(app.includes('if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor(); setStudioTextOpen(true);'), 'Script branch closes both and resets to on');
+  const switchStudio = app.slice(app.indexOf('const switchStudio ='), app.indexOf('return (', app.indexOf('const switchStudio =')));
+  assert.ok(switchStudio.includes('setStudioTextOpen(true);') && switchStudio.includes('closeMixer()') && switchStudio.includes('openClipEditor()'), 'Mix-to-Clips branch does not reset to on');
+  assert.ok(switchStudio.includes('setStudioTextOpen(false);') && switchStudio.includes('closeClipEditor()') && switchStudio.includes('openMixer(true)'), 'Clips-to-Mix branch does not reset to off');
+  assert.ok(switchStudio.includes('if (mixerOpen) closeMixer();') && switchStudio.includes('if (editorOpen) closeClipEditor();') && switchStudio.includes('setStudioTextOpen(true);'), 'Script branch closes both and resets to on');
   assert.ok(app.includes('setTextLayout('), 'chevron handler missing the text layout update');
   assert.ok(app.includes('setTextLayout({ open })'), 'chevron handler must set only the open flag');
   assert.equal(app.includes("'36px 12px minmax(0, 1fr)'"), false, 'the old collapsed columns value is gone');

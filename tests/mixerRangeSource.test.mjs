@@ -101,14 +101,14 @@ test('the range tint and its zoom stop at the last lane bottom inside the lane a
   assert.ok(areaCssAt > -1, 'lane-area CSS rule');
   const areaCss = css.slice(areaCssAt, css.indexOf('}', areaCssAt));
   assert.ok(areaCss.includes('position: absolute'), 'lane-area contains the tint and zoom');
-  assert.ok(areaCss.includes('left: 208px'), 'lane-area starts after the 208px head column');
-  assert.ok(areaCss.includes('width: calc(100% - 208px)'), 'lane-area is the lane width');
+  assert.ok(areaCss.includes('left: var(--lane-head-w)'), 'lane-area starts after the head column');
+  assert.ok(areaCss.includes('width: calc(100% - var(--lane-head-w))'), 'lane-area is the lane width');
 });
 
 test('the playhead is one layer covering the timeline rows', () => {
   const layerAt = panel.indexOf('className="mixer-playhead-layer"');
   assert.ok(layerAt > -1, 'playhead layer exists');
-  assert.ok(panel.includes("left: '208px'"), 'the layer starts at the 208px head column');
+  assert.ok(panel.includes("left: 'var(--lane-head-w)'"), 'the layer starts at the head column');
   const at = panel.indexOf('className="mixer-playhead"');
   assert.ok(at > layerAt, 'playhead line is inside the layer');
   const style = panel.slice(at, panel.indexOf('/>', at));

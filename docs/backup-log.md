@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 0
+Counter: 1
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-20 | 0.2.354-beta | v0.2.354-beta | batch 20261220-1 tasks 1-5: lane header column and shared --lane-head-w, read-only Mixer cut markers with a pure overlay helper, switchStudio direct switching with retargeted switch tests, 700px container query for the clip list; audio popup skipped (none exists); 2536/0; build clean |
 | 2026-12-20 | 0.2.353-beta | v0.2.353-beta | clip row name column capped by the available width (fits 1024, switch aligned), hover excluded from the drag classes, Script slide final columns/text width set in one collapse handler; browser proof docs/clip-list-browser-proof.md; 2520/0 |
 | 2026-12-20 | 0.2.351-beta | v0.2.351-beta | batch 20261219-2 tasks 2-5: one ruler and coral playhead in both editors, amber cut markers, undo/redo/zoom buttons and head Send to Mixer removed, Tag library conditional, empty mixer chip spacer gone, clip row 40% name / 76px duration, 30% dragged / 20% drop with 3px bar, 220ms smooth Script slide; 2520/0 |
 | 2026-12-19 | 0.2.350-beta | v0.2.350-beta | Mixer lane minimum 112 -> 123.2px per lane (10%), gaps 16px; portrait dock 280x540.8/video 260x440.8, landscape/square 926x540.8 at 1920; tests retargeted; 2495/0 |

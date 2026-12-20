@@ -11,7 +11,7 @@ const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 const count = (needle) => panel.split(needle).length - 1;
 
 test('the 208px track row column is the grid and the head stretches', () => {
-  assert.match(css, /\.mixer-track-row \{[^}]*grid-template-columns: 208px minmax\(0, 1fr\)/);
+  assert.match(css, /\.mixer-track-row \{[^}]*grid-template-columns: var\(--lane-head-w\) minmax\(0, 1fr\)/);
   assert.match(css, /\.mixer-track-head \{[^}]*align-self: stretch/);
   assert.match(css, /\.mixer-track-head \{[^}]*height: auto/);
 });
