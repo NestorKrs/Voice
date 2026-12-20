@@ -119,10 +119,10 @@ test('no speech requests or network calls in the mix panel', () => {
   assert.ok(!panel.includes('fetch('));
 });
 
-test('browserOpen stays in both lane draw effect deps', () => {
+test('the lane draw deps do not include the removed popup state', () => {
   const panel = read('../src/MixerPanel.jsx');
-  const deps = panel.match(/\[[^\]]*browserOpen[^\]]*\]/g) || [];
-  assert.ok(deps.length >= 2, `expected at least two deps with browserOpen, got ${deps.length}`);
+  assert.ok(panel.includes('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);'), 'lane draw deps');
+  assert.equal(panel.includes('browserOpen'), false, 'popup state gone');
 });
 
 test('the box portal sizes from boxStyle and has no raw boxRect width/height', () => {

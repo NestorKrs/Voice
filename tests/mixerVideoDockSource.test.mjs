@@ -34,9 +34,10 @@ const dockAt = panel.indexOf("className={'mixer-video-dock'");
 const dockEnd = panel.lastIndexOf(': null}', panel.indexOf('mixer-message'));
 const dock = panel.slice(dockAt, dockEnd);
 
-test('the rows area lays the lanes and the dock/rail side by side', () => {
+test('the rows area lays the lanes above the dock', () => {
   const body = cssRule('.mixer-body');
-  assert.match(body, /display: block/);
+  assert.match(body, /display: flex/);
+  assert.match(body, /flex-direction: column/);
   assert.match(body, /min-width: 0/);
   const rowsArea = cssRule('.mixer-rows-area');
   assert.match(rowsArea, /display: flex/);

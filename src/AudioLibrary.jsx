@@ -1,0 +1,316 @@
+// The docked audio library under the Mixer lanes: recursive folder scan,
+// instant filter and sort, mini waveforms, one-click preview, and SFX/music
+// adds. Audio-only and read-only: it never writes the folder and never fetches.
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { buildLibraryView, formatDuration, isAudioName } from './audioLibrary.js';
+import { scanDirectory } from './audioLibraryScan.js';
+import { createPeakQueue } from './peakQueue.js';
+import { buildPeaks, peaksForRange, toMono } from './waveformPeaks.js';
+import { EDITOR_COLORS } from './editorColors.js';
+import { createBrowseStore } from './mixBrowseStore.js';
+
+const MAX_WAVE_BYTES = 30 * 1024 * 1024;
+const PEAK_COLUMNS = 240;
+const PREFS_KEY = 'voice.mixerLibrary';
+
+const folderIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>);
+const chevronIcon = (<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>);
+const playIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>);
+const stopIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="6" width="12" height="12" /></svg>);
+const noteIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>);
+const plusIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>);
+
+const readPrefs = () => { try { return JSON.parse(window.localStorage.getItem(PREFS_KEY)) || {}; } catch (e) { return {}; } };
+const writePrefs = (prefs) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { /* preferences only */ } };
+const entryFile = async (entry) => (entry.file ? entry.file : entry.handle ? entry.handle.getFile() : null);
+const HAS_FALLBACK = typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input');
+
+function drawWave(canvas, peaks, progress) {
+  const g = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const draw = (color, upto) => {
+    g.strokeStyle = color;
+    g.lineWidth = 1;
+    g.beginPath();
+    const n = peaks && peaks.min ? peaks.min.length : 0;
+    for (let x = 0; x < w; x += 1) {
+      if (upto != null && x / w > upto) break;
+      const i = n ? Math.min(n - 1, Math.floor((x / w) * n)) : 0;
+      const lo = n ? peaks.min[i] : 0;
+      const hi = n ? peaks.max[i] : 0;
+      g.moveTo(x, h / 2 - hi * h / 2);
+      g.lineTo(x, h / 2 - lo * h / 2);
+    }
+    g.stroke();
+  };
+  g.clearRect(0, 0, w, h);
+  draw(EDITOR_COLORS.waveDim, 1);
+  if (progress != null) draw(EDITOR_COLORS.wave, progress);
+}
+
+function Row({ entry, selected, progress, used, queue, onSelect, onPreview, onAddSfx, onAddMusic, onDuration, onPeakError }) {
+  const ref = useRef(null);
+  const canvasRef = useRef(null);
+  const [peaks, setPeaks] = useState(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const load = () => queue.request(entry, (result) => {
+      if (result.error) { onPeakError(result.error); return; }
+      setPeaks(result.peaks || null);
+      if (Number.isFinite(result.durationSec)) onDuration(entry.id, result.durationSec);
+    });
+    if (!('IntersectionObserver' in window)) { load(); return undefined; }
+    const io = new IntersectionObserver((items) => {
+      if (items.some((item) => item.isIntersecting)) { io.disconnect(); load(); }
+    }, { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [entry.id]);
+  useEffect(() => { if (canvasRef.current) drawWave(canvasRef.current, peaks, progress); }, [peaks, progress]);
+  return (
+    <div ref={ref} role="option" aria-selected={selected} className={'lib-row' + (selected ? ' is-selected' : '') + (progress != null ? ' is-previewing' : '')}
+      tabIndex={selected ? 0 : -1} onMouseDown={(event) => { event.preventDefault(); onSelect(); }}>
+      <button type="button" className="lib-play" title={progress != null ? 'Stop preview' : 'Play preview'} aria-label={progress != null ? 'Stop preview' : 'Play preview'} onClick={onPreview}>{progress != null ? stopIcon : playIcon}</button>
+      <canvas ref={canvasRef} className="lib-wave" width={120} height={24} aria-hidden="true" />
+      {used ? <span className="lib-used" title={used} aria-label={used} /> : null}
+      <span className="lib-name" title={entry.path}>{entry.name}</span>
+      <span className="lib-dur">{formatDuration(entry.durationSec)}</span>
+      <span className="lib-actions">
+        <button type="button" className="icon-btn lib-add" title="Add as sound effect" aria-label="Add as sound effect" onClick={(event) => { event.stopPropagation(); onAddSfx(); }}>{plusIcon}</button>
+        <button type="button" className="icon-btn lib-add" title="Add as music" aria-label="Add as music" onClick={(event) => { event.stopPropagation(); onAddMusic(); }}>{noteIcon}</button>
+      </span>
+    </div>
+  );
+}
+
+export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpenChange, logEvent }, ref) {
+  const [entries, setEntries] = useState([]);
+  const [folderName, setFolderName] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const [remembered, setRemembered] = useState(null);
+  const [recents, setRecents] = useState([]);
+  const [recentsOpen, setRecentsOpen] = useState(false);
+  const [filter, setFilter] = useState('');
+  const [sort, setSort] = useState(() => readPrefs().sort || 'Name');
+  const [selected, setSelected] = useState(null);
+  const [previewId, setPreviewId] = useState(null);
+  const [progress, setProgress] = useState(0);
+  const [message, setMessage] = useState('');
+  const fallbackRef = useRef(null);
+  const storeRef = useRef(null);
+  const scanRef = useRef(null);
+  const audioRef = useRef(null);
+  const urlRef = useRef('');
+  const ctxRef = useRef(null);
+  const stopRef = useRef(null);
+  const usage = api.usage || { music: null, sfx: [] };
+  const [queue] = useState(() => createPeakQueue({ decode: (entry) => decodePeaks(entry), concurrency: 2 }));
+
+  async function decodePeaks(entry) {
+    if (entry.size > MAX_WAVE_BYTES) return { peaks: null, durationSec: null };
+    const file = await entryFile(entry);
+    if (!file) return { peaks: null, durationSec: null };
+    if (!ctxRef.current) ctxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+    const buffer = await ctxRef.current.decodeAudioData(await file.arrayBuffer());
+    const channels = [];
+    for (let c = 0; c < buffer.numberOfChannels; c += 1) channels.push(buffer.getChannelData(c));
+    const mono = toMono(channels);
+    const range = peaksForRange(buildPeaks(mono), mono, 0, mono.length, PEAK_COLUMNS);
+    return { peaks: { min: range.min, max: range.max }, durationSec: buffer.duration };
+  }
+
+  const getStore = () => {
+    if (!storeRef.current) storeRef.current = createBrowseStore({ idb: window.indexedDB });
+    return storeRef.current;
+  };
+  const getAudio = () => {
+    if (!audioRef.current) {
+      const audio = new Audio();
+      audio.volume = 0.8;
+      audio.onended = () => stopPreview();
+      audio.onerror = () => { stopPreview(); setMessage('Preview failed.'); };
+      audio.addEventListener('timeupdate', () => { if (audio.duration) setProgress(Math.min(1, audio.currentTime / audio.duration)); });
+      audioRef.current = audio;
+    }
+    return audioRef.current;
+  };
+  const stopPreview = () => {
+    const audio = audioRef.current;
+    if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
+    if (urlRef.current) { URL.revokeObjectURL(urlRef.current); urlRef.current = ''; }
+    setPreviewId(null);
+    setProgress(0);
+    if (api.onPreview) api.onPreview({ preview: null });
+  };
+  stopRef.current = stopPreview;
+  useImperativeHandle(ref, () => ({ stopPreview: () => stopRef.current() }), []);
+
+  const loadRoot = async (handle, name) => {
+    if (scanRef.current) scanRef.current.abort();
+    const controller = new AbortController();
+    scanRef.current = controller;
+    setEntries([]);
+    setFolderName(name);
+    setMessage('');
+    setRemembered(null);
+    setScanning(true);
+    try {
+      const result = await scanDirectory(handle, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setEntries(result.entries);
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      setMessage(e && e.message ? e.message : String(e));
+    } finally {
+      if (!controller.signal.aborted) setScanning(false);
+    }
+  };
+  const saveFolder = async (handle) => {
+    try {
+      const store = getStore();
+      await store.put(handle, handle.name);
+      await store.addRecent(handle, handle.name);
+    } catch (e) {
+      logEvent('Audio library: folder not saved: ' + (e && e.message ? e.message : String(e)));
+    }
+  };
+  const pickFolder = async () => {
+    if (window.showDirectoryPicker) {
+      let handle;
+      try {
+        handle = await window.showDirectoryPicker({ mode: 'read' });
+      } catch (e) {
+        if (e && e.name === 'AbortError') { logEvent('Folder choice cancelled'); return; }
+        setMessage(e && e.message ? e.message : String(e));
+        return;
+      }
+      await saveFolder(handle);
+      await loadRoot(handle, handle.name);
+      return;
+    }
+    if (HAS_FALLBACK) { if (fallbackRef.current) fallbackRef.current.click(); return; }
+    setMessage('This browser cannot open folders. Use the Choose file buttons on the lanes.');
+  };
+  const allowRemembered = async () => {
+    if (!remembered) return;
+    try {
+      const state = await remembered.handle.requestPermission({ mode: 'read' });
+      if (state === 'granted') { setRemembered(null); await loadRoot(remembered.handle, remembered.name); }
+      else setMessage('Permission was not granted for ' + remembered.name + '.');
+    } catch (e) { setMessage(e && e.message ? e.message : String(e)); }
+  };
+  const openRecent = async (item) => {
+    try {
+      const state = await item.handle.queryPermission({ mode: 'read' });
+      if (state === 'granted') await loadRoot(item.handle, item.name);
+      else if (state === 'prompt') setRemembered(item);
+      else setMessage('Permission was not granted for ' + item.name + '.');
+    } catch (e) { setMessage(e && e.message ? e.message : String(e)); }
+  };
+  const onFallbackFiles = (event) => {
+    const files = Array.from(event.target.files || []).filter((file) => isAudioName(file.name));
+    const next = files.map((file) => ({ id: file.name + ':' + file.size, name: file.name, path: file.webkitRelativePath || file.name, size: file.size, lastModified: file.lastModified, file }));
+    setEntries(next);
+    setFolderName('Local files');
+    setMessage('');
+    event.target.value = '';
+  };
+  const addSfxEntry = async (entry) => { const file = await entryFile(entry); if (file) api.addSfx(file); };
+  const addMusicEntry = async (entry) => { const file = await entryFile(entry); if (file) api.addMusic(file); };
+  const onDuration = (id, durationSec) => setEntries((prev) => prev.map((entry) => entry.id === id && !Number.isFinite(entry.durationSec) ? { ...entry, durationSec } : entry));
+  const startPreview = async (entry) => {
+    const file = await entryFile(entry);
+    if (!file) return;
+    stopPreview();
+    const url = URL.createObjectURL(file);
+    urlRef.current = url;
+    const audio = getAudio();
+    audio.src = url;
+    setPreviewId(entry.id);
+    setProgress(0);
+    try { await audio.play(); if (api.onPreview) api.onPreview({ preview: entry.id }); }
+    catch (e) { stopPreview(); setMessage(e && e.message ? e.message : String(e)); }
+  };
+  const usedTitles = (entry) => {
+    const titles = [];
+    if (usage.music && usage.music === entry.name) titles.push('Used as music');
+    const count = usage.sfx.filter((name) => name === entry.name).length;
+    if (count > 0) titles.push('Used as sound effect' + (count > 1 ? ' x' + count : ''));
+    return titles.length ? titles.join(' · ') : null;
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const store = getStore();
+        const items = await store.listRecents();
+        if (!cancelled) setRecents(items);
+        const record = await store.get();
+        if (!record || cancelled) return;
+        const state = await record.handle.queryPermission({ mode: 'read' });
+        if (cancelled) return;
+        if (state === 'granted') await loadRoot(record.handle, record.name);
+        else if (state === 'prompt') setRemembered(record);
+      } catch (e) {
+        if (!cancelled) setMessage(e && e.message ? e.message : String(e));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => () => {
+    if (audioRef.current) { audioRef.current.pause(); audioRef.current.removeAttribute('src'); }
+    if (urlRef.current) { URL.revokeObjectURL(urlRef.current); urlRef.current = ''; }
+  }, []);
+
+  const view = buildLibraryView({ entries, filter, sort });
+  const head = (
+    <div className="audio-library-head">
+      <span className="audio-library-title">AUDIO LIBRARY</span>
+      <span className="audio-library-folder" title={folderName}>{folderName || 'No folder'}</span>
+      <span className="audio-library-count">{filter.trim() ? view.rows.length + ' of ' + entries.length + ' files' : entries.length + ' files'}</span>
+      <input className="audio-library-filter" type="text" aria-label="Filter files" placeholder="Filter files" value={filter} onChange={(event) => setFilter(event.target.value)} />
+      {filter ? <button type="button" className="lib-clear" aria-label="Clear filter" title="Clear filter" onClick={() => setFilter('')}>×</button> : null}
+      <select className="audio-library-sort" aria-label="Sort files" value={sort} onChange={(event) => { const next = event.target.value; setSort(next); writePrefs({ open, sort: next }); }}>
+        <option value="Name">Name</option><option value="Newest">Newest</option><option value="Duration">Duration</option>
+      </select>
+      <button type="button" className="icon-btn lib-change" title="Change folder" aria-label="Change folder" onClick={pickFolder}>{folderIcon}</button>
+      <button type="button" className="icon-btn lib-recents" title="Recent folders" aria-label="Recent folders" onClick={() => setRecentsOpen((value) => !value)}>{chevronIcon}</button>
+      <button type="button" className="icon-btn lib-collapse" title={open ? 'Hide library' : 'Show library'} aria-label={open ? 'Hide library' : 'Show library'} aria-pressed={!open} onClick={() => onOpenChange(!open)}>{chevronIcon}</button>
+    </div>
+  );
+
+  if (!open) return <div className="audio-library is-collapsed">{head}</div>;
+
+  return (
+    <div className="audio-library">
+      {head}
+      {recentsOpen ? (
+        <div className="audio-library-recents">
+          {recents.length === 0 ? <span className="lib-msg">No recent folders.</span> : recents.map((item) => (
+            <button key={item.name} type="button" className="lib-recent" title={item.name} onClick={() => openRecent(item)}>{item.name}</button>
+          ))}
+        </div>
+      ) : null}
+      {message ? <div className="lib-msg" role="alert">{message}</div> : null}
+      <div className="audio-library-list" role="listbox" aria-label="Audio files">
+        {scanning ? <div className="lib-empty">Scanning... <button type="button" className="lib-stop" onClick={() => { if (scanRef.current) scanRef.current.abort(); setScanning(false); }}>Stop</button></div> : null}
+        {!scanning && !folderName && !remembered ? <div className="lib-empty lib-dashed"><span>Choose a folder with your sounds and music</span><button type="button" className="lib-primary" onClick={pickFolder}>Choose folder</button></div> : null}
+        {!scanning && remembered ? <div className="lib-empty"><span>Allow access to {remembered.name}</span><button type="button" className="lib-primary" onClick={allowRemembered}>Allow</button></div> : null}
+        {!scanning && folderName && entries.length === 0 && !filter.trim() ? <div className="lib-empty">No files found</div> : null}
+        {!scanning && folderName && filter.trim() && view.rows.length === 0 ? <div className="lib-empty">No files match</div> : null}
+        {view.capped ? <div className="lib-capped">Showing the first 500 files</div> : null}
+        {view.rows.map((entry) => (
+          <Row key={entry.id} entry={entry} selected={selected === entry.id} progress={previewId === entry.id ? progress : null} queue={queue}
+            onSelect={() => setSelected(entry.id)} onPreview={() => (previewId === entry.id ? stopPreview() : startPreview(entry))}
+            onAddSfx={() => addSfxEntry(entry)} onAddMusic={() => addMusicEntry(entry)}
+            onDuration={onDuration} onPeakError={(text) => setMessage(text)} used={usedTitles(entry)} />
+        ))}
+      </div>
+      <input ref={fallbackRef} type="file" multiple hidden webkitdirectory="true" onChange={onFallbackFiles} />
+    </div>
+  );
+});

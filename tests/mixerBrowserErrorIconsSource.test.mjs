@@ -2,31 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// Fails-if notes: if the error banner returned to the panel, the
-// mixer-browser-error / setError assertions fail. If icons could shrink
-// again, the flex:none assertions fail. If status errors stopped
-// auto-clearing within 6 seconds, the 6000 assertion fails.
+// Fails-if notes: the dock reports errors through its one-line message and
+// logEvent, never an error banner on the panel. The Mixer status still clears
+// itself within 6 seconds. The old popup banner, fixed 280px overlay and
+// icon-squeeze rules are popup-only and are retired.
 
-const browser = readFileSync(new URL('../src/MixerBrowser.jsx', import.meta.url), 'utf8');
+const lib = readFileSync(new URL('../src/AudioLibrary.jsx', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('browser errors go to the status bar, never onto the panel', () => {
-  assert.ok(!browser.includes('mixer-browser-error'), 'no error banner class');
-  assert.ok(!browser.includes('setError'), 'no panel error state');
-  assert.ok(!browser.includes('{error ?'), 'no error div rendered');
-  const failAt = browser.indexOf('const fail =');
-  const failBody = browser.slice(failAt, browser.indexOf('};', failAt));
-  assert.ok(failBody.includes('logEvent(message)'), 'fail logs to the bottom status bar');
-  assert.ok(failBody.includes('onError(message)'), 'fail also raises the Mixer status line');
-});
-
-test('icons cannot squeeze when the window is resized', () => {
-  assert.ok(css.includes('.mixer-browser-row svg, .mixer-browser-head svg { flex: none; }'), 'row and header svgs never shrink');
-  assert.ok(css.includes('.mixer-browser-action { flex: none; }'), 'action buttons never shrink');
-  // Browser is now an overlay panel, not a flex column
-  assert.ok(css.includes('.mixer-browser { position: fixed;'), 'browser is fixed overlay');
-  assert.ok(css.includes('width: 280px'), 'browser keeps 280px width');
+test('library errors go to the one-line message and the log, never a banner', () => {
+  assert.ok(!lib.includes('mixer-browser-error'), 'no error banner class');
+  assert.ok(!lib.includes('setError'), 'no panel error state');
+  assert.ok(!lib.includes('{error ?'), 'no error div rendered');
+  assert.ok(lib.includes('setMessage('), 'message set');
+  assert.ok(lib.includes('logEvent('), 'logged');
+  assert.ok(css.includes('.lib-msg'), 'one-line message style');
 });
 
 test('Mixer status errors disappear within 6 seconds', () => {

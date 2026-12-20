@@ -40,7 +40,7 @@ test('preview Loop button highlights like mute and play', () => {
 test('Mixer group is first in the shortcuts panel while the Mixer is open', () => {
   assert.ok(app.includes("mixerOpen ? 'mixer'"), 'panel view picks mixer');
   const ids = allShortcuts().filter((i) => i.group === 'mixer').map((i) => i.id);
-  for (const want of ['mixer-range-in', 'mixer-range-out', 'mixer-range-clear', 'mixer-range-drag', 'mixer-delete-effect', 'mixer-browser-keys', 'mixer-browser-type']) {
+  for (const want of ['mixer-range-in', 'mixer-range-out', 'mixer-range-clear', 'mixer-range-drag', 'mixer-delete-effect']) {
     assert.ok(ids.includes(want), 'mixer group has ' + want);
   }
 });

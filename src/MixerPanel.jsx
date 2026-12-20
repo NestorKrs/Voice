@@ -25,7 +25,7 @@ import { encodeWav } from './chunkDownload.js';
 import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
 import { uniqueNames } from './clipSlices.js';
 import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix } from './mixRange.js';
-import MixerBrowser from './MixerBrowser.jsx';
+import { AudioLibrary } from './AudioLibrary.jsx';
 import { MixerVideo, VideoAudioLane } from './MixerVideo.jsx';
 import { VideoPanelBoundary } from './VideoPanelBoundary.jsx';
 import { VideoStrip } from './VideoRail.jsx';
@@ -107,7 +107,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [playing, setPlaying] = useState(false);
   const [range, setRange] = useState(restoredSnapshot ? restoredSnapshot.range : null);
   const [loopPlay, setLoopPlay] = useState(restoredSnapshot ? restoredSnapshot.loopPlay : false);
-  const [browserOpen, setBrowserOpen] = useState(restoredSnapshot ? restoredSnapshot.browserOpen : false);
+  const [libraryOpen, setLibraryOpen] = useState(() => {
+    try { const prefs = JSON.parse(window.localStorage.getItem('voice.mixerLibrary')); return !prefs || prefs.open !== false; } catch (e) { return true; }
+  });
+  useEffect(() => {
+    try { const prefs = JSON.parse(window.localStorage.getItem('voice.mixerLibrary')) || {}; prefs.open = libraryOpen; window.localStorage.setItem('voice.mixerLibrary', JSON.stringify(prefs)); } catch (e) { /* preferences only */ }
+  }, [libraryOpen]);
   const [position, setPosition] = useState(restoredSnapshot ? restoredSnapshot.position : 0);
   const [scrubShowsPlayhead, setScrubShowingPlayhead] = useState(false);
   const [dropActive, setDropActive] = useState(false);
@@ -116,29 +121,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [musicSelected, setMusicSelected] = useState(false);
   const plainClickRef = useRef(false);
   const hasSelectionRef = useRef(false);
-  const railRef = useRef(null);
   useEffect(() => { hasSelectionRef.current = sfxSelectedIds.length > 0 || musicSelected; }, [sfxSelectedIds, musicSelected]);
   const [rangeArea, setRangeArea] = useState(null);
-
-  // Close folder overlay on click outside
-  useEffect(() => {
-    if (!browserOpen) return;
-    const onMouseDown = (event) => {
-      if (railRef.current && railRef.current.contains(event.target)) return;
-      const browser = document.querySelector('.mixer-browser');
-      if (browser && browser.contains(event.target)) return;
-      setBrowserOpen(false);
-    };
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') setBrowserOpen(false);
-    };
-    document.addEventListener('mousedown', onMouseDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onMouseDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [browserOpen]);
   const [videoStripBox, setVideoStripBox] = useState(null);
   const [dockOffset, setDockOffset] = useState(0);
   const [dockHeight, setDockHeight] = useState(0);
@@ -269,7 +253,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const mixSecRef = useRef(0);
   const rangeDragRef = useRef(null);
   const rangeHandleDragRef = useRef(null);
-  const browserDragRef = useRef(null);
   const onTransportRef = useRef(onTransport);
   onTransportRef.current = onTransport;
   const lastSentRef = useRef(0);
@@ -1452,32 +1435,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     fileRef.current?.click();
   };
 
-  const isBrowserDrag = (event) => Array.from(event.dataTransfer.types || []).includes('application/x-voice-browser');
-  const isFileDrag = (event) => Array.from(event.dataTransfer.types || []).includes('Files') || isBrowserDrag(event);
-  const browserFile = async (handle) => {
-    try {
-      return await handle.getFile();
-    } catch (e) {
-      const message = e && e.message ? e.message : String(e);
-      showStatus(message, true);
-      logEvent('Mixer browser file failed: ' + (handle && handle.name ? handle.name : '') + ' ' + message);
-      return null;
-    }
-  };
+  const isFileDrag = (event) => Array.from(event.dataTransfer.types || []).includes('Files');
 
-  const browserFiles = async (handles) => {
-    const files = [];
-    for (const handle of handles || []) {
-      const file = await browserFile(handle);
-      if (file) files.push(file);
-    }
-    return files;
-  };
-
-  // The dock is the replace target: one video file or one browser folder
-  // handle replaces the video through the panel's applyVideoFile, which owns
-  // the URL, the rejection reason and the audio decode. Anything else is
-  // refused with the same reason the old rail showed.
+  // The dock is the replace target: one video file replaces the video through
   const openVideoDockPicker = () => {
     if (videoDockFileRef.current) videoDockFileRef.current.click();
   };
@@ -1512,20 +1472,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     event.stopPropagation();
     dockDragDepthRef.current = 0;
     setDockDragOver(false);
-    if (isBrowserDrag(event)) {
-      const handles = browserDragRef.current ? browserDragRef.current.handles : [];
-      if (!handles || handles.length === 0) return;
-      if (handles.length > 1) {
-        const warning = 'Drop one video file at a time.';
-        setVideoAudioError(warning);
-        showStatus(warning, true);
-        logEvent('Mixer video rejected: ' + warning);
-        return;
-      }
-      const file = await browserFile(handles[0]);
-      if (file) await applyVideoFile(file);
-      return;
-    }
     const files = event.dataTransfer.files;
     if (files.length !== 1) {
       const warning = 'Drop one video file at a time.';
@@ -1536,9 +1482,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
     if (files[0]) await applyVideoFile(files[0]);
   };
-
-  const onUseAsMusic = (file) => { applyMusicFile(file); };
-  const onAddEffect = (files) => { applyEffectFiles(files); };
 
   const resetPanelDrop = () => {
     dragDepthRef.current = 0;
@@ -1569,23 +1512,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     event.preventDefault();
     event.stopPropagation();
     resetPanelDrop();
-    if (isBrowserDrag(event)) {
-      const handles = browserDragRef.current ? browserDragRef.current.handles : [];
-      if (!handles || handles.length === 0) return;
-      if (handles.length > 1) {
-        const warning = 'Drop one music file at a time.';
-        setMusicWarning(warning);
-        showStatus(warning, true);
-        logEvent('Mixer music rejected: ' + warning);
-        return;
-      }
-      const file = await browserFile(handles[0]);
-      if (file) {
-        if (isVideoName(file.name)) await applyVideoFile(file);
-        else applyMusicFile(file);
-      }
-      return;
-    }
     const files = event.dataTransfer.files;
     if (files.length > 1) {
       const warning = 'Drop one music file at a time.';
@@ -2005,12 +1931,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     sfxDragDepthRef.current = 0;
     setSfxDropActive(false);
     resetPanelDrop();
-    if (isBrowserDrag(event)) {
-      const handles = browserDragRef.current ? browserDragRef.current.handles : [];
-      const files = await browserFiles(handles);
-      if (files.length > 0) applyEffectFiles(files);
-      return;
-    }
     applyEffectFiles(event.dataTransfer.files);
   };
 
@@ -2048,16 +1968,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           event.preventDefault();
           commitRange(clearRange());
         }
-        return;
-      }
-      if (!event.ctrlKey && (event.key === 'f' || event.key === 'F')) {
-        event.preventDefault();
-        setBrowserOpen((open) => !open);
-        requestAnimationFrame(() => {
-          const root = document.querySelector('.mixer-browser');
-          const target = root?.querySelector('input') || root?.querySelector('button');
-          target?.focus();
-        });
         return;
       }
       if (event.key === 'i' || event.key === 'I') {
@@ -2552,7 +2462,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     sfxClips, sfxBuffers: sfxBuffersRef.current,
     voice: liveVoice,
     music: liveMusic,
-    musicFile: musicFileRef.current, range, loopPlay, browserOpen, mixView,
+    musicFile: musicFileRef.current, range, loopPlay, mixView,
     sfxMasterGain, sfxDuck,
     videoFile: videoFileRef.current, videoName, videoDuration, videoOffset, videoMuted, videoVolume, videoAudioRemoved,
     position,
@@ -2699,7 +2609,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       const ctx = ruler.getContext('2d');
       if (ctx) drawRuler(ctx, { deviceWidth, deviceHeight, viewStartSec: viewSec().startSec, viewSpanSec: viewSec().spanSec, line, muted });
     }
-  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView, browserOpen]);
+  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);
 
   // Draw each effects block's own canvas from its committed trim peaks.
   useEffect(() => {
@@ -2721,7 +2631,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (!ctx) continue;
       drawSfxLane(ctx, { deviceWidth, deviceHeight, entry, record, accent, line, panel });
     }
-  }, [sfxClips, voiceInfo, mixView, mixSamples, redraw, browserOpen]);
+  }, [sfxClips, voiceInfo, mixView, mixSamples, redraw]);
 
   const applyOffset = (seconds) => {
     commitMusicClip({ musicStartSec: clampMusicOffset(seconds) });
@@ -3439,7 +3349,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       saveMixNow();
     }, 800);
     return undefined;
-  }, [scope, voiceInfo, musicInfo, musicTrim, params, sfxClips, range, loopPlay, browserOpen,
+  }, [scope, voiceInfo, musicInfo, musicTrim, params, sfxClips, range, loopPlay,
     mixView, sfxMasterGain, sfxDuck, videoName, videoDuration, videoOffset, videoMuted,
     videoVolume, videoAudioRemoved, position, blockOffsets, historyVersion, projectId]);
 
@@ -3642,16 +3552,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       <input ref={fileRef} type="file" accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => onMusicChosen(e.target.files && e.target.files[0])} />
       <input ref={sfxFileRef} type="file" multiple accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => { applyEffectFiles(e.target.files); e.target.value = ''; }} />
       <div className="mixer-body">
-        <div className="mixer-folder-rail" ref={railRef} aria-hidden="true">
-          <button
-            type="button"
-            className={'mixer-folder-rail-btn' + (browserOpen ? ' active' : '')}
-            aria-label="Folder panel"
-            aria-pressed={browserOpen}
-            title={browserOpen ? 'Hide the folder panel' : 'Show the folder panel'}
-            onClick={() => setBrowserOpen(!browserOpen)}
-          ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
-        </div>
         <div className="mixer-stage-row" ref={stageRowRef} style={videoUrl ? { '--mixer-video-w': computeVideoWidthPx(videoDockWidth, stageRowWidth, 0, portraitVideo ? portraitPanelWidth : null) + 'px' } : undefined}>
           <div className="mixer-lanes-block">
                 <div className="mixer-rows-area">
@@ -4033,7 +3933,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       else commitRange(normalizeRange({ inSec: 0, outSec: mixSecRef.current }, mixSecRef.current));
                     }}
                   ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4H4v16h4M16 4h4v16h-4" /></svg></button>
-                  </div>
+                  <button
+                    type="button"
+                    className={'icon-btn edit-tool' + (libraryOpen ? ' play-active' : '')}
+                    aria-label="Audio library"
+                    aria-pressed={libraryOpen}
+                    title="Audio library"
+                    onClick={() => setLibraryOpen((value) => !value)}
+                  ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
+                </div>
                   {(() => {
                     const style = boxStyle(boxRect);
                     return style ? createPortal(<div className="mixer-box-select" style={style} aria-hidden="true" />, document.body) : null;
@@ -4111,23 +4019,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         ) : null}
                 </div>
                 </div>
+                <AudioLibrary api={{ addSfx: (file) => applyEffectFiles([file]), addMusic: (file) => applyMusicFile(file) }} open={libraryOpen} onOpenChange={setLibraryOpen} logEvent={logEvent} />
                 </div>
     </div>
-    {browserOpen ? createPortal(
-      <div className="mixer-folder-overlay" role="dialog" aria-label="Folder panel" aria-modal="false">
-        <MixerBrowser
-          logEvent={logEvent}
-          dragRef={browserDragRef}
-          onUseAsMusic={onUseAsMusic}
-          onUseAsVideo={applyVideoFile}
-          onAddEffect={onAddEffect}
-          onError={(message) => showStatus(message, true)}
-          musicName={musicInfo ? musicInfo.name : ''}
-          effectNames={sfxClips.map((c) => c.name)}
-        />
-      </div>,
-      document.body
-    ) : null}
     <div className="mixer-message" role="status">
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>
       </div>

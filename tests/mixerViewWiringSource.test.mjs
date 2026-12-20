@@ -41,7 +41,7 @@ test('no getBoundingClientRect inside a pointermove handler body', () => {
 
 test('draw effect deps include the view, declared above the effect', () => {
   // Retargeted 2026-12-09 (batch 20261209-2 task 5): browserOpen follows mixView in the deps.
-  assert.ok(panel.includes('dragOffset, mixView, browserOpen]);'));
+  assert.ok(panel.includes('dragOffset, mixView]);'));
   assert.ok(panel.indexOf('const setMixView') < panel.indexOf('Draw both lanes'));
 });
 

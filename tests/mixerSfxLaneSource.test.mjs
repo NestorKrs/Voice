@@ -189,14 +189,9 @@ test('lane Duck is wired through master gain and the duck envelope; the SFX loop
   assert.equal(panel.includes("(sfxLoopAll ? ' play-active' : '')"), false, 'the lane loop play-active class must be gone');
   assert.ok(panel.includes("(params.duck ? ' play-active' : '')"));
   assert.ok(panel.includes("(params.loop ? ' play-active' : '')"));
-  // Retargeted 2026-12-09: the preview Loop button now uses play-active
-  // (teal fill like mute and play) at the owner's request; the folder-panel
-  // button alone keeps the clip editor's border-only ' active' class.
-  // Retargeted 2026-12-13: the video dock has no S/M/L buttons, so the
-  // folder-panel button is the only ' active' class in the panel.
-  assert.equal((panel.match(/\? ' active' : ''/g) || []).length, 1, 'only the folder panel button uses the active class');
+  assert.equal((panel.match(/\? ' active' : ''/g) || []).length, 0, 'the folder panel active class is gone');
+  assert.ok(panel.includes("(libraryOpen ? ' play-active' : '')"), 'the audio library toggle uses play-active');
   assert.ok(panel.includes("(loopPlay ? ' play-active' : '')"), 'play-active class is the preview Loop button');
-  assert.ok(panel.includes("(browserOpen ? ' active' : '')"), 'active class is the folder panel button');
 });
 
 test('music Duck and Loop sit next to the music Remove X in the MUSIC header', () => {

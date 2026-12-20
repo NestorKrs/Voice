@@ -19,8 +19,7 @@ test('the Remove button uses the app X icon and not the trash icon', () => {
 test('the music draw effect depends on the music state and clears the canvas when empty', () => {
   const effectAt = panel.indexOf('Draw both lanes');
   assert.ok(effectAt > -1, 'the draw effect must exist');
-  // Retargeted 2026-12-09 (batch 20261209-2 task 5): browserOpen joins the deps.
-  const depsAt = panel.indexOf('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView, browserOpen]);', effectAt);
+  const depsAt = panel.indexOf('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);', effectAt);
   assert.ok(depsAt > effectAt, 'the effect dependency array must include musicInfo');
   const body = draw.slice(draw.indexOf('export function drawMusicLane'), draw.indexOf('export function drawRuler'));
   const clearAt = body.indexOf('if (!info) return;');

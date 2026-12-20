@@ -14,7 +14,7 @@ const session = read('src/mixSession.js');
 const FIELDS = [
   'scope', 'voiceInfo', 'musicInfo', 'musicTrim', 'params', 'history',
   'sfxClips', 'sfxBuffers', 'voice', 'music', 'musicFile',
-  'range', 'loopPlay', 'browserOpen', 'mixView', 'sfxMasterGain', 'sfxDuck', 'position',
+  'range', 'loopPlay', 'mixView', 'sfxMasterGain', 'sfxDuck', 'position',
 ];
 
 const liveStart = panel.indexOf('liveRef.current = {');

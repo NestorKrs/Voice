@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'utf8');
-const browser = readFileSync(new URL('../src/MixerBrowser.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const session = readFileSync(new URL('../src/mixSession.js', import.meta.url), 'utf8');
 const mixVideo = readFileSync(new URL('../src/mixVideo.js', import.meta.url), 'utf8');
@@ -18,8 +17,7 @@ test('a dropped video goes to the video path before the music path', () => {
   const musicBranch = drop.indexOf('applyMusicFile(files[0])');
   assert.ok(fileBranch > 0, 'the drop must test for a video');
   assert.ok(fileBranch < musicBranch, 'the video branch must come before the music branch');
-  const browserBranch = drop.indexOf('isVideoName(file.name)');
-  assert.ok(browserBranch > 0 && browserBranch < drop.indexOf('applyMusicFile(file)'), 'the browser-drop path must route video first');
+  assert.ok(!drop.includes('isBrowserDrag'), 'the browser-drop path is gone');
 });
 
 test('the panel revokes the object URL on replace and remove, and on a real unmount only', () => {
@@ -81,10 +79,4 @@ test('the session keeps the video file, offset, mute, volume and audio-removed',
   for (const field of ['videoFile', 'videoOffset', 'videoMuted', 'videoVolume', 'videoAudioRemoved']) {
     assert.ok(session.includes("'" + field + "'"), 'SESSION_FIELDS is missing ' + field);
   }
-});
-
-test('the folder panel offers Use as video for a video row', () => {
-  assert.ok(browser.includes('isVideoName(row.name) ? \'Use as video\' : \'Use as music\''));
-  assert.ok(browser.includes('const useAsVideo = (row)'));
-  assert.ok(browser.includes('onUseAsVideo(file)'));
 });
