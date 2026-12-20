@@ -48,7 +48,7 @@ test('lane and ruler rules carry the copied clip editor values', () => {
 });
 
 test('clip editor playhead and wave rules are unchanged', () => {
-  assert.ok(css.includes('.clip-playhead-handle { position: absolute; top: 0; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 8px solid var(--accent); transform: translateX(-50%); pointer-events: none; }'));
+  assert.ok(css.includes('.clip-playhead-handle { position: absolute; top: 0; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 8px solid var(--signal, #ff6f6f); transform: translateX(-50%); pointer-events: none; }'));
   assert.ok(css.includes('.clip-wave { position: relative; width: 100%; height: 140px;'));
 });
 

@@ -25,7 +25,8 @@ test('the editor-mode rules animate with a transition and disable pointer events
   assert.ok(block.includes('transition'), 'editor-mode block must use transition');
   assert.ok(block.includes('pointer-events: none'), 'editor-mode block must set pointer-events: none');
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'), 'mode transition must respect reduced motion');
-  assert.ok(css.includes('.columns, .columns > .panel { transition: none; }'), 'reduced motion must disable mode transitions');
+  assert.ok(css.includes('.columns { transition: none; }'), 'reduced motion must disable the mode slide');
+  assert.ok(!css.includes('.columns > .panel { transition:'), 'the panel has no second transition');
 });
 
 test('the bottom bar stays visible in editor mode and only Start Reading is hidden there', () => {

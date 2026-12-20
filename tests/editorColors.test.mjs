@@ -18,7 +18,7 @@ test('EDITOR_COLORS carries the listed values', () => {
   assert.equal(EDITOR_COLORS.wave, '#4fa9a2');
   assert.equal(EDITOR_COLORS.waveDim, 'rgba(79, 169, 162, 0.45)');
   assert.equal(EDITOR_COLORS.playhead, '#ff6f6f');
-  assert.equal(EDITOR_COLORS.marker, '#ff6f6f');
+  assert.equal(EDITOR_COLORS.marker, '#e9b25f');
   assert.equal(EDITOR_COLORS.selection, 'rgba(79, 169, 162, 0.18)');
   assert.equal(EDITOR_COLORS.fadeLine, '#6bd1c8');
   assert.equal(EDITOR_COLORS.text, '#a0a5ac');

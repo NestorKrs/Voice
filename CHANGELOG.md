@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.353-beta - 2026-12-20
+
+- Clip row name column capped by the width left after the fixed tracks (180-420px, 40% preference) so the row fits at 1024 and the Select all switch aligns with the delete; hover no longer covers the 30% drag wash; the Script slide sets the final columns value and the fixed text width in one collapse handler; browser proof in docs/clip-list-browser-proof.md; 2520/0.
+
+## 0.2.352-beta - 2026-12-20
+
+- Select all switch aligned to the delete button (66px pad, old 20px encoded the 46px offset); drag/drop wash and bar use `var(--accent, #4fa9a2)`; text panel min-width/overflow-wrap containment. Script slide still overshoots (615/703) and is NOT fixed (card blocked/needs_input).
+
+## 0.2.351-beta - 2026-12-20
+- Batch 20261219-2 task 2: one ruler (new src/editorTicks.js rulerTicks, edit-ruler row above the clip waveform; Mixer ruler unchanged) and one coral playhead with a small triangle handle in both editors; cut markers and flag numbers amber via EDITOR_COLORS.marker #e9b25f; tests/editorTicks.test.mjs and editorRulerSource.test.mjs; 2519/0.
+- Task 3: undo, redo, zoom-out and zoom-in buttons removed from the clip tool row (keyboard Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y and wheel zoom stay); the Tag library button hidden in the clip editor and still in plain Script; the empty mixer-chip spacer removed and the chip row made one column; selects use var(--font-ui), 13px, 32px; clip footer and Script stats say "part"/"parts", dropdowns "Part N"; head square buttons were not present (diagnosis h); tests retargeted; 2519/0.
+- Task 4: clip row is a 40% name column clamped 180-420px with a 1fr free track and a 76px nowrap right-aligned duration column; dragged rows get a 30% accent wash plus a 3px left bar and drop targets 20%, both 10px corners; one 220ms grid-template-columns transition on .columns with no overshoot and none while .columns.resizing, old panel transition/4px nudge gone; Select all switch at the row's right edge; tests/clipListSlideSource.test.mjs (5); 2519/0.
+- Task 5: head "Send to Mixer" button, sendToMixer handler, onSendToMixer prop and App pass-through removed; per-row "Push voice to Mixer lane" unchanged and still works; tests/sendToMixerSource.test.mjs (1); 2520/0.
+
 ## 0.2.350-beta - 2026-12-19
 - FEAT: Mixer lane minimum raised 10% per lane (112px -> 123.2px) in `grid-template-rows` (`minmax(123.2px, 1fr)`), gaps stay 16px; four lanes go from 496 to 540.8px of lane height. The portrait dock already pins to the lanes height, so the 9:16 dock is 280x540.8 with a 260x440.8 picture and the slider still disabled; 16:9/1:1 docks are 926x540.8 at 1920 (649x540.8 at 1366/1280) with the slider working. 1024 keeps the existing 420px media-query dock (478/514 height, pre-existing) while portrait stays 280x540.8. Tests retargeted from 112 to 123.2; 2495/0.
 

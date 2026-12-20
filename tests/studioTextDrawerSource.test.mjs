@@ -31,7 +31,9 @@ test('studioTextOpen is declared once and set only by the two tab branches and t
   assert.ok(app.includes('setStudioTextOpen(true); if (mixerOpen) closeMixer(); openClipEditor();'), 'Mix-to-Clips branch does not reset to on');
   assert.ok(app.includes('setStudioTextOpen(false); if (editorOpen) closeClipEditor(); if (libraryOpen) setLibraryOpen(false); openMixer(true);'), 'Clips-to-Mix branch does not reset to off');
   assert.ok(app.includes('if (mixerOpen) closeMixer(); if (editorOpen) closeClipEditor(); setStudioTextOpen(true);'), 'Script branch closes both and resets to on');
-  assert.ok(app.includes('onClick={() => setStudioTextOpen((open) => !open)}'), 'chevron handler missing');
+  assert.ok(app.includes('setTextLayout('), 'chevron handler missing the text layout update');
+  assert.ok(app.includes("'36px 12px minmax(0, 1fr)'"), 'chevron handler missing the collapsed columns value');
+  assert.ok(app.includes('setStudioTextOpen(open)'), 'chevron handler missing the open flag update');
 });
 
 test('the app root carries the drawer class only in the Clip editor with the drawer open', () => {
@@ -42,9 +44,9 @@ test('the drawer width uses a scoped :has rule with a swapped-order variant', ()
   const rule = (sel) => css.split('\n').find((l) => l.startsWith(sel + ' {')) || '';
   assert.ok(css.includes(':has(.app.text-drawer-open)'), 'missing scoped :has rule for the drawer');
   const drawer = rule('.columns:has(.app.text-drawer-open)');
-  assert.ok(drawer.includes('minmax(0, 33.33fr)') && drawer.includes('minmax(0, 66.67fr)'), drawer);
+  assert.ok(drawer.includes('minmax(0, 25fr)') && drawer.includes('minmax(0, 75fr)'), drawer);
   const swapped = rule('.columns:has(.app.text-drawer-open .reader-panel[style*="grid-column: 1"])');
-  assert.ok(swapped.includes('minmax(0, 66.67fr) 12px minmax(0, 33.33fr)'), swapped);
+  assert.ok(swapped.includes('minmax(0, 75fr) 12px minmax(0, 25fr)'), swapped);
   assert.ok(css.includes('.columns:has(.app.text-drawer-open) > .text-panel { display: flex; }'), 'missing the rule that brings the Text panel back');
 });
 

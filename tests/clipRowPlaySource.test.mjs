@@ -52,10 +52,10 @@ test('play button has stopPropagation', () => {
 
 test('CSS hover rules keep the library accent and give the clip row the hover wash', () => {
   const hoverLibrary = '.library-row:hover { background: var(--accent-fill); border-color: var(--accent); }';
-  const hoverClip = '.clip-row:hover { background: var(--bg-hover, #252a31); }';
+  const hoverClip = '.clip-row:not(.reordering):not(.drop-target):hover { background: var(--bg-hover, #252a31); }';
   assert.ok(css.includes(hoverLibrary) && css.includes(hoverClip), 'each hover selector exists once');
   assert.equal(css.split('.library-row:hover { background: var(--accent-fill); border-color: var(--accent); }').length - 1, 1, 'library hover appears once');
-  assert.equal(css.split('.clip-row:hover { background: var(--bg-hover, #252a31); }').length - 1, 1, 'clip hover appears once');
+  assert.equal(css.split('.clip-row:not(.reordering):not(.drop-target):hover { background: var(--bg-hover, #252a31); }').length - 1, 1, 'clip hover appears once');
 });
 
 test('CSS playing rules keep the library outline and give the clip row its left bar', () => {
@@ -77,5 +77,6 @@ test('playing class is added to clip-row when isPlaying', () => {
 });
 
 test('reorder/drop-target CSS priority unchanged', () => {
-  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--clip-row-hl); border: 1px solid var(--clip-row-hl); border-radius: 10px; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }'), 'reorder/drop-target rule must remain with its box');
+  assert.ok(css.includes('.clip-row.reordering { background: color-mix(in srgb, var(--accent, #4fa9a2) 30%, transparent); box-shadow: inset 3px 0 0 var(--accent, #4fa9a2); border-radius: 10px; }'), 'the dragged row is the 30% wash with the 3px left bar');
+  assert.ok(css.includes('.clip-row.drop-target:not(.selected) { background: color-mix(in srgb, var(--accent, #4fa9a2) 20%, transparent); border-radius: 10px; }'), 'the drop target is the 20% wash with 10px radius');
 });

@@ -50,7 +50,7 @@ test('the Library button has aria-pressed and the "Close the clip editor first."
   assert.ok(libraryBtnMatch, 'Library button must exist');
   const btnSection = app.slice(libraryBtnMatch.index, libraryBtnMatch.index + 500);
   assert.ok(/aria-pressed=\{libraryOpen\}/.test(btnSection), 'Library button must have aria-pressed={libraryOpen}');
-  assert.ok(/Close the clip editor first\./.test(btnSection), 'Library button must have the exact title when editor is open');
+  assert.ok(app.includes('{!editorOpen ? (<button className="icon-btn library-btn text-head-tags"'), 'the Tag library button is hidden while the clip editor is open');
 });
 
 test('opening the editor closes the library', () => {

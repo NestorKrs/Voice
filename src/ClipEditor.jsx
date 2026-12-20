@@ -7,7 +7,8 @@ import { buildClipFiles, buildZipEntries, clipFileNames } from './clipExport.js'
 import { compensateKeyPress, snapToQuiet } from './clipSnap.js';
 import { createMarkerStore } from './clipMarkerStore.js';
 import { createClipPlayer } from './clipPlayer.js';
-import { fullView, zoomAt, wheelFactor, panByPixels, sampleAtX, xAtSample, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
+import { fullView, zoomAt, wheelFactor, panByPixels, sampleAtX, xAtSample, ensureVisible } from './clipView.js';
+import { rulerTicks } from './editorTicks.js';
 import { reorderIds } from './clipOrder.js';
 import { createClipTextMapper } from './clipText.js';
 import { stripDirectives } from './directives.js';
@@ -24,7 +25,7 @@ import { EDITOR_COLORS } from './editorColors.js';
 const SHORT_CLIP_MS = 100;
 const POSITION_COMMIT_MS = 250;
 
-export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, transportRef = null, onTransportState = null, onPushClip = null, onSendToMixer = null }) {
+export default function ClipEditor({ audio, loading, error, scopeValue, scopeOptions, onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, transportRef = null, onTransportState = null, onPushClip = null }) {
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const reorderRef = useRef(null);
@@ -95,7 +96,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   // The live player position is the source of truth for playback; the React
   // state below is a throttled copy that the UI and the transport report use.
   const livePosition = () => (playerRef.current ? playerRef.current.getPosition() : playPos);
-  const minSpan = Math.min(total, Math.max(MIN_SPAN, Math.round(rate * 0.4)));
   const cutsRefCurrent = cuts && cuts.total === total && cuts.rate === rate ? cuts : null;
   cutsRef.current = cutsRefCurrent;
   const displayCuts = previewCuts && previewCuts.total === total && previewCuts.rate === rate ? previewCuts : cutsRefCurrent;
@@ -162,6 +162,9 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
   const viewStart = clipRange ? clipRange.start : -1;
   const viewEnd = clipRange ? clipRange.end : -1;
   const hasViewRange = viewStart >= 0 && viewEnd > viewStart;
+  const ticks = width > 0 && rate > 0 && view
+    ? rulerTicks({ startSec: view.start / rate, endSec: (view.start + view.span) / rate, widthPx: width })
+    : [];
 
   // The live player position is the source of truth for playback. The React
   // state below is a throttled copy that the UI and the transport report use.
@@ -809,19 +812,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     };
   }, [playStatus, playPos, rate, selectedMarker]);
 
-  const applySpan = (targetSpan, anchorSample) => {
-    const base = viewRef.current || fullView(total);
-    const span = Math.min(total, Math.max(minSpan, Math.round(targetSpan)));
-    const next = zoomAt(base, total, base.span / span, anchorSample);
-    viewRef.current = next;
-    setView(next);
-  };
-
-  const zoomBy = (factor) => {
-    const base = viewRef.current || fullView(total);
-    applySpan(base.span / factor, base.start + base.span / 2);
-  };
-
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap || total === 0) return undefined;
@@ -1219,28 +1209,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
     setExportMsg('Added ' + added.length + ' cuts, skipped ' + skipped + '.' + (skippedChunks.length > 0 ? ' ' + skippedChunks.length + ' chunk(s) skipped.' : ''));
   };
 
-  // Send the chosen clips (all when none are chosen) to the Mixer as one
-  // block list. Does not close the editor.
-  const sendToMixer = () => {
-    if (!cuts || cuts.markers.length === 0) { setExportMsg('Cut the audio first.'); return; }
-    const list = segments(cuts);
-    const chosen = selectedClips.length > 0 ? selectedClips : list.map((segment) => segment.index);
-    const clips = chosen.map((index) => {
-      const segment = list[index];
-      const fade = fades[index] || { inN: 0, outN: 0 };
-      return {
-        index,
-        name: names[index] || '',
-        startSample: segment.start,
-        endSample: segment.end,
-        fadeInN: fade.inN,
-        fadeOutN: fade.outN,
-        text: clipTextList[index] || '',
-      };
-    });
-    if (onSendToMixer) onSendToMixer({ scopeValue, rate, clips });
-  };
-
   const downloadClip = (index) => {
     setExportMsg('');
     const all = exportArgs();
@@ -1338,7 +1306,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
           </select>
           <button type="button" className="head-btn" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'Select clips in the list first' : 'Download the selected clips as one ZIP file')} onClick={() => exportZip(selectedClips)}>Download</button>
           <button type="button" className="head-btn" disabled={Boolean(srtDisabledReason)} title={srtDisabledReason || 'Export the clips as one SRT file'} onClick={() => exportSrt(selectedClips)}>SRT</button>
-          <button type="button" className="head-btn" disabled={!audio || !cuts || cuts.markers.length === 0 || (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches)} title={!audio ? 'No audio loaded.' : (!cuts || cuts.markers.length === 0) ? 'Cut the audio first.' : (typeof window !== 'undefined' && !window.matchMedia('(min-width: 768px)').matches) ? 'Desktop only.' : 'Send the clips to the Mixer as blocks'} onClick={sendToMixer}>Send to Mixer</button>
         </div>, headSlot) : null}
       {exportMsg ? (
         <div className="clip-msg">{exportMsg}</div>
@@ -1349,6 +1316,17 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
         <>
           <div className="clip-time-row">
             <span className="edit-timecode" ref={timeRef} />
+          </div>
+          <div className="edit-ruler">
+            {ticks.map((tick, i) => {
+              const left = rate > 0 && view ? ((tick.sec - view.start / rate) / (view.span / rate)) * 100 : 0;
+              return (
+                <span key={i} className="edit-tick" style={{ left: left + '%' }}>
+                  <span className="edit-tick-line" />
+                  {tick.label}
+                </span>
+              );
+            })}
           </div>
           <div
             className={`clip-wave${dragging ? ' dragging' : ''}${sliceMode ? ' slice' : ''}${dragPreview ? ' marker-drag' : ''}${nearPlayhead ? ' near-playhead' : ''}`}
@@ -1413,22 +1391,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 disabled={!audio}
                 onClick={applySentenceCuts}
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
-              <button
-                type="button"
-                className="icon-btn edit-tool"
-                aria-label="Undo"
-                title={!audio ? 'No audio loaded' : (!cuts || cuts.past.length === 0 ? 'Nothing to undo' : 'Undo (Ctrl+Z)')}
-                disabled={!audio || !cuts || cuts.past.length === 0}
-                onClick={() => applyCuts(undo(cutsRef.current))}
-              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
-              <button
-                type="button"
-                className="icon-btn edit-tool"
-                aria-label="Redo"
-                title={!audio ? 'No audio loaded' : (!cuts || cuts.future.length === 0 ? 'Nothing to redo' : 'Redo (Ctrl+Shift+Z)')}
-                disabled={!audio || !cuts || cuts.future.length === 0}
-                onClick={() => applyCuts(redo(cutsRef.current))}
-              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+
               <button
                 type="button"
                 className="icon-btn edit-tool"
@@ -1437,8 +1400,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                 disabled={!audio || deleteIndex < 0}
                 onClick={deleteNearestMarker}
               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
-              <button type="button" className="icon-btn edit-tool" aria-label="Zoom out" title={isFullView(current, total) ? 'Already showing the whole audio' : 'Zoom out'} disabled={!audio || isFullView(current, total)} onClick={() => zoomBy(1 / 1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/></svg></button>
-              <button type="button" className="icon-btn edit-tool" aria-label="Zoom in" title={!audio ? 'No audio loaded' : (current.span <= minSpan ? 'Zoomed in to the maximum (' + formatTime(minSpan, rate) + ' visible)' : 'Zoom in')} disabled={!audio || current.span <= minSpan} onClick={() => zoomBy(1.5)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5v14"/></svg></button>
+
             </div>
           </div>
         </>
@@ -1544,6 +1506,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                       setNames(next);
                     }}
                   />
+                  <span className="clip-free" aria-hidden="true" />
                   <button
                     type="button"
                     className="icon-btn"
@@ -1561,7 +1524,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
                     onClick={(event) => { event.stopPropagation(); pushClip(segment); }}
                   ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h10M14 9l3 3-3 3"/><path d="M17 5v14"/></svg></button>
                   <span>{formatTime(segment.start, rate)} - {formatTime(segment.end, rate)}</span>
-                  <span>{((segment.end - segment.start) / rate).toFixed(3)} s{segment.end - segment.start < msToSamples(SHORT_CLIP_MS, rate) ? <span className="clip-short" title="Shorter than 100 ms: probably a double key press.">short</span> : null}</span>
+                  <span className="clip-duration">{((segment.end - segment.start) / rate).toFixed(3)} s{segment.end - segment.start < msToSamples(SHORT_CLIP_MS, rate) ? <span className="clip-short" title="Shorter than 100 ms: probably a double key press.">short</span> : null}</span>
                   <button
                     type="button"
                     className={'clip-select' + (selectedClips.includes(segment.index) ? ' selected' : '')}
@@ -1606,7 +1569,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
       <div className="clip-now">
         {clipTexts && nowClip ? (
           <>
-            <div>{'Clip ' + (nowClipIndex + 1) + ' of ' + clipList.length + ' - chunk ' + nowClipChunkNo + ' - ' + rateLabel}</div>
+            <div>{'Clip ' + (nowClipIndex + 1) + ' of ' + clipList.length + ' - part ' + nowClipChunkNo + ' - ' + rateLabel}</div>
             {nowClipText && nowClipText.text ? (
               <div title={nowClipText.text + (nowClipText.estimated ? ' (estimated: no clear pause found at the cut)' : '')}>
                 {(nowClipText.estimated ? '~ ' : '') + nowClipText.text}
@@ -1615,7 +1578,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopeOpt
           </>
         ) : audio && nowIndex >= 0 ? (
           <>
-            <div>{'Chunk ' + (audio.indexes[nowIndex] + 1) + ' of ' + audio.offsets.length + ' - ' + rateLabel}</div>
+            <div>{'Part ' + (audio.indexes[nowIndex] + 1) + ' of ' + audio.offsets.length + ' - ' + rateLabel}</div>
             {nowText ? <div>{nowText}</div> : null}
           </>
         ) : null}

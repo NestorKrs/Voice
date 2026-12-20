@@ -38,7 +38,7 @@ test('the library opener guards against mixerOpen', () => {
   const libAt = app.indexOf('className="icon-btn library-btn text-head-tags"');
   assert.ok(libAt > -1, 'the library button sits in the Text head with text-head-tags');
   const libBtn = app.slice(libAt, app.indexOf('</button>', libAt));
-  assert.ok(libBtn.includes('if (editorOpen || mixerOpen) return;'), 'library opener must return when mixerOpen');
+  assert.ok(libBtn.includes('if (mixerOpen) return;'), 'library opener returns when mixerOpen; the editorOpen guard is no longer needed because the button is hidden while the editor is open');
 });
 
 test('openMixer guards against libraryOpen and editorOpen unless forced', () => {

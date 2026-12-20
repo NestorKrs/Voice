@@ -15,7 +15,7 @@ test('the clip row is a flat list row with a thin bottom line and 44px height', 
   assert.ok(row.includes('background: transparent'), 'row background transparent');
   assert.ok(row.includes('border: 0'), 'row has no border box');
   assert.ok(row.includes('border-bottom: 1px solid var(--line, #262b32)'), 'row bottom line');
-  assert.ok(row.includes('grid-template-columns: auto auto minmax(0, 1fr) 28px 28px 22ch 9ch var(--clip-dot-col) var(--clip-delete-col)'), 'column alignment unchanged');
+  assert.ok(row.includes('grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-delete-col)'), 'the name column is 40% clamped and the duration column is 76px');
   assert.ok(row.includes('gap: 12px'), 'row gap unchanged');
 });
 
@@ -85,10 +85,14 @@ test('the select row and the pinned footer use 12px text-dim with the footer pin
   assert.ok(footer.includes('position: sticky; bottom: 0'), 'footer pinned to the bottom');
 });
 
-test('reorder and drop-target rows keep their box and 10px radius', () => {
+test('reorder and drop-target rows get the stronger accent wash and keep 10px radius', () => {
   const reorder = css.split('\n').map((l) => l.trim()).find((l) => l.startsWith('.clip-row.reordering') && l.includes('{'));
   assert.ok(reorder, 'the reorder rule line must exist');
-  assert.ok(reorder.includes('border: 1px solid var(--clip-row-hl)'), 'reorder keeps the box');
+  assert.ok(reorder.includes('color-mix(in srgb, var(--accent, #4fa9a2) 30%, transparent)'), 'reorder is the 30% wash');
+  assert.ok(reorder.includes('inset 3px 0 0 var(--accent, #4fa9a2)'), 'reorder has the 3px left bar');
   assert.ok(reorder.includes('border-radius: 10px'), 'reorder keeps the 10px radius');
-  assert.ok(reorder.includes('background: var(--clip-row-hl)'), 'reorder keeps the highlight');
+  const drop = css.split('\n').map((l) => l.trim()).find((l) => l.startsWith('.clip-row.drop-target') && l.includes('{'));
+  assert.ok(drop, 'the drop-target rule line must exist');
+  assert.ok(drop.includes('color-mix(in srgb, var(--accent, #4fa9a2) 20%, transparent)'), 'drop target is the 20% wash');
+  assert.ok(drop.includes('border-radius: 10px'), 'drop target keeps the 10px radius');
 });

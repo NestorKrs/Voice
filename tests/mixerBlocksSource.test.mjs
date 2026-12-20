@@ -46,14 +46,14 @@ test('blocks render with the clip name, ellipsis and overlap styling', () => {
   assert.ok(panel.includes('mixer-blocks-message'), 'the overlap message needs its element class');
 });
 
-test('Send to Mixer ships the clip list and the App clears it on new text or drop', () => {
-  assert.ok(editor.includes('const sendToMixer = () =>'), 'the ClipEditor handler must exist');
-  assert.ok(editor.includes('onSendToMixer({ scopeValue, rate, clips })'), 'it must send scope, rate and clips');
-  assert.ok(editor.includes('Send to Mixer'), 'the button must be labelled');
+test('the clip list pushes one clip to the Mixer and the App clears pushed clips on new text or drop', () => {
+  assert.ok(editor.includes('const pushClip = (segment) =>'), 'the per-row push handler must exist');
+  assert.ok(editor.includes('aria-label="Push voice to Mixer lane"'), 'the per-row push button must be labelled');
+  assert.ok(editor.includes('pushClip(segment)'), 'the per-row button must call the push handler');
+  assert.equal(editor.includes('Send to Mixer'), false, 'the head Send to Mixer button is gone');
   assert.ok(app.includes('const [pushedClips, setPushedClips] = useState(null)'), 'App must hold pushedClips');
   assert.ok(app.includes('setPushedClips(null)'), 'pushed clips must be clearable');
   assert.equal((app.match(/setPushedClips\(null\)/g) || []).length >= 2, true, 'both reset paths must clear them');
-  assert.ok(app.includes('onSendToMixer={setPushedClips}'), 'App must pass the handler to the ClipEditor');
   assert.ok(panel.includes('pushedClipsRate'), 'the Mixer must receive the clip rate');
 });
 

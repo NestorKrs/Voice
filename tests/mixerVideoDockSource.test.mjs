@@ -187,7 +187,7 @@ test('the dock is pushed down to the voice lane top so it starts on the lanes, n
 
 test('the stage row is a flex row and the lanes block can shrink beside the 280px panel', () => {
   assert.match(cssRule('.mixer-stage-row'), /display: flex/);
-  assert.match(cssRule('.mixer-stage-row'), /gap: 12px/);
+  assert.match(cssRule('.mixer-stage-row'), /gap: 4px/);
   assert.match(cssRule('.mixer-lanes-block'), /flex: 1 1 0/);
   assert.match(cssRule('.mixer-lanes-block'), /min-width: 0/);
 });

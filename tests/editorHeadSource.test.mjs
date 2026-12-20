@@ -48,9 +48,10 @@ test('both editor heads list the scope dropdown, Download and SRT in that order'
   assert.ok(mpSelect > -1 && mpDownload > mpSelect && mpSrt > mpDownload, 'Mixer order: dropdown, Download, SRT');
 });
 
-test('Send to Mixer exists only in the clip editor head', () => {
-  assert.ok(clipHead.indexOf('>Send to Mixer</button>') > clipHead.indexOf('>SRT</button>'), 'clip editor must have Send to Mixer after SRT');
-  assert.equal(mixerHead.includes('Send to Mixer'), false, 'the Mixer head must not have Send to Mixer');
+test('neither editor head has a Send to Mixer button', () => {
+  assert.equal(clipHead.includes('Send to Mixer'), false, 'the clip editor head has no Send to Mixer');
+  assert.equal(mixerHead.includes('Send to Mixer'), false, 'the Mixer head has no Send to Mixer');
+  assert.ok(clipHead.indexOf('>SRT</button>') > -1, 'the clip editor head still has SRT after Download');
 });
 
 test('the Mixer SRT button reads SRT and keeps Export SRT as its accessible name', () => {
@@ -72,6 +73,6 @@ test('the shared head button class, the edit title and the 32px dropdown rules e
     const selectRule = css.split('\n').find((l) => l.includes(group + ' select'));
     assert.ok(selectRule && selectRule.includes('height: 32px') && selectRule.includes('border-radius: var(--radius, 8px)'), group + ' select must be 32px with the radius token');
   }
-  assert.equal((clipEditor.match(/className="head-btn"/g) || []).length, 3, 'clip editor has three head-btn buttons');
+  assert.equal((clipEditor.match(/className="head-btn"/g) || []).length, 2, 'clip editor has two head-btn buttons: Download and SRT');
   assert.equal((mixerPanel.match(/className="head-btn"/g) || []).length, 2, 'Mixer has two head-btn buttons');
 });

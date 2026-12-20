@@ -143,7 +143,7 @@ test('the timer chip sits in the wave-area grid, above the lanes', () => {
   assert.ok(chipAt < lanesAt, 'the chip row is above the lanes wrap');
   assert.ok(rulerRowAt > lanesAt, 'the ruler row is inside the lanes wrap');
   assert.ok(rulerAt > rulerRowAt, 'the ruler is in the ruler row');
-  assert.match(rule('mixer-chip-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/, 'the chip grid matches the lane grid');
-  assert.match(rule('mixer-ruler-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/, 'the ruler grid matches the chip grid');
+  assert.match(rule('mixer-chip-row'), /grid-template-columns: minmax\(0, 1fr\)/, 'the chip row is one column once the dead spacer is gone');
+  assert.match(rule('mixer-ruler-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/, 'the ruler grid still aligns with the lane head column');
   assert.ok(rule('mixer-chip-row').includes('margin-bottom: 20px'), 'the chip gap is raised by 12px');
 });

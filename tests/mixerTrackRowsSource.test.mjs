@@ -102,7 +102,7 @@ test('the timer chip sits inside the timeline rows above the lanes', () => {
   assert.ok(rowsAt > -1, 'the timeline rows exist');
   assert.ok(chipAt > rowsAt, 'the chip row is inside the timeline rows');
   assert.ok(chipAt < lanesAt, 'the chip row is above the lanes wrap');
-  assert.match(rule('mixer-chip-row'), /grid-template-columns: 208px minmax\(0, 1fr\)/);
+  assert.match(rule('mixer-chip-row'), /grid-template-columns: minmax\(0, 1fr\)/, 'the chip row is one column once the dead spacer is gone');
   assert.ok(rule('mixer-chip-row').includes('margin-bottom: 20px'), 'the chip row keeps the raised 20px gap');
 });
 

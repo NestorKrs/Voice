@@ -3656,7 +3656,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                 <div className="mixer-rows-area">
                 <div className="mixer-timeline-rows" ref={timelineRef}>
                   <div className="mixer-chip-row">
-                    <span className="mixer-chip-spacer" aria-hidden="true" />
                     <div className="clip-time-row">
                       <span className="edit-timecode" ref={readoutRef}>{formatTime(Math.round(position * (voiceInfo ? voiceInfo.rate : 1)), voiceInfo ? voiceInfo.rate : 1)} / {voiceInfo ? formatTime(voiceInfo.total, voiceInfo.rate) : '0:00.000'}</span>
                     </div>

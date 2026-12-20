@@ -27,7 +27,7 @@ test('ClipEditor source uses no storage or network calls', () => {
 test('ClipEditor source wires zoom and scroll from clipView', () => {
   assert.ok(source.includes("from './clipView.js'"));
   assert.ok(source.includes('passive: false'));
-  assert.ok(source.includes('Math.round(rate * 0.4)'));
+  assert.ok(source.includes('wheelFactor(event.deltaY)'), 'wheel zoom still wired from clipView');
 });
 
 test('the reader panel head has no mode close button, only the Tag library Close', () => {
@@ -73,7 +73,7 @@ test('ClipEditor imports cut and snap modules and exposes marker controls', () =
   assert.ok(source.includes("from './clipSnap.js'"));
   assert.ok(source.includes('KeyM'));
   assert.ok(source.includes('aria-pressed'));
-  assert.ok(source.includes('Nothing to undo'));
+  assert.ok(source.includes("event.code === 'KeyZ' && event.ctrlKey"), 'undo/redo remain via the keyboard (Ctrl+Z / Ctrl+Shift+Z)');
   assert.ok(drawSource.includes('EDITOR_COLORS.marker'), 'marker colour moved to editorColors.js');
   assert.ok(source.includes("from './clipDraw.js'"));
 });
@@ -370,16 +370,17 @@ test('the clip row puts download after the name, ends with the select dot and us
   assert.ok(source.includes('clip-select-dot'));
   assert.ok(!source.includes('✓'));
   assert.ok(css.includes('.clip-row.selected { background: color-mix(in srgb, var(--accent, #4fa9a2) 8%, transparent); box-shadow: inset 2px 0 0 var(--accent, #4fa9a2); }'), 'the selected row has the 2px left bar and the 8% wash, no outline');
-  const dragAt = css.indexOf('.clip-row.reordering, .clip-row.drop-target:not(.selected) {');
+  const dragAt = css.indexOf('.clip-row.reordering {');
   const dragRule = css.slice(dragAt, css.indexOf('\n', dragAt));
   assert.ok(!dragRule.includes('opacity'), 'the dragged row is no longer dimmed');
-  assert.ok(css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--clip-row-hl); border: 1px solid var(--clip-row-hl); border-radius: 10px; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }'), 'both drag states keep their box and 10px radius');
-  assert.ok(css.includes('--clip-row-hl: rgba(79, 169, 162, 0.32);'), 'one variable holds the highlight colour');
+  assert.ok(css.includes('.clip-row.reordering { background: color-mix(in srgb, var(--accent, #4fa9a2) 30%, transparent); box-shadow: inset 3px 0 0 var(--accent, #4fa9a2); border-radius: 10px; }'), 'the dragged row is the 30% wash with a 3px left bar and 10px radius');
+  assert.ok(css.includes('.clip-row.drop-target:not(.selected) { background: color-mix(in srgb, var(--accent, #4fa9a2) 20%, transparent); border-radius: 10px; }'), 'the drop target is the 20% wash with 10px radius');
+  assert.ok(!css.includes('--clip-row-hl'), 'the old highlight variable is gone');
   assert.ok(!css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--accent);'), 'the solid accent fill is gone');
   assert.ok(!css.includes('.clip-row.reordering { background: var(--accent-fill);'), 'the old faded-teal rule is gone');
   assert.ok(!css.includes('inset 0 2px 0 var(--accent)'), 'the teal drop line is gone');
   assert.ok(css.includes('.clip-select-all .switch'), 'Select all uses the app switch design');
-  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px'), 'the name field is equal width and the download icon is a fixed column');
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px'), 'the name column is 40% capped by the available width and the download icon is a fixed column');
 });
 
 test('clip editor wires per-clip fade handles and exports their fades', () => {
@@ -475,14 +476,14 @@ test('the editor drives the shared bottom bar and renders no transport of its ow
 
 test('the clip list reserves the scrollbar and the select-all row leaves an 8px margin below it', () => {
   assert.ok(css.includes('overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable;'), 'the list always reserves the scrollbar gutter');
-  assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 12px; padding-right: calc(var(--clip-list-pad) + var(--clip-scrollbar)); font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }'), 'the select-all row is 12px text-dim with an 8px margin below it');
+  assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 12px; padding-right: 66px; font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }'), 'the select-all row is 12px text-dim with an 8px margin below it and its 66px pad puts the switch on the delete button');
   assert.ok(css.includes('--clip-scrollbar: 8px;'), 'the reserved width matches the 8px theme scrollbar');
   assert.ok(css.includes('.clip-row .clip-name { min-width: 0; width: 97%;'));
 });
 
 test('Selected n/N sits before the Select all switch', () => {
   assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 12px;'), 'the counter, label and switch share one row');
-  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 28px 28px 22ch 9ch var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column still sits before the delete column, with the push icon in its own 28px column beside Download');
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column still sits before the delete column, the name is 40% clamped and the duration is 76px');
   assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col);'));
   assert.ok(css.includes('.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px;'));
   const all = source.indexOf('className="clip-select-all"');
@@ -624,7 +625,7 @@ test('each clip row has a hover trash button with an inline confirm in its own c
   const dot = source.indexOf("className={'clip-select'", duration);
   assert.ok(duration < dot && dot < trash, 'the selection dot sits before the trash icon');
   assert.ok(css.includes('--clip-delete-col: 64px;'), 'one variable sizes the trash column');
-  assert.ok(css.includes('9ch var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column precedes the fixed trash column');
+  assert.ok(css.includes('76px var(--clip-dot-col) var(--clip-delete-col);'), 'the dot column precedes the fixed trash column');
   assert.ok(css.includes('.clip-delete { opacity: 0; transition: opacity var(--ease); }'), 'the icon is hidden by default');
   assert.ok(css.includes('.clip-row:hover .clip-delete, .clip-row:focus-within .clip-delete { opacity: 1; }'), 'hover and focus reveal it');
   assert.ok(css.includes('.clip-delete-confirm { display: inline-flex; align-items: center; gap: 2px; opacity: 1; }'), 'the confirmation stays visible');
@@ -652,7 +653,7 @@ test('the scope dropdown sits beside Download and the wave group starts higher',
   assert.ok(source.includes('value={scopeValue}') && source.includes('onScopeChange(event.target.value)') && source.includes('{scopeOptions.map('), 'the moved select keeps the whole-text/chunk options');
   assert.ok(!source.includes('clip-editor-head'), 'the old editor head row is gone');
   assert.ok(css.includes('.studio-head-group { display: inline-flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; }'), 'a gap separates the two controls');
-  assert.ok(css.includes('.studio-head-group select { flex: 0 1 auto; min-width: 0; max-width: 280px; height: 32px; border-radius: var(--radius, 8px); white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }'), 'the dropdown text uses the disabled-button gray');
+  assert.ok(css.includes('.studio-head-group select { flex: 0 1 auto; min-width: 0; max-width: 280px; height: 32px; font-family: var(--font-ui); font-size: 13px; border-radius: var(--radius, 8px); white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }'), 'the dropdown uses the UI font, 13px, 32px height');
   assert.ok(css.includes('gap: 4px; padding: 0 12px 12px; }'), 'the top padding and row gap above the wave are reduced');
   assert.ok(!css.includes('.clip-count {') && !css.includes('.clip-visible {') && !css.includes('.clip-editor-head {'), 'the removed rows leave no dead CSS');
   assert.ok(css.includes('.clip-time-row { display: grid;'), 'the timer row stays above the wave');

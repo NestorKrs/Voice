@@ -50,7 +50,7 @@ test('the clip editor toolbar and the Mixer icon buttons use one edit-tool class
   assert.ok(tool.includes('width: 32px') && tool.includes('height: 32px'), '32px square');
   assert.ok(tool.includes('border-radius: var(--radius, 8px)'), 'radius token');
   assert.ok(css.includes('.edit-tool svg { width: 18px; height: 18px; }'), '18px icon');
-  assert.equal((clipEditor.match(/edit-tool/g) || []).length >= 8, true, 'clip editor toolbar buttons carry edit-tool');
+  assert.equal((clipEditor.match(/edit-tool/g) || []).length, 4, 'only loop, sentence cuts, blade and trash carry edit-tool');
   assert.equal((mixerPanel.match(/edit-tool/g) || []).length >= 10, true, 'Mixer icon buttons carry edit-tool');
   assert.ok(css.includes('.clip-transport { display: flex; align-items: center; gap: 8px;'), 'clip toolbar gap 8');
   assert.ok(css.includes('.mixer-lane-buttons { flex: none; display: flex; flex-wrap: wrap; gap: 8px;'), 'lane buttons gap 8');

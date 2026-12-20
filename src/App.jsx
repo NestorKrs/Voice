@@ -279,6 +279,7 @@ export default function App() {
   useEffect(() => { editorOpenRef.current = editorOpen; }, [editorOpen]);
   const [headSlot, setHeadSlot] = useState(null);
   const [studioTextOpen, setStudioTextOpen] = useState(true);
+  const [textLayout, setTextLayout] = useState(null);
   const [clipView, setClipView] = useState(null);
   const [editorLoading, setEditorLoading] = useState(false);
   const [editorError, setEditorError] = useState('');
@@ -491,7 +492,7 @@ export default function App() {
   }, [drawerOpen, projectList, cacheSize, customProviders]);
 
   const canStart = !editorOpen && !mixerOpen && text.trim() !== '' && (provider.id === 'kokoro' || keySet) && usedToday < settings.dailyLimit;
-  const editorChunkLabel = (i) => 'Chunk ' + (i + 1);
+  const editorChunkLabel = (i) => 'Part ' + (i + 1);
   const startReason = editorOpen
     ? 'Close the clip editor before starting to read.'
     : mixerOpen
@@ -2508,15 +2509,35 @@ export default function App() {
           </button>
         );
       })() : null}
-      <div className={'columns' + (resizing ? ' resizing' : '')} ref={columnsRef} style={{ gridTemplateColumns: columnsTemplate(shown) }}>
+      {/* Closed: the columns own the 36px rail; an inline percentage would animate from the old width for one frame. */}
+      <div className={'columns' + (resizing ? ' resizing' : '')} ref={columnsRef} style={
+        editorOpen && !resizing
+          ? textLayout && textLayout.open === studioTextOpen
+            ? {
+                gridTemplateColumns: textLayout.columns,
+                '--text-w': textLayout.contentWidth ? `${textLayout.contentWidth}px` : undefined,
+              }
+            : undefined
+          : { gridTemplateColumns: columnsTemplate(shown) }
+      }>
         <section className={panelClass('text', 'text-panel')} ref={textPanelRef} style={{ gridColumn: order.indexOf('text') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('text')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('text')}>
           <div className="panel-head">
-            {editorOpen ? (<button type="button" className="text-panel-collapse" aria-label={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} title={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} aria-expanded={studioTextOpen} onClick={() => setStudioTextOpen((open) => !open)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={studioTextOpen ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} /></svg></button>) : null}
+            {editorOpen ? (<button type="button" className="text-panel-collapse" aria-label={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} title={studioTextOpen ? 'Collapse Text panel' : 'Expand Text panel'} aria-expanded={studioTextOpen} onClick={() => {
+          const open = !studioTextOpen;
+          const colsEl = columnsRef.current;
+          const contentWidth = colsEl ? Math.round(((colsEl.getBoundingClientRect().width - 12) * 0.25) * 10) / 10 : null;
+          setStudioTextOpen(open);
+          setTextLayout({
+            open,
+            columns: open ? columnsTemplate(shown) : '36px 12px minmax(0, 1fr)',
+            contentWidth,
+          });
+        }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={studioTextOpen ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} /></svg></button>) : null}
             <span className="panel-title" aria-label="Script">Script</span>
             <div className="stats text-head-stats">
               <span>{plural(stats.characters, 'character')}</span>
               <span>{plural(stats.pages, 'page')}</span>
-              <span>{plural(stats.chunks, 'chunk')}</span>
+              <span>{plural(stats.chunks, 'part')}</span>
             </div>
             <div className="text-head-right">
             {findOpen && text !== '' ? (
@@ -2540,7 +2561,7 @@ export default function App() {
               </div>
             ) : null}
             <button type="button" className="icon-btn find-icon-btn text-head-find" aria-label="Find in text" title={text === '' ? 'Nothing to search.' : 'Find in text'} disabled={text === ''} onClick={toggleFind}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-            <button className="icon-btn library-btn text-head-tags" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close the Mixer first.' : editorOpen ? 'Close the clip editor first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={editorOpen || mixerOpen} onClick={(e) => { e.stopPropagation(); if (editorOpen || mixerOpen) return; const opened = !libraryOpen; if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>
+            {!editorOpen ? (<button className="icon-btn library-btn text-head-tags" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close the Mixer first.' : (libraryOpen ? 'Close tag library' : 'Tag library')} disabled={mixerOpen} onClick={(e) => { e.stopPropagation(); if (mixerOpen) return; const opened = !libraryOpen; if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>) : null}
             </div>
           {slash.active ? (
               <div className="slash-menu" role="listbox">
@@ -2648,7 +2669,7 @@ export default function App() {
                       <MixerPanel scopeOptions={mixerVoiceOptions} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} mixerFullscreen={mixerFullscreen} mixerFullscreenError={mixerFullscreenError} onToggleMixerFullscreen={toggleMixerFullscreen} onVideoAvailabilityChange={setMixerHasVideo} />
                     </MixerErrorBoundary>
                   ) : ! (libraryOpen && !editorOpen) ? (
-                    editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} transportRef={editorActionsRef} onTransportState={setPanelTransport} onPushClip={pushClipToMixer} onSendToMixer={setPushedClips} />) : null
+                    editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeOptions={scopeOptions} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} transportRef={editorActionsRef} onTransportState={setPanelTransport} onPushClip={pushClipToMixer} />) : null
                   ) : (
                     <LibraryPanel base={import.meta.env.BASE_URL} rootOverride={libraryRootOverride} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} />
                   )}

@@ -21,7 +21,7 @@ export const EDITOR_COLORS = Object.freeze({
   wave: '#4fa9a2',
   waveDim: 'rgba(79, 169, 162, 0.45)',
   playhead: '#ff6f6f',
-  marker: '#ff6f6f',
+  marker: '#e9b25f',
   selection: 'rgba(79, 169, 162, 0.18)',
   fadeLine: '#6bd1c8',
   text: '#a0a5ac',

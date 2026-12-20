@@ -117,9 +117,8 @@ test('secondary buttons stay after Download in ClipEditor', () => {
   const ceGroup = clipEditor.slice(clipEditor.indexOf('studio-head-group'), clipEditor.indexOf('studio-head-group') + 1500);
   const downloadIdx = ceGroup.indexOf('>Download</button>');
   const srtIdx = ceGroup.indexOf('>SRT</button>');
-  const sendIdx = ceGroup.indexOf('>Send to Mixer</button>');
   assert.ok(downloadIdx >= 0 && srtIdx > downloadIdx, 'SRT must be after Download');
-  assert.ok(srtIdx >= 0 && sendIdx > srtIdx, 'Send to Mixer must be after SRT');
+  assert.equal(ceGroup.includes('>Send to Mixer</button>'), false, 'the clip head has no Send to Mixer button');
 });
 
 test('the mixer head has no Load video and the strip owns loading while the dock owns Replace', () => {

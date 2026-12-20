@@ -7,7 +7,7 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 const REASONS = [
-  'Close the clip editor first.',
+  // 'Close the clip editor first.' is gone: the Tag library button is hidden while the clip editor is open.
   'Close the Mixer first.',
   'Stop playback first.',
 ];
