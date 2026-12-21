@@ -1,7 +1,7 @@
 # Handoff — Rejected SFX/Music drops no longer move the Mixer lanes
 
 Date: 2026-12-21
-Version: 0.2.361-beta (was 0.2.360-beta). Counter 4 — BACKUP DUE.
+Version: 0.2.361-beta (was 0.2.360-beta). Counter 0 — backup made 2026-12-21.
 No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/duck/export or pointer/zoom logic touched.
 
 ## What was done
@@ -14,7 +14,7 @@ No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/
 - npm test: 2594 pass, 0 fail, 10 suites.
 - npx oxlint src: exit 0, no warnings or errors.
 - Build to /tmp/dist-check clean.
-- Browser harness at 1920x1080, 1600x900 and 1366x768 (raw output in packet.md): SFX lane, Music lane and loop button geometry identical before/after dropping .mp4 on the SFX lane and .txt on the Music lane (0 px); .mp4 on the Music lane is routed as video by the pre-existing panel rule (lane top unchanged). A valid .wav still adds to the music lane when a voice is loaded, with no lane movement.
+- Browser harness at 1920x1080, 1600x900 and 1366x768 (raw output in measure.out, summarized in packet.md, voice loaded before the drops): SFX lane, Music lane and loop button geometry identical before/after dropping .mp4 on the SFX lane (wrong-type rejection, status bar only, 0 px) and .txt on the Music lane (0 px); .mp4 on the Music lane is routed as video by the pre-existing panel rule (a successful video add, lane top unchanged, width and loop move as a video add does). A valid .wav still adds to the music lane when a voice is loaded, with no lane movement.
 
 ## Not verified — owner must test live
 - Real OS file pick and drag/drop onto lanes; real audio output.
@@ -30,4 +30,4 @@ No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/
 - Owner reviews the diff, runs vship ("<version>: <message>") which runs lint, build and tests, then commits.
 
 ## Files not yet committed
-- src/MixerPanel.jsx, src/App.css, tests/mixerMusicDropSource.test.mjs, tests/mixerLayoutFixSource.test.mjs, tests/mixerMusicButtonSource.test.mjs, tests/mixerSfxLaneSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md; review packet under /root/outbox/review/voice-0.2.361-mixer-reject-lane-warning/.
+- src/MixerPanel.jsx, src/App.css, tests/mixerMusicDropSource.test.mjs, tests/mixerLayoutFixSource.test.mjs, tests/mixerMusicButtonSource.test.mjs, tests/mixerSfxLaneSource.test.mjs, tests/mixerEdgeSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md; review packet under /root/outbox/review/voice-0.2.361-mixer-reject-lane-warning/ (measure.cjs, measure.out, packet.md).
