@@ -1,40 +1,33 @@
-# Handoff — Audio library drawer (Mixer overlay)
+# Handoff — Mixer audio library (fix + bottom sheet)
 
-Status: 0.2.357-beta, 2569/0 after final npm test; Counter 1. No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/duck/export or pointer/zoom logic touched.
+Status: 0.2.358-beta, 2574/0 after final npm test (10 suites). Counter 1. No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/duck/export or pointer/zoom logic touched.
 
 ## What was done
-- Audio library redesigned as a hidden overlay drawer: closed means not rendered (returns null), opens outside the Mixer grid flow as the last child of .mixer-panel in a .mixer-library-layer wrapper with position: absolute.
-- MixerPanel.jsx: libraryOpen starts false (not restored from storage); storage write of open removed; sort-only persistence stays in AudioLibrary.jsx under voice.mixerLibrary; toggle button (edit-tool, aria-label "Audio library") focuses filter input on open and regains focus on close; Escape inside drawer closes only the drawer via onKeyDown with preventDefault + stopPropagation.
-- AudioLibrary.jsx: two-row compact header (28px rows), folder name + count ellipsis line, icon buttons Recent folders (clock SVG), Change folder, Hide library (x); chevron buttons removed; rows 32px, preview 24px, waveform 72x20, name 13px ellipsis, duration mono 12px replaced by add buttons on hover/selected; Escape handler on drawer root.
-- App.css: .audio-library drawer rule (right 12px, bottom 12px, width min(380px,40%), max-height min(320px,55%), z-index 60, bg-raised, line-strong border, radius-lg, pop shadow, flex column, overflow hidden); .mixer-panel position: relative; .mixer-panel.lib-dragging .audio-library opacity 0.35; .edit-timecode white-space nowrap + min-width max-content; .lib-row height 32px padding 0 8px; .lib-wave 72x20; .lib-add 24px; old dock flex/height rules deleted.
-- Tests: tests/audioLibraryDrawerSource.test.mjs (new, 9 assertions); retargeted tests/audioLibraryDockSource.test.mjs, tests/mixerFolderBesideSource.test.mjs, tests/mixerBrowserPreviewSource.test.mjs for drawer placement and sort-only storage.
+- Root cause fixed in AudioLibrary.jsx: `onDuration` spread dropped the FileSystemFileHandle, so the live entry had no file/handle and play/add silently did nothing. Added a module-level `withDuration` that preserves `handle`, a `previewIdRef` for synchronous toggle state, and a `lookupEntry` that reads the latest entries, so play/stop/add work without a re-render. Row double-click previews; add buttons no longer hide until hover.
+- F shortcut: a capture-phase document keydown in MixerPanel toggles the library, stops propagation, skips modified keys and other text inputs, but still toggles when the library filter has focus (so F can close it). The catalog entry `mixer-audio-library` (F) and the README line were added; plain F was free (Ctrl+F stays search-focus).
+- Drawer redesigned as a centered bottom sheet: `mixer-panel-shell` wrapper, `mixer-library-layer` inset 0 with pointer-events none, `.audio-library` bottom 0 / left 50% / width min(420px,92%) / max-height min(320px,60%) / 6px radius / app colors / shadow, transform translate(-50%,100%) closed and translate(-50%,0) open, visibility hidden when closed. The parent holds it mounted 240ms after close so it slides out, then unmounts (no background scan while closed). Focus returns to the filter on open and the toggle on close.
+- App.css: removed the old right/bottom 12px, radius-lg, pop-shadow and the dead `.mixer-panel.lib-dragging` rule; `.lib-actions` always visible (no opacity 0 / hover reveal); duration no longer hides on hover.
 
 ## Verified
-- Unfiltered npm test: 2569 pass, 0 fail, 10 suites (~23 s).
-- node --check on changed .mjs files: OK.
-- Build check not run in sandbox (owner runs vship); CSS/JSX edits follow existing patterns.
+- npm test: 2574 pass, 0 fail, 10 suites (~24 s), including the new tests/audioLibraryDrawerInteraction.test.mjs (5) and retargeted placement assertions in audioLibraryDrawerSource, audioLibraryDockSource, mixerFolderBesideSource.
+- Browser (playwright + installed Chromium, built /tmp/dist-check, mocked showDirectoryPicker and /speech*, generated WAVs): at 1600x900 F opens the drawer, focuses audio-library-filter, drawer 420x156 with bottom 809 == panel bottom 809; play single click increments plays and shows is-previewing/Stop preview, second click stops (plays stays 1); double-click a second row plays (plays 2, is-previewing); Add as sound effect runs and shows status "Load a voice first." plus log "Mixer effect rejected: Load a voice first."; F close moves the drawer below the panel (transform y ~120, bottom 930 > panelBottom 809) and unmounts after 240ms; reopen via F or the folder icon shows is-open and bottom == panel bottom. At 1366x768 the drawer is 420 wide, bottom 677 == panel bottom 677, above the player bar (top 689). No page errors. The raw both-viewport measurement is /root/outbox/review/voice-0.2.358-audio-library/measure.out (1054 lines) from measure.cjs, which measures 1600x900 and 1366x768 with element heights, scrollHeight vs clientHeight vs innerHeight, and the drawer ancestor chain; key numbers: 1600 drawer 420x123 bottom 809 == panel 809, scrollHeight 121 == clientHeight 121; 1366 drawer 420x123 bottom 677 == panel 677, panel scrollHeight 576 vs clientHeight 564. CLOSED mounted false and PAGEERRORS [] at both.
 
-## Not verified — the owner must test live
-- Browser proof at 1920/1600/1366/1280/1024: lane frames unchanged when drawer opens (P1), timecode one line (P2), default hidden (P3), toggle/focus/Escape (P4), drawer geometry and zero lane overlap (P5), content rows/filter/sort/preview pixels (P6), no off-origin requests (P8).
-- P7 interaction regression (add buttons, drag, preview coordination) where implemented.
-- Save before/after PNGs in tools/parity-out/.
+## Not verified — owner must test live
+- Add as SFX/Music with a voice actually loaded (the probe had no voice, so the app correctly rejected with "Load a voice first."); the add handler runs and reports that reason, but the successful add path was not exercised with a voice.
+- Real OS folder pick / real file handles and real audio output (the probe injects showDirectoryPicker and generated WAVs); real drag/drop untouched.
+- Build/live via the owner's vship (the sandbox build to /tmp/dist-check succeeded; the owner's build and live browser are the final gate).
 
 ## Known gaps
-- Real audio output and real OS drag are UNPROVEN by design (browser harness uses generated WAV bytes and injected showDirectoryPicker).
-- Build not run in sandbox (no network); owner's vship build is the final gate.
-
-## Live-test list
-- Library closed: no drawer in DOM, lane frames unchanged. Library open: drawer at bottom-right of Mixer root, zero overlap with lanes, timecode one line.
-- Toggle: click opens drawer with focus in filter input, aria-pressed true; click closes, focus back on toggle; Escape inside drawer closes drawer only, Mixer stays open; Escape outside closes Mixer.
-- Change folder fills list from fixture; filter and sort work; preview canvases show non-flat pixels after 2s; row height 32px, header rows 28px; Recent folders/Change folder/Hide library buttons exist once each.
+- Real audio output and real OS drag are UNPROVEN by design (browser harness uses generated WAV bytes and an injected picker).
+- F no longer types the letter "f" while the library filter has focus (deliberate, so F can close the drawer); F still types in other text inputs.
 
 ## Open decisions
 - None.
 
-## Batch 20261220-2 (audio library)
-- Task 1 (read-only): DONE (docs/audio-library-diagnosis.md). Task 2: DONE (pure modules). Task 3: DONE (this task — drawer replaces dock, 3 dock tests retargeted, 1 new source test). Tasks 4-5: superseded by this drawer redesign.
+## Batch 20261221-3 (audio library fix + shortcut)
+- Single task: DONE (this task). No sub-tasks.
 
 ## Previous batches
-- 20261221-1 tasks 1-5 DONE (0.2.355-beta, 2546/0); 20261220-1 tasks 1-5 DONE (0.2.354-beta, 2536/0).
+- 20261221-2 (0.2.357-beta, drawer redesign) and 20261221-1 (0.2.355-beta) remain as recorded.
 
-- No git in the sandbox (.git is not synced); the owner commits from his machine. Nothing outside /workspace/voice was written.
+- No git in the sandbox (.git is not synced); the owner commits from his machine. Nothing outside /workspace/voice was written except the /tmp probes and the review packet under /root/outbox/review/.
