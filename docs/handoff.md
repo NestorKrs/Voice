@@ -1,24 +1,23 @@
-# Handoff — Audio library shows one row
+# Handoff — Rejected SFX/Music drops no longer move the Mixer lanes
 
 Date: 2026-12-21
-Version: 0.2.360-beta (was 0.2.359-beta). Counter 3 — BACKUP DUE.
+Version: 0.2.361-beta (was 0.2.360-beta). Counter 4 — BACKUP DUE.
 No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/duck/export or pointer/zoom logic touched.
 
 ## What was done
-- src/App.css: .lib-list changed from max-height: min(240px, 34vh) to height: 32px with overflow-y: auto, so the open list is exactly one row high (32px including its separator), flush on the bar, with no empty space above or below the row.
-- src/AudioLibrary.jsx: the open list is one row high and scrollable; one mouse-wheel notch moves exactly one file up/down through a non-passive preventDefault wheel listener on .lib-list only, with delta accumulation (wheelAccum.ref) so small trackpad deltas compose to one row per notch, clamped at the first and last file; ArrowDown/ArrowUp move the selection and scroll it into view (list.scrollTop = selectedIndex * ROW_HEIGHT); changing filter or sort reselects the first result; empty and permission messages render at auto height so they stay fully readable and may be taller than one row; one click still plays/stops; add buttons and drag unchanged. Sort option values name/newest/duration confirmed working against src/audioLibrary.js (untouched): Name -> a tiny.wav, Newest -> d long.wav, Duration -> a tiny.wav (ascending).
-- tests/audioLibraryBarSource.test.mjs: retargeted the list height assertion to height: 32px; added assertions for the non-passive preventDefault wheel listener with clamps, arrow keys, filter/sort first result, and auto height for empty messages.
-- tests/audioLibraryDockSource.test.mjs and tests/audioLibraryDrawerSource.test.mjs: retargeted the list height assertion to height: 32px.
-- package.json 0.2.360-beta, CHANGELOG entry, backup-log Counter 3.
+- src/MixerPanel.jsx: removed the inline lane warnings rendered as direct children of .mixer-lanes (the SFX warning after the SFX track row, the MUSIC warning after the MUSIC track row). Each warning div was an extra grid row in .mixer-lanes (grid-template-rows minmax(123.2px, 1fr), gap 16px), so a rejection pushed MUSIC down one row (~140 px) and inflated the lanes box until the loop/range buttons sat under the Audio library.
+- Rejection now reports through the bottom status bar and the event log only, with the exact same wording: musicFileRejection / checkEffectAdd / load failures and the voice gate for drop, hidden file picker and AudioLibrary add buttons on both lanes (wrong type, too large, too long, clip limit). Rejected adds change nothing: no clip added, existing music kept, no lane moves or resizes.
+- Removed the now-write-only musicWarning/sfxWarning states and the .mixer-warning rule from src/App.css. Non-add failures (voice-change music/sfx reload, Alt+drag dup) still report via showStatus with identical wording.
+- tests/mixerMusicDropSource.test.mjs, tests/mixerLayoutFixSource.test.mjs, tests/mixerMusicButtonSource.test.mjs, tests/mixerSfxLaneSource.test.mjs: retargeted to assert no inline lane warning markup remains and the status bar/log carry the reason. tests/mixerEdgeSource.test.mjs: dropped the obsolete setMusicWarning('') assertion.
 
 ## Verified
-- npm test: 2594 pass, 0 fail, 10 suites (raw output teed to /root/outbox/review/voice-0.2.360-audio-library-one-row/npm-test.txt).
+- npm test: 2594 pass, 0 fail, 10 suites.
 - npx oxlint src: exit 0, no warnings or errors.
-- Build to /tmp/dist-check clean (exit 0, no chunk-size warning).
-- Browser harness at 1920x1080 with 4 injected files (raw output in packet.md / measure.cjs): list height exactly 32px, scrollHeight 128, clientHeight 32; wheel down moves one row per notch (scrollTop 0->32->64->96, rows b->c->d) then clamps at last; wheel up clamps at first (scrollTop 0, row a); centre element always a whole lib-row.
+- Build to /tmp/dist-check clean.
+- Browser harness at 1920x1080, 1600x900 and 1366x768 (raw output in packet.md): SFX lane, Music lane and loop button geometry identical before/after dropping .mp4 on the SFX lane and .txt on the Music lane (0 px); .mp4 on the Music lane is routed as video by the pre-existing panel rule (lane top unchanged). A valid .wav still adds to the music lane when a voice is loaded, with no lane movement.
 
 ## Not verified — owner must test live
-- Real OS folder pick and real file handles; real audio output including preview; real drag/drop onto lanes.
+- Real OS file pick and drag/drop onto lanes; real audio output.
 - Build and live app via the owner's vship on the P75 (final gate).
 
 ## Known bugs
@@ -31,4 +30,4 @@ No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/
 - Owner reviews the diff, runs vship ("<version>: <message>") which runs lint, build and tests, then commits.
 
 ## Files not yet committed
-- src/AudioLibrary.jsx, src/App.css, tests/audioLibraryBarSource.test.mjs, tests/audioLibraryDockSource.test.mjs, tests/audioLibraryDrawerSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/lessons.md; review packet under /root/outbox/review/voice-0.2.360-audio-library-one-row/.
+- src/MixerPanel.jsx, src/App.css, tests/mixerMusicDropSource.test.mjs, tests/mixerLayoutFixSource.test.mjs, tests/mixerMusicButtonSource.test.mjs, tests/mixerSfxLaneSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md; review packet under /root/outbox/review/voice-0.2.361-mixer-reject-lane-warning/.
