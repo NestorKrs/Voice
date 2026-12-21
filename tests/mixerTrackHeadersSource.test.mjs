@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const lib = readFileSync(new URL('../src/AudioLibrary.jsx', import.meta.url), 'utf8');
 const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
 const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 
@@ -45,9 +46,9 @@ test('the toolbar row follows the lanes and keeps loop and the range toggle (fol
   const lanes = panel.indexOf('className="mixer-lanes"');
   assert.ok(mixRow > -1 && ruler > -1 && clipTimeRow > -1 && lanes > -1, 'expected all elements');
   assert.ok(clipTimeRow < ruler && ruler < lanes && lanes < mixRow, 'the order must be clip-time-row < ruler < lanes < mixRow');
-  // The folder button moved out of the toolbar; the library toggle is in the mix row
-  const btnCount = (panel.match(/<button[^>]*aria-label="Audio library"/g) || []).length;
-  assert.equal(btnCount, 1, 'audio library toggle exists once (in the mix row)');
+  // The folder button moved out of the toolbar; the library lives in its own bar
+  assert.equal((panel.match(/<button[^>]*aria-label="Audio library"/g) || []).length, 0, 'no audio library button in the mix row');
+  assert.ok(lib.includes('aria-label="Audio library"'), 'the library bar keeps the aria label');
   assert.equal((panel.match(/<button[^>]*aria-label="Folder panel"/g) || []).length, 0, 'the old folder button is gone');
   for (const label of ['Loop playback', 'Toggle the range']) {
     assert.equal(count(`aria-label="${label}"`), 1, `toolbar button: ${label}`);

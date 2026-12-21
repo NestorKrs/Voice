@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+const lib = readFileSync(new URL('../src/AudioLibrary.jsx', import.meta.url), 'utf8');
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
@@ -14,7 +15,7 @@ test('the lanes come first and the audio library drawer is outside the grid flow
   const libAt = panel.indexOf('<AudioLibrary', stageRowAt);
   assert.ok(libAt > -1, 'the library is mounted');
   assert.ok(libAt > stageRowAt, 'the library source exists in the panel');
-  assert.ok(panel.indexOf('mixer-library-layer') > -1, 'the library is wrapped in a layer div');
+  assert.ok(panel.includes("mixer-library' + (libraryOpen ? ' is-open' : '')"), 'the library is wrapped in the new bar');
   assert.ok(!panel.includes('browserOpen'), 'the stage row width no longer depends on popup state');
 });
 
@@ -24,30 +25,30 @@ test('the timer chip is inside the lanes block, not a child of the stage row', (
   assert.ok(lanesAt >= 0 && chipAt > lanesAt, 'the chip is rendered inside the lanes block');
 });
 
-test('the audio library drawer is absolutely positioned and the toggle is in the mix row', () => {
-  const libCssAt = css.indexOf('.audio-library {');
-  assert.ok(libCssAt >= 0, 'the drawer rule exists');
-  const libRule = css.slice(libCssAt, css.indexOf('}', libCssAt));
-  assert.ok(libRule.includes('position: absolute'), 'the drawer is absolutely positioned');
-  assert.ok(libRule.includes('left: 50%'), 'the drawer is centered');
-  assert.ok(libRule.includes('bottom: 0'), 'the drawer is bottom-aligned');
-  assert.ok(libRule.includes('translate(-50%, 100%)'), 'the drawer starts hidden below');
-  assert.ok(!libRule.includes('flex: 0 0 auto'), 'the drawer does not take a grid column');
-  const toggleAt = panel.indexOf('aria-label="Audio library"');
-  assert.ok(toggleAt > -1, 'the toggle exists');
-  assert.ok(panel.slice(0, toggleAt).includes('aria-pressed'), 'the toggle reports pressed');
+test('the audio library wrapper is fixed at the bottom and the toggle is in the bar', () => {
+  const at = css.indexOf('.mixer-library {');
+  assert.ok(at > -1, 'the wrapper rule exists');
+  const wrapper = css.slice(at, css.indexOf('}', at));
+  assert.ok(wrapper.includes('position: fixed'), 'the wrapper is fixed');
+  assert.ok(wrapper.includes('left: 0'), 'the wrapper spans the left edge');
+  assert.ok(wrapper.includes('right: 0'), 'the wrapper spans the right edge');
+  assert.ok(wrapper.includes('bottom: 28px'), 'the wrapper sits above the statusbar');
+  assert.ok(!wrapper.includes('flex: 0 0 auto'), 'the wrapper does not claim a grid track');
+  assert.ok(lib.includes('aria-label="Audio library"'), 'the bar keeps the label');
   assert.equal((panel.match(/className="mixer-folder-rail"/g) || []).length, 0, 'the old rail is gone');
+  assert.equal((panel.match(/<button[^>]*aria-label="Audio library"/g) || []).length, 0, 'no library button in the panel rows');
 });
 
-test('the drawer is outside flow and the old overlay and popup CSS are gone', () => {
+test('the library is outside flow and the old overlay and popup CSS are gone', () => {
   assert.ok(!css.includes('.mixer-folder-overlay'), 'old overlay CSS gone');
   assert.ok(!css.includes('.mixer-browser {'), 'old popup CSS gone');
-  const dockAt = css.indexOf('.audio-library {');
-  assert.ok(dockAt > -1, 'the drawer rule exists');
-  const dockRule = css.slice(dockAt, css.indexOf('}', dockAt));
-  assert.ok(dockRule.includes('flex-direction: column'), 'the drawer stacks its header and list');
-  assert.ok(dockRule.includes('position: absolute'), 'the drawer is out of flow');
-  assert.ok(!dockRule.includes('flex: 0 0 auto'), 'the drawer does not claim a flex/grid track');
+  assert.ok(!css.includes('.audio-library {'), 'the old drawer class has no CSS');
+  const wrapperAt = css.indexOf('.mixer-library {');
+  assert.ok(wrapperAt > -1, 'the wrapper rule exists');
+  const wrapper = css.slice(wrapperAt, css.indexOf('}', wrapperAt));
+  assert.ok(wrapper.includes('position: fixed'), 'the wrapper is out of flow');
+  assert.ok(wrapper.includes('flex-direction: column'), 'the wrapper stacks the panel and the bar');
+  assert.ok(!wrapper.includes('flex: 0 0 auto'), 'the wrapper does not claim a flex/grid track');
 });
 
 test('lane redraw uses the live timeline width, with a ResizeObserver to re-run the draw', () => {

@@ -8,9 +8,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const source = readFileSync(join(here, '..', 'src', 'App.jsx'), 'utf8');
 
 test('App wires the pauses step: names present', () => {
-  for (const name of ['deriveChunkAudio', 'handlePauseReport', 'pauseNotes', 'applyPauses', 'mapPausesToSpoken']) {
+  for (const name of ['deriveChunkAudio', 'handlePauseReport', 'setPauseNotes', 'applyPauses', 'mapPausesToSpoken']) {
     assert.ok(source.includes(name), 'missing ' + name);
   }
+  assert.ok(!source.includes('pauseNotes'), 'App no longer holds a pauseNotes value; only the setter is used');
 });
 
 test('App uses the real findSilences option and the snap radius', () => {

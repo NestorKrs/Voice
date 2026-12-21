@@ -11,7 +11,7 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('exact titles and roles exist', () => {
-  for (const text of ['Add as sound effect', 'Add as music', 'Change folder', 'Hide library', 'Audio library']) {
+  for (const text of ['Add as sound effect', 'Add as music', 'Change folder', 'Hide audio library', 'Show audio library', 'Audio library']) {
     assert.ok(lib.includes(text) || panel.includes(text), text + ' exists');
   }
   assert.ok(lib.includes('role="listbox"'), 'listbox role');
@@ -43,16 +43,25 @@ test('the prefs key is read and written inside try and catch, sort only', () => 
   assert.ok(!lib.includes("writePrefs({ open, sort: next })"), 'library no longer writes open');
 });
 
-test('the drawer styles are present and the dock styles are gone', () => {
-  assert.ok(css.includes('.audio-library { position: absolute'), 'drawer is absolutely positioned');
-  assert.ok(css.includes('left: 50%'), 'drawer is centered');
-  assert.ok(css.includes('bottom: 0'), 'drawer sits on the bottom');
-  assert.ok(css.includes('translate(-50%, 100%)'), 'drawer starts hidden below');
-  assert.ok(css.includes('max-height: min(320px, 60%)'), 'drawer max-height');
-  assert.ok(css.includes('width: min(420px, 92%)'), 'drawer width min');
-  assert.ok(css.includes('.audio-library.is-open'), 'open state rule exists');
+test('the bar and panel styles are present and the drawer styles are gone', () => {
+  const at = css.indexOf('.mixer-library {');
+  assert.ok(at > -1, 'wrapper rule exists');
+  const wrapper = css.slice(at, css.indexOf('}', at));
+  assert.ok(wrapper.includes('position: fixed'), 'wrapper is out of flow');
+  assert.ok(wrapper.includes('bottom: 28px'), 'wrapper sits above the statusbar');
+  assert.ok(wrapper.includes('z-index: 70'), 'wrapper sits above the lanes');
+  assert.ok(wrapper.includes('flex-direction: column'), 'wrapper stacks the panel above the bar');
+  assert.ok(css.includes('.lib-body { display: grid; grid-template-rows: 0fr;'), 'closed body is 0fr');
+  assert.ok(css.includes('.lib-body.is-open { grid-template-rows: 1fr; }'), 'open body is 1fr');
+  assert.ok(css.includes('transition: grid-template-rows 220ms'), 'the panel slides up in 220ms');
+  assert.ok(css.includes('max-height: min(240px, 34%)'), 'the list max-height');
+  assert.ok(css.includes('height: 32px'), 'rows are 32px high');
+  assert.ok(css.includes('height: 28px'), 'the bar is 28px high');
+  assert.ok(css.includes('width: 120px'), 'the waveform is 120px wide');
+  assert.ok(!css.includes('.audio-library { position: absolute'), 'old drawer rule gone');
+  assert.ok(!wrapper.includes('left: 50%'), 'old centered drawer gone');
+  assert.ok(!css.includes('translate(-50%, 100%)'), 'old slide-down hidden state gone');
   assert.ok(!css.includes('.mixer-browser {'), 'popup CSS gone');
   assert.ok(!css.includes('.mixer-folder-rail'), 'rail CSS gone');
   assert.ok(!css.includes('audio-library { flex: 0 0 auto'), 'old dock flex rule gone');
-  assert.ok(!css.includes('audio-library { position: relative'), 'old dock relative rule gone');
 });

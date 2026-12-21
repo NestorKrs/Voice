@@ -14,21 +14,27 @@ test('the library renders through the parent mount window and animates closed', 
   assert.ok(lib.includes("is-open'"), 'open drawer gets the is-open class');
 });
 
-test('the drawer is a bottom sheet that slides up from the panel bottom', () => {
-  const at = css.indexOf('.audio-library {');
-  assert.ok(at > -1, 'drawer rule exists');
-  const block = css.slice(at, css.indexOf('}', at));
-  assert.ok(block.includes('position: absolute'), 'drawer is position absolute');
-  assert.ok(block.includes('left: 50%'), 'drawer is horizontally centered');
-  assert.ok(block.includes('bottom: 0'), 'drawer sits on the panel bottom');
-  assert.ok(block.includes('translate(-50%, 100%)'), 'drawer starts hidden below the bottom');
-  assert.ok(block.includes('max-height: min(320px, 60%)'), 'drawer max-height min');
-  assert.ok(block.includes('width: min(420px, 92%)'), 'drawer width min');
-  assert.ok(block.includes('border-radius: var(--radius-sm'), 'drawer is only slightly rounded');
-  const open = css.indexOf('.audio-library.is-open {');
+test('the library is a bar with a flush panel that slides up', () => {
+  const at = css.indexOf('.mixer-library {');
+  assert.ok(at > -1, 'wrapper rule exists');
+  const wrapper = css.slice(at, css.indexOf('}', at));
+  assert.ok(wrapper.includes('position: fixed'), 'wrapper is out of flow');
+  assert.ok(wrapper.includes('left: 0'), 'wrapper spans the left edge');
+  assert.ok(wrapper.includes('right: 0'), 'wrapper spans the right edge');
+  assert.ok(wrapper.includes('bottom: 28px'), 'wrapper bottom is the statusbar top');
+  assert.ok(wrapper.includes('flex-direction: column'), 'panel sits above the bar');
+  assert.ok(!wrapper.includes('border-radius'), 'wrapper has no corner radius');
+  assert.ok(!wrapper.includes('box-shadow'), 'wrapper has no shadow');
+  const body = css.slice(css.indexOf('.lib-body {'), css.indexOf('}', css.indexOf('.lib-body {')));
+  assert.ok(body.includes('grid-template-rows: 0fr'), 'closed body is 0fr');
+  assert.ok(body.includes('overflow: hidden'), 'the body clips while sliding');
+  assert.ok(body.includes('transition: grid-template-rows 220ms'), 'the slide is 220ms');
+  const open = css.indexOf('.lib-body.is-open {');
   assert.ok(open > -1, 'open rule exists');
-  const openBlock = css.slice(open, css.indexOf('}', open));
-  assert.ok(openBlock.includes('translate(-50%, 0)'), 'open rule slides up');
+  assert.ok(css.slice(open, css.indexOf('}', open)).includes('grid-template-rows: 1fr'), 'open body is 1fr');
+  const list = css.slice(css.indexOf('.lib-list {'), css.indexOf('}', css.indexOf('.lib-list {')));
+  assert.ok(list.includes('max-height: min(240px, 34%)'), 'the list is the scroller with a max-height');
+  assert.ok(list.includes('overflow-y: auto'), 'the list scrolls vertically');
 });
 
 test('no grid-template or grid-column rule mentions the library', () => {
@@ -62,11 +68,11 @@ test('the two chevron buttons are gone', () => {
   assert.ok(!lib.includes('lib-collapse'), 'collapse button class removed');
 });
 
-test('"Recent folders" and "Hide library" titles exist once', () => {
+test('"Recent folders" and the show/hide titles exist once', () => {
   const recentCount = (lib.match(/title="Recent folders"/g) || []).length;
   assert.equal(recentCount, 1, 'Recent folders title exists once');
-  const hideCount = (lib.match(/title="Hide library"/g) || []).length;
-  assert.equal(hideCount, 1, 'Hide library title exists once');
+  assert.equal((lib.match(/Hide audio library/g) || []).length, 1, 'Hide audio library title exists once');
+  assert.equal((lib.match(/Show audio library/g) || []).length, 1, 'Show audio library title exists once');
 });
 
 test('the timecode rule has nowrap', () => {

@@ -190,7 +190,7 @@ test('lane Duck is wired through master gain and the duck envelope; the SFX loop
   assert.ok(panel.includes("(params.duck ? ' play-active' : '')"));
   assert.ok(panel.includes("(params.loop ? ' play-active' : '')"));
   assert.equal((panel.match(/\? ' active' : ''/g) || []).length, 0, 'the folder panel active class is gone');
-  assert.ok(panel.includes("(libraryOpen ? ' play-active' : '')"), 'the audio library toggle uses play-active');
+  assert.ok(panel.includes("(libraryOpen ? ' is-open' : '')"), 'the audio library wrapper gets is-open');
   assert.ok(panel.includes("(loopPlay ? ' play-active' : '')"), 'play-active class is the preview Loop button');
 });
 

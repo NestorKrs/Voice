@@ -24,12 +24,11 @@ test('the chunk row is a memoized component fed by primitives and stable handler
   // and the Download/Retry handlers called directly by the strip actions.
   assert.ok(appSource.includes('const chunkActionsRef = useRef(null);'), 'the latest closures live in a ref');
   assert.ok(appSource.includes('chunkActionsRef.current = { jumpToChunk, handleResume, handlePause };'), 'the ref holds the strip handlers');
-  for (const wrapper of ['rowJump', 'rowResume', 'rowPause']) {
-    assert.ok(appSource.includes('const ' + wrapper + ' = useCallback('), 'there is a stable ' + wrapper);
-  }
   assert.ok(appSource.includes('const rowJump = useCallback((index) => chunkActionsRef.current.jumpToChunk(index), []);'), 'the jump wrapper is stable');
-  assert.ok(appSource.includes('const rowResume = useCallback(() => chunkActionsRef.current.handleResume(), []);'), 'the resume wrapper is stable');
-  assert.ok(appSource.includes('const rowPause = useCallback(() => chunkActionsRef.current.handlePause(), []);'), 'the pause wrapper is stable');
+  // ChunkList is not rendered by App, so the resume/pause wrappers were dead and
+  // the lint removed them; the strip calls the ref closures directly.
+  assert.ok(!appSource.includes('const rowResume = useCallback'), 'App no longer declares the dead resume wrapper');
+  assert.ok(!appSource.includes('const rowPause = useCallback'), 'App no longer declares the dead pause wrapper');
   assert.ok(appSource.includes('onClick: () => handleDownloadChunk(currentPartIndex)'), 'Download calls the handler directly');
   assert.ok(appSource.includes('onClick: () => handleRetry(failedIndex)'), 'Retry calls the handler directly');
   assert.ok(!appSource.includes('const stripActions'), 'the strip actions object is gone');

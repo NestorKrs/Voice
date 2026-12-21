@@ -36,8 +36,6 @@ test('preview is independent of the mixer engine', () => {
 
 test('preview row class exists in CSS with no hardcoded colour', () => {
   assert.ok(css.includes('.lib-row.is-previewing .lib-name'), 'preview class used');
-  const at = css.indexOf('.audio-library {');
-  const block = css.slice(at, css.indexOf('.mixer-lanes-wrap', at));
-  assert.ok(block.includes('position: absolute'), 'drawer uses absolute positioning');
-  assert.ok(!block.includes('flex: 0 0 auto'), 'drawer does not claim a grid track');
+  assert.ok(css.includes('.mixer-library { position: fixed;'), 'the wrapper is out of flow');
+  assert.ok(!css.includes('.audio-library {'), 'the old drawer class has no CSS');
 });

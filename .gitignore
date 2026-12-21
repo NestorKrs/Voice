@@ -11,3 +11,5 @@ dist
 .stfolder
 .obsidian
 public/library/
+
+tools/parity-out/

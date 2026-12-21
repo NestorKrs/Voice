@@ -1,7 +1,7 @@
 // The docked audio library under the Mixer lanes: recursive folder scan,
 // instant filter and sort, mini waveforms, one-click preview, and SFX/music
 // adds. Audio-only and read-only: it never writes the folder and never fetches.
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { buildLibraryView, formatDuration, isAudioName } from './audioLibrary.js';
 import { scanDirectory } from './audioLibraryScan.js';
 import { createPeakQueue } from './peakQueue.js';
@@ -18,11 +18,12 @@ const playIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentC
 const stopIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="6" width="12" height="12" /></svg>);
 const noteIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>);
 const plusIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>);
-const closeIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6L6 18M6 6l12 12" /></svg>);
 const clockIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>);
+const chevronDownIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>);
+const chevronUpIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 15l6-6 6 6" /></svg>);
 
-const readPrefs = () => { try { return JSON.parse(window.localStorage.getItem(PREFS_KEY)) || {}; } catch (e) { return {}; } };
-const writePrefs = (prefs) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { /* preferences only */ } };
+const readPrefs = () => { try { return JSON.parse(window.localStorage.getItem(PREFS_KEY)) || {}; } catch { return {}; } };
+const writePrefs = (prefs) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* preferences only */ } };
 const entryFile = async (entry) => (entry.file ? entry.file : entry.handle ? entry.handle.getFile() : null);
 const withDuration = (entry, durationSec) => {
   const next = { ...entry, durationSec };
@@ -55,7 +56,7 @@ function drawWave(canvas, peaks, progress) {
   if (progress != null) draw(EDITOR_COLORS.wave, progress);
 }
 
-function Row({ entry, selected, progress, used, queue, lookupEntry, onSelect, onPreview, onAddSfx, onAddMusic, onDuration, onPeakError }) {
+function Row({ entry, selected, progress, used, queue, onSelect, onTogglePreview, onAddSfx, onAddMusic, onDuration, onPeakError }) {
   const ref = useRef(null);
   const canvasRef = useRef(null);
   const [peaks, setPeaks] = useState(null);
@@ -73,19 +74,19 @@ function Row({ entry, selected, progress, used, queue, lookupEntry, onSelect, on
     }, { threshold: 0 });
     io.observe(el);
     return () => io.disconnect();
-  }, [entry.id]);
+  }, [entry.id, entry, queue, onPeakError, onDuration]);
   useEffect(() => { if (canvasRef.current) drawWave(canvasRef.current, peaks, progress); }, [peaks, progress]);
   return (
     <div ref={ref} role="option" aria-selected={selected} className={'lib-row' + (selected ? ' is-selected' : '') + (progress != null ? ' is-previewing' : '')}
-      tabIndex={selected ? 0 : -1} onMouseDown={(event) => { event.preventDefault(); onSelect(); }} onDoubleClick={() => onPreview()}>
-      <button type="button" className="lib-play" title={progress != null ? 'Stop preview' : 'Play preview'} aria-label={progress != null ? 'Stop preview' : 'Play preview'} onClick={onPreview}>{progress != null ? stopIcon : playIcon}</button>
+      tabIndex={selected ? 0 : -1} onMouseDown={(event) => { event.preventDefault(); onSelect(); }} onClick={() => onTogglePreview()}>
+      <button type="button" className="lib-play" title={progress != null ? 'Stop preview' : 'Play preview'} aria-label={progress != null ? 'Stop preview' : 'Play preview'} onClick={(event) => { event.stopPropagation(); onTogglePreview(); }}>{progress != null ? stopIcon : playIcon}</button>
       <canvas ref={canvasRef} className="lib-wave" width={120} height={24} aria-hidden="true" />
       {used ? <span className="lib-used" title={used} aria-label={used} /> : null}
       <span className="lib-name" title={entry.path}>{entry.name}</span>
       <span className="lib-dur">{formatDuration(entry.durationSec)}</span>
       <span className="lib-actions">
-        <button type="button" className="icon-btn lib-add" title="Add as sound effect" aria-label="Add as sound effect" onClick={(event) => { event.stopPropagation(); onAddSfx(); }} onDoubleClick={(event) => event.stopPropagation()}>{plusIcon}</button>
-        <button type="button" className="icon-btn lib-add" title="Add as music" aria-label="Add as music" onClick={(event) => { event.stopPropagation(); onAddMusic(); }} onDoubleClick={(event) => event.stopPropagation()}>{noteIcon}</button>
+        <button type="button" className="icon-btn lib-add" title="Add as sound effect" aria-label="Add as sound effect" onClick={(event) => { event.stopPropagation(); onAddSfx(); }}>{plusIcon}</button>
+        <button type="button" className="icon-btn lib-add" title="Add as music" aria-label="Add as music" onClick={(event) => { event.stopPropagation(); onAddMusic(); }}>{noteIcon}</button>
       </span>
     </div>
   );
@@ -105,37 +106,41 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
   const previewIdRef = useRef(null);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
+  const [hasScanned, setHasScanned] = useState(false);
+  const hasOpenedRef = useRef(false);
   const fallbackRef = useRef(null);
   const storeRef = useRef(null);
   const scanRef = useRef(null);
   const audioRef = useRef(null);
   const urlRef = useRef('');
-  const ctxRef = useRef(null);
-  const stopRef = useRef(null);
   const filterInputRef = useRef(null);
+  const barMainRef = useRef(null);
   const usage = api.usage || { music: null, sfx: [] };
-  const [queue] = useState(() => createPeakQueue({ decode: (entry) => decodePeaks(entry), concurrency: 2 }));
+
+  const [queue] = useState(() => {
+    const ctx = { current: null };
+    const decode = async (entry) => {
+      if (entry.size > MAX_WAVE_BYTES) return { peaks: null, durationSec: null };
+      const file = await entryFile(entry);
+      if (!file) return { peaks: null, durationSec: null };
+      if (!ctx.current) ctx.current = new (window.AudioContext || window.webkitAudioContext)();
+      const buffer = await ctx.current.decodeAudioData(await file.arrayBuffer());
+      const channels = [];
+      for (let c = 0; c < buffer.numberOfChannels; c += 1) channels.push(buffer.getChannelData(c));
+      const mono = toMono(channels);
+      const range = peaksForRange(buildPeaks(mono), mono, 0, mono.length, PEAK_COLUMNS);
+      return { peaks: { min: range.min, max: range.max }, durationSec: buffer.duration };
+    };
+    return createPeakQueue({ decode, concurrency: 2 });
+  });
   const entriesRef = useRef([]);
   useEffect(() => { entriesRef.current = entries; }, [entries]);
   const lookupEntry = (id) => entriesRef.current.find((entry) => entry.id === id) || null;
 
-  async function decodePeaks(entry) {
-    if (entry.size > MAX_WAVE_BYTES) return { peaks: null, durationSec: null };
-    const file = await entryFile(entry);
-    if (!file) return { peaks: null, durationSec: null };
-    if (!ctxRef.current) ctxRef.current = new (window.AudioContext || window.webkitAudioContext)();
-    const buffer = await ctxRef.current.decodeAudioData(await file.arrayBuffer());
-    const channels = [];
-    for (let c = 0; c < buffer.numberOfChannels; c += 1) channels.push(buffer.getChannelData(c));
-    const mono = toMono(channels);
-    const range = peaksForRange(buildPeaks(mono), mono, 0, mono.length, PEAK_COLUMNS);
-    return { peaks: { min: range.min, max: range.max }, durationSec: buffer.duration };
-  }
-
-  const getStore = () => {
+  const getStore = useCallback(() => {
     if (!storeRef.current) storeRef.current = createBrowseStore({ idb: window.indexedDB });
     return storeRef.current;
-  };
+  }, []);
   const getAudio = () => {
     if (!audioRef.current) {
       const audio = new Audio();
@@ -147,7 +152,7 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
     }
     return audioRef.current;
   };
-  const stopPreview = () => {
+  const stopPreview = useCallback(() => {
     const audio = audioRef.current;
     if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
     if (urlRef.current) { URL.revokeObjectURL(urlRef.current); urlRef.current = ''; }
@@ -155,14 +160,14 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
     previewIdRef.current = null;
     setProgress(0);
     if (api.onPreview) api.onPreview({ preview: null });
-  };
-  stopRef.current = stopPreview;
+  }, [api]);
   useImperativeHandle(ref, () => ({
-    stopPreview: () => stopRef.current(),
-    focusFilter: () => { filterInputRef.current?.focus(); }
-  }), []);
+    stopPreview,
+    focusFilter: () => { filterInputRef.current?.focus(); },
+    focusBar: () => { barMainRef.current?.focus(); }
+  }), [stopPreview]);
 
-  const loadRoot = async (handle, name) => {
+  const loadRoot = useCallback(async (handle, name) => {
     if (scanRef.current) scanRef.current.abort();
     const controller = new AbortController();
     scanRef.current = controller;
@@ -175,13 +180,14 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
       const result = await scanDirectory(handle, { signal: controller.signal });
       if (controller.signal.aborted) return;
       setEntries(result.entries);
+      setHasScanned(true);
     } catch (e) {
       if (e && e.name === 'AbortError') return;
       setMessage(e && e.message ? e.message : String(e));
     } finally {
       if (!controller.signal.aborted) setScanning(false);
     }
-  };
+  }, []);
   const saveFolder = async (handle) => {
     try {
       const store = getStore();
@@ -229,12 +235,14 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
     const next = files.map((file) => ({ id: file.name + ':' + file.size, name: file.name, path: file.webkitRelativePath || file.name, size: file.size, lastModified: file.lastModified, file }));
     setEntries(next);
     setFolderName('Local files');
+    setHasScanned(true);
     setMessage('');
     event.target.value = '';
   };
   const addSfxEntry = async (entry) => { const file = await entryFile(entry); if (file) api.addSfx(file); };
   const addMusicEntry = async (entry) => { const file = await entryFile(entry); if (file) api.addMusic(file); };
-  const onDuration = (id, durationSec) => setEntries((prev) => prev.map((entry) => entry.id === id && !Number.isFinite(entry.durationSec) ? withDuration(entry, durationSec) : entry));
+  const onDuration = useCallback((id, durationSec) => setEntries((prev) => prev.map((entry) => entry.id === id && !Number.isFinite(entry.durationSec) ? withDuration(entry, durationSec) : entry)), []);
+  const onPeakError = useCallback((text) => setMessage(text), []);
   const startPreview = async (entry) => {
     const file = await entryFile(entry);
     if (!file) return;
@@ -257,25 +265,44 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
     return titles.length ? titles.join(' · ') : null;
   };
 
+  // Recents are cheap and need no folder; the remembered folder scan waits for
+  // the first open so a closed library starts no scan or decode work.
   useEffect(() => {
-    let cancelled = false;
+    const cancelledRef = { current: false };
     (async () => {
       try {
         const store = getStore();
         const items = await store.listRecents();
-        if (!cancelled) setRecents(items);
+        if (cancelledRef.current) return;
+        setRecents(items);
+      } catch (e) {
+        if (!cancelledRef.current) setMessage(e && e.message ? e.message : String(e));
+      }
+    })();
+    return () => { cancelledRef.current = true; };
+  }, [getStore]);
+
+  const restoreCancelled = useRef(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    if (hasOpenedRef.current) return undefined;
+    hasOpenedRef.current = true;
+    restoreCancelled.current = false;
+    (async () => {
+      try {
+        const store = getStore();
         const record = await store.get();
-        if (!record || cancelled) return;
+        if (restoreCancelled.current || !record) return;
         const state = await record.handle.queryPermission({ mode: 'read' });
-        if (cancelled) return;
+        if (restoreCancelled.current) return;
         if (state === 'granted') await loadRoot(record.handle, record.name);
         else if (state === 'prompt') setRemembered(record);
       } catch (e) {
-        if (!cancelled) setMessage(e && e.message ? e.message : String(e));
+        if (!restoreCancelled.current) setMessage(e && e.message ? e.message : String(e));
       }
     })();
-    return () => { cancelled = true; };
-  }, []);
+    return () => { restoreCancelled.current = true; };
+  }, [open, loadRoot, getStore]);
 
   useEffect(() => () => {
     if (audioRef.current) { audioRef.current.pause(); audioRef.current.removeAttribute('src'); }
@@ -283,56 +310,62 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
   }, []);
 
   const view = buildLibraryView({ entries, filter, sort });
-  const head = (
-    <div className="audio-library-head">
-      <div className="audio-library-row1">
-        <span className="audio-library-title">AUDIO LIBRARY</span>
-        <span className="audio-library-folder" title={folderName}>{folderName || 'No folder'}</span>
-        <span className="audio-library-count">{filter.trim() ? view.rows.length + ' of ' + entries.length + ' files' : entries.length + ' files'}</span>
-        <div className="audio-library-icons">
-          <button type="button" className="icon-btn lib-recents" title="Recent folders" aria-label="Recent folders" onClick={() => setRecentsOpen((value) => !value)}>{clockIcon}</button>
-          <button type="button" className="icon-btn lib-change" title="Change folder" aria-label="Change folder" onClick={pickFolder}>{folderIcon}</button>
-          <button type="button" className="icon-btn lib-close" title="Hide library" aria-label="Hide library" onClick={() => onOpenChange(false)}>{closeIcon}</button>
-        </div>
-      </div>
-      <div className="audio-library-row2">
-        <input ref={filterInputRef} className="audio-library-filter" type="text" aria-label="Filter files" placeholder="Filter files" value={filter} onChange={(event) => setFilter(event.target.value)} />
-        {filter ? <button type="button" className="lib-clear" aria-label="Clear filter" title="Clear filter" onClick={() => setFilter('')}>×</button> : null}
-        <select className="audio-library-sort" aria-label="Sort files" value={sort} onChange={(event) => { const next = event.target.value; setSort(next); writePrefs({ sort: next }); }}>
-          <option value="Name">Name</option><option value="Newest">Newest</option><option value="Duration">Duration</option>
-        </select>
-      </div>
-    </div>
-  );
+  const toggle = () => onOpenChange(!open);
+  const barCount = hasScanned
+    ? (filter.trim() ? view.rows.length + ' of ' + entries.length + ' files' : entries.length + ' files')
+    : null;
 
   return (
-    <div className={'audio-library' + (open ? ' is-open' : '')} aria-hidden={!open} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onOpenChange(false); } }}>
-      {head}
-      {recentsOpen ? (
-        <div className="audio-library-recents">
-          {recents.length === 0 ? <span className="lib-msg">No recent folders.</span> : recents.map((item) => (
-            <button key={item.name} type="button" className="lib-recent" title={item.name} onClick={() => openRecent(item)}>{item.name}</button>
-          ))}
+    <div className="lib-panel" onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onOpenChange(false); } }}>
+      <div className={'lib-body' + (open ? ' is-open' : '')}>
+        <div className="lib-body-inner">
+          {recentsOpen ? (
+            <div className="lib-recents">
+              {recents.length === 0 ? <span className="lib-msg">No recent folders.</span> : recents.map((item) => (
+                <button key={item.name} type="button" className="lib-recent" title={item.name} onClick={() => openRecent(item)}>{item.name}</button>
+              ))}
+            </div>
+          ) : null}
+          <div className="lib-list" id="lib-list" role="listbox" aria-label="Audio files" inert={open ? undefined : ''} aria-hidden={!open}>
+            {scanning ? <div className="lib-empty">Scanning... <button type="button" className="lib-stop" onClick={() => { if (scanRef.current) scanRef.current.abort(); setScanning(false); }}>Stop</button></div> : null}
+            {!scanning && !folderName && !remembered ? <div className="lib-empty lib-dashed"><span>Choose a folder with your sounds and music</span><button type="button" className="lib-primary" onClick={pickFolder}>Choose folder</button></div> : null}
+            {!scanning && remembered ? <div className="lib-empty"><span>Allow access to {remembered.name}</span><button type="button" className="lib-primary" onClick={allowRemembered}>Allow</button></div> : null}
+            {!scanning && folderName && entries.length === 0 && !filter.trim() ? <div className="lib-empty">No files found</div> : null}
+            {!scanning && folderName && filter.trim() && view.rows.length === 0 ? <div className="lib-empty">No files match</div> : null}
+            {view.capped ? <div className="lib-capped">Showing the first 500 files</div> : null}
+            {view.rows.map((entry) => (
+              <Row key={entry.id} entry={entry} selected={selected === entry.id} progress={previewId === entry.id ? progress : null} queue={queue}
+                onSelect={() => setSelected(entry.id)} onTogglePreview={() => {
+                  const live = lookupEntry(entry.id) || entry;
+                  if (previewIdRef.current === live.id) stopPreview();
+                  else startPreview(live);
+                }}
+                onAddSfx={() => addSfxEntry(lookupEntry(entry.id) || entry)} onAddMusic={() => addMusicEntry(lookupEntry(entry.id) || entry)}
+                onDuration={onDuration} onPeakError={onPeakError} used={usedTitles(entry)} />
+            ))}
+          </div>
+          {message ? <div className="lib-msg" role="alert">{message}</div> : null}
         </div>
-      ) : null}
-      {message ? <div className="lib-msg" role="alert">{message}</div> : null}
-      <div className="audio-library-list" role="listbox" aria-label="Audio files">
-        {scanning ? <div className="lib-empty">Scanning... <button type="button" className="lib-stop" onClick={() => { if (scanRef.current) scanRef.current.abort(); setScanning(false); }}>Stop</button></div> : null}
-        {!scanning && !folderName && !remembered ? <div className="lib-empty lib-dashed"><span>Choose a folder with your sounds and music</span><button type="button" className="lib-primary" onClick={pickFolder}>Choose folder</button></div> : null}
-        {!scanning && remembered ? <div className="lib-empty"><span>Allow access to {remembered.name}</span><button type="button" className="lib-primary" onClick={allowRemembered}>Allow</button></div> : null}
-        {!scanning && folderName && entries.length === 0 && !filter.trim() ? <div className="lib-empty">No files found</div> : null}
-        {!scanning && folderName && filter.trim() && view.rows.length === 0 ? <div className="lib-empty">No files match</div> : null}
-        {view.capped ? <div className="lib-capped">Showing the first 500 files</div> : null}
-        {view.rows.map((entry) => (
-          <Row key={entry.id} entry={entry} selected={selected === entry.id} progress={previewId === entry.id ? progress : null} queue={queue} lookupEntry={lookupEntry}
-            onSelect={() => setSelected(entry.id)} onPreview={() => {
-              const live = lookupEntry(entry.id) || entry;
-              if (previewIdRef.current === live.id) stopPreview();
-              else startPreview(live);
-            }}
-            onAddSfx={() => addSfxEntry(lookupEntry(entry.id) || entry)} onAddMusic={() => addMusicEntry(lookupEntry(entry.id) || entry)}
-            onDuration={onDuration} onPeakError={(text) => setMessage(text)} used={usedTitles(entry)} />
-        ))}
+      </div>
+      <div className="lib-bar">
+        <button ref={barMainRef} type="button" className="lib-bar-main" aria-expanded={open} aria-controls="lib-list" aria-label="Audio library" title="Audio library" onClick={toggle}>
+          <span className="lib-bar-icon">{folderIcon}</span>
+          <span className="lib-bar-label">AUDIO LIBRARY</span>
+          <span className="lib-bar-name" title={folderName}>{folderName || 'No folder'}</span>
+          {barCount ? <span className="lib-bar-count">{barCount}</span> : null}
+        </button>
+        {open ? (
+          <>
+            <input ref={filterInputRef} className="lib-filter" type="text" aria-label="Filter files" placeholder="Filter files" value={filter} onChange={(event) => setFilter(event.target.value)} />
+            {filter ? <button type="button" className="lib-clear" aria-label="Clear filter" title="Clear filter" onClick={() => setFilter('')}>×</button> : null}
+            <select className="lib-sort" aria-label="Sort files" value={sort} onChange={(event) => { const next = event.target.value; setSort(next); writePrefs({ sort: next }); }}>
+              <option value="Name">Name</option><option value="Newest">Newest</option><option value="Duration">Duration</option>
+            </select>
+            <button type="button" className="icon-btn lib-recents-btn" title="Recent folders" aria-label="Recent folders" onClick={() => setRecentsOpen((value) => !value)}>{clockIcon}</button>
+            <button type="button" className="icon-btn lib-change" title="Change folder" aria-label="Change folder" onClick={pickFolder}>{folderIcon}</button>
+          </>
+        ) : null}
+        <button type="button" className="lib-chevron" aria-label={open ? 'Hide audio library' : 'Show audio library'} onClick={toggle}>{open ? chevronUpIcon : chevronDownIcon}</button>
       </div>
       <input ref={fallbackRef} type="file" multiple hidden webkitdirectory="true" onChange={onFallbackFiles} />
     </div>

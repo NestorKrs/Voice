@@ -178,8 +178,8 @@ export default function App() {
   const [slashCategory, setSlashCategory] = useState(null);
   const [editorSlash, setEditorSlash] = useState(null);
   const [flashTag, setFlashTag] = useState(null);
+  const [, setPauseNotes] = useState({});
   const [chunkNotes, setChunkNotes] = useState({});
-  const [pauseNotes, setPauseNotes] = useState({});
   const [zipRunning, setZipRunning] = useState(false);
   const [joinedRunning, setJoinedRunning] = useState(false);
 
@@ -1628,8 +1628,6 @@ export default function App() {
   const chunkActionsRef = useRef(null);
   chunkActionsRef.current = { jumpToChunk, handleResume, handlePause };
   const rowJump = useCallback((index) => chunkActionsRef.current.jumpToChunk(index), []);
-  const rowResume = useCallback(() => chunkActionsRef.current.handleResume(), []);
-  const rowPause = useCallback(() => chunkActionsRef.current.handlePause(), []);
 
   const handleDownloadZip = async () => {
     if (zipRunning) return;
@@ -2321,16 +2319,6 @@ export default function App() {
   const panelClass = (id, extra) =>
     'panel ' + extra + (dragId === id ? ' dragging' : '') + (drop && drop.id === id ? ' drop-' + drop.side : '');
 
-  const stateWord = {
-    idle: 'Idle',
-    generating: 'Generating',
-    waiting_reset: 'Waiting for daily reset',
-    paused: 'Paused',
-    error: 'Error',
-    done: 'Done',
-    cancelled: 'Cancelled',
-  }[schedState.state] || 'Idle';
-  const jobLive = schedState.chunks.length > 0;
   const noReadyReason = 'No chunk is ready yet. The editor opens as soon as the first chunk has audio.';
   const chunkReady = readyFlags(schedState.chunks);
   const editorScopes = editorScopeOptions(chunkReady, editorChunkLabel);
@@ -2387,10 +2375,6 @@ export default function App() {
     if (pushed) return { samples: pushed.samples, rate: pushed.rate, scopeId };
     return loadMixerVoice(scopeId);
   };
-  const canPause = jobLive && (schedState.state === 'generating' || schedState.state === 'idle');
-  const canCancel = jobLive && ['generating', 'idle', 'paused'].includes(schedState.state);
-  const pauseReason = canPause ? 'Stop making new audio. The request in progress finishes. Audio already made keeps playing.' : (!jobLive ? 'No job yet. Press Narrate.' : 'Nothing to pause (' + stateWord + ').');
-  const cancelReason = canCancel ? 'Stop the job. Audio already made is kept.' : (!jobLive ? 'No job yet.' : 'Nothing to cancel (' + stateWord + ').');
   const stripStatuses = chunks.map((chunk, i) => {
     const entry = schedState.chunks[i];
     const status = entry ? entry.status : 'queued';

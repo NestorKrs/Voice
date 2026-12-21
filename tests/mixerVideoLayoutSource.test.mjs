@@ -80,9 +80,10 @@ test('the video strip has a visible left dashed border and a 6px inset, with no 
 test('the icon row keeps folder, loop and the range toggle and lost Undo, Redo and the zoom buttons', () => {
   const rowAt = panel.indexOf('className="mixer-mix-row"');
   const row = panel.slice(rowAt, panel.indexOf('className="mixer-message"', rowAt));
-  for (const label of ['Audio library', 'Loop playback', 'Toggle the range']) {
+  for (const label of ['Loop playback', 'Toggle the range']) {
     assert.equal((row.match(new RegExp('aria-label="' + label + '"', 'g')) || []).length, 1, label + ' must be in the icon row');
   }
+  assert.equal((row.match(/aria-label="Audio library"/g) || []).length, 0, 'audio library is in the bar, not the icon row');
   for (const label of ['Undo', 'Redo', 'Zoom out', 'Zoom in']) {
     assert.equal((row.match(new RegExp('aria-label="' + label + '"', 'g')) || []).length, 0, label + ' must be gone from the icon row');
   }

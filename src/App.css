@@ -385,40 +385,43 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-stage-row { display: flex; align-items: stretch; gap: 4px; min-height: 0; min-width: 0; flex: 1 1 0; }
 .mixer-rows-area { display: flex; flex: 1 1 auto; flex-direction: row; gap: 16px; align-items: flex-start; min-width: 0; }
 .mixer-panel-shell { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; height: 100%; }
-.mixer-library-layer { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
-.audio-library { position: absolute; left: 50%; bottom: 0; width: min(420px, 92%); max-height: min(320px, 60%); transform: translate(-50%, 100%); visibility: hidden; pointer-events: auto; background: var(--bg-raised, #1c2025); border: 1px solid var(--line-strong, #363c45); border-radius: var(--radius-sm, 6px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; overflow: hidden; transition: transform 0.22s var(--ease), visibility 0s 0.22s; }
-.audio-library.is-open { transform: translate(-50%, 0); visibility: visible; transition: transform 0.22s var(--ease), visibility 0s; }
-.audio-library-head { display: flex; flex-direction: column; gap: 0; padding: 0 12px; border-bottom: 1px solid var(--line); }
-.audio-library-row1, .audio-library-row2 { display: flex; align-items: center; gap: 8px; height: 28px; flex: none; }
-.audio-library-title { flex: none; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
-.audio-library-folder { flex: none; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.audio-library-count { flex: none; font-size: 12px; font-family: var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.audio-library-icons { margin-left: auto; display: flex; gap: 6px; flex: none; }
-.audio-library-filter { flex: 1; min-width: 0; height: 24px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-app); color: var(--text); font-size: 13px; font-family: var(--font-ui); }
-.audio-library-filter:focus, .audio-library-sort:focus { outline: none; }
-.audio-library-sort { flex: none; width: 96px; height: 24px; box-sizing: border-box; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-app); color: var(--text); font-size: 13px; font-family: var(--font-ui); }
-.audio-library .icon-btn { width: 24px; height: 24px; min-width: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--text-dim); cursor: pointer; }
-.audio-library .icon-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
-.audio-library-title { flex: none; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
-.audio-library-folder { flex: none; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.audio-library-count { flex: none; font-size: 12px; font-family: var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.audio-library-recents { flex: none; max-height: 96px; overflow-y: auto; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.mixer-library { position: fixed; left: 0; right: 0; bottom: 28px; z-index: 70; display: flex; flex-direction: column; background: var(--bg-panel, #15181c); }
+.lib-body { display: grid; grid-template-rows: 0fr; overflow: hidden; transition: grid-template-rows 220ms var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); }
+.lib-body.is-open { grid-template-rows: 1fr; }
+.lib-body-inner { min-height: 0; overflow: hidden; }
+.lib-list { max-height: min(240px, 34%); overflow-y: auto; overscroll-behavior: contain; }
+.lib-bar { display: flex; align-items: center; gap: 8px; height: 28px; box-sizing: border-box; padding: 0 8px; background: var(--bg-app, #0e1013); border-top: 3px solid var(--line-strong, #363c45); }
+.mixer-library.is-open .lib-bar, .lib-bar:hover { border-top-color: color-mix(in srgb, var(--accent, #4fa9a2) 55%, var(--line-strong, #363c45)); }
+.lib-bar-main { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0; border: none; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.lib-bar-icon, .lib-bar-label, .lib-bar-name, .lib-bar-count { flex: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-bar-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint, #6a7078); }
+.lib-bar-name { max-width: 180px; font-size: 13px; }
+.lib-bar-count { font-size: 12px; font-family: var(--font-mono); color: var(--text-dim, #a0a5ac); font-variant-numeric: tabular-nums; }
+.lib-bar-controls { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lib-filter { flex: 1 1 auto; min-width: 0; height: 22px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-app); color: var(--text); font-size: 13px; font-family: var(--font-ui); }
+.lib-sort { flex: none; width: 96px; height: 22px; box-sizing: border-box; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-app); color: var(--text); font-size: 13px; font-family: var(--font-ui); }
+.lib-filter:focus, .lib-sort:focus { outline: none; }
+.lib-clear, .lib-recents-btn, .lib-change, .lib-chevron { flex: none; width: 24px; height: 24px; min-width: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--text-dim); cursor: pointer; }
+.lib-clear:hover, .lib-recents-btn:hover, .lib-change:hover, .lib-chevron:hover { background: var(--bg-hover); color: var(--text); }
+.lib-chevron { margin-left: auto; }
+.lib-recents { flex: none; max-height: 96px; overflow-y: auto; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
 .lib-recent { flex: none; text-align: left; padding: 4px 8px; border: none; background: none; color: var(--text-dim); font-size: 12px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-recent:hover { background: var(--bg-hover); color: var(--text); }
 .lib-msg { flex: none; padding: 3px 8px; font-size: 12px; color: var(--fail); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.audio-library-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-.lib-row { display: flex; align-items: center; gap: 6px; height: 32px; box-sizing: border-box; padding: 0 8px; border-bottom: 1px solid var(--line); cursor: pointer; }
-.lib-row:hover, .lib-row:focus-within { background: var(--bg-hover); }
-.lib-row.is-selected { background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: inset 2px 0 0 var(--accent); }
-.lib-row.is-previewing .lib-name { color: var(--accent-strong); }
+.lib-row { position: relative; display: flex; align-items: center; gap: 10px; height: 32px; box-sizing: border-box; padding: 0 12px; border-bottom: 1px solid var(--line, #262b32); cursor: pointer; }
+.lib-row:hover, .lib-row:focus-within { background: var(--bg-hover, #252a31); }
+.lib-row.is-selected { background: color-mix(in srgb, var(--accent, #4fa9a2) 8%, transparent); }
+.lib-row.is-selected::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent, #4fa9a2); }
+.lib-row.is-previewing .lib-name { color: var(--accent-strong, #6bd1c8); }
 .lib-play { flex: none; width: 24px; height: 24px; min-width: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--text-dim); cursor: pointer; }
 .lib-play:hover { background: var(--bg-hover); color: var(--text); }
-.lib-wave { flex: none; width: 72px; height: 20px; }
+.lib-wave { flex: none; width: 120px; height: 22px; }
 .lib-used { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
-.lib-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.lib-dur { flex: none; width: 44px; text-align: right; font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+.lib-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text, #e9e7e2); }
+.lib-dur { flex: none; min-width: 48px; text-align: right; font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-dim, #a0a5ac); }
 .lib-actions { flex: none; display: inline-flex; gap: 2px; }
 .lib-add { width: 24px; height: 24px; min-width: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--text-dim); cursor: pointer; }
+.lib-row:hover .lib-add, .lib-row:focus-within .lib-add, .lib-row.is-selected .lib-add { color: var(--text); }
 .lib-add:hover { background: var(--bg-hover); color: var(--text); }
 .lib-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; font-size: 13px; color: var(--text-dim); }
 .lib-dashed { margin: 8px; border: 1px dashed var(--line); border-radius: 6px; }

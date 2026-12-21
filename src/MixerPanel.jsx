@@ -108,7 +108,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [range, setRange] = useState(restoredSnapshot ? restoredSnapshot.range : null);
   const [loopPlay, setLoopPlay] = useState(restoredSnapshot ? restoredSnapshot.loopPlay : false);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const libraryToggleRef = useRef(null);
   const audioLibraryRef = useRef(null);
   const [position, setPosition] = useState(restoredSnapshot ? restoredSnapshot.position : 0);
   const [scrubShowsPlayhead, setScrubShowingPlayhead] = useState(false);
@@ -119,20 +118,18 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const plainClickRef = useRef(false);
   const hasSelectionRef = useRef(false);
   useEffect(() => { hasSelectionRef.current = sfxSelectedIds.length > 0 || musicSelected; }, [sfxSelectedIds, musicSelected]);
-  const [libraryRendered, setLibraryRendered] = useState(false);
+  const [libraryRendered, setLibraryRendered] = useState(true);
   useEffect(() => {
     if (libraryOpen) {
       if (audioLibraryRef.current && typeof audioLibraryRef.current.focusFilter === 'function') {
         audioLibraryRef.current.focusFilter();
       }
     } else {
-      libraryToggleRef.current?.focus();
+      audioLibraryRef.current?.focusBar?.();
     }
   }, [libraryOpen, libraryRendered]);
   useEffect(() => {
-    if (libraryOpen) { setLibraryRendered(true); return undefined; }
-    const timer = setTimeout(() => setLibraryRendered(false), 240);
-    return () => clearTimeout(timer);
+    if (libraryOpen) setLibraryRendered(true);
   }, [libraryOpen]);
   useEffect(() => {
     const onLibraryKeyDown = (event) => {
@@ -3961,15 +3958,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       else commitRange(normalizeRange({ inSec: 0, outSec: mixSecRef.current }, mixSecRef.current));
                     }}
                   ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 4H4v16h4M16 4h4v16h-4" /></svg></button>
-                  <button
-                    type="button"
-                    ref={libraryToggleRef}
-                    className={'icon-btn edit-tool' + (libraryOpen ? ' play-active' : '')}
-                    aria-label="Audio library"
-                    aria-pressed={libraryOpen}
-                    title="Audio library"
-                    onClick={() => setLibraryOpen((value) => !value)}
-                  ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg></button>
                 </div>
                   {(() => {
                     const style = boxStyle(boxRect);
@@ -4055,7 +4043,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     </div>
     </div>
     {libraryRendered && (
-      <div className="mixer-library-layer">
+      <div className={'mixer-library' + (libraryOpen ? ' is-open' : '')}>
         <AudioLibrary ref={audioLibraryRef} api={{ addSfx: (file) => applyEffectFiles([file]), addMusic: (file) => applyMusicFile(file) }} open={libraryOpen} onOpenChange={setLibraryOpen} logEvent={logEvent} />
       </div>
     )}

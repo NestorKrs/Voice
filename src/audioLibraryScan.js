@@ -12,7 +12,7 @@ export async function scanDirectory(handle, { maxDepth = MAX_DEPTH, maxFiles = M
     let file;
     try {
       file = await child.getFile();
-    } catch (e) {
+    } catch {
       skipped.errors += 1;
       return;
     }

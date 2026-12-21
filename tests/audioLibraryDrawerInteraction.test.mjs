@@ -27,12 +27,12 @@ test('the catalog exposes F for the audio library and its token is in the panel'
   assert.equal(fKeys[0].id, 'mixer-audio-library', 'plain F belongs to the audio library');
 });
 
-test('a row double-click previews and the add buttons are always visible', () => {
-  assert.ok(lib.includes('onDoubleClick={() => onPreview()}'), 'the row double-click previews');
-  assert.ok(lib.includes('onDoubleClick={(event) => event.stopPropagation()}'), 'add buttons do not trigger the row double-click');
+test('one click previews and the add buttons sit in a flex row', () => {
+  assert.ok(lib.includes('onClick={() => onTogglePreview()}'), 'the row click toggles the preview');
+  assert.ok(!lib.includes('onDoubleClick'), 'there is no double-click handler');
   const actions = css.slice(css.indexOf('.lib-actions {'), css.indexOf('}', css.indexOf('.lib-actions {')));
   assert.ok(actions.includes('display: inline-flex'), 'the actions row is a flex container');
-  assert.ok(!actions.includes('opacity: 0'), 'the add buttons are always visible');
+  assert.ok(!actions.includes('opacity: 0'), 'the add buttons have no hidden state');
   assert.ok(!css.includes('.lib-row:hover .lib-actions'), 'there is no hover-only reveal');
 });
 
@@ -43,10 +43,11 @@ test('duration updates keep the file handle and the toggle uses a live ref', () 
   assert.ok(lib.includes('const withDuration = (entry, durationSec) => {'), 'the duration helper exists');
 });
 
-test('the drawer sits in a shell that is not clipped by the scrolling panel', () => {
-  assert.ok(panel.includes('mixer-panel-shell'), 'the panel has a shell wrapper');
-  assert.ok(panel.includes('mixer-library-layer'), 'the drawer has a layer');
-  assert.ok(css.includes('.mixer-panel-shell { position: relative'), 'the shell is positioned');
-  assert.ok(css.includes('.mixer-library-layer { position: absolute; inset: 0'), 'the layer covers the shell without taking layout');
+test('the library wrapper is out of the panel flow and the drag rules are gone', () => {
+  assert.ok(panel.includes("mixer-library' + (libraryOpen ? ' is-open' : '')"), 'the panel wraps the library in the new bar');
+  assert.ok(css.includes('.mixer-library { position: fixed;'), 'the wrapper is fixed, not a panel item');
+  assert.ok(css.includes('bottom: 28px'), 'the wrapper sits above the statusbar');
+  assert.ok(css.includes('flex-direction: column'), 'the wrapper stacks the panel and the bar');
   assert.ok(!css.includes('.mixer-panel.lib-dragging .audio-library'), 'the dead drag rule is gone');
+  assert.ok(!css.includes('.mixer-library-layer'), 'the old layer class is gone');
 });
