@@ -11,7 +11,9 @@ import { createBrowseStore } from './mixBrowseStore.js';
 
 const MAX_WAVE_BYTES = 30 * 1024 * 1024;
 const PEAK_COLUMNS = 240;
+const ROW_HEIGHT = 32;
 const PREFS_KEY = 'voice.mixerLibrary';
+const SORT_MODES = ['name', 'newest', 'duration'];
 
 const folderIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>);
 const playIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>);
@@ -100,7 +102,10 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
   const [recents, setRecents] = useState([]);
   const [recentsOpen, setRecentsOpen] = useState(false);
   const [filter, setFilter] = useState('');
-  const [sort, setSort] = useState(() => readPrefs().sort || 'Name');
+  const [sort, setSort] = useState(() => {
+    const saved = String(readPrefs().sort || 'name').toLowerCase();
+    return SORT_MODES.includes(saved) ? saved : 'name';
+  });
   const [selected, setSelected] = useState(null);
   const [previewId, setPreviewId] = useState(null);
   const previewIdRef = useRef(null);
@@ -115,6 +120,8 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
   const urlRef = useRef('');
   const filterInputRef = useRef(null);
   const barMainRef = useRef(null);
+  const listRef = useRef(null);
+  const wheelAccum = useRef(0);
   const usage = api.usage || { music: null, sfx: [] };
 
   const [queue] = useState(() => {
@@ -310,7 +317,48 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
   }, []);
 
   const view = buildLibraryView({ entries, filter, sort });
+  const selectedIndex = view.rows.findIndex((r) => r.id === selected);
   const toggle = () => onOpenChange(!open);
+  const onListKeyDown = (event) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (view.rows.length === 0) return;
+      const idx = view.rows.findIndex((r) => r.id === selected);
+      setSelected(view.rows[Math.min(idx + 1, view.rows.length - 1)].id);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (view.rows.length === 0) return;
+      const idx = view.rows.findIndex((r) => r.id === selected);
+      setSelected(view.rows[Math.max(idx - 1, 0)].id);
+    }
+  };
+
+  useEffect(() => {
+    if (!open || selectedIndex < 0) return;
+    const list = listRef.current;
+    if (list) list.scrollTop = selectedIndex * ROW_HEIGHT;
+  }, [selectedIndex, open]);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return undefined;
+    const onWheel = (event) => {
+      event.preventDefault();
+      const dy = event.deltaMode === 1 ? event.deltaY * ROW_HEIGHT : event.deltaY;
+      wheelAccum.current += dy;
+      const maxScroll = list.scrollHeight - list.clientHeight;
+      if (wheelAccum.current >= ROW_HEIGHT) {
+        list.scrollTop = Math.min(list.scrollTop + ROW_HEIGHT, maxScroll);
+        wheelAccum.current = 0;
+      } else if (wheelAccum.current <= -ROW_HEIGHT) {
+        list.scrollTop = Math.max(list.scrollTop - ROW_HEIGHT, 0);
+        wheelAccum.current = 0;
+      }
+    };
+    list.addEventListener('wheel', onWheel, { passive: false });
+    return () => list.removeEventListener('wheel', onWheel, { passive: false });
+  }, []);
+
   const barCount = hasScanned
     ? (filter.trim() ? view.rows.length + ' of ' + entries.length + ' files' : entries.length + ' files')
     : null;
@@ -326,7 +374,7 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
               ))}
             </div>
           ) : null}
-          <div className="lib-list" id="lib-list" role="listbox" aria-label="Audio files" inert={open ? undefined : ''} aria-hidden={!open}>
+          <div ref={listRef} className="lib-list" id="lib-list" role="listbox" aria-label="Audio files" inert={open ? undefined : ''} aria-hidden={!open} style={{ height: view.rows.length ? undefined : 'auto' }} onKeyDown={onListKeyDown}>
             {scanning ? <div className="lib-empty">Scanning... <button type="button" className="lib-stop" onClick={() => { if (scanRef.current) scanRef.current.abort(); setScanning(false); }}>Stop</button></div> : null}
             {!scanning && !folderName && !remembered ? <div className="lib-empty lib-dashed"><span>Choose a folder with your sounds and music</span><button type="button" className="lib-primary" onClick={pickFolder}>Choose folder</button></div> : null}
             {!scanning && remembered ? <div className="lib-empty"><span>Allow access to {remembered.name}</span><button type="button" className="lib-primary" onClick={allowRemembered}>Allow</button></div> : null}
@@ -356,10 +404,15 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
         </button>
         {open ? (
           <>
-            <input ref={filterInputRef} className="lib-filter" type="text" aria-label="Filter files" placeholder="Filter files" value={filter} onChange={(event) => setFilter(event.target.value)} />
+            <input ref={filterInputRef} className="lib-filter" type="text" aria-label="Filter files" placeholder="Filter files" value={filter} onChange={(event) => {
+              const next = event.target.value;
+              setFilter(next);
+              const rows = buildLibraryView({ entries, filter: next, sort }).rows;
+              setSelected(rows.length ? rows[0].id : null);
+            }} />
             {filter ? <button type="button" className="lib-clear" aria-label="Clear filter" title="Clear filter" onClick={() => setFilter('')}>×</button> : null}
-            <select className="lib-sort" aria-label="Sort files" value={sort} onChange={(event) => { const next = event.target.value; setSort(next); writePrefs({ sort: next }); }}>
-              <option value="Name">Name</option><option value="Newest">Newest</option><option value="Duration">Duration</option>
+            <select className="lib-sort" aria-label="Sort files" value={sort} onChange={(event) => { const next = event.target.value; setSort(next); writePrefs({ sort: next }); const rows = buildLibraryView({ entries, filter, sort: next }).rows; setSelected(rows.length ? rows[0].id : null); }}>
+              <option value="name">Name</option><option value="newest">Newest</option><option value="duration">Duration</option>
             </select>
             <button type="button" className="icon-btn lib-recents-btn" title="Recent folders" aria-label="Recent folders" onClick={() => setRecentsOpen((value) => !value)}>{clockIcon}</button>
             <button type="button" className="icon-btn lib-change" title="Change folder" aria-label="Change folder" onClick={pickFolder}>{folderIcon}</button>

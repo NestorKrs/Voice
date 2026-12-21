@@ -5,13 +5,10 @@ import { readFileSync } from 'node:fs';
 const mixerPanel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const appCss = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('MixerPanel renders musicWarning in exactly one JSX place', () => {
+test('MixerPanel does not render the music lane warning inline', () => {
   const warningRenders = [...mixerPanel.matchAll(/musicWarning\s*\?/g)];
-  assert.equal(warningRenders.length, 1, 'musicWarning must be rendered in exactly one place');
-  // Verify it's after the MUSIC track row
-  const musicRowIdx = mixerPanel.indexOf('mixer-track-row', mixerPanel.indexOf('MUSIC'));
-  const warningIdx = mixerPanel.indexOf('musicWarning ?');
-  assert.ok(warningIdx > musicRowIdx, 'warning must be after the music track row');
+  assert.equal(warningRenders.length, 0, 'musicWarning must not be rendered in the lane');
+  assert.equal(mixerPanel.includes('className="mixer-warning"'), false, 'mixer-warning markup must be gone');
 });
 
 test('App.css .mixer-lanes has no margin:auto and gap is 16px', () => {
@@ -36,9 +33,9 @@ test('App.css .mixer-lanes has gap: 16px', () => {
   assert.ok(rule.includes('gap: 16px'), 'must have gap: 16px');
 });
 
-test('Warning element has correct class and role', () => {
-  assert.ok(mixerPanel.includes('className="mixer-warning"'), 'warning must have mixer-warning class');
-  assert.ok(mixerPanel.includes('role="alert"'), 'warning must have role alert');
+test('no inline lane warning markup remains', () => {
+  assert.equal(mixerPanel.includes('className="mixer-warning"'), false, 'the mixer-warning class must not be rendered');
+  assert.equal(appCss.includes('.mixer-warning {'), false, 'the .mixer-warning rule must be gone from App.css');
 });
 
 test('lane canvases are out of flow so they cannot stretch the lane', () => {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.361-beta - 2026-12-21
+- Rejected SFX/Music drops and library/picker adds no longer render an inline warning under the lane: the warning div was an extra grid row in .mixer-lanes that pushed MUSIC down about 140 px; every rejection (wrong type, too large, too long, clip limit) now reports its exact reason only in the bottom status bar and the event log, with unchanged wording. Drop, hidden file picker and AudioLibrary add buttons covered on both lanes. Retargeted four source tests; npm test 2594/0, oxlint clean, browser geometry measured at 1920x1080, 1600x900 and 1366x768.
+
+## 0.2.360-beta - 2026-12-21
+- Audio library one-row list: the open list is exactly one row high (32px, overflow-y auto) with no empty space above or below the row; one mouse-wheel notch moves exactly one file up/down through a non-passive preventDefault wheel listener on the list that accumulates small trackpad deltas and clamps at the first and last file; arrow keys move the selection and scroll it into view, and changing filter or sort shows the first result; empty and permission messages stay fully readable (auto height). Sort options name/newest/duration confirmed working. Retargeted three source tests to the one-row height and added wheel/arrow/filter-sort assertions; npm test 2594/0, oxlint 0 warnings.
+
+## 0.2.359-beta - 2026-12-21
+- Audio library bar follow-up: sort options are name/newest/duration with Name/Newest/Duration labels and a persisted default that accepts old capitalized values; the lib-bar top border is 1px closed, hovered and open; the list max-height resolves against the viewport (34vh) so all rows are visible instead of one clipped row; retargeted seven source tests to the shipped wrapper (position: absolute, bottom 0), the 1px bar and the 34vh list cap; library-measure.cjs rerun with distinct lastModified dates (65/65 browser checks).
+
 ## 0.2.358-beta - 2026-12-21
 - Mixer audio library fixed and redesigned: rows no longer lose their file handle when a duration arrives (withDuration), play/stop and add use a live entry lookup plus a previewIdRef so the buttons work without a re-render and double-click previews; F toggles the library from a capture-phase handler (works while the filter is focused, skips other inputs) and is listed in the shortcuts catalog and README; the popup is a centered bottom sheet on the panel/player-bar edge that slides up/down with a 240ms exit, 6px radius, app colors, always-visible add buttons; library mount is held open 240ms for the slide-out; tests/audioLibraryDrawerInteraction.test.mjs (5) and retargeted placement assertions in the three drawer tests; npm test 2574/0; browser proof at 1600x900 and 1366x768 (F open/close, slide transform and bottom == panel bottom, play/stop/double-click, add rejection reason).
 

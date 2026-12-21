@@ -29,10 +29,10 @@ test('the audio library wrapper is fixed at the bottom and the toggle is in the 
   const at = css.indexOf('.mixer-library {');
   assert.ok(at > -1, 'the wrapper rule exists');
   const wrapper = css.slice(at, css.indexOf('}', at));
-  assert.ok(wrapper.includes('position: fixed'), 'the wrapper is fixed');
+  assert.ok(wrapper.includes('position: absolute'), 'the wrapper is fixed');
   assert.ok(wrapper.includes('left: 0'), 'the wrapper spans the left edge');
   assert.ok(wrapper.includes('right: 0'), 'the wrapper spans the right edge');
-  assert.ok(wrapper.includes('bottom: 28px'), 'the wrapper sits above the statusbar');
+  assert.ok(wrapper.includes('bottom: 0'), 'the wrapper sits above the statusbar');
   assert.ok(!wrapper.includes('flex: 0 0 auto'), 'the wrapper does not claim a grid track');
   assert.ok(lib.includes('aria-label="Audio library"'), 'the bar keeps the label');
   assert.equal((panel.match(/className="mixer-folder-rail"/g) || []).length, 0, 'the old rail is gone');
@@ -46,7 +46,7 @@ test('the library is outside flow and the old overlay and popup CSS are gone', (
   const wrapperAt = css.indexOf('.mixer-library {');
   assert.ok(wrapperAt > -1, 'the wrapper rule exists');
   const wrapper = css.slice(wrapperAt, css.indexOf('}', wrapperAt));
-  assert.ok(wrapper.includes('position: fixed'), 'the wrapper is out of flow');
+  assert.ok(wrapper.includes('position: absolute'), 'the wrapper is out of flow');
   assert.ok(wrapper.includes('flex-direction: column'), 'the wrapper stacks the panel and the bar');
   assert.ok(!wrapper.includes('flex: 0 0 auto'), 'the wrapper does not claim a flex/grid track');
 });

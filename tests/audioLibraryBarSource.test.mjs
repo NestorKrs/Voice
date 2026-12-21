@@ -14,10 +14,10 @@ const block = (selector) => {
 
 test('the wrapper is fixed, full width and flush against the statusbar', () => {
   const wrapper = block('.mixer-library');
-  assert.ok(wrapper.includes('position: fixed'), 'out of flow, so the Mixer layout cannot shift');
+  assert.ok(wrapper.includes('position: absolute'), 'out of flow, so the Mixer layout cannot shift');
   assert.ok(wrapper.includes('left: 0'), 'left edge at 0');
   assert.ok(wrapper.includes('right: 0'), 'right edge at 0');
-  assert.ok(wrapper.includes('bottom: 28px'), 'bottom edge at the statusbar top');
+  assert.ok(wrapper.includes('bottom: 0'), 'bottom edge at the statusbar top');
   assert.ok(wrapper.includes('z-index: 70'), 'above the lanes');
   assert.ok(wrapper.includes('flex-direction: column'), 'panel above bar');
   assert.ok(wrapper.includes('background: var(--bg-panel, #15181c)'), 'app colours');
@@ -35,19 +35,42 @@ test('the panel slides up with a 0fr/1fr grid and clips while sliding', () => {
   assert.ok(block('.lib-body.is-open').includes('grid-template-rows: 1fr'), 'open is 1fr');
 });
 
-test('the list is the only scroller with a max-height of 34% of 240px', () => {
+test('the list is exactly one row high and scrolls vertically', () => {
   const list = block('.lib-list');
-  assert.ok(list.includes('max-height: min(240px, 34%)'), 'max-height');
+  assert.ok(list.includes('height: 32px'), 'one row high');
   assert.ok(list.includes('overflow-y: auto'), 'vertical scroll');
   assert.ok(list.includes('overscroll-behavior: contain'), 'no scroll chaining');
   assert.equal((css.match(/\.lib-list \{/g) || []).length, 1, 'one list rule');
+});
+
+test('the wheel listener is non-passive, prevents default and scrolls one row per notch', () => {
+  assert.ok(lib.includes("addEventListener('wheel', onWheel, { passive: false })"), 'non-passive wheel listener on the list');
+  assert.ok(lib.includes('event.preventDefault()'), 'wheel prevents page scroll');
+  assert.ok(lib.includes('Math.min(list.scrollTop + ROW_HEIGHT, maxScroll)'), 'scrolls one row down');
+  assert.ok(lib.includes('Math.max(list.scrollTop - ROW_HEIGHT, 0)'), 'scrolls one row up and clamps');
+  assert.ok(lib.includes('list.scrollHeight - list.clientHeight'), 'clamps to first and last file');
+});
+
+test('arrow keys move the selection and keep that row visible', () => {
+  assert.ok(lib.includes("event.key === 'ArrowDown'"), 'arrow down moves selection');
+  assert.ok(lib.includes("event.key === 'ArrowUp'"), 'arrow up moves selection');
+  assert.ok(lib.includes('list.scrollTop = selectedIndex * ROW_HEIGHT'), 'selected row is scrolled into view');
+});
+
+test('changing filter or sort shows the first result', () => {
+  assert.ok(lib.includes('buildLibraryView({ entries, filter: next, sort }).rows'), 'filter reselects the first row');
+  assert.ok(lib.includes('buildLibraryView({ entries, filter, sort: next }).rows'), 'sort reselects the first row');
+});
+
+test('the list grows to auto height for empty and permission messages', () => {
+  assert.ok(lib.includes("view.rows.length ? undefined : 'auto'"), 'empty list is not clamped to one row');
 });
 
 test('the bar is 28px, app-coloured and holds the controls', () => {
   const bar = block('.lib-bar');
   assert.ok(bar.includes('height: 28px'), '28px high');
   assert.ok(bar.includes('box-sizing: border-box'), 'no layout shift from padding');
-  assert.ok(bar.includes('border-top: 3px'), 'a top rule marks the bar');
+  assert.ok(bar.includes('border-top: 1px'), 'a top rule marks the bar');
   assert.ok(bar.includes('background: var(--bg-app, #0e1013)'), 'app colours');
   const main = block('.lib-bar-main');
   assert.ok(main.includes('height: 100%'), 'the main part fills the bar');

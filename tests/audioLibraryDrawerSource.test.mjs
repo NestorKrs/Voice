@@ -18,10 +18,10 @@ test('the library is a bar with a flush panel that slides up', () => {
   const at = css.indexOf('.mixer-library {');
   assert.ok(at > -1, 'wrapper rule exists');
   const wrapper = css.slice(at, css.indexOf('}', at));
-  assert.ok(wrapper.includes('position: fixed'), 'wrapper is out of flow');
+  assert.ok(wrapper.includes('position: absolute'), 'wrapper is out of flow');
   assert.ok(wrapper.includes('left: 0'), 'wrapper spans the left edge');
   assert.ok(wrapper.includes('right: 0'), 'wrapper spans the right edge');
-  assert.ok(wrapper.includes('bottom: 28px'), 'wrapper bottom is the statusbar top');
+  assert.ok(wrapper.includes('bottom: 0'), 'wrapper bottom is the statusbar top');
   assert.ok(wrapper.includes('flex-direction: column'), 'panel sits above the bar');
   assert.ok(!wrapper.includes('border-radius'), 'wrapper has no corner radius');
   assert.ok(!wrapper.includes('box-shadow'), 'wrapper has no shadow');
@@ -33,7 +33,7 @@ test('the library is a bar with a flush panel that slides up', () => {
   assert.ok(open > -1, 'open rule exists');
   assert.ok(css.slice(open, css.indexOf('}', open)).includes('grid-template-rows: 1fr'), 'open body is 1fr');
   const list = css.slice(css.indexOf('.lib-list {'), css.indexOf('}', css.indexOf('.lib-list {')));
-  assert.ok(list.includes('max-height: min(240px, 34%)'), 'the list is the scroller with a max-height');
+  assert.ok(list.includes('height: 32px'), 'the list is one row high');
   assert.ok(list.includes('overflow-y: auto'), 'the list scrolls vertically');
 });
 
@@ -53,7 +53,7 @@ test('the saved state writes only sort and the read ignores open', () => {
   assert.ok(lib.includes("writePrefs({ sort: next })"), 'library writes sort only');
   assert.ok(!lib.includes("writePrefs({ open, sort: next })"), 'library does not write open');
   assert.ok(!panel.includes("prefs.open = libraryOpen"), 'panel does not write open to storage');
-  assert.ok(lib.includes("readPrefs().sort || 'Name'"), 'library read ignores open');
+  assert.ok(lib.includes("String(readPrefs().sort || 'name').toLowerCase()"), 'library read normalizes a saved capitalized value and defaults to name');
   assert.ok(panel.includes('useState(false)'), 'library open starts false');
 });
 

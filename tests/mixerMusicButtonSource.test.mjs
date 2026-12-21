@@ -24,7 +24,7 @@ test('without a voice the lane click shows the exact reason and never opens the 
   assert.match(gate, /if \(!voiceInfo\) \{/, 'the gate reads the voiceInfo state');
   assert.equal(gate.includes('Ref.current'), false, 'the gate must not read a ref');
   assert.ok(gate.includes("busy ? 'Loading voice...' : 'Load a voice first.'"), 'exact reasons');
-  assert.ok(gate.includes('setMusicWarning(wait)'), 'reason in the warning element');
+  assert.equal(gate.includes('setMusicWarning(wait)'), false, 'no lane warning element');
   assert.ok(gate.includes('showStatus(wait, true)'), 'reason in the status line');
   assert.ok(gate.includes("logEvent('Mixer music rejected: ' + wait)"), 'reason in the event log');
 });

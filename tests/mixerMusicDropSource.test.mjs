@@ -48,7 +48,9 @@ test('the mixer-drop-active class teal-highlights the lane while a file is dragg
   assert.ok(rule.includes('rgba(79, 169, 162, 0.25)'), 'teal tint over the lane');
 });
 
-test('the warning element is rendered under the music controls', () => {
-  assert.match(panel, /className="mixer-warning" role="alert"/);
-  assert.match(css, /\.mixer-warning \{/);
+test('no inline lane warning is rendered under the music controls', () => {
+  assert.equal(panel.includes('className="mixer-warning"'), false, 'the inline music warning element must be gone');
+  assert.equal(css.includes('.mixer-warning {'), false, 'the mixer-warning CSS rule must be gone');
+  assert.ok(panel.includes("showStatus(reason, true)"), 'the rejection reason still goes to the status bar');
+  assert.ok(panel.includes("logEvent('Mixer music rejected: ' + reason)"), 'and to the event log');
 });

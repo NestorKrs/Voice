@@ -10,7 +10,7 @@
 .version { color: var(--muted); font-size: 12px; }
 .requests { color: var(--muted); font-size: 12px; margin-left: auto; }
 .req-pill { font-size: 14px; font-weight: 600; padding: 4px 0; color: var(--accent); white-space: nowrap; margin-left: auto; margin-right: 8px; }
-.columns { min-width: 0; display: grid; grid-template-columns: minmax(0, 25fr) 12px minmax(0, 50fr) 12px minmax(0, 25fr); grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; background: var(--bg-panel, #15181c); flex: 1; min-height: 0; overflow: hidden; width: 100%; box-sizing: border-box; }
+.columns { position: relative; min-width: 0; display: grid; grid-template-columns: minmax(0, 25fr) 12px minmax(0, 50fr) 12px minmax(0, 25fr); grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; background: var(--bg-panel, #15181c); flex: 1; min-height: 0; overflow: hidden; width: 100%; box-sizing: border-box; }
 .columns.resizing { cursor: col-resize; user-select: none; }
 .panel { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; min-width: 0; transition: border-color var(--ease), opacity var(--ease); }
 .reader-panel { border-left: 1px solid var(--line, #262b32); }
@@ -384,13 +384,13 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-body { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-height: 0; min-width: 0; }
 .mixer-stage-row { display: flex; align-items: stretch; gap: 4px; min-height: 0; min-width: 0; flex: 1 1 0; }
 .mixer-rows-area { display: flex; flex: 1 1 auto; flex-direction: row; gap: 16px; align-items: flex-start; min-width: 0; }
-.mixer-panel-shell { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; height: 100%; }
-.mixer-library { position: fixed; left: 0; right: 0; bottom: 28px; z-index: 70; display: flex; flex-direction: column; background: var(--bg-panel, #15181c); }
+.mixer-panel-shell { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; height: 100%; }
+.mixer-library { position: absolute; left: 0; right: 0; bottom: 0; z-index: 70; display: flex; flex-direction: column; background: var(--bg-panel, #15181c); }
 .lib-body { display: grid; grid-template-rows: 0fr; overflow: hidden; transition: grid-template-rows 220ms var(--ease, cubic-bezier(0.2, 0.8, 0.2, 1)); }
 .lib-body.is-open { grid-template-rows: 1fr; }
 .lib-body-inner { min-height: 0; overflow: hidden; }
-.lib-list { max-height: min(240px, 34%); overflow-y: auto; overscroll-behavior: contain; }
-.lib-bar { display: flex; align-items: center; gap: 8px; height: 28px; box-sizing: border-box; padding: 0 8px; background: var(--bg-app, #0e1013); border-top: 3px solid var(--line-strong, #363c45); }
+.lib-list { height: 32px; overflow-y: auto; overscroll-behavior: contain; }
+.lib-bar { display: flex; align-items: center; gap: 8px; height: 28px; box-sizing: border-box; padding: 0 8px; background: var(--bg-app, #0e1013); border-top: 1px solid var(--line-strong, #363c45); }
 .mixer-library.is-open .lib-bar, .lib-bar:hover { border-top-color: color-mix(in srgb, var(--accent, #4fa9a2) 55%, var(--line-strong, #363c45)); }
 .lib-bar-main { flex: 0 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; gap: 8px; padding: 0; border: none; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .lib-bar-icon, .lib-bar-label, .lib-bar-name, .lib-bar-count { flex: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -494,7 +494,6 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 
 .mixer-offset-readout { position: absolute; top: 4px; left: 6px; padding: 1px 6px; border-radius: 4px; background: var(--panel); color: var(--accent); font-size: 11px; font-variant-nums: tabular-nums; pointer-events: none; }
 .mixer-lane.mixer-drop-active { outline: 3px solid var(--accent); outline-offset: -3px; border-color: var(--accent); background: rgba(79, 169, 162, 0.25); }
-.mixer-warning { font-size: 11px; color: var(--danger); user-select: none; }
 .mixer-lane canvas { display: block; width: 100%; height: 100%; }
 /* Every non-video lane canvas sits out of flow: a canvas that measures the lane
    and writes its own size back can lock the lane at whatever height it had (the

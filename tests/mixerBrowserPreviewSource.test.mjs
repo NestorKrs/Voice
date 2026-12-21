@@ -36,6 +36,6 @@ test('preview is independent of the mixer engine', () => {
 
 test('preview row class exists in CSS with no hardcoded colour', () => {
   assert.ok(css.includes('.lib-row.is-previewing .lib-name'), 'preview class used');
-  assert.ok(css.includes('.mixer-library { position: fixed;'), 'the wrapper is out of flow');
+  assert.ok(css.includes('.mixer-library { position: absolute;'), 'the wrapper is out of flow');
   assert.ok(!css.includes('.audio-library {'), 'the old drawer class has no CSS');
 });

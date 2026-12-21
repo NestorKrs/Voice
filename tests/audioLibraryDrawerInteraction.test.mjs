@@ -45,8 +45,8 @@ test('duration updates keep the file handle and the toggle uses a live ref', () 
 
 test('the library wrapper is out of the panel flow and the drag rules are gone', () => {
   assert.ok(panel.includes("mixer-library' + (libraryOpen ? ' is-open' : '')"), 'the panel wraps the library in the new bar');
-  assert.ok(css.includes('.mixer-library { position: fixed;'), 'the wrapper is fixed, not a panel item');
-  assert.ok(css.includes('bottom: 28px'), 'the wrapper sits above the statusbar');
+  assert.ok(css.includes('.mixer-library { position: absolute;'), 'the wrapper is fixed, not a panel item');
+  assert.ok(css.includes('bottom: 0'), 'the wrapper sits above the statusbar');
   assert.ok(css.includes('flex-direction: column'), 'the wrapper stacks the panel and the bar');
   assert.ok(!css.includes('.mixer-panel.lib-dragging .audio-library'), 'the dead drag rule is gone');
   assert.ok(!css.includes('.mixer-library-layer'), 'the old layer class is gone');

@@ -90,7 +90,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const clipsSourceRef = useRef(null);
   const clipsDefaultRef = useRef([]);
   const [snapping, setSnapping] = useState(false);
-  const [musicWarning, setMusicWarning] = useState('');
   const [status, setStatus] = useState('');
   const [statusError, setStatusError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -119,9 +118,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const hasSelectionRef = useRef(false);
   useEffect(() => { hasSelectionRef.current = sfxSelectedIds.length > 0 || musicSelected; }, [sfxSelectedIds, musicSelected]);
   const [libraryRendered, setLibraryRendered] = useState(true);
+  // True only when the bar or its chevron opened the panel; F opens it without
+  // moving focus into the filter, so the next F closes it instead of typing.
+  const libraryFocusViaBarRef = useRef(false);
   useEffect(() => {
     if (libraryOpen) {
-      if (audioLibraryRef.current && typeof audioLibraryRef.current.focusFilter === 'function') {
+      if (libraryFocusViaBarRef.current && audioLibraryRef.current && typeof audioLibraryRef.current.focusFilter === 'function') {
         audioLibraryRef.current.focusFilter();
       }
     } else {
@@ -139,12 +141,21 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       const inLibrary = target instanceof HTMLElement && Boolean(target.closest('.audio-library'));
       const tag = target?.tagName;
       if (!inLibrary && (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable)) return;
+      libraryFocusViaBarRef.current = false;
       event.preventDefault();
       event.stopPropagation();
       setLibraryOpen((value) => !value);
     };
+    const onLibraryClick = (event) => {
+      const target = event.target;
+      libraryFocusViaBarRef.current = target instanceof Element && Boolean(target.closest('.lib-bar-main, .lib-chevron'));
+    };
     document.addEventListener('keydown', onLibraryKeyDown, true);
-    return () => document.removeEventListener('keydown', onLibraryKeyDown, true);
+    document.addEventListener('click', onLibraryClick, true);
+    return () => {
+      document.removeEventListener('keydown', onLibraryKeyDown, true);
+      document.removeEventListener('click', onLibraryClick, true);
+    };
   }, []);
   const [rangeArea, setRangeArea] = useState(null);
   const [videoStripBox, setVideoStripBox] = useState(null);
@@ -153,7 +164,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [portraitPanelWidth, setPortraitPanelWidth] = useState(null);
   const [playheadBottom, setPlayheadBottom] = useState(null);
   const [boxRect, setBoxRect] = useState(null);
-  const [sfxWarning, setSfxWarning] = useState('');
   const [sfxDropActive, setSfxDropActive] = useState(false);
   const [sfxPreview, setSfxPreview] = useState(null);
   const [sfxMasterGain, setSfxMasterGain] = useState(restoredSnapshot ? restoredSnapshot.sfxMasterGain : 1);
@@ -367,7 +377,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [redraw, musicWarning, sfxWarning, videoUrl, voiceInfo, musicInfo, videoWidthPx, videoHeightPx]);
+  }, [redraw, videoUrl, voiceInfo, musicInfo, videoWidthPx, videoHeightPx]);
 
   // The app needs to know whether the Mixer has a video so its global
   // Ctrl+Shift+Space can stay on the text fullscreen when there is none.
@@ -1073,13 +1083,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           if (request !== voiceRequestRef.current) return;
           musicRef.current = music;
           resetMusicTrim(music);
-          setMusicWarning('');
         } catch (e) {
           if (request !== voiceRequestRef.current) return;
           music = null;
           musicRef.current = null;
           resetMusicTrim(null);
-          setMusicWarning('Music could not be used with this voice: ' + e.message);
+          showStatus('Music could not be used with this voice: ' + e.message, true);
           logEvent('Mixer music failed: ' + e.message);
         }
       }
@@ -1104,7 +1113,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         sfxSlicedRef.current.clear();
         if (failures.length > 0) {
           setSfxClips(kept);
-          setSfxWarning(failures.join('\n'));
+          showStatus(failures.join('\n'), true);
         }
       }
       const savedMixerPosition = readMixerPosition(() => window.localStorage);
@@ -1136,14 +1145,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (!file) return;
     if (!voiceRef.current) {
       const wait = busy ? 'Loading voice...' : 'Load a voice first.';
-      setMusicWarning(wait);
       showStatus(wait, true);
       logEvent('Mixer music rejected: ' + wait);
       return;
     }
     const reason = musicFileRejection(file.name, file.size);
     if (reason) {
-      setMusicWarning(reason);
       showStatus(reason, true);
       logEvent('Mixer music rejected: ' + reason);
       return;
@@ -1168,7 +1175,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       musicFileRef.current = file;
       resetMusicTrim(music);
       pendingSeekRef.current = wasPlaying ? position : 0;
-      setMusicWarning('');
       setMusicInfo({
         name: music.name,
         peaks: buildPeaks(music.channels[0]),
@@ -1180,7 +1186,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       logEvent('Mixer music loaded: ' + music.name);
     } catch (e) {
       if (request !== musicRequestRef.current) return;
-      setMusicWarning(e.message);
       showStatus(e.message, true);
       logEvent('Mixer music failed: ' + e.message);
     } finally {
@@ -1197,7 +1202,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     musicFileRef.current = null;
     resetMusicTrim(null);
     pendingSeekRef.current = wasPlaying ? position : 0;
-    setMusicWarning('');
     setMusicInfo(null);
     setParams((prev) => normalizeParams({ ...prev, musicStartSec: 0 }));
     showStatus('', false);
@@ -1451,7 +1455,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const openMusicPicker = () => {
     if (!voiceInfo) {
       const wait = busy ? 'Loading voice...' : 'Load a voice first.';
-      setMusicWarning(wait);
       showStatus(wait, true);
       logEvent('Mixer music rejected: ' + wait);
       return;
@@ -1539,7 +1542,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const files = event.dataTransfer.files;
     if (files.length > 1) {
       const warning = 'Drop one music file at a time.';
-      setMusicWarning(warning);
       showStatus(warning, true);
       logEvent('Mixer music rejected: ' + warning);
       return;
@@ -1558,7 +1560,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (fileList.length === 0) return;
     if (!voiceRef.current) {
       const wait = busy ? 'Loading voice...' : 'Load a voice first.';
-      setSfxWarning(wait);
       showStatus(wait, true);
       logEvent('Mixer effect rejected: ' + wait);
       return;
@@ -1597,10 +1598,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       setMusicSelected(false);
     }
     if (failures.length > 0) {
-      setSfxWarning(failures.join('\n'));
       showStatus(failures.join('\n'), true);
-    } else {
-      setSfxWarning('');
     }
     if (added > 0) {
       setSfxClips(current);
@@ -1626,7 +1624,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (plainClickRef.current) { plainClickRef.current = false; return; }
     if (!voiceInfo) {
       const wait = busy ? 'Loading voice...' : 'Load a voice first.';
-      setSfxWarning(wait);
       showStatus(wait, true);
       logEvent('Mixer effect rejected: ' + wait);
       return;
@@ -1638,7 +1635,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (sfxClips.length === 0) return;
     setSfxClips([]);
     setSfxSelectedIds([]);
-    setSfxWarning('');
     historyRef.current = push(historyRef.current, mixerPresent(undefined, []));
     setHistoryVersion((n) => n + 1);
     logEvent('Mixer effects removed');
@@ -1759,7 +1755,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       }
       const reason = checkEffectAdd({ records: candidate, name: copies[0]?.name, seconds: 0 });
       if (reason) {
-        setSfxWarning(reason);
         showStatus(reason, true);
         return;
       }
@@ -3499,11 +3494,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           }
         }
         setMusicInfo({ name: music.name, peaks: buildPeaks(music.channels[0]), samples: music.channels[0], total: music.channels[0].length, rate: music.sampleRate });
-        setMusicWarning('');
         logEvent('Mixer restored music: ' + music.name);
       } catch (e) {
         const msg = e && e.message ? e.message : 'error';
-        setMusicWarning(msg);
         showStatus(msg, true);
         logEvent('Mixer restore music failed: ' + msg);
       }
@@ -3719,7 +3712,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                           </div>
                         </div>
                       </div>
-                      {sfxWarning ? <div className="mixer-warning mixer-sfx-warning" role="alert">{sfxWarning}</div> : null}
                       <div className={'mixer-track-row' + (params.musicGain === 0 ? ' mixer-track-muted' : '')}>
                         <div className={'mixer-track-head edit-lane-head' + (musicInfo ? '' : ' is-short')}>
                           <span className="mixer-track-head-name">MUSIC</span>
@@ -3854,7 +3846,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                           </div>
                         </div>
                       </div>
-                      {musicWarning ? <div className="mixer-warning" role="alert">{musicWarning}</div> : null}
                       {videoUrl ? (
                         <div className={'mixer-track-row mixer-video-track' + (videoMuted ? ' mixer-track-muted' : '')}>
                           <div className="mixer-track-head edit-lane-head">

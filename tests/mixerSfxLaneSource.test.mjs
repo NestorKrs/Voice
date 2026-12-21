@@ -82,7 +82,7 @@ test('clicking the empty lane opens the picker, with the exact voice reasons and
   const picker = body('const openSfxPicker =', 'const removeAllSfx =');
   assert.ok(picker.includes('if (!voiceInfo)'));
   assert.ok(picker.includes("busy ? 'Loading voice...' : 'Load a voice first.'"));
-  assert.ok(picker.includes('setSfxWarning(wait)'));
+  assert.equal(picker.includes('setSfxWarning(wait)'), false, 'no lane warning element');
   assert.ok(picker.includes("logEvent('Mixer effect rejected: ' + wait)"));
   assert.ok(picker.includes('sfxFileRef.current?.click()'));
 });

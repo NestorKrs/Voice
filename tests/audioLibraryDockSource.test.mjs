@@ -47,14 +47,14 @@ test('the bar and panel styles are present and the drawer styles are gone', () =
   const at = css.indexOf('.mixer-library {');
   assert.ok(at > -1, 'wrapper rule exists');
   const wrapper = css.slice(at, css.indexOf('}', at));
-  assert.ok(wrapper.includes('position: fixed'), 'wrapper is out of flow');
-  assert.ok(wrapper.includes('bottom: 28px'), 'wrapper sits above the statusbar');
+  assert.ok(wrapper.includes('position: absolute'), 'wrapper is out of flow');
+  assert.ok(wrapper.includes('bottom: 0'), 'wrapper sits above the statusbar');
   assert.ok(wrapper.includes('z-index: 70'), 'wrapper sits above the lanes');
   assert.ok(wrapper.includes('flex-direction: column'), 'wrapper stacks the panel above the bar');
   assert.ok(css.includes('.lib-body { display: grid; grid-template-rows: 0fr;'), 'closed body is 0fr');
   assert.ok(css.includes('.lib-body.is-open { grid-template-rows: 1fr; }'), 'open body is 1fr');
   assert.ok(css.includes('transition: grid-template-rows 220ms'), 'the panel slides up in 220ms');
-  assert.ok(css.includes('max-height: min(240px, 34%)'), 'the list max-height');
+  assert.ok(css.includes('.lib-list { height: 32px'), 'the list is one row high');
   assert.ok(css.includes('height: 32px'), 'rows are 32px high');
   assert.ok(css.includes('height: 28px'), 'the bar is 28px high');
   assert.ok(css.includes('width: 120px'), 'the waveform is 120px wide');

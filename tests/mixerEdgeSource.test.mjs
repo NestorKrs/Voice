@@ -33,7 +33,6 @@ test('changing the scope stops playback and closes the engine', () => {
 test('removing the music keeps the voice and reloads the engine without music', () => {
   const removeBtn = panel.slice(panel.indexOf('const removeMusic = () => {'));
   assert.ok(removeBtn.includes('musicRef.current = null'), 'must clear music ref');
-  assert.ok(removeBtn.includes("setMusicWarning('')"), 'must clear the music warning');
   assert.ok(removeBtn.includes('setMusicInfo(null)'), 'must clear music info');
   const engineEffect = panel.slice(panel.indexOf('Create the engine only when a voice is loaded'));
   assert.ok(engineEffect.includes('musicInfo'), 'engine effect must depend on musicInfo');
