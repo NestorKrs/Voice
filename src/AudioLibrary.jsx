@@ -14,11 +14,12 @@ const PEAK_COLUMNS = 240;
 const PREFS_KEY = 'voice.mixerLibrary';
 
 const folderIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>);
-const chevronIcon = (<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>);
 const playIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>);
 const stopIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="6" width="12" height="12" /></svg>);
 const noteIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>);
 const plusIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>);
+const closeIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6L6 18M6 6l12 12" /></svg>);
+const clockIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>);
 
 const readPrefs = () => { try { return JSON.parse(window.localStorage.getItem(PREFS_KEY)) || {}; } catch (e) { return {}; } };
 const writePrefs = (prefs) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { /* preferences only */ } };
@@ -105,6 +106,7 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
   const urlRef = useRef('');
   const ctxRef = useRef(null);
   const stopRef = useRef(null);
+  const filterInputRef = useRef(null);
   const usage = api.usage || { music: null, sfx: [] };
   const [queue] = useState(() => createPeakQueue({ decode: (entry) => decodePeaks(entry), concurrency: 2 }));
 
@@ -145,7 +147,10 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
     if (api.onPreview) api.onPreview({ preview: null });
   };
   stopRef.current = stopPreview;
-  useImperativeHandle(ref, () => ({ stopPreview: () => stopRef.current() }), []);
+  useImperativeHandle(ref, () => ({
+    stopPreview: () => stopRef.current(),
+    focusFilter: () => { filterInputRef.current?.focus(); }
+  }), []);
 
   const loadRoot = async (handle, name) => {
     if (scanRef.current) scanRef.current.abort();
@@ -269,24 +274,30 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
   const view = buildLibraryView({ entries, filter, sort });
   const head = (
     <div className="audio-library-head">
-      <span className="audio-library-title">AUDIO LIBRARY</span>
-      <span className="audio-library-folder" title={folderName}>{folderName || 'No folder'}</span>
-      <span className="audio-library-count">{filter.trim() ? view.rows.length + ' of ' + entries.length + ' files' : entries.length + ' files'}</span>
-      <input className="audio-library-filter" type="text" aria-label="Filter files" placeholder="Filter files" value={filter} onChange={(event) => setFilter(event.target.value)} />
-      {filter ? <button type="button" className="lib-clear" aria-label="Clear filter" title="Clear filter" onClick={() => setFilter('')}>×</button> : null}
-      <select className="audio-library-sort" aria-label="Sort files" value={sort} onChange={(event) => { const next = event.target.value; setSort(next); writePrefs({ open, sort: next }); }}>
-        <option value="Name">Name</option><option value="Newest">Newest</option><option value="Duration">Duration</option>
-      </select>
-      <button type="button" className="icon-btn lib-change" title="Change folder" aria-label="Change folder" onClick={pickFolder}>{folderIcon}</button>
-      <button type="button" className="icon-btn lib-recents" title="Recent folders" aria-label="Recent folders" onClick={() => setRecentsOpen((value) => !value)}>{chevronIcon}</button>
-      <button type="button" className="icon-btn lib-collapse" title={open ? 'Hide library' : 'Show library'} aria-label={open ? 'Hide library' : 'Show library'} aria-pressed={!open} onClick={() => onOpenChange(!open)}>{chevronIcon}</button>
+      <div className="audio-library-row1">
+        <span className="audio-library-title">AUDIO LIBRARY</span>
+        <span className="audio-library-folder" title={folderName}>{folderName || 'No folder'}</span>
+        <span className="audio-library-count">{filter.trim() ? view.rows.length + ' of ' + entries.length + ' files' : entries.length + ' files'}</span>
+        <div className="audio-library-icons">
+          <button type="button" className="icon-btn lib-recents" title="Recent folders" aria-label="Recent folders" onClick={() => setRecentsOpen((value) => !value)}>{clockIcon}</button>
+          <button type="button" className="icon-btn lib-change" title="Change folder" aria-label="Change folder" onClick={pickFolder}>{folderIcon}</button>
+          <button type="button" className="icon-btn lib-close" title="Hide library" aria-label="Hide library" onClick={() => onOpenChange(false)}>{closeIcon}</button>
+        </div>
+      </div>
+      <div className="audio-library-row2">
+        <input ref={filterInputRef} className="audio-library-filter" type="text" aria-label="Filter files" placeholder="Filter files" value={filter} onChange={(event) => setFilter(event.target.value)} />
+        {filter ? <button type="button" className="lib-clear" aria-label="Clear filter" title="Clear filter" onClick={() => setFilter('')}>×</button> : null}
+        <select className="audio-library-sort" aria-label="Sort files" value={sort} onChange={(event) => { const next = event.target.value; setSort(next); writePrefs({ sort: next }); }}>
+          <option value="Name">Name</option><option value="Newest">Newest</option><option value="Duration">Duration</option>
+        </select>
+      </div>
     </div>
   );
 
-  if (!open) return <div className="audio-library is-collapsed">{head}</div>;
+  if (!open) return null;
 
   return (
-    <div className="audio-library">
+    <div className="audio-library" onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onOpenChange(false); } }}>
       {head}
       {recentsOpen ? (
         <div className="audio-library-recents">

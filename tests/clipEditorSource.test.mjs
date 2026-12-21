@@ -444,7 +444,7 @@ test('the reader head carries the mode edit-title and keeps the library head', (
 });
 
 test('the timer is the shared edit-timecode and the sample rate sits in the now line', () => {
-  assert.ok(css.includes('.clip-time-row { display: grid; grid-template-columns: var(--lane-head-w, 200px) minmax(0, 1fr); gap: 0; align-items: center; min-height: 44px; margin: 0; }'));
+  assert.ok(css.includes('.clip-time-row { display: grid; grid-template-columns: var(--lane-head-w, 200px) minmax(0, 1fr); gap: 0; align-items: center; min-height: 40px; margin: 0; }'));
   assert.ok(css.includes('font-size: 20px; font-variant-numeric: tabular-nums; color: var(--accent, #4fa9a2);'));
   assert.ok(css.includes('background: var(--bg-app, #0e1013)'));
   assert.ok(css.includes('border: 1px solid var(--line, #262b32)'));

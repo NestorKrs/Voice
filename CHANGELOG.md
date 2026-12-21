@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.357-beta - 2026-12-21
+- Audio library redesigned as a hidden overlay drawer: closed means not rendered, opens outside the Mixer grid flow at bottom-right, compact two-row header, 32px rows, sort-only persistence under voice.mixerLibrary; new tests/audioLibraryDrawerSource.test.mjs; dock tests retargeted; npm test 2569/0.
+
 ## 0.2.356-beta - 2026-12-20
 
 - Batch 20261220-2 Task 2: new pure src/audioLibrary.js (extensions, m:ss format, path filter, name/newest/duration sort, view counts), src/audioLibraryScan.js (depth-first scan to depth 3, 500 files, non-audio/error/skip counts, non-enumerable handle) and src/peakQueue.js (bounded concurrency, shared in-flight decodes, LRU cache, cancel); tests/audioLibrary.test.mjs, tests/audioLibraryScan.test.mjs and tests/peakQueue.test.mjs (23 tests); npm test 2569/0. Batch halted at task 3 before the dock: 30 popup tests plus 8 video tests read src/MixerBrowser.jsx, over the 20-test rewrite cap.

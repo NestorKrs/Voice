@@ -36,13 +36,21 @@ test('no network or speech call and no old popup strings in the panel', () => {
   assert.ok(!panel.includes('<MixerBrowser'), 'popup element gone');
 });
 
-test('the prefs key is read and written inside try and catch', () => {
-  assert.ok(panel.includes("'voice.mixerLibrary'"), 'panel reads the same key');
+test('the prefs key is read and written inside try and catch, sort only', () => {
+  assert.ok(lib.includes("'voice.mixerLibrary'"), 'library reads the same key');
   assert.ok(lib.includes('try {') && lib.includes('catch (e)'), 'dock read/write guarded');
+  assert.ok(lib.includes("writePrefs({ sort: next })"), 'library writes sort only');
+  assert.ok(!lib.includes("writePrefs({ open, sort: next })"), 'library no longer writes open');
 });
 
-test('the dock styles are present and the popup styles are gone', () => {
-  for (const sel of ['.audio-library {', '.lib-row {', '.lib-wave {', '.lib-msg {']) assert.ok(css.includes(sel), sel + ' exists');
+test('the drawer styles are present and the dock styles are gone', () => {
+  assert.ok(css.includes('.audio-library { position: absolute'), 'drawer is absolutely positioned');
+  assert.ok(css.includes('right: 12px'), 'drawer right 12px');
+  assert.ok(css.includes('bottom: 12px'), 'drawer bottom 12px');
+  assert.ok(css.includes('max-height: min(320px, 55%)'), 'drawer max-height');
+  assert.ok(css.includes('width: min(380px, 40%)'), 'drawer width min');
   assert.ok(!css.includes('.mixer-browser {'), 'popup CSS gone');
   assert.ok(!css.includes('.mixer-folder-rail'), 'rail CSS gone');
+  assert.ok(!css.includes('audio-library { flex: 0 0 auto'), 'old dock flex rule gone');
+  assert.ok(!css.includes('audio-library { position: relative'), 'old dock relative rule gone');
 });

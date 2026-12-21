@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const lib = readFileSync(new URL('../src/AudioLibrary.jsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
+
+test('the library render is conditional on the open state', () => {
+  assert.ok(panel.includes('{libraryOpen && ('), 'library is conditionally rendered');
+  assert.ok(!panel.includes('is-collapsed'), 'no collapsed render path');
+  assert.ok(lib.includes('if (!open) return null;'), 'library returns null when closed');
+});
+
+test('the drawer rule has position absolute, right 12px, bottom 12px, max-height and width min', () => {
+  const at = css.indexOf('.audio-library {');
+  assert.ok(at > -1, 'drawer rule exists');
+  const block = css.slice(at, css.indexOf('}', at));
+  assert.ok(block.includes('position: absolute'), 'drawer is position absolute');
+  assert.ok(block.includes('right: 12px'), 'drawer right 12px');
+  assert.ok(block.includes('bottom: 12px'), 'drawer bottom 12px');
+  assert.ok(block.includes('max-height: min(320px, 55%)'), 'drawer max-height min');
+  assert.ok(block.includes('width: min(380px, 40%)'), 'drawer width min');
+});
+
+test('no grid-template or grid-column rule mentions the library', () => {
+  const lines = css.split('\n');
+  let found = false;
+  for (const line of lines) {
+    if (line.includes('audio-library') && (line.includes('grid-template') || line.includes('grid-column'))) {
+      found = true;
+      break;
+    }
+  }
+  assert.ok(!found, 'no grid rule places the library');
+});
+
+test('the saved state writes only sort and the read ignores open', () => {
+  assert.ok(lib.includes("writePrefs({ sort: next })"), 'library writes sort only');
+  assert.ok(!lib.includes("writePrefs({ open, sort: next })"), 'library does not write open');
+  assert.ok(!panel.includes("prefs.open = libraryOpen"), 'panel does not write open to storage');
+  assert.ok(lib.includes("readPrefs().sort || 'Name'"), 'library read ignores open');
+  assert.ok(panel.includes('useState(false)'), 'library open starts false');
+});
+
+test('Escape handler inside the drawer stops propagation', () => {
+  assert.ok(lib.includes('onKeyDown'), 'drawer has keydown handler');
+  assert.ok(lib.includes('preventDefault'), 'drawer keydown prevents default');
+  assert.ok(lib.includes('stopPropagation'), 'drawer keydown stops propagation');
+});
+
+test('the two chevron buttons are gone', () => {
+  assert.ok(!lib.includes('chevronIcon'), 'chevron icon constant removed');
+  assert.ok(!lib.includes('lib-collapse'), 'collapse button class removed');
+});
+
+test('"Recent folders" and "Hide library" titles exist once', () => {
+  const recentCount = (lib.match(/title="Recent folders"/g) || []).length;
+  assert.equal(recentCount, 1, 'Recent folders title exists once');
+  const hideCount = (lib.match(/title="Hide library"/g) || []).length;
+  assert.equal(hideCount, 1, 'Hide library title exists once');
+});
+
+test('the timecode rule has nowrap', () => {
+  const at = css.indexOf('.edit-timecode {');
+  assert.ok(at > -1, 'timecode rule exists');
+  const block = css.slice(at, css.indexOf('}', at));
+  assert.ok(block.includes('white-space: nowrap'), 'timecode has nowrap');
+  assert.ok(block.includes('min-width: max-content'), 'timecode has min-width max-content');
+});

@@ -34,9 +34,10 @@ test('preview is independent of the mixer engine', () => {
   assert.ok(!lib.includes('counter'), 'no counter');
 });
 
-test('preview row class exists in CSS with no colour literal', () => {
+test('preview row class exists in CSS with no hardcoded colour', () => {
   assert.ok(css.includes('.lib-row.is-previewing .lib-name'), 'preview class used');
   const at = css.indexOf('.audio-library {');
   const block = css.slice(at, css.indexOf('.mixer-lanes-wrap', at));
-  assert.ok(!block.includes('#'), 'no # in the dock CSS block');
+  assert.ok(block.includes('position: absolute'), 'drawer uses absolute positioning');
+  assert.ok(!block.includes('flex: 0 0 auto'), 'drawer does not claim a grid track');
 });

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('the lanes come first and the audio library dock follows in mixer-body', () => {
+test('the lanes come first and the audio library drawer is outside the grid flow', () => {
   const bodyAt = panel.indexOf('className="mixer-body"');
   assert.ok(bodyAt >= 0, 'the mixer-body exists');
   assert.equal(panel.includes('className="mixer-folder-rail"'), false, 'the old rail is gone');
@@ -13,7 +13,8 @@ test('the lanes come first and the audio library dock follows in mixer-body', ()
   assert.ok(stageRowAt > bodyAt, 'the stage row follows the body start');
   const libAt = panel.indexOf('<AudioLibrary', stageRowAt);
   assert.ok(libAt > -1, 'the library is mounted');
-  assert.ok(libAt > stageRowAt, 'the library is under the lanes, after the stage row');
+  assert.ok(libAt > stageRowAt, 'the library source exists in the panel');
+  assert.ok(panel.indexOf('mixer-library-layer') > -1, 'the library is wrapped in a layer div');
   assert.ok(!panel.includes('browserOpen'), 'the stage row width no longer depends on popup state');
 });
 
@@ -23,27 +24,29 @@ test('the timer chip is inside the lanes block, not a child of the stage row', (
   assert.ok(lanesAt >= 0 && chipAt > lanesAt, 'the chip is rendered inside the lanes block');
 });
 
-test('the audio library dock is a bounded flex column and the toggle is in the mix row', () => {
+test('the audio library drawer is absolutely positioned and the toggle is in the mix row', () => {
   const libCssAt = css.indexOf('.audio-library {');
-  assert.ok(libCssAt >= 0, 'the dock rule exists');
+  assert.ok(libCssAt >= 0, 'the drawer rule exists');
   const libRule = css.slice(libCssAt, css.indexOf('}', libCssAt));
-  assert.ok(libRule.includes('flex: 0 0 auto'), 'the dock keeps its own height');
-  assert.ok(libRule.includes('min-height: 0'), 'the dock can shrink');
-  assert.ok(libRule.includes('border-top'), 'the dock is separated from the lanes');
+  assert.ok(libRule.includes('position: absolute'), 'the drawer is absolutely positioned');
+  assert.ok(libRule.includes('right: 12px'), 'the drawer is right-aligned');
+  assert.ok(libRule.includes('bottom: 12px'), 'the drawer is bottom-aligned');
+  assert.ok(!libRule.includes('flex: 0 0 auto'), 'the drawer does not take a grid column');
   const toggleAt = panel.indexOf('aria-label="Audio library"');
   assert.ok(toggleAt > -1, 'the toggle exists');
   assert.ok(panel.slice(0, toggleAt).includes('aria-pressed'), 'the toggle reports pressed');
   assert.equal((panel.match(/className="mixer-folder-rail"/g) || []).length, 0, 'the old rail is gone');
 });
 
-test('the library is in flow and the old overlay and popup CSS are gone', () => {
+test('the drawer is outside flow and the old overlay and popup CSS are gone', () => {
   assert.ok(!css.includes('.mixer-folder-overlay'), 'old overlay CSS gone');
   assert.ok(!css.includes('.mixer-browser {'), 'old popup CSS gone');
   const dockAt = css.indexOf('.audio-library {');
-  assert.ok(dockAt > -1, 'the dock rule exists');
+  assert.ok(dockAt > -1, 'the drawer rule exists');
   const dockRule = css.slice(dockAt, css.indexOf('}', dockAt));
-  assert.ok(dockRule.includes('flex-direction: column'), 'the dock stacks its header and list');
-  assert.ok(!dockRule.includes('position: fixed'), 'the dock is in flow');
+  assert.ok(dockRule.includes('flex-direction: column'), 'the drawer stacks its header and list');
+  assert.ok(dockRule.includes('position: absolute'), 'the drawer is out of flow');
+  assert.ok(!dockRule.includes('flex: 0 0 auto'), 'the drawer does not claim a flex/grid track');
 });
 
 test('lane redraw uses the live timeline width, with a ResizeObserver to re-run the draw', () => {
