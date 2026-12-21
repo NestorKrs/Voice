@@ -1,10 +1,11 @@
 # Backup log
 
-Counter: 0
+Counter: 1
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
 | 2026-12-21 | 0.2.361-beta | v0.2.361-beta | backup made |
+| 2026-12-22 | 0.2.362-beta | v0.2.362-beta | batch 20261221-4 tasks 2-6: panel order/collapse/drag/widths, lane header tools and Part buttons, sentence cuts, hover hints, docs |
 | 2026-12-20 | 0.2.356-beta | v0.2.356-beta | batch 20261220-2 task 2: pure audio library modules (filter/sort/view, recursive scan, peak queue) and 23 tests; 2569/0; batch halted at task 3 on the 20-test rewrite cap (30 popup + 8 video tests read the removed popup) |
 | 2026-12-20 | 0.2.355-beta | v0.2.355-beta | batch 20261221-1: clip editor parity proof, 2546/0, 140/140 |
 | 2026-12-20 | 0.2.354-beta | v0.2.354-beta | batch 20261220-1 tasks 1-5: lane header column and shared --lane-head-w, read-only Mixer cut markers with a pure overlay helper, switchStudio direct switching with retargeted switch tests, 700px container query for the clip list; audio popup skipped (none exists); 2536/0; build clean |

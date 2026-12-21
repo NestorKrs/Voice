@@ -19,7 +19,7 @@ test('reader-idle is driven by exactly the three open flags', () => {
 test('the reader-idle grid rule exists once', () => {
   const grid = css.match(/\.app\.reader-idle \.columns \{[^}]*grid-template-columns: minmax\(0, 1fr\) !important;[^}]*\}/);
   assert.ok(grid, 'the reader-idle grid rule exists');
-  assert.equal(count(css, '.app.reader-idle .columns'), 1, 'the grid rule appears once');
+  assert.equal((css.match(/\.app\.reader-idle \.columns\s*\{[^}]*grid-template-columns/g) || []).length, 1, 'the grid rule appears once');
   assert.match(grid[0], /!important/, 'the grid rule needs !important for the inline style');
 });
 

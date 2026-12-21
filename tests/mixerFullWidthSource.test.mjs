@@ -29,7 +29,7 @@ test('the note strip is not rendered while the Mixer is open', () => {
 });
 
 test('the player bar Mixer titles are the new disabled reasons', () => {
-  assert.ok(playerBar.includes('Not used in the Mixer.'), 'expected the previous/next Mixer title');
+  assert.ok(playerBar.includes('Not in Mixer'), 'expected the previous/next Mixer title');
   assert.ok(app.includes('Speed is not used in the Mixer.') === false, 'the speed title must be gone');
   assert.ok(playerBar.includes('{(mixerOpen || editorOpen) ? null : ('), 'the speed slider must not render while the Mixer or the clip editor is open');
   assert.equal(app.includes('Close the Mixer first.'), true, 'the Start Reading reason must stay');
@@ -54,8 +54,8 @@ test('the scoped mixer-open rule spans every column', () => {
   assert.match(rule, /grid-column:\s*1\s*\/\s*-1\s*!important/);
 });
 
-test('the clip editor width uses --script-w and names no mixer-open', () => {
-  const editorRules = css.split('\n').filter((l) => l.includes('var(--script-w) 12px minmax(0, 1fr)') || l.includes('minmax(0, 1fr) 12px var(--script-w)'));
+test('the clip editor width uses the split variables and names no mixer-open', () => {
+  const editorRules = css.split('\n').filter((l) => l.includes('var(--script-w) 12px var(--editor-w)') || l.includes('var(--editor-w) 12px var(--script-w)'));
   assert.ok(editorRules.length > 0, 'expected the clip editor width rules');
   for (const rule of editorRules) {
     assert.equal(rule.includes('mixer-open'), false, 'mixer-open must not be in a clip editor rule: ' + rule);

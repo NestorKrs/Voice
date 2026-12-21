@@ -33,7 +33,7 @@ export const ChunkRow = memo(function ChunkRow({
       aria-current={isActive ? 'true' : undefined}
       onClick={() => onJump(index)}
       style={{ cursor: 'pointer' }}
-      title="Jump to this chunk"
+      title="Jump to chunk"
     >
       <div className="chunk-bar">
         <div

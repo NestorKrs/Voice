@@ -29,11 +29,11 @@ test('auto-load effect calls the voice loader', () => {
 });
 
 // The select value is bound to the selected scope, not a free local.
-test('scope select value is bound to the selected scope', () => {
-  const tag = source.indexOf('<select className="editor-scope-select"');
-  assert.ok(tag > -1, 'scope select exists');
-  const open = source.indexOf('</select>', tag);
+test('scope buttons value is bound to the selected scope', () => {
+  const tag = source.indexOf('<ChunkStrip options={scopeOptions}');
+  assert.ok(tag > -1, 'part buttons exist');
+  const open = source.indexOf('>', tag);
   const attrs = source.slice(tag, open);
-  assert.match(attrs, /value=\{scope\}/, 'select value bound to scope state');
-  assert.match(attrs, /onChange=\{\(e\) => onScopeChange\(e\.target\.value\)\}/, 'change updates scope');
+  assert.match(attrs, /value=\{scope\}/, 'buttons value bound to scope state');
+  assert.match(attrs, /onSelect=\{onScopeChange\}/, 'click updates scope');
 });

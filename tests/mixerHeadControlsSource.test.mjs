@@ -13,16 +13,15 @@ test('there is no Choose File button and the old labels are gone', () => {
   assert.equal(panel.includes('Choose music file'), false, 'Choose music file must be gone');
 });
 
-test('the source select sits in the same portal as Download and before it', () => {
-  const selectAt = portal.indexOf('aria-label="Voice source"');
+test('the part buttons sit in the same portal as Download and before it', () => {
+  const buttonsAt = portal.indexOf('<ChunkStrip options={scopeOptions}');
   const downloadAt = portal.indexOf('>Download</button>');
-  assert.ok(selectAt > -1, 'the source select must be in the head portal');
+  assert.ok(buttonsAt > -1, 'the part buttons must be in the head portal');
   assert.ok(downloadAt > -1, 'the Download button must be in the head portal');
-  assert.ok(selectAt < downloadAt, 'the select must come before Download');
+  assert.ok(buttonsAt < downloadAt, 'the buttons must come before Download');
 });
 
-test('the old in-body row is gone: the select class appears once', () => {
-  const uses = panel.match(/className="editor-scope-select"/g) || [];
-  assert.equal(uses.length, 1, 'the source select must render exactly once');
+test('the part buttons render once: the old select class is gone and the mixer-bar row is gone', () => {
+  assert.equal((panel.match(/<ChunkStrip options=\{scopeOptions\}/g) || []).length, 1, 'the part buttons render exactly once');
   assert.equal(panel.includes('className="mixer-bar"'), false, 'the in-body mixer-bar row must be gone');
 });

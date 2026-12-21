@@ -40,8 +40,8 @@ test('tabs have role="tablist" and role="tab" with aria-selected bound to the mo
 });
 
 test('each tab handler calls existing open/close handlers through switchStudio (no new copy)', () => {
-  const mixerHalf = app.slice(app.indexOf('ref={mixerTabRef}'), app.indexOf('ref={editorTabRef}'));
-  const editorHalf = app.slice(app.indexOf('ref={editorTabRef}'), app.indexOf('</header>'));
+  const mixerHalf = app.slice(app.indexOf('ref={mixerTabRef}'), app.indexOf('ref={mixerTabRef}') + 900);
+  const editorHalf = app.slice(app.indexOf('ref={editorTabRef}'), app.indexOf('ref={editorTabRef}') + 1200);
   assert.ok(mixerHalf.includes("switchStudio('mixer')"), 'Mixer tab calls switchStudio');
   assert.ok(editorHalf.includes("switchStudio('editor')"), 'Clip editor tab calls switchStudio');
   const switchStudio = app.slice(app.indexOf('const switchStudio ='), app.indexOf('return (', app.indexOf('const switchStudio =')));
@@ -105,17 +105,19 @@ test('shared class family for source select and Download in both head slots', ()
   // Both ClipEditor and MixerPanel use studio-head-group
   assert.ok(clipEditor.includes('studio-head-group'), 'ClipEditor missing studio-head-group');
   assert.ok(mixerPanel.includes('studio-head-group'), 'MixerPanel missing studio-head-group');
-  // Both have select and Download button inside (slice larger to capture Download button)
-  const ceGroup = clipEditor.slice(clipEditor.indexOf('studio-head-group'), clipEditor.indexOf('studio-head-group') + 1000);
-  assert.ok(ceGroup.includes('<select'), 'ClipEditor studio-head-group missing select');
-  assert.ok(ceGroup.includes('>Download</button>'), 'ClipEditor studio-head-group missing Download button');
-  const mpGroup = mixerPanel.slice(mixerPanel.indexOf('studio-head-group'), mixerPanel.indexOf('studio-head-group') + 1000);
-  assert.ok(mpGroup.includes('<select'), 'MixerPanel studio-head-group missing select');
-  assert.ok(mpGroup.includes('>Download</button>'), 'MixerPanel studio-head-group missing Download button');
+  // The clip head carries the tools and Download/SRT; the Mixer head carries the part buttons and Download
+  const ceGroup = clipEditor.slice(clipEditor.indexOf('<div className="studio-head-group">'), clipEditor.indexOf('<div className="studio-head-group">') + 4000);
+  assert.ok(ceGroup.includes('aria-label="Loop clips"'), 'ClipEditor head missing the tools');
+  assert.ok(ceGroup.includes('>Download</button>'), 'ClipEditor head missing Download button');
+  assert.ok(ceGroup.includes('>SRT</button>'), 'ClipEditor head missing SRT button');
+  assert.ok(!ceGroup.includes('<ChunkStrip options='), 'the clip head has no part buttons (they are in the scope row)');
+  const mpGroup = mixerPanel.slice(mixerPanel.indexOf('<span className="studio-head-group mixer-head-group">'), mixerPanel.indexOf('<span className="studio-head-group mixer-head-group">') + 4000);
+  assert.ok(mpGroup.includes('<ChunkStrip options='), 'MixerPanel head missing part buttons');
+  assert.ok(mpGroup.includes('>Download</button>'), 'MixerPanel head missing Download button');
 });
 
 test('secondary buttons stay after Download in ClipEditor', () => {
-  const ceGroup = clipEditor.slice(clipEditor.indexOf('studio-head-group'), clipEditor.indexOf('studio-head-group') + 1500);
+  const ceGroup = clipEditor.slice(clipEditor.indexOf('<div className="studio-head-group">'), clipEditor.indexOf('<div className="studio-head-group">') + 4000);
   const downloadIdx = ceGroup.indexOf('>Download</button>');
   const srtIdx = ceGroup.indexOf('>SRT</button>');
   assert.ok(downloadIdx >= 0 && srtIdx > downloadIdx, 'SRT must be after Download');

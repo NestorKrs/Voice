@@ -21,7 +21,7 @@ export default function ProjectsCard({
     <section className="settings-card projects-card">
       <div className="settings-row">
         <div className="row-text"><span className="row-label">Projects</span></div>
-        <button type="button" className="btn-primary project-btn" disabled={!!newProjectReason} title={newProjectReason || 'Save the current text and start a new project.'} onClick={newProject}>New project</button>
+        <button type="button" className="btn-primary project-btn" disabled={!!newProjectReason} title={newProjectReason || undefined} onClick={newProject}>New project</button>
       </div>
       {projectList.length === 0 ? (
         <div className="footnote">No saved projects yet. A project is saved when you press Narrate.</div>
@@ -41,7 +41,7 @@ export default function ProjectsCard({
                   {reason ? <span className="helper project-reason">{reason}</span> : null}
                 </div>
                 <div className="project-actions">
-                  <button type="button" className="btn-secondary project-btn" disabled={!!reason} title={reason || 'Replace the current text with this project.'} onClick={() => recallProject(record)}>Recall</button>
+                  <button type="button" className="btn-secondary project-btn" disabled={!!reason} title={reason || undefined} onClick={() => recallProject(record)}>Recall</button>
                   <button type="button" className="btn-danger project-btn" onClick={() => forgetProject(record)}>Forget</button>
                 </div>
               </div>
@@ -52,7 +52,7 @@ export default function ProjectsCard({
       <div className="project-foot">
         <div className="footnote project-cache-line">Audio cache: {(cacheSize / 1024 / 1024).toFixed(2)} MB</div>
         <div className="project-foot-row">
-          <button type="button" className="btn-danger" disabled={!projectList.length} title={projectList.length ? 'Remove every saved project. Audio stays in the cache.' : 'No saved projects to forget.'} onClick={() => startProjectConfirm({ kind: 'forgetAll', id: null })}>Forget all</button>
+          <button type="button" className="btn-danger" disabled={!projectList.length} title={projectList.length ? undefined : 'Nothing to forget'} onClick={() => startProjectConfirm({ kind: 'forgetAll', id: null })}>Forget all</button>
           <button type="button" className="btn-danger" onClick={handleClearCache}>Clear cache</button>
         </div>
         <div className="footnote projects-note" data-project-confirm="">

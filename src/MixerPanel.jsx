@@ -26,6 +26,7 @@ import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
 import { uniqueNames } from './clipSlices.js';
 import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix } from './mixRange.js';
 import { AudioLibrary } from './AudioLibrary.jsx';
+import ChunkStrip from './ChunkStrip.jsx';
 import { MixerVideo, VideoAudioLane } from './MixerVideo.jsx';
 import { VideoPanelBoundary } from './VideoPanelBoundary.jsx';
 import { VideoStrip } from './VideoRail.jsx';
@@ -3558,12 +3559,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       {headSlot ? createPortal(
         <>
           <span className="studio-head-group mixer-head-group">
-            <select className="editor-scope-select" aria-label="Voice source" value={scope} disabled={scopeOptions.length <= 1} title={scopeOptions.length <= 1 ? 'Only one voice source is available.' : ''} onChange={(e) => onScopeChange(e.target.value)}>
-              {scopeOptions.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
-              {pushedClips.length > 0 ? <option value="clips">Clips ({pushedClips.length})</option> : null}
-            </select>
-            <button type="button" className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || (range ? (mixFormat === 'wav' ? 'Download the selected range as WAV' : 'Download the selected range as MP3') : (mixFormat === 'wav' ? 'Download the mix as WAV' : 'Download the mix as MP3'))} onClick={onDownloadMix}>Download</button>
-            <button type="button" className="head-btn" aria-label="Export SRT" disabled={srtReason !== ''} title={srtReason !== '' ? srtReason : 'Export the voice captions as an SRT file'} onClick={onExportVideoSrt}>SRT</button>
+            <ChunkStrip options={scopeOptions} value={scope} onSelect={onScopeChange} label="Voice parts" />
+            <button type="button" className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || undefined} onClick={onDownloadMix}>Download</button>
+            <button type="button" className="head-btn" aria-label="Export SRT" disabled={srtReason !== ''} title={srtReason !== '' ? srtReason : undefined} onClick={onExportVideoSrt}>SRT</button>
           </span>
         </>
       , headSlot) : null}
@@ -3585,8 +3583,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                       <div className="mixer-ruler edit-ruler" data-no-box onClick={seekAt} onPointerDown={onRulerDown} onPointerMove={onRulerMove} onPointerUp={onRulerUp} onPointerCancel={onRulerCancel} onDoubleClick={showFullView}>
                         <canvas className="mixer-ruler-canvas" ref={rulerCanvasRef} />
                         {rangeBand ? <div className="mixer-range-band" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%' }} aria-hidden="true" /> : null}
-                        {rangeBand ? <span className="mixer-range-handle mixer-range-handle-in" style={{ left: rangeBand.left + '%' }} title="Drag to move the range start" onPointerDown={onRangeHandleDown('in')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
-                        {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Drag to move the range end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
+                        {rangeBand ? <span className="mixer-range-handle mixer-range-handle-in" style={{ left: rangeBand.left + '%' }} title="Move start" onPointerDown={onRangeHandleDown('in')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
+                        {rangeBand ? <span className="mixer-range-handle mixer-range-handle-out" style={{ left: (rangeBand.left + rangeBand.width) + '%' }} title="Move end" onPointerDown={onRangeHandleDown('out')} onPointerMove={onRangeHandleMove} onPointerUp={onRangeHandleUp} onPointerCancel={onRangeHandleCancel} onLostPointerCapture={onRangeHandleCancel} /> : null}
                       </div>
                     </div>
                     <div className="mixer-lanes" ref={lanesRef} style={{'--mixer-lane-count': 3 + (videoUrl ? 1 : 0)}}>
@@ -3647,7 +3645,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               className={'icon-btn edit-tool' + (sfxDuck ? ' play-active' : '')}
                               aria-label="Duck the effects under the voice"
                               aria-pressed={Boolean(sfxDuck)}
-                              title="Duck the effects under the voice"
+                              title="Duck"
                               onClick={() => setSfxDuck(!sfxDuck)}
                             ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg></button>
                           </div>
@@ -3687,12 +3685,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                                   </svg>
                                   {showTrimHandles ? (
                                     <>
-                                      <span className="mixer-trim-handle mixer-trim-start mixer-sfx-trim-handle" title="Drag to crop the effect" onPointerDown={onSfxTrimDown('left', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('left', record.id)} />
-                                      <span className="mixer-trim-handle mixer-trim-end mixer-sfx-trim-handle" title="Drag to crop the effect" onPointerDown={onSfxTrimDown('right', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('right', record.id)} />
+                                      <span className="mixer-trim-handle mixer-trim-start mixer-sfx-trim-handle" title="Crop" onPointerDown={onSfxTrimDown('left', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('left', record.id)} />
+                                      <span className="mixer-trim-handle mixer-trim-end mixer-sfx-trim-handle" title="Crop" onPointerDown={onSfxTrimDown('right', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('right', record.id)} />
                                     </>
                                   ) : null}
-                                  <span className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle" style={{ left: fadeInPct + '%' }} title="Drag to set the fade in" onPointerDown={onSfxFadeDown('in', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('in', record.id)} />
-                                  <span className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle" style={{ left: (100 - fadeOutPct) + '%' }} title="Drag to set the fade out" onPointerDown={onSfxFadeDown('out', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('out', record.id)} />
+                                  <span className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle" style={{ left: fadeInPct + '%' }} title="Fade in" onPointerDown={onSfxFadeDown('in', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('in', record.id)} />
+                                  <span className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle" style={{ left: (100 - fadeOutPct) + '%' }} title="Fade out" onPointerDown={onSfxFadeDown('out', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('out', record.id)} />
                                   {sfxDragKind === 'fade-in' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + fadeInPct + '% + 14px)' }}>{'in ' + Math.round(eff.fadeInSec * 10000) / 10 + ' ms'}</span> : null}
                                   {sfxDragKind === 'fade-out' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + (100 - fadeOutPct) + '% + 14px)' }}>{'out ' + Math.round(eff.fadeOutSec * 10000) / 10 + ' ms'}</span> : null}
                                   {sfxDragKind === 'block' ? <span className="mixer-offset-readout mixer-sfx-offset-readout">{signedOffsetText(eff.offsetSec)}</span> : null}
@@ -3736,7 +3734,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               className={'icon-btn edit-tool' + (params.duck ? ' play-active' : '')}
                               aria-label="Duck the music under the voice"
                               aria-pressed={Boolean(params.duck)}
-                              title="Duck the music under the voice"
+                              title="Duck"
                               onClick={() => setParams((prev) => normalizeParams({ ...prev, duck: !prev.duck }))}
                             ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg></button>
                             <button
@@ -3744,7 +3742,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               className={'icon-btn edit-tool' + (params.loop ? ' play-active' : '')}
                               aria-label="Loop the music until the end of the voice"
                               aria-pressed={Boolean(params.loop)}
-                              title="Loop the music until the end of the voice"
+                              title="Loop"
                               onClick={() => setParams((prev) => normalizeParams({ ...prev, loop: !prev.loop }))}
                             ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 014-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 01-4 4H3" /></svg></button>
                           </div>
@@ -3752,7 +3750,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                         <div
                           ref={musicLaneRef}
                           className={'mixer-lane mixer-lane-music' + (dropActive && !sfxDropActive ? ' mixer-drop-active' : '') + (musicInfo ? ' mixer-lane-draggable' : ' mixer-lane-choose') + (dragOffset !== null ? ' mixer-lane-dragging' : '') + (snapping ? ' mixer-snapping' : '') + (!musicInfo ? ' mixer-lane-collapsed' : '')}
-                          title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
+                          title="Move music"
                           onClick={musicInfo ? undefined : openMusicPicker}
                           onDoubleClick={onMusicDoubleClick}
                           onPointerDown={(event) => onMusicPointerDown(event)}
@@ -3766,7 +3764,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               <span
                                 className="mixer-fade-handle mixer-fade-in"
                                 style={{ left: fadeInHandlePct + '%' }}
-                                title="Drag to set the fade in"
+                                title="Fade in"
                                 onPointerDown={onFadeHandleDown('in')}
                                 onPointerMove={onFadeHandleMove}
                                 onPointerUp={onFadeHandleUp}
@@ -3780,7 +3778,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               <span
                                 className="mixer-fade-handle mixer-fade-out"
                                 style={{ left: fadeOutHandlePct + '%' }}
-                                title="Drag to set the fade out"
+                                title="Fade out"
                                 onPointerDown={onFadeHandleDown('out')}
                                 onPointerMove={onFadeHandleMove}
                                 onPointerUp={onFadeHandleUp}
@@ -3799,11 +3797,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                                 <div
                                   className={'mixer-music-block' + (musicSelected ? ' mixer-music-block-selected' : '')}
                                   style={{ left: musicBlockNow.left + '%', width: musicBlockNow.width + '%' }}
-                                  title="Drag to move the music: right starts it later, left starts it earlier. Double-click to reset."
+                                  title="Move music"
                                 >
                                   <span
                                     className="mixer-trim-handle mixer-trim-start"
-                                    title="Drag to crop the music"
+                                    title="Crop"
                                     onPointerDown={onTrimHandleDown('left')}
                                     onPointerMove={onTrimHandleMove}
                                     onPointerUp={onTrimHandleUp}
@@ -3813,7 +3811,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                                   />
                                   <span
                                     className="mixer-trim-handle mixer-trim-end"
-                                    title="Drag to crop the music"
+                                    title="Crop"
                                     onPointerDown={onTrimHandleDown('right')}
                                     onPointerMove={onTrimHandleMove}
                                     onPointerUp={onTrimHandleUp}
@@ -3883,7 +3881,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                                 className={'icon-btn edit-tool' + (videoLoop ? ' play-active' : '')}
                                 aria-label="Loop the video until the end of the mix"
                                 aria-pressed={videoLoop}
-                                title={videoLoop ? 'Turn off the video loop' : 'Loop the video until the end of the mix'}
+                                title={videoLoop ? 'Stop loop' : 'Loop video'}
                                 onClick={() => setVideoLoop(!videoLoop)}
                               ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 014-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 01-4 4H3" /></svg></button>
                               <button type="button" className="icon-btn edit-tool" aria-label="Replace video" title="Replace video" onClick={openVideoDockPicker}>
@@ -3924,7 +3922,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                     {rangeBand ? (
                       <div className="mixer-range-area">
                         <div className="mixer-range-tint" style={{ left: rangeBand.left + '%', width: rangeBand.width + '%', top: rangeArea ? rangeArea.top + 'px' : undefined, bottom: rangeArea ? rangeArea.bottom + 'px' : undefined }} aria-hidden="true" />
-                        <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', bottom: rangeArea ? rangeArea.bottom + 'px' : undefined, transform: 'translateX(calc(-100% - 22px))' }} title="Zoom to the range" aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button>
+                        <button type="button" className="mixer-range-zoom" style={{ left: (rangeBand.left + rangeBand.width) + '%', bottom: rangeArea ? rangeArea.bottom + 'px' : undefined, transform: 'translateX(calc(-100% - 22px))' }} aria-label="Zoom to the range" onClick={onZoomRangeClick} onPointerDown={(event) => event.stopPropagation()}>Zoom</button>
                       </div>
                     ) : null}
                   </div>
@@ -3934,7 +3932,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                     className={'icon-btn edit-tool' + (loopPlay ? ' play-active' : '')}
                     aria-label="Loop playback"
                     aria-pressed={loopPlay}
-                    title={range ? 'Loop the range' : 'Loop the whole mix'}
+                    title={range ? 'Loop range' : 'Loop mix'}
                     onClick={() => setLoopPlay(!loopPlay)}
                   ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
                   <button
@@ -3942,7 +3940,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                     className={'icon-btn edit-tool' + (range ? ' play-active' : '')}
                     aria-label="Toggle the range"
                     aria-pressed={Boolean(range)}
-                    title={!voiceInfo ? 'Load a voice first.' : (range ? 'Turn the range off' : 'Turn the range on')}
+                    title={!voiceInfo ? 'Load a voice' : (range ? 'Range off' : 'Range on')}
                     disabled={!voiceInfo}
                     onClick={() => {
                       if (range) commitRange(clearRange());
@@ -4016,7 +4014,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             </div>
             <div className="mixer-video-dock-size-row">
                 <div className="pill-slider mixer-video-dock-size-slider" style={{'--val': videoDockWidth / 100}}>
-                  <input type="range" min="0" max="100" step="1" value={videoDockWidth} onChange={(e) => setVideoDockWidth(Number(e.target.value))} aria-label="Video width" title={portraitVideo ? 'Portrait video is sized to the lane height.' : 'Video width'} disabled={portraitVideo} />
+                  <input type="range" min="0" max="100" step="1" value={videoDockWidth} onChange={(e) => setVideoDockWidth(Number(e.target.value))} aria-label="Video width" title={portraitVideo ? 'Portrait fixed' : undefined} disabled={portraitVideo} />
                   <span className="slider-bubble">Size</span>
                 </div>
               </div>

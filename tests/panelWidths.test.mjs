@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SIDE_MIN_PX, SIDE_MAX_PCT, DEFAULT_WIDTHS, WIDTHS_KEY,
-  middlePct, usableWidth, limitsFor, clampWidths, resizeFromHandle, columnsTemplate,
+  EDITOR_MIN_PX, SCRIPT_MIN_PX, HANDLE_PX, COLLAPSED_SCRIPT_PX,
+  middlePct, usableWidth, limitsFor, clampWidths, resizeFromHandle, columnsTemplate, editorSplitWidths,
   loadWidths, saveWidths,
 } from '../src/panelWidths.js';
 import { DEFAULT_ORDER, normalizeOrder, movePanel, stepPanel, loadOrder } from '../src/panelLayout.js';
@@ -79,4 +80,36 @@ test('saveWidths/loadWidths round trip', () => {
 
 test('three-entry object falls back', () => {
   assert.deepEqual(clampWidths({ left: 20, mid: 30, right: 50 }, 1200), DEFAULT_WIDTHS);
+});
+
+test('editorSplitWidths: editor keeps 960 and Script takes the rest at 1600', () => {
+  assert.deepEqual(editorSplitWidths(1600, 533), { script: 533, editor: 1055 });
+  assert.deepEqual(editorSplitWidths(1600, 1000), { script: 628, editor: 960 });
+  assert.deepEqual(editorSplitWidths(1600, 100), { script: 280, editor: 1308 });
+});
+
+test('editorSplitWidths: Script minimum 280, editor minimum 960 at the boundary', () => {
+  assert.equal(EDITOR_MIN_PX, 960);
+  assert.equal(SCRIPT_MIN_PX, 280);
+  assert.equal(HANDLE_PX, 12);
+  assert.deepEqual(editorSplitWidths(1252, 500), { script: 280, editor: 960 });
+  assert.deepEqual(editorSplitWidths(1251, 500), { script: 280, editor: 959 });
+});
+
+test('editorSplitWidths: narrow window gives Script 280 and the editor the rest', () => {
+  assert.deepEqual(editorSplitWidths(1200, 500), { script: 280, editor: 908 });
+  assert.deepEqual(editorSplitWidths(1000, 900), { script: 280, editor: 708 });
+});
+
+test('editorSplitWidths: below the Script minimum the strip takes what fits, no sideways scroll', () => {
+  assert.deepEqual(editorSplitWidths(300, 500), { script: 280, editor: 8 });
+  assert.deepEqual(editorSplitWidths(250, 500), { script: 238, editor: 0 });
+  assert.deepEqual(editorSplitWidths(0, 500), { script: 280, editor: 0 });
+  assert.deepEqual(editorSplitWidths(NaN, 500), { script: 280, editor: 0 });
+});
+
+test('editorSplitWidths: collapsed strip is 32px and the editor takes the rest', () => {
+  assert.equal(COLLAPSED_SCRIPT_PX, 32);
+  assert.deepEqual(editorSplitWidths(1600, COLLAPSED_SCRIPT_PX, false), { script: 32, editor: 1556 });
+  assert.deepEqual(editorSplitWidths(1600, COLLAPSED_SCRIPT_PX), { script: 280, editor: 1308 });
 });

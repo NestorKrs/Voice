@@ -27,7 +27,7 @@ test('the comparison uses the sample rate', () => {
 
 test('the marker carries the exact title', () => {
   const cell = durationCell();
-  assert.ok(cell.includes('title="Shorter than 100 ms: probably a double key press."'), 'the title text must be exact');
+  assert.ok(cell.includes('title="Too short"'), 'the title text must be short');
   assert.ok(cell.includes('>short<'), 'the marker text must be short');
 });
 

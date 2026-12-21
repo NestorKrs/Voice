@@ -48,7 +48,7 @@ test('the arrow/Home handler routes to the Mixer', () => {
 });
 
 test('the previous/next carry the Mixer title and the speed slider is gone while the Mixer is open', () => {
-  assert.ok(playerBar.includes("title={mixerOpen ? 'Not used in the Mixer.' : editorOpen ? 'Not used in the clip editor.' : ''}"), 'previous/next must carry the Mixer title');
+  assert.ok(playerBar.includes("title={mixerOpen ? 'Not in Mixer' : editorOpen ? 'Not in editor' : ''}"), 'previous/next must carry the Mixer title');
   assert.equal(app.includes('Speed is not used in the Mixer.'), false, 'the speed title must be gone');
   assert.ok(playerBar.includes('{(mixerOpen || editorOpen) ? null : ('), 'the speed slider must not render while the Mixer or the clip editor is open');
 });

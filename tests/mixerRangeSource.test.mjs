@@ -40,10 +40,10 @@ test('ruler Shift+drag uses its own ref; handles commit through setIn/setOut', (
   assert.ok(panel.includes('pxPerSec0'), 'handle measures pxPerSec at pointerdown');
   assert.ok(panel.includes("setIn(prev, at, mixSecRef.current)"), 'in handle commits via setIn');
   assert.ok(panel.includes("setOut(prev, at, mixSecRef.current)"), 'out handle commits via setOut');
-  assert.ok(panel.includes('title="Drag to move the range end"'), 'out handle title');
+  assert.ok(panel.includes('title="Move end"'), 'out handle title');
   assert.ok(panel.includes('aria-label="Toggle the range"'), 'range toggle button in the mix row');
-  assert.ok(panel.includes("Turn the range off"), 'toggle off title');
-  assert.ok(panel.includes("Turn the range on"), 'toggle on title');
+  assert.ok(panel.includes("Range off"), 'toggle off title');
+  assert.ok(panel.includes("Range on"), 'toggle on title');
   assert.ok(panel.includes('M8 4H4v16h4M16 4h4v16h-4'), 'two square brackets icon');
   assert.ok(panel.includes('commitRange(clearRange())'), 'toggle off clears through clearRange');
   assert.ok(panel.includes('commitRange(normalizeRange({ inSec: 0, outSec: mixSecRef.current }'), 'toggle on starts the full mix');
@@ -60,8 +60,8 @@ test('loop button copies the clip editor loop svg and both exact titles', () => 
   };
   assert.equal(dOf(panel, 'aria-label="Loop playback"'), dOf(editor, 'aria-label="Loop clips"'), 'same loop path d as clip editor');
   assert.ok(panel.includes('aria-label="Loop playback"'));
-  assert.ok(panel.includes("'Loop the range'"), 'range title');
-  assert.ok(panel.includes("'Loop the whole mix'"), 'whole mix title');
+  assert.ok(panel.includes("'Loop range'"), 'range title');
+  assert.ok(panel.includes("'Loop mix'"), 'whole mix title');
   assert.ok(panel.includes('aria-pressed={loopPlay}'), 'aria-pressed driven by loopPlay');
 });
 
@@ -126,10 +126,11 @@ test('download slices only when a range is set, suffix in name, save before firs
   const saveAt = dl.indexOf('saveFile(fileName');
   const awaitAt = dl.indexOf('await new Promise');
   assert.ok(saveAt > -1 && awaitAt > -1 && saveAt < awaitAt, 'save call stays before first await');
-  assert.ok(panel.includes("'Download the mix as WAV'"), 'old WAV title kept');
-  assert.ok(panel.includes("'Download the mix as MP3'"), 'old MP3 title kept');
-  assert.ok(panel.includes("'Download the selected range as WAV'"), 'range WAV title');
-  assert.ok(panel.includes("'Download the selected range as MP3'"), 'range MP3 title');
+  assert.ok(!panel.includes("'Download the mix as WAV'"), 'old WAV title is gone');
+  assert.ok(!panel.includes("'Download the mix as MP3'"), 'old MP3 title is gone');
+  assert.ok(!panel.includes("'Download the selected range as WAV'"), 'old range WAV title is gone');
+  assert.ok(!panel.includes("'Download the selected range as MP3'"), 'old range MP3 title is gone');
+  assert.ok(panel.includes('title={mixExportDisabledReason || undefined}'), 'Download uses the disabled reason only');
 });
 
 test('tint and band use secToX; no clipView helper receives seconds', () => {

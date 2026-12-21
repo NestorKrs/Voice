@@ -87,7 +87,7 @@ function Row({ entry, selected, progress, used, queue, onSelect, onTogglePreview
       <span className="lib-name" title={entry.path}>{entry.name}</span>
       <span className="lib-dur">{formatDuration(entry.durationSec)}</span>
       <span className="lib-actions">
-        <button type="button" className="icon-btn lib-add" title="Add as sound effect" aria-label="Add as sound effect" onClick={(event) => { event.stopPropagation(); onAddSfx(); }}>{plusIcon}</button>
+        <button type="button" className="icon-btn lib-add" title="Add SFX" aria-label="Add as sound effect" onClick={(event) => { event.stopPropagation(); onAddSfx(); }}>{plusIcon}</button>
         <button type="button" className="icon-btn lib-add" title="Add as music" aria-label="Add as music" onClick={(event) => { event.stopPropagation(); onAddMusic(); }}>{noteIcon}</button>
       </span>
     </div>

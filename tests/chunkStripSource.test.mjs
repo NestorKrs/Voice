@@ -27,7 +27,8 @@ test('ChunkStrip labels single chunks and groups with the Part word and no selec
   assert.ok(component.includes('`Part ${segment.from + 1} of ${total}, ${segment.state}`'), 'single label');
   assert.ok(component.includes('`${label}. Click to jump.`'), 'title invites the jump');
   assert.ok(component.includes('chunk-seg-${mode}'), 'mode class');
-  assert.ok(!component.includes('chunk-seg-selected'), 'no selected class');
+  assert.ok(component.includes("option.value === value ? ' chunk-seg-selected' : ''"), 'the scope buttons can mark the selected part');
+  assert.ok(component.includes("hasControl ? ' chunk-seg-ctl' : ''"), 'the Script chips keep their control class');
 });
 
 test('App.css defines each new selector once', () => {

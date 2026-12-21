@@ -6,8 +6,8 @@ const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const lines = app.split('\n');
 const editLine = lines.find((line) => line.includes('editorScopeOptions(readyFlags(schedState.chunks), editorChunkLabel).length === 0'));
-const editTitleLine = lines.find((line) => line.includes("'Open the clip editor to cut the audio into separate clips'") && line.includes('title={'));
-const zeroReason = 'No chunk is ready yet. The editor opens as soon as the first chunk has audio.';
+const editTitleLine = lines.find((line) => line.includes('noReadyReason') && line.includes('title={'));
+const zeroReason = 'Not ready';
 const partialNote = 'Generation continues. Cuts on a partial scope are saved for that scope only.';
 
 test('the Clip editor switch half is never disabled and still uses the pure ready-scope list', () => {
@@ -44,8 +44,8 @@ test('the stale-close effect does not depend on chunk statuses', () => {
 test('editorScopeOptions is imported from the new module', () => {
   assert.ok(app.includes("import { readyRun, editorScopeOptions } from './editorScopes.js';"), 'the import is exact');
   assert.ok(app.includes('const editorScopes = editorScopeOptions(chunkReady, editorChunkLabel);'), 'the options come from the pure module');
-  assert.ok(app.includes('scopeOptions={scopeOptions}'), 'the editor receives those options');
-  assert.ok(app.includes('editorScopes.some((o) => o.value === editorScope)'), 'an open scope that disappears stays offered');
+  assert.ok(app.includes('scopeParts={scopeParts}'), 'the editor receives the part buttons');
+  assert.ok(app.includes('scopeButtonParts(chunkReady)'), 'the button list comes from the pure module');
 });
 
 test('the reader head has one edit-title and no partial-scope note', () => {

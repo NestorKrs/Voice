@@ -15,7 +15,6 @@ export function ChunkSizeCard({ chunkInput, setChunkInput, lookInput, setLookInp
                 <TextToggle
                   onClick={() => setDailyInput(50)}
                   selected={dailyInput === 50}
-                  title="50 requests per day"
                   ariaLabel="50 requests per day"
                 >
                   50
@@ -23,7 +22,6 @@ export function ChunkSizeCard({ chunkInput, setChunkInput, lookInput, setLookInp
                 <TextToggle
                   onClick={() => setDailyInput(1000)}
                   selected={dailyInput === 1000}
-                  title="1000 requests per day (needs $10 lifetime credit)"
                   ariaLabel="1000 requests per day"
                 >
                   1000

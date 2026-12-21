@@ -28,9 +28,10 @@ test('MixerPanel is rendered exactly once and not inside the library branch', ()
 
 test('the Script tab in the reader head closes both modes', () => {
   assert.ok(!app.includes('mixerOpen ? closeMixer'), 'the reader head must not bind a mode Close');
-  const scriptAt = app.indexOf('title="Back to the script"');
-  assert.ok(scriptAt !== -1, 'the Script tab is missing');
-  const around = app.slice(scriptAt - 200, scriptAt + 600);
+  assert.ok(!app.includes('title="Back to the script"'), 'the Script tab has no title');
+  const scriptAt = app.indexOf("switchStudio('script')");
+  assert.ok(scriptAt > -1, 'the Script tab is missing');
+  const around = app.slice(Math.max(0, scriptAt - 800), scriptAt + 800);
   const switchStudio = app.slice(app.indexOf('const switchStudio ='), app.indexOf('return (', app.indexOf('const switchStudio =')));
   assert.ok(around.includes("switchStudio('script')"), 'the Script tab goes through switchStudio');
   assert.ok(switchStudio.includes('if (mixerOpen) closeMixer();') && switchStudio.includes('if (editorOpen) closeClipEditor();'), 'switchStudio closes both modes');

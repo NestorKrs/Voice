@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 
-const selectLine = panel.split('\n').find((l) => l.includes('aria-label="Voice source"'));
+const buttonsLine = panel.split('\n').find((l) => l.includes('<ChunkStrip options={scopeOptions}'));
 
-test('the scope select is found', () => {
-  assert.ok(selectLine, 'expected the Voice source select');
+test('the part buttons are found', () => {
+  assert.ok(buttonsLine, 'expected the Voice parts button row');
 });
 
-test('the select value is bound to the scope state', () => {
-  assert.match(selectLine, /value=\{scope\}/);
-  assert.match(selectLine, /onChange=\{\(e\) => onScopeChange\(e\.target\.value\)\}/);
+test('the buttons are bound to the scope state', () => {
+  assert.match(buttonsLine, /value=\{scope\}/);
+  assert.match(buttonsLine, /onSelect=\{onScopeChange\}/);
 });
 
 test('a request counter ref exists and is compared before applying a response', () => {
@@ -29,10 +29,10 @@ test('the failure path restores the previous scope id', () => {
   assert.match(catchBlock, /showStatus\(e\.message, true\)/);
 });
 
-test('the one-option title is exact and the select has no busy guard', () => {
-  assert.ok(panel.includes('Only one voice source is available.'), 'expected the exact title');
-  assert.match(selectLine, /disabled=\{scopeOptions\.length <= 1\}/);
-  assert.equal(/disabled=\{busy \|\| reading\}/.test(selectLine), false, 'the busy/reading guard must be gone');
+test('the dropdown is gone and the buttons have no busy guard', () => {
+  assert.ok(!panel.includes('aria-label="Voice source"'), 'the old select is gone');
+  assert.ok(!panel.includes('Only one voice source is available.'), 'the old one-option title is gone');
+  assert.equal(/disabled=\{[^}]*busy[^}]*\}/.test(buttonsLine), false, 'the buttons have no busy guard');
 });
 
 test('the loading voice line is shown while a load runs', () => {

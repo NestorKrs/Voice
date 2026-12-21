@@ -26,12 +26,12 @@ test('renderMix receives sfx only through the conditional list built from commit
   assert.equal(body.includes('sfxPreview'), false, 'export must never read the drag preview');
 });
 
-test('the four download titles and the Save cancelled branch are unchanged', () => {
+test('the four download titles are gone', () => {
   assert.ok(panel.includes("'No voice audio to mix.'"));
   assert.ok(panel.includes("'Load a music file first.'"));
   assert.ok(panel.includes("'Mixing...'"));
-  assert.ok(panel.includes("'Download the mix as WAV'"));
-  assert.ok(panel.includes("'Download the mix as MP3'"));
+  assert.ok(!panel.includes("'Download the mix as WAV'"), 'old WAV title is gone');
+  assert.ok(!panel.includes("'Download the mix as MP3'"), 'old MP3 title is gone');
   assert.ok(handler().includes('ok === null'));
 });
 

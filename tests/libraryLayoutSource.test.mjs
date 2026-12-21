@@ -113,7 +113,7 @@ test('Settings has a Tag library card after Projects and before the sticky foote
   assert.equal((tagLibraryCard.match(/settings-row/g) || []).length, 2, 'only the input row and the buttons row after the title');
   assert.ok(tagLibraryCard.includes('>Save</button>'), 'card has Save');
   assert.ok(tagLibraryCard.includes('>Reset</button>'), 'card has Reset');
-  assert.ok(tagLibraryCard.includes('Already using the default location.'), 'Reset carries the exact disabled title');
+  assert.ok(tagLibraryCard.includes('Already default'), 'Reset carries the exact disabled title');
   assert.ok(tagLibraryCard.includes('onClick={handleLibraryRootSave}'), 'Save uses the root save handler');
   assert.ok(tagLibraryCard.includes('onClick={handleLibraryRootReset}'), 'Reset uses the root reset handler');
   assert.match(app, /withLibraryRoot\(storage\.getItem\('voice\.library'\)/, 'the handlers read-modify-write voice.library');

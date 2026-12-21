@@ -14,12 +14,14 @@ test('switchStudio is defined once and handles the three targets', () => {
 });
 
 test('the two segments no longer carry the reciprocal guard and keep their real reasons', () => {
-  const mixerTitle = app.indexOf("title={!mixerOpen ?");
-  const editorTitle = app.indexOf("title={!editorOpen ?");
-  assert.ok(mixerTitle > -1 && editorTitle > -1);
-  assert.ok(!app.slice(mixerTitle, editorTitle).includes('Close the Mixer first.'), 'the Mixer title has no other-mode guard');
-  assert.ok(!app.slice(editorTitle, editorTitle + 900).includes('Close the clip editor first.'), 'the Clip editor title has no other-mode guard');
-  assert.ok(app.slice(mixerTitle, editorTitle).includes('noReadyReason'), 'the Mixer keeps its own reason');
-  assert.ok(app.slice(editorTitle, editorTitle + 900).includes('A download is being prepared.'), 'the Clip editor keeps its download reason');
-  assert.ok(app.slice(editorTitle, editorTitle + 900).includes('works on desktop only'), 'the Clip editor keeps its mobile reason');
+  const mixerAt = app.indexOf("title={!mixerOpen ?");
+  const editorAt = app.indexOf("title={!editorOpen ?");
+  assert.ok(mixerAt > -1 && editorAt > -1);
+  const mixerBlock = app.slice(mixerAt, mixerAt + 900);
+  const editorBlock = app.slice(editorAt, editorAt + 900);
+  assert.ok(!mixerBlock.includes('Close the Mixer first.'), 'the Mixer title has no other-mode guard');
+  assert.ok(!editorBlock.includes('Close the clip editor first.'), 'the Clip editor title has no other-mode guard');
+  assert.ok(mixerBlock.includes('noReadyReason'), 'the Mixer keeps its own reason');
+  assert.ok(editorBlock.includes('Wait for download'), 'the Clip editor keeps its download reason');
+  assert.ok(editorBlock.includes('Desktop only'), 'the Clip editor keeps its mobile reason');
 });

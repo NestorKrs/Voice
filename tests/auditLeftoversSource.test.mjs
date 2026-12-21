@@ -37,7 +37,7 @@ test('3b the text-save effect reports a failure once via a ref', () => {
 
 test('3c the API key input and the footer icon buttons have aria-labels, and Narrate appears once', () => {
   assert.ok(apiKeyCard.includes('className="api-key-input" type="password"') && apiKeyCard.includes('aria-label="API key"'), 'API key input needs aria-label');
-  assert.ok(app.includes('title="Load file (.txt .md)" aria-label="Load file"'), 'Load button needs aria-label');
+  assert.ok(app.includes('title="Load file" aria-label="Load file"'), 'Load button needs aria-label');
   assert.ok(app.includes('title="Clear text" aria-label="Clear text"'), 'Clear button needs aria-label');
   assert.equal(playerBar.split('<span className="start-label">Narrate</span>').length - 1, 1, 'exactly one Narrate label, in the player bar');
   assert.ok(!textIconRow.includes('start-label'), 'TextIconRow must not render the start button');

@@ -32,7 +32,7 @@ test('the source select and Download are in mixer-head-group in portal, with no 
   const groupStart = portal.indexOf('mixer-head-group');
   const groupEnd = portal.indexOf('</span>', groupStart);
   const group = portal.slice(groupStart, groupEnd);
-  assert.ok(group.includes('editor-scope-select'), 'group must have the select');
+  assert.ok(group.includes('<ChunkStrip options={scopeOptions}'), 'group must have the part buttons');
   assert.ok(group.includes('>Download</button>'), 'group must have the Download button');
   assert.equal(group.includes('Choose File'), false, 'group must have no Choose File button');
 });

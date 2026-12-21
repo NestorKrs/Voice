@@ -27,16 +27,17 @@ test('the Tag library button render is conditional on editorOpen', () => {
   assert.ok(app.includes('aria-label="Tag library"'), 'the Tag library button still exists for the plain Script view');
 });
 
-test('the head square icon button is absent in both heads', () => {
+test('the clip head carries the four tools and the Mixer head has no square button', () => {
   const clipHead = clipEditor.slice(clipEditor.indexOf('<div className="studio-head-group">'), clipEditor.indexOf('</div>', clipEditor.indexOf('<div className="studio-head-group">')) + 6);
   const mixerHead = mixerPanel.slice(mixerPanel.indexOf('<span className="studio-head-group mixer-head-group">'), mixerPanel.indexOf('</span>', mixerPanel.indexOf('<span className="studio-head-group mixer-head-group">')) + 7);
-  assert.equal(clipHead.includes('icon-btn'), false, 'clip editor head has no square icon button');
+  assert.equal((clipHead.match(/icon-btn edit-tool/g) || []).length, 4, 'clip editor head has the four tools');
+  assert.ok(clipHead.includes('head-btn'), 'clip editor head has Download and SRT');
   assert.equal(mixerHead.includes('icon-btn'), false, 'Mixer head has no square icon button');
 });
 
-test('the select rule uses the UI font, 13px, 32px height in both heads', () => {
-  const rule = '.studio-head-group select { flex: 0 1 auto; min-width: 0; max-width: 280px; height: 32px; font-family: var(--font-ui); font-size: 13px;';
-  assert.ok(css.includes(rule), 'head select: UI font, 13px, 32px');
+test('the part buttons use the chunk look and the head has no select rule', () => {
+  assert.ok(css.includes('.chunk-seg-selected {'), 'the selected part uses the chunk look');
+  assert.equal((css.match(/\.studio-head-group select \{/g) || []).length, 0, 'no head select rule');
 });
 
 test('the stats string uses parts', () => {

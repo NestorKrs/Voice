@@ -37,15 +37,15 @@ test('the clip editor and Mixer heads carry the edit-title and the library head 
   assert.ok(!clipHead.includes('text-panel-collapse') && !mixerHead.includes('text-panel-collapse'), 'no collapse square in the editor portals');
 });
 
-test('both editor heads list the scope dropdown, Download and SRT in that order', () => {
-  const ceSelect = clipHead.indexOf('aria-label="Audio to edit"');
+test('both editor heads list the tools, Download and SRT in that order', () => {
+  const ceTools = clipHead.indexOf('aria-label="Loop clips"');
   const ceDownload = clipHead.indexOf('>Download</button>');
   const ceSrt = clipHead.indexOf('>SRT</button>');
-  assert.ok(ceSelect > -1 && ceDownload > ceSelect && ceSrt > ceDownload, 'clip editor order: dropdown, Download, SRT');
-  const mpSelect = mixerHead.indexOf('aria-label="Voice source"');
+  assert.ok(ceTools > -1 && ceDownload > ceTools && ceSrt > ceDownload, 'clip editor order: tools, Download, SRT');
+  const mpButtons = mixerHead.indexOf('<ChunkStrip options={scopeOptions}');
   const mpDownload = mixerHead.indexOf('>Download</button>');
   const mpSrt = mixerHead.indexOf('>SRT</button>');
-  assert.ok(mpSelect > -1 && mpDownload > mpSelect && mpSrt > mpDownload, 'Mixer order: dropdown, Download, SRT');
+  assert.ok(mpButtons > -1 && mpDownload > mpButtons && mpSrt > mpDownload, 'Mixer order: part buttons, Download, SRT');
 });
 
 test('neither editor head has a Send to Mixer button', () => {
@@ -70,8 +70,6 @@ test('the shared head button class, the edit title and the 32px dropdown rules e
   for (const group of ['.studio-head-group', '.mixer-head-group']) {
     const rule = css.split('\n').find((l) => l.includes(group + ' {'));
     assert.ok(rule && rule.includes('gap: 8px'), group + ' must use an 8px gap');
-    const selectRule = css.split('\n').find((l) => l.includes(group + ' select'));
-    assert.ok(selectRule && selectRule.includes('height: 32px') && selectRule.includes('border-radius: var(--radius, 8px)'), group + ' select must be 32px with the radius token');
   }
   assert.equal((clipEditor.match(/className="head-btn"/g) || []).length, 2, 'clip editor has two head-btn buttons: Download and SRT');
   assert.equal((mixerPanel.match(/className="head-btn"/g) || []).length, 2, 'Mixer has two head-btn buttons');

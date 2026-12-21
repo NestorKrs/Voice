@@ -48,7 +48,7 @@ test('the row keeps the same markup, classes, titles and labels', () => {
   for (const mark of [
     'className={`chunk-row ${status} ${isActive ? \'playing\' : \'\'}`}',
     'aria-current={isActive ? \'true\' : undefined}',
-    'title="Jump to this chunk"',
+    'title="Jump to chunk"',
     'className="chunk-bar"',
     'className={`chunk-bar-fill ${status === \'generating\' ? \'generating\' : \'\'}`}',
     'className="chunk-head"',

@@ -8,8 +8,8 @@ const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const topbar = app.slice(app.indexOf('className="topbar"'), app.indexOf('</header>'));
 const mixerTabAt = topbar.indexOf('ref={mixerTabRef}');
 const editorTabAt = topbar.indexOf('ref={editorTabRef}');
-const mixerHalf = topbar.slice(mixerTabAt, editorTabAt);
-const editorHalf = topbar.slice(editorTabAt);
+const mixerHalf = topbar.slice(mixerTabAt, mixerTabAt + 900);
+const editorHalf = topbar.slice(editorTabAt, editorTabAt + 1200);
 
 test('the Editor card is gone from the front page', () => {
   assert.equal(app.includes('reader-card-edit'), false, 'no reader-card-edit markup remains');
@@ -45,10 +45,11 @@ test('the Mixer half uses the switch handler and keeps its title', () => {
   assert.ok(app.includes("if (editorOpen) closeClipEditor();"), 'switching from the editor closes it first');
   assert.ok(app.includes('openMixer(true)'), 'switching opens the Mixer through openMixer');
   assert.ok(!mixerHalf.includes('disabled='), 'the switcher has no disabled halves');
-  assert.ok(mixerHalf.includes("'Stop playback first.'"), 'the Mixer half keeps the playing title');
+  assert.ok(mixerHalf.includes("'Stop playback first'"), 'the Mixer half keeps the playing title');
   assert.ok(mixerHalf.includes('editorScopes.length === 0 ? noReadyReason'), 'the Mixer half keeps the no-ready title');
-  assert.ok(mixerHalf.includes("'Open the Mixer to put music under the voice'"), 'the Mixer half keeps its open title');
-  assert.ok(app.includes('title="Back to the script"'), 'the Script tab is present');
+  assert.ok(!mixerHalf.includes("'Open the Mixer to put music under the voice'"), 'the Mixer open title is gone');
+  assert.ok(!mixerHalf.includes("'Wait for download'"), 'the Mixer half has no download reason');
+  assert.ok(!app.includes('title="Back to the script"'), 'the Script tab has no title');
 });
 
 test('the Clip editor half uses the switch handler and keeps its title', () => {
@@ -57,10 +58,10 @@ test('the Clip editor half uses the switch handler and keeps its title', () => {
   assert.ok(app.includes('openClipEditor()'), 'switching opens the Clip editor through openClipEditor');
   assert.ok(!editorHalf.includes('disabled='), 'the switcher has no disabled halves');
   assert.ok(editorHalf.includes('zipRunning || joinedRunning'), 'the download reason stays on the Clip editor half');
-  assert.ok(editorHalf.includes("'The clip editor works on desktop only (window wider than 768px).'"), 'the Clip editor half keeps the phone title');
-  assert.ok(editorHalf.includes("'A download is being prepared.'"), 'the Clip editor half keeps the download title');
-  assert.ok(editorHalf.includes("'Open the clip editor to cut the audio into separate clips'"), 'the Clip editor half keeps its open title');
-  assert.ok(app.includes('title="Back to the script"'), 'the Script tab is present');
+  assert.ok(editorHalf.includes("'Desktop only'"), 'the Clip editor half keeps the phone reason');
+  assert.ok(editorHalf.includes("'Wait for download'"), 'the Clip editor half keeps the download reason');
+  assert.ok(!editorHalf.includes("'Open the clip editor to cut the audio into separate clips'"), 'the Clip editor open title is gone');
+  assert.ok(!app.includes('title="Back to the script"'), 'the Script tab has no title');
 });
 
 test('clicking either half with the Tag library open closes it first', () => {

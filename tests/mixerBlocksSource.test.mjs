@@ -9,8 +9,7 @@ const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const editor = readFileSync(new URL('../src/ClipEditor.jsx', import.meta.url), 'utf8');
 
 test('Mixer offers a Clips (n) source option and loads it through the arrange path', () => {
-  assert.ok(panel.includes('Clips ({pushedClips.length})'), 'the option must show the clip count');
-  assert.ok(panel.includes("value=\"clips\""), 'the option value must be clips');
+  assert.ok(app.includes("value: 'clips', label: 'Clips ('"), 'App passes the Clips option with the count');
   assert.ok(panel.includes("if (value === 'clips') { loadClipsVoice(); return; }"), 'choosing Clips must load the arranged voice');
   assert.ok(panel.includes('arrangeClips'), 'arrangeClips must be used');
   assert.ok(panel.includes('arrangedSeconds'), 'arrangedSeconds must be used');

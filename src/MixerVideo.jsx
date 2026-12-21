@@ -179,7 +179,7 @@ export function MixerVideo({
         {url && stripActive ? (
           <div
             className={'mixer-video-strip' + (stripActive ? ' mixer-video-strip-dragging' : '')}
-            title="Drag to move the video start. Double-click to reset."
+            title="Move video"
             onPointerDown={onStripPointerDown}
             onPointerMove={onStripPointerMove}
             onPointerUp={onStripPointerUp}

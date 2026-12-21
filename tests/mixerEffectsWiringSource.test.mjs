@@ -27,5 +27,5 @@ test('the Duck control stays switchable and carries its title', () => {
   const duck = panel.slice(panel.lastIndexOf('<button', duckAt), panel.indexOf('</button>', duckAt) + '</button>'.length);
   assert.ok(!duck.includes('disabled'), 'Duck button must not be disabled when it is on');
   assert.ok(!panel.includes('Not available in the live preview yet.'), 'the old not-available title is gone');
-  assert.ok(panel.includes('title="Duck the music under the voice"'), 'expected the constant Duck title');
+  assert.ok(panel.includes('title="Duck"'), 'expected the constant Duck title');
 });

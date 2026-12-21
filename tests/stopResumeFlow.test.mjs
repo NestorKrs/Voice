@@ -167,8 +167,8 @@ test('App.jsx chunk-note shows the stop hint for cancelled and no longer suppres
 
 test('App.jsx provider title uses the stop wording and press Cancel is gone from src', () => {
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-  assert.ok(app.includes("title={switchLocked ? 'Wait for the request or press Stop on the part.'"), 'the provider dropdown title is updated');
-  assert.ok(app.includes('Wait for the request or press Stop on the part.'), 'the new title text is in App.jsx');
+  assert.ok(app.includes("title={switchLocked ? 'Wait for Stop'"), 'the provider dropdown title is updated');
+  assert.ok(app.includes("Wait for Stop'"), 'the new title text is in App.jsx');
   assert.ok(!allSrc.includes('press Cancel'), 'press Cancel appears nowhere in src');
 });
 

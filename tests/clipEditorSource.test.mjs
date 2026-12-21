@@ -41,15 +41,15 @@ test('the reader panel head has no mode close button, only the Tag library Close
   assert.ok(!source.includes('Close editor'));
 });
 
-test('the timer sits above the waveform and every tool sits below it', () => {
+test('the timer sits above the waveform and the tools are in the head', () => {
   const timeRow = source.indexOf('className="clip-time-row"');
   const wave = source.indexOf('className={`clip-wave');
-  const transport = source.indexOf('className="clip-transport"');
-  const left = source.indexOf('className="transport-side transport-left"');
-  assert.ok(timeRow > -1 && wave > -1 && transport > -1 && left > -1);
+  const head = source.indexOf('<div className="studio-head-group">');
+  const loop = source.indexOf('aria-label="Loop clips"', head);
+  assert.ok(timeRow > -1 && wave > -1 && head > -1 && loop > head);
   assert.ok(timeRow < wave, 'the timer row is above the waveform');
-  assert.ok(wave < transport, 'the transport row is below the waveform');
-  assert.ok(transport < left, 'the tool buttons sit below the waveform');
+  assert.ok(loop < wave, 'the tools are above the waveform');
+  assert.ok(!source.includes('clip-transport'), 'the empty transport row is gone');
   assert.ok(!source.includes('transport-center'), 'no portalled transport centre below the lane');
   assert.ok(!source.includes('transport-right'), 'no portalled volume below the lane');
   assert.ok(!source.includes('clip-volume-slot'), 'the volume slot below the lane is gone');
@@ -111,7 +111,8 @@ test('ClipEditor has no shortcut hint footer or restore note', () => {
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('App.css has the editor width override and centred transport', () => {
-  assert.ok(css.includes('.app.editor-mode .columns { grid-template-columns: var(--script-w) 12px minmax(0, 1fr); }'));
+  assert.ok(css.includes('.app.editor-mode .columns { grid-template-columns: var(--script-w) 12px var(--editor-w); }'));
+  assert.ok(css.includes('.app.editor-mode .columns.editor-first { grid-template-columns: var(--editor-w) 12px var(--script-w); }'));
   assert.ok(!css.includes('rgba(255, 111, 111, 0.10)'));
   assert.ok(!css.includes('.clip-hint'));
   assert.ok(css.includes('.clip-transport { display: flex; align-items: center; gap: 8px; padding: 4px 0; }'));
@@ -178,13 +179,11 @@ test('ClipEditor wires the loop toggle and looping rows', () => {
 });
 
 test('ClipEditor has per-clip selection toggles and no old fade UI', () => {
-  assert.ok(!source.includes('Fade in'));
-  assert.ok(!source.includes('Fade out'));
   assert.ok(!source.includes('aria-label="Apply fades to"'));
   assert.ok(!source.includes('fadeClips'));
   assert.ok(!source.includes('fadeScope'));
   assert.ok(!source.includes('fadeOn'));
-  assert.ok(source.includes('Select clips in the list first'));
+  assert.ok(source.includes('No clips selected'));
   assert.ok(source.includes('Selected: '), 'the select row shows n/N as plain dim text');
   assert.ok(source.includes('>Select all<'), 'the Select all label sits in front of the toggle');
   assert.ok(source.includes('clip-select'));
@@ -248,7 +247,7 @@ test('marker selection and delete are wired', () => {
   assert.ok(source.includes("event.code === 'Delete'"));
   assert.ok(source.includes('setSelectedMarker(index)'));
   assert.ok(source.includes('selectedMarker !== null'));
-  assert.ok(source.includes("'Select a cut first, or move the playhead within 0.25 s of one'"));
+  assert.ok(source.includes("'No cut selected'"));
   assert.ok(source.includes('setSelectedMarker(null)'));
   assert.ok(source.includes('}, [playStatus, playPos, rate, selectedMarker]);'));
 });
@@ -606,9 +605,9 @@ test('each clip row has a hover trash button with an inline confirm in its own c
   const trash = source.indexOf('className="icon-btn clip-delete"');
   const trashButton = source.slice(trash, source.indexOf('</button>', trash));
   assert.ok(trashButton.includes("aria-label={'Remove clip ' + (segment.index + 1)}"), 'the button names its clip');
-  assert.ok(trashButton.includes('Only one clip: no cuts to remove'), 'the one-clip case gives the exact reason');
-  assert.ok(trashButton.includes("Remove this clip's cut (its audio joins the "), 'the title names the join direction');
-  assert.ok(trashButton.includes("'next' : 'previous'"), 'clip 1 joins the next clip and the rest join the previous one');
+  assert.ok(trashButton.includes("'Only one clip'"), 'the one-clip case gives the exact reason');
+  assert.ok(trashButton.includes("'Remove cut'"), 'the title names the action');
+  assert.ok(source.includes("Remove this clip's cut") === false, 'the long join title is gone');
   assert.ok(trashButton.includes('disabled={clipSegments.length === 1}'), 'a single clip disables the icon');
   assert.ok(trashButton.includes('onClick={() => startConfirm(segment.index)}'), 'clicking opens the confirmation');
   assert.ok(trashButton.includes('width="18" height="18"'), 'the trash matches the row download icon size');
@@ -646,16 +645,18 @@ test('clip deletion reuses marker deletion and cancels on Escape, timeout or an 
   assert.ok(source.split('if (confirmTimerRef.current !== null) clearTimeout(confirmTimerRef.current);').length - 1 >= 1, 'the pending timer is replaced when a new row confirms');
 });
 
-test('the scope dropdown sits beside Download and the wave group starts higher', () => {
+test('the part buttons sit at the bottom left and the old dropdown is gone', () => {
   const head = source.indexOf('<div className="studio-head-group">');
-  const select = source.indexOf('aria-label="Audio to edit"', head);
-  const button = source.indexOf('>Download</button>', head);
-  assert.ok(head > -1 && select > head && button > select, 'the dropdown is left of the download button in the head slot');
-  assert.ok(source.includes('value={scopeValue}') && source.includes('onScopeChange(event.target.value)') && source.includes('{scopeOptions.map('), 'the moved select keeps the whole-text/chunk options');
+  const loop = source.indexOf('aria-label="Loop clips"', head);
+  const download = source.indexOf('>Download</button>', head);
+  assert.ok(head > -1 && loop > head && download > loop, 'the tools precede Download in the head slot');
+  const row = source.indexOf('className="clip-scope-row"');
+  const now = source.indexOf('className="clip-now"');
+  assert.ok(row > -1 && now > row, 'the part row sits above the status line');
+  assert.ok(source.includes('<ChunkStrip options={scopeParts}'), 'the row uses the part buttons');
+  assert.ok(!source.includes('aria-label="Audio to edit"'), 'the old dropdown is gone');
   assert.ok(!source.includes('clip-editor-head'), 'the old editor head row is gone');
-  assert.ok(css.includes('.studio-head-group { display: inline-flex; align-items: center; gap: 8px; flex: none; white-space: nowrap; }'), 'a gap separates the two controls');
-  assert.ok(css.includes('.studio-head-group select { flex: 0 1 auto; min-width: 0; max-width: 280px; height: 32px; font-family: var(--font-ui); font-size: 13px; border-radius: var(--radius, 8px); white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }'), 'the dropdown uses the UI font, 13px, 32px height');
-  assert.ok(css.includes('gap: 4px; padding: 0 12px 12px; }'), 'the top padding and row gap above the wave are reduced');
+  assert.ok(css.includes('.clip-scope-row {'), 'the scope row has its own rule');
   assert.ok(!css.includes('.clip-count {') && !css.includes('.clip-visible {') && !css.includes('.clip-editor-head {'), 'the removed rows leave no dead CSS');
   assert.ok(css.includes('.clip-time-row { display: grid;'), 'the timer row stays above the wave');
 });

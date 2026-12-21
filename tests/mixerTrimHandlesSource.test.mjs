@@ -52,7 +52,7 @@ test('the trim commit happens in the pointer up handler, not in pointermove', ()
 });
 
 test('the handle title exists', () => {
-  assert.ok(panel.includes('title="Drag to crop the music"'));
+  assert.ok(panel.includes('title="Crop"'));
 });
 
 test('the CSS has the col-resize cursor on the handles', () => {

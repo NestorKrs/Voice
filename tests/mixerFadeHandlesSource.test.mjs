@@ -7,8 +7,8 @@ const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 
 test('both fade handles exist with their titles', () => {
-  assert.ok(panel.includes('title="Drag to set the fade in"'));
-  assert.ok(panel.includes('title="Drag to set the fade out"'));
+  assert.ok(panel.includes('title="Fade in"'));
+  assert.ok(panel.includes('title="Fade out"'));
 });
 
 test('the fade commit writes the same two param keys', () => {

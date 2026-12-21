@@ -178,7 +178,7 @@ test('Undo, Redo and Zoom are on the controlRef handle, not in the row under all
 });
 
 test('lane Duck is wired through master gain and the duck envelope; the SFX loop button is gone', () => {
-  assert.ok(panel.includes('title="Duck the effects under the voice"'));
+  assert.ok(panel.includes('title="Duck"'));
   assert.equal(panel.includes('title="Loop the effects until the end of the voice"'), false, 'the SFX loop button must be gone');
   assert.ok(panel.includes('gain: record.gain * sfxMasterGain'));
   assert.ok(panel.includes('loop: record.loop'));

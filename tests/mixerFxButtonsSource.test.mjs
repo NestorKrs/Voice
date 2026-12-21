@@ -24,8 +24,8 @@ test('both buttons exist with aria-pressed and the exact titles', () => {
   const loop = buttonSlice('Loop the music until the end of the voice');
   assert.ok(duck.includes('aria-pressed={Boolean(params.duck)}'), 'duck pressed state');
   assert.ok(loop.includes('aria-pressed={Boolean(params.loop)}'), 'loop pressed state');
-  assert.ok(duck.includes('title="Duck the music under the voice"'), 'duck title');
-  assert.ok(loop.includes('title="Loop the music until the end of the voice"'), 'loop title');
+  assert.ok(duck.includes('title="Duck"'), 'duck title');
+  assert.ok(loop.includes('title="Loop"'), 'loop title');
 });
 
 test('both buttons carry the highlighted-state class driven by their param', () => {

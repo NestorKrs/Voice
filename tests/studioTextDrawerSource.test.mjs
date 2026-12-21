@@ -32,8 +32,7 @@ test('studioTextOpen is declared once and set only by the two tab branches and t
   assert.ok(switchStudio.includes('setStudioTextOpen(true);') && switchStudio.includes('closeMixer()') && switchStudio.includes('openClipEditor()'), 'Mix-to-Clips branch does not reset to on');
   assert.ok(switchStudio.includes('setStudioTextOpen(false);') && switchStudio.includes('closeClipEditor()') && switchStudio.includes('openMixer(true)'), 'Clips-to-Mix branch does not reset to off');
   assert.ok(switchStudio.includes('if (mixerOpen) closeMixer();') && switchStudio.includes('if (editorOpen) closeClipEditor();') && switchStudio.includes('setStudioTextOpen(true);'), 'Script branch closes both and resets to on');
-  assert.ok(app.includes('setTextLayout('), 'chevron handler missing the text layout update');
-  assert.ok(app.includes('setTextLayout({ open })'), 'chevron handler must set only the open flag');
+  assert.ok(!app.includes('textLayout'), 'the unused text layout state is gone');
   assert.equal(app.includes("'36px 12px minmax(0, 1fr)'"), false, 'the old collapsed columns value is gone');
   assert.ok(app.includes('setStudioTextOpen(open)'), 'chevron handler missing the open flag update');
 });
@@ -42,13 +41,13 @@ test('the app root carries the drawer class only in the Clip editor with the dra
   assert.ok(app.includes('editorOpen && studioTextOpen ? "text-drawer-open"'), 'root class condition missing');
 });
 
-test('the clip editor drawer width uses .app.editor-mode .columns with --script-w and a swapped-order variant', () => {
+test('the clip editor drawer width uses the split variables and the editor-first class', () => {
   const rule = (sel) => css.split('\n').find((l) => l.startsWith(sel + ' {')) || '';
   assert.ok(css.includes('.app.editor-mode .columns {'), 'missing the clip editor template');
   const drawer = rule('.app.editor-mode .columns');
-  assert.ok(drawer.includes('var(--script-w)') && drawer.includes('minmax(0, 1fr)'), drawer);
-  const swapped = rule('.app.editor-mode .columns:has(.reader-panel[style*="grid-column: 1"])');
-  assert.ok(swapped.includes('minmax(0, 1fr) 12px var(--script-w)'), swapped);
+  assert.ok(drawer.includes('var(--script-w)') && drawer.includes('var(--editor-w)'), drawer);
+  const swapped = rule('.app.editor-mode .columns.editor-first');
+  assert.ok(swapped.includes('var(--editor-w)') && swapped.includes('var(--script-w)'), swapped);
   assert.ok(css.includes('.columns:has(.app.text-drawer-open) > .text-panel { display: flex; }'), 'missing the rule that brings the Text panel back');
 });
 

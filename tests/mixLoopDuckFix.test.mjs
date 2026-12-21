@@ -34,7 +34,7 @@ test('regression: the Duck button is not disabled when on and the old title is g
   const duck = panel.slice(panel.lastIndexOf('<button', duckAt), panel.indexOf('</button>', duckAt) + '</button>'.length);
   assert.ok(!duck.includes('disabled'), 'Duck button must stay enabled so it can be switched off');
   assert.ok(!panel.includes('Not available in the live preview yet.'), 'the not-available title is gone');
-  assert.ok(panel.includes('title="Duck the music under the voice"'), 'expected the constant Duck title');
+  assert.ok(panel.includes('title="Duck"'), 'expected the constant Duck title');
 });
 
 test('characterization: loop on with a negative offset wraps by modulo', () => {

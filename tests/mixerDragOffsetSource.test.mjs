@@ -25,7 +25,7 @@ test('the drag offset uses edgeCropMove for left-edge clamp and rounds to 0.01 s
 
 test('double-click resets the offset and the strip carries the title', () => {
   assert.ok(panel.includes('const onMusicDoubleClick = (event) => {'), 'the double-click handler must exist');
-  assert.ok(panel.includes('Drag to move the music: right starts it later, left starts it earlier. Double-click to reset.'), 'the title string must exist');
+  assert.ok(panel.includes('Move music'), 'the title string must exist');
 });
 
 test('no Offset slider markup remains', () => {

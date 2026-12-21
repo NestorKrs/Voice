@@ -28,7 +28,7 @@ test('portrait pins the dock to the lanes height and caps the width at the fille
 
 test('the portrait size slider is disabled with its reason and the dock class beats the narrow cap', () => {
   assert.ok(panel.includes('disabled={portraitVideo}'), 'slider disabled for portrait');
-  assert.ok(panel.includes('Portrait video is sized to the lane height.'), 'disabled reason');
+  assert.ok(panel.includes('Portrait fixed'), 'disabled reason');
   assert.ok(panel.includes('mixer-video-dock-portrait'), 'portrait dock class');
   const ruleAt = css.indexOf('.mixer-video-dock.mixer-video-dock-portrait');
   assert.ok(ruleAt > -1, 'portrait dock CSS rule exists');

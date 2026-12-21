@@ -4,6 +4,10 @@ export const MID_MIN_PX = 0;
 export const MID_MAX_PCT = 0;
 export const DEFAULT_WIDTHS = { left: 33.33, right: 66.67 };
 export const WIDTHS_KEY = 'voice.panelWidths';
+export const EDITOR_MIN_PX = 960;
+export const SCRIPT_MIN_PX = 280;
+export const HANDLE_PX = 12;
+export const COLLAPSED_SCRIPT_PX = 32;
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
@@ -47,6 +51,25 @@ const fmt = (n) => String(Number(n.toFixed(3)));
 
 export function columnsTemplate(w) {
   return 'minmax(0, ' + fmt(w.left) + 'fr) 12px minmax(0, ' + fmt(w.right) + 'fr)';
+}
+
+// Splits the editor-mode width into the Script strip and the Clip editor.
+// The editor keeps EDITOR_MIN_PX while the window fits both minimums; when it
+// does not, the Script strip keeps SCRIPT_MIN_PX and the editor takes the rest.
+// Below SCRIPT_MIN_PX the strip takes what fits so the page never scrolls sideways.
+export function editorSplitWidths(totalPx, savedScriptPx, open = true) {
+  if (!Number.isFinite(totalPx) || totalPx <= 0) return { script: open ? SCRIPT_MIN_PX : COLLAPSED_SCRIPT_PX, editor: 0 };
+  const usable = Math.max(0, Math.round(totalPx) - HANDLE_PX);
+  if (!open) {
+    if (usable >= COLLAPSED_SCRIPT_PX) return { script: COLLAPSED_SCRIPT_PX, editor: usable - COLLAPSED_SCRIPT_PX };
+    return { script: usable, editor: 0 };
+  }
+  if (usable >= SCRIPT_MIN_PX + EDITOR_MIN_PX) {
+    const script = Math.min(Math.max(Math.round(savedScriptPx) || SCRIPT_MIN_PX, SCRIPT_MIN_PX), usable - EDITOR_MIN_PX);
+    return { script, editor: usable - script };
+  }
+  if (usable >= SCRIPT_MIN_PX) return { script: SCRIPT_MIN_PX, editor: usable - SCRIPT_MIN_PX };
+  return { script: usable, editor: 0 };
 }
 
 export function loadWidths(storage) {

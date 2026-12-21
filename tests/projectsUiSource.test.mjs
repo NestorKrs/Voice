@@ -182,11 +182,11 @@ test('the reset drops loaded audio, notes, maps and the scheduler', () => {
 });
 
 test('Recall is disabled while reading and while the clip editor is open', () => {
-  assert.ok(src.includes("'Stop reading to recall a project.'"));
-  assert.ok(src.includes("'Close the clip editor to recall a project.'"));
+  assert.ok(src.includes("'Stop reading first'"));
+  assert.ok(src.includes("'Close editor first'"));
   assert.ok(src.includes("playerState.status === 'playing' || playerState.status === 'paused'"));
   assert.ok(src.includes("schedState.state === 'generating' || schedState.state === 'paused'"));
-  assert.ok(src.includes("editorOpen ? 'Close the clip editor to recall a project.'"));
+  assert.ok(src.includes("editorOpen ? 'Close editor first'"));
 });
 
 test('only Forget all keeps an inline confirmation, and it can be cancelled', () => {
@@ -211,8 +211,8 @@ test('Forget removes only its record and Forget all has an empty-list reason', (
   const forgetBody = between('  const forgetProject = async (record) => {', '  const panelClass = (id, extra) =>');
   assert.ok(forgetBody.includes('removeRecord(projectList, record.id)'));
   assert.ok(forgetBody.includes('store.remove(record.id)'));
-  assert.ok(card.includes('No saved projects to forget.'));
-  assert.ok(card.includes("title={projectList.length ? 'Remove every saved project."));
+  assert.ok(card.includes('Nothing to forget'));
+  assert.ok(card.includes("title={projectList.length ? undefined : 'Nothing to forget'}"));
 });
 
 test('the phone rules wrap rows and keep 44px tap targets', () => {
@@ -273,14 +273,14 @@ test('Clear saves the current text before clearing and keeps all its resets', ()
 });
 
 test('the one New project button is disabled with the exact reason in its title', () => {
-  assert.ok(src.includes("'Stop reading to start a new project.'"));
-  assert.ok(src.includes("'Close the clip editor to start a new project.'"));
+  assert.ok(src.includes("'Stop reading first'"));
+  assert.ok(src.includes("'Close editor first'"));
   assert.ok(src.includes('const newProjectReason = recallWorkBlocked ?'));
-  assert.ok(src.includes("editorOpen ? 'Close the clip editor to start a new project.'"));
+  assert.ok(src.includes("editorOpen ? 'Close editor first'"));
   assert.ok(card.includes('disabled={!!newProjectReason}'));
   assert.ok(newProjectButton.includes('disabled={!!newProjectReason}'));
-  assert.ok(card.includes('title={newProjectReason ||'));
-  assert.ok(card.includes('Stop reading to start a new project.') === false);
+  assert.ok(card.includes('title={newProjectReason || undefined}'));
+  assert.ok(card.includes('Save the current text and start a new project.') === false);
   assert.ok(card.includes('Start a new project.') === false);
 });
 

@@ -44,8 +44,8 @@ test('SVG overlay has pointer-events none, non-scaling-stroke and polygon plus l
 });
 
 test('titles still exist and the live label shows while dragging', () => {
-  assert.ok(panel.includes('title="Drag to set the fade in"'));
-  assert.ok(panel.includes('title="Drag to set the fade out"'));
+  assert.ok(panel.includes('title="Fade in"'));
+  assert.ok(panel.includes('title="Fade out"'));
   assert.ok(panel.includes("'in ' + fadeInLabelMs + ' ms'"));
   assert.ok(panel.includes("'out ' + fadeOutLabelMs + ' ms'"));
   assert.ok(panel.includes('fadeDragSide'));

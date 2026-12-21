@@ -38,5 +38,5 @@ test('the 16px spacing rule exists between the tracks', () => {
 });
 
 test('the music strip carries the exact drag title text', () => {
-  assert.ok(panel.includes('Drag to move the music: right starts it later, left starts it earlier. Double-click to reset.'), 'expected the drag title');
+  assert.ok(panel.includes('Move music'), 'expected the drag title');
 });

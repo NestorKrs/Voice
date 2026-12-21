@@ -15,7 +15,7 @@ test('the SRT export lives in the Mixer header between Download and Close, not i
   assert.equal(m.includes('mixer-video-dock-actions'), false, 'the dock actions row must be gone');
   const downloadAt = m.indexOf('onClick={onDownloadMix}>Download</button>');
   assert.ok(downloadAt > -1, 'the header Download button must exist');
-  const exportAt = m.indexOf('Export the voice captions as an SRT file', downloadAt);
+  const exportAt = m.indexOf('aria-label="Export SRT"', downloadAt);
   assert.ok(exportAt > downloadAt, 'the Export SRT button must follow Download in the header portal');
   assert.ok(exportAt < m.indexOf(', headSlot)', exportAt), 'the Export SRT button must be inside the header portal (before Close in the App head)');
   const dockAt = m.indexOf("className={'mixer-video-dock'");
@@ -24,7 +24,7 @@ test('the SRT export lives in the Mixer header between Download and Close, not i
   const buttonEnd = m.indexOf('</button>', exportAt) + '</button>'.length;
   const button = m.slice(buttonStart, buttonEnd);
   assert.ok(button.includes("disabled={srtReason !== ''}"), 'the SRT button must be disabled by the exact reason');
-  assert.ok(button.includes("title={srtReason !== '' ? srtReason : 'Export the voice captions as an SRT file'}"), 'the disabled title must be the exact reason');
+  assert.ok(button.includes("title={srtReason !== '' ? srtReason : undefined}"), 'the enabled title is gone and the disabled reason is used');
   assert.equal(button.includes('No voice caption to export yet.'), false, 'the old generic reason must be gone');
   assert.ok(button.includes('onClick={onExportVideoSrt}'), 'the SRT button must call the panel handler');
   assert.ok(button.includes('aria-label="Export SRT"'), 'the SRT button must keep Export SRT as its aria-label');

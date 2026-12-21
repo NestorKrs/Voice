@@ -138,7 +138,7 @@ test('the markup renders the bar, the body above it, and inert rows while closed
   assert.ok(lib.includes('onClick={() => onTogglePreview()}'), 'one click toggles the preview');
   assert.ok(!lib.includes('onDoubleClick'), 'no double-click handler');
   assert.ok(lib.includes('onMouseDown'), 'a press selects the row');
-  assert.ok(lib.includes('title="Add as sound effect"'), 'add SFX title');
+  assert.ok(lib.includes('title="Add SFX"'), 'add SFX title');
   assert.ok(lib.includes('title="Add as music"'), 'add music title');
   assert.ok(lib.includes('title="Change folder"'), 'change folder title');
   assert.ok(lib.includes('title="Recent folders"'), 'recent folders title');

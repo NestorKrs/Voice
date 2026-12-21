@@ -20,10 +20,10 @@ test('Download button exists in the head group with the exact titles and no Choo
   assert.ok(mixer.includes("'No voice audio to mix.'"));
   assert.ok(mixer.includes("'Load a music file first.'"));
   assert.ok(mixer.includes("'Mixing...'"));
-  assert.ok(mixer.includes("'Download the mix as WAV'"));
-  assert.ok(mixer.includes("'Download the mix as MP3'"));
+  assert.ok(!mixer.includes("'Download the mix as WAV'"));
+  assert.ok(!mixer.includes("'Download the mix as MP3'"));
   assert.ok(mixer.includes('disabled={Boolean(mixExportDisabledReason)}'));
-  assert.ok(mixer.includes('title={mixExportDisabledReason ||'));
+  assert.ok(mixer.includes('title={mixExportDisabledReason || undefined}'));
   assert.equal(mixer.includes('>Choose File</button>'), false, 'the Choose File button must be gone');
 });
 

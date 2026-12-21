@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.362-beta - 2026-12-22
+- Task 2: panel mode order, collapse, drag cleanup and widths (src/panelWidths.js, App.jsx/App.css, new tests/panelSwitchSource.test.mjs); single fixed switch. Full npm test 2616/0.
+- Task 3: Voice lane header tools and the shared src/scopeParts.js Part buttons (src/ClipEditor.jsx, new scopeParts tests). Full npm test 2616/0.
+- Task 4: src/sentenceCuts.js pure cuts module, applySentenceCuts wiring and new tests/sentenceCuts.test.mjs. Full npm test 2616/0.
+- Task 5: hover hints shortened to at most three words with aria-labels and behaviour kept, new tests/hoverHints.test.mjs and retargeted source tests. Full npm test 2616/0.
+
 ## 0.2.361-beta - 2026-12-21
 - Rejected SFX/Music drops and library/picker adds no longer render an inline warning under the lane: the warning div was an extra grid row in .mixer-lanes that pushed MUSIC down about 140 px; every rejection (wrong type, too large, too long, clip limit) now reports its exact reason only in the bottom status bar and the event log, with unchanged wording. Drop, hidden file picker and AudioLibrary add buttons covered on both lanes. Retargeted four source tests; npm test 2594/0, oxlint clean, browser geometry measured at 1920x1080, 1600x900 and 1366x768.
 

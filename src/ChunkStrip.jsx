@@ -1,6 +1,27 @@
 import { labelFor, labelMode } from './chunkStrip.js';
 
-export default function ChunkStrip({ segments, progress, onSelect, control }) {
+export default function ChunkStrip({ segments, progress, onSelect, control, options, value, label = 'Chunks' }) {
+  if (options) {
+    if (!options || options.length === 0) return null;
+    return (
+      <div className="chunk-strip" role="group" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className={'chunk-seg chunk-seg-part' + (option.value === value ? ' chunk-seg-selected' : '')}
+            disabled={option.disabled}
+            title={option.title}
+            aria-label={option.label}
+            aria-pressed={option.value === value}
+            onClick={() => onSelect(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
   if (!segments || segments.length === 0) return null;
   const mode = labelMode(segments.length);
   const total = segments[segments.length - 1].to + 1;
