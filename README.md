@@ -111,7 +111,7 @@ The clip editor shows a VOICE header column on the left with the label and the t
 - `Enter` — Toggle a folder; play or stop a file preview
 - `Type letters` — Type letters to jump to a file or folder
 - `Double-click` — Play a file preview; toggle a folder
-- `F` — Toggle the folder panel and focus its filter
+- `F` — Open or close the audio library
 - `Ctrl + F` — Focus the text search field
 - `Ctrl + Shift + Space` — Toggle the video full screen (only with a video loaded)
 

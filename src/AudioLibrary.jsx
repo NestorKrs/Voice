@@ -24,6 +24,11 @@ const clockIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" s
 const readPrefs = () => { try { return JSON.parse(window.localStorage.getItem(PREFS_KEY)) || {}; } catch (e) { return {}; } };
 const writePrefs = (prefs) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { /* preferences only */ } };
 const entryFile = async (entry) => (entry.file ? entry.file : entry.handle ? entry.handle.getFile() : null);
+const withDuration = (entry, durationSec) => {
+  const next = { ...entry, durationSec };
+  if (entry.handle) next.handle = entry.handle;
+  return next;
+};
 const HAS_FALLBACK = typeof document !== 'undefined' && 'webkitdirectory' in document.createElement('input');
 
 function drawWave(canvas, peaks, progress) {
@@ -50,7 +55,7 @@ function drawWave(canvas, peaks, progress) {
   if (progress != null) draw(EDITOR_COLORS.wave, progress);
 }
 
-function Row({ entry, selected, progress, used, queue, onSelect, onPreview, onAddSfx, onAddMusic, onDuration, onPeakError }) {
+function Row({ entry, selected, progress, used, queue, lookupEntry, onSelect, onPreview, onAddSfx, onAddMusic, onDuration, onPeakError }) {
   const ref = useRef(null);
   const canvasRef = useRef(null);
   const [peaks, setPeaks] = useState(null);
@@ -72,15 +77,15 @@ function Row({ entry, selected, progress, used, queue, onSelect, onPreview, onAd
   useEffect(() => { if (canvasRef.current) drawWave(canvasRef.current, peaks, progress); }, [peaks, progress]);
   return (
     <div ref={ref} role="option" aria-selected={selected} className={'lib-row' + (selected ? ' is-selected' : '') + (progress != null ? ' is-previewing' : '')}
-      tabIndex={selected ? 0 : -1} onMouseDown={(event) => { event.preventDefault(); onSelect(); }}>
+      tabIndex={selected ? 0 : -1} onMouseDown={(event) => { event.preventDefault(); onSelect(); }} onDoubleClick={() => onPreview()}>
       <button type="button" className="lib-play" title={progress != null ? 'Stop preview' : 'Play preview'} aria-label={progress != null ? 'Stop preview' : 'Play preview'} onClick={onPreview}>{progress != null ? stopIcon : playIcon}</button>
       <canvas ref={canvasRef} className="lib-wave" width={120} height={24} aria-hidden="true" />
       {used ? <span className="lib-used" title={used} aria-label={used} /> : null}
       <span className="lib-name" title={entry.path}>{entry.name}</span>
       <span className="lib-dur">{formatDuration(entry.durationSec)}</span>
       <span className="lib-actions">
-        <button type="button" className="icon-btn lib-add" title="Add as sound effect" aria-label="Add as sound effect" onClick={(event) => { event.stopPropagation(); onAddSfx(); }}>{plusIcon}</button>
-        <button type="button" className="icon-btn lib-add" title="Add as music" aria-label="Add as music" onClick={(event) => { event.stopPropagation(); onAddMusic(); }}>{noteIcon}</button>
+        <button type="button" className="icon-btn lib-add" title="Add as sound effect" aria-label="Add as sound effect" onClick={(event) => { event.stopPropagation(); onAddSfx(); }} onDoubleClick={(event) => event.stopPropagation()}>{plusIcon}</button>
+        <button type="button" className="icon-btn lib-add" title="Add as music" aria-label="Add as music" onClick={(event) => { event.stopPropagation(); onAddMusic(); }} onDoubleClick={(event) => event.stopPropagation()}>{noteIcon}</button>
       </span>
     </div>
   );
@@ -97,6 +102,7 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
   const [sort, setSort] = useState(() => readPrefs().sort || 'Name');
   const [selected, setSelected] = useState(null);
   const [previewId, setPreviewId] = useState(null);
+  const previewIdRef = useRef(null);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
   const fallbackRef = useRef(null);
@@ -109,6 +115,9 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
   const filterInputRef = useRef(null);
   const usage = api.usage || { music: null, sfx: [] };
   const [queue] = useState(() => createPeakQueue({ decode: (entry) => decodePeaks(entry), concurrency: 2 }));
+  const entriesRef = useRef([]);
+  useEffect(() => { entriesRef.current = entries; }, [entries]);
+  const lookupEntry = (id) => entriesRef.current.find((entry) => entry.id === id) || null;
 
   async function decodePeaks(entry) {
     if (entry.size > MAX_WAVE_BYTES) return { peaks: null, durationSec: null };
@@ -143,6 +152,7 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
     if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
     if (urlRef.current) { URL.revokeObjectURL(urlRef.current); urlRef.current = ''; }
     setPreviewId(null);
+    previewIdRef.current = null;
     setProgress(0);
     if (api.onPreview) api.onPreview({ preview: null });
   };
@@ -224,7 +234,7 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
   };
   const addSfxEntry = async (entry) => { const file = await entryFile(entry); if (file) api.addSfx(file); };
   const addMusicEntry = async (entry) => { const file = await entryFile(entry); if (file) api.addMusic(file); };
-  const onDuration = (id, durationSec) => setEntries((prev) => prev.map((entry) => entry.id === id && !Number.isFinite(entry.durationSec) ? { ...entry, durationSec } : entry));
+  const onDuration = (id, durationSec) => setEntries((prev) => prev.map((entry) => entry.id === id && !Number.isFinite(entry.durationSec) ? withDuration(entry, durationSec) : entry));
   const startPreview = async (entry) => {
     const file = await entryFile(entry);
     if (!file) return;
@@ -233,6 +243,7 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
     urlRef.current = url;
     const audio = getAudio();
     audio.src = url;
+    previewIdRef.current = entry.id;
     setPreviewId(entry.id);
     setProgress(0);
     try { await audio.play(); if (api.onPreview) api.onPreview({ preview: entry.id }); }
@@ -294,10 +305,8 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
     </div>
   );
 
-  if (!open) return null;
-
   return (
-    <div className="audio-library" onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onOpenChange(false); } }}>
+    <div className={'audio-library' + (open ? ' is-open' : '')} aria-hidden={!open} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onOpenChange(false); } }}>
       {head}
       {recentsOpen ? (
         <div className="audio-library-recents">
@@ -315,9 +324,13 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
         {!scanning && folderName && filter.trim() && view.rows.length === 0 ? <div className="lib-empty">No files match</div> : null}
         {view.capped ? <div className="lib-capped">Showing the first 500 files</div> : null}
         {view.rows.map((entry) => (
-          <Row key={entry.id} entry={entry} selected={selected === entry.id} progress={previewId === entry.id ? progress : null} queue={queue}
-            onSelect={() => setSelected(entry.id)} onPreview={() => (previewId === entry.id ? stopPreview() : startPreview(entry))}
-            onAddSfx={() => addSfxEntry(entry)} onAddMusic={() => addMusicEntry(entry)}
+          <Row key={entry.id} entry={entry} selected={selected === entry.id} progress={previewId === entry.id ? progress : null} queue={queue} lookupEntry={lookupEntry}
+            onSelect={() => setSelected(entry.id)} onPreview={() => {
+              const live = lookupEntry(entry.id) || entry;
+              if (previewIdRef.current === live.id) stopPreview();
+              else startPreview(live);
+            }}
+            onAddSfx={() => addSfxEntry(lookupEntry(entry.id) || entry)} onAddMusic={() => addMusicEntry(lookupEntry(entry.id) || entry)}
             onDuration={onDuration} onPeakError={(text) => setMessage(text)} used={usedTitles(entry)} />
         ))}
       </div>

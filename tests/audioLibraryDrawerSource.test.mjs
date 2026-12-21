@@ -6,21 +6,29 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const lib = readFileSync(new URL('../src/AudioLibrary.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('the library render is conditional on the open state', () => {
-  assert.ok(panel.includes('{libraryOpen && ('), 'library is conditionally rendered');
+test('the library renders through the parent mount window and animates closed', () => {
+  assert.ok(panel.includes('{libraryRendered && ('), 'library renders while the parent keeps it mounted for the exit');
   assert.ok(!panel.includes('is-collapsed'), 'no collapsed render path');
-  assert.ok(lib.includes('if (!open) return null;'), 'library returns null when closed');
+  assert.ok(!lib.includes('if (!open) return null;'), 'the drawer stays mounted so it can slide out');
+  assert.ok(lib.includes('aria-hidden={!open}'), 'closed drawer is hidden from assistive tech');
+  assert.ok(lib.includes("is-open'"), 'open drawer gets the is-open class');
 });
 
-test('the drawer rule has position absolute, right 12px, bottom 12px, max-height and width min', () => {
+test('the drawer is a bottom sheet that slides up from the panel bottom', () => {
   const at = css.indexOf('.audio-library {');
   assert.ok(at > -1, 'drawer rule exists');
   const block = css.slice(at, css.indexOf('}', at));
   assert.ok(block.includes('position: absolute'), 'drawer is position absolute');
-  assert.ok(block.includes('right: 12px'), 'drawer right 12px');
-  assert.ok(block.includes('bottom: 12px'), 'drawer bottom 12px');
-  assert.ok(block.includes('max-height: min(320px, 55%)'), 'drawer max-height min');
-  assert.ok(block.includes('width: min(380px, 40%)'), 'drawer width min');
+  assert.ok(block.includes('left: 50%'), 'drawer is horizontally centered');
+  assert.ok(block.includes('bottom: 0'), 'drawer sits on the panel bottom');
+  assert.ok(block.includes('translate(-50%, 100%)'), 'drawer starts hidden below the bottom');
+  assert.ok(block.includes('max-height: min(320px, 60%)'), 'drawer max-height min');
+  assert.ok(block.includes('width: min(420px, 92%)'), 'drawer width min');
+  assert.ok(block.includes('border-radius: var(--radius-sm'), 'drawer is only slightly rounded');
+  const open = css.indexOf('.audio-library.is-open {');
+  assert.ok(open > -1, 'open rule exists');
+  const openBlock = css.slice(open, css.indexOf('}', open));
+  assert.ok(openBlock.includes('translate(-50%, 0)'), 'open rule slides up');
 });
 
 test('no grid-template or grid-column rule mentions the library', () => {

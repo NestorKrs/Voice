@@ -29,8 +29,9 @@ test('the audio library drawer is absolutely positioned and the toggle is in the
   assert.ok(libCssAt >= 0, 'the drawer rule exists');
   const libRule = css.slice(libCssAt, css.indexOf('}', libCssAt));
   assert.ok(libRule.includes('position: absolute'), 'the drawer is absolutely positioned');
-  assert.ok(libRule.includes('right: 12px'), 'the drawer is right-aligned');
-  assert.ok(libRule.includes('bottom: 12px'), 'the drawer is bottom-aligned');
+  assert.ok(libRule.includes('left: 50%'), 'the drawer is centered');
+  assert.ok(libRule.includes('bottom: 0'), 'the drawer is bottom-aligned');
+  assert.ok(libRule.includes('translate(-50%, 100%)'), 'the drawer starts hidden below');
   assert.ok(!libRule.includes('flex: 0 0 auto'), 'the drawer does not take a grid column');
   const toggleAt = panel.indexOf('aria-label="Audio library"');
   assert.ok(toggleAt > -1, 'the toggle exists');

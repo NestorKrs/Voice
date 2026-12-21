@@ -119,6 +119,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const plainClickRef = useRef(false);
   const hasSelectionRef = useRef(false);
   useEffect(() => { hasSelectionRef.current = sfxSelectedIds.length > 0 || musicSelected; }, [sfxSelectedIds, musicSelected]);
+  const [libraryRendered, setLibraryRendered] = useState(false);
   useEffect(() => {
     if (libraryOpen) {
       if (audioLibraryRef.current && typeof audioLibraryRef.current.focusFilter === 'function') {
@@ -127,7 +128,27 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     } else {
       libraryToggleRef.current?.focus();
     }
+  }, [libraryOpen, libraryRendered]);
+  useEffect(() => {
+    if (libraryOpen) { setLibraryRendered(true); return undefined; }
+    const timer = setTimeout(() => setLibraryRendered(false), 240);
+    return () => clearTimeout(timer);
   }, [libraryOpen]);
+  useEffect(() => {
+    const onLibraryKeyDown = (event) => {
+      const isF = event.key === 'f' || event.key === 'F';
+      if (!isF || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      const inLibrary = target instanceof HTMLElement && Boolean(target.closest('.audio-library'));
+      const tag = target?.tagName;
+      if (!inLibrary && (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setLibraryOpen((value) => !value);
+    };
+    document.addEventListener('keydown', onLibraryKeyDown, true);
+    return () => document.removeEventListener('keydown', onLibraryKeyDown, true);
+  }, []);
   const [rangeArea, setRangeArea] = useState(null);
   const [videoStripBox, setVideoStripBox] = useState(null);
   const [dockOffset, setDockOffset] = useState(0);
@@ -3542,6 +3563,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   }, [pushedClips, blockOffsets, mixSec]);
 
   return (
+    <div className="mixer-panel-shell">
     <div className="mixer-panel" ref={rootRef} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {headSlot ? createPortal(
         <>
@@ -4031,7 +4053,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         <div className={'mixer-status' + (statusError ? ' mixer-status-error' : '')}>{status}</div>
       </div>
     </div>
-    {libraryOpen && (
+    </div>
+    {libraryRendered && (
       <div className="mixer-library-layer">
         <AudioLibrary ref={audioLibraryRef} api={{ addSfx: (file) => applyEffectFiles([file]), addMusic: (file) => applyMusicFile(file) }} open={libraryOpen} onOpenChange={setLibraryOpen} logEvent={logEvent} />
       </div>

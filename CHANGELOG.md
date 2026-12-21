@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.358-beta - 2026-12-21
+- Mixer audio library fixed and redesigned: rows no longer lose their file handle when a duration arrives (withDuration), play/stop and add use a live entry lookup plus a previewIdRef so the buttons work without a re-render and double-click previews; F toggles the library from a capture-phase handler (works while the filter is focused, skips other inputs) and is listed in the shortcuts catalog and README; the popup is a centered bottom sheet on the panel/player-bar edge that slides up/down with a 240ms exit, 6px radius, app colors, always-visible add buttons; library mount is held open 240ms for the slide-out; tests/audioLibraryDrawerInteraction.test.mjs (5) and retargeted placement assertions in the three drawer tests; npm test 2574/0; browser proof at 1600x900 and 1366x768 (F open/close, slide transform and bottom == panel bottom, play/stop/double-click, add rejection reason).
+
 ## 0.2.357-beta - 2026-12-21
 - Audio library redesigned as a hidden overlay drawer: closed means not rendered, opens outside the Mixer grid flow at bottom-right, compact two-row header, 32px rows, sort-only persistence under voice.mixerLibrary; new tests/audioLibraryDrawerSource.test.mjs; dock tests retargeted; npm test 2569/0.
 

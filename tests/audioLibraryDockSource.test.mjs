@@ -45,10 +45,12 @@ test('the prefs key is read and written inside try and catch, sort only', () => 
 
 test('the drawer styles are present and the dock styles are gone', () => {
   assert.ok(css.includes('.audio-library { position: absolute'), 'drawer is absolutely positioned');
-  assert.ok(css.includes('right: 12px'), 'drawer right 12px');
-  assert.ok(css.includes('bottom: 12px'), 'drawer bottom 12px');
-  assert.ok(css.includes('max-height: min(320px, 55%)'), 'drawer max-height');
-  assert.ok(css.includes('width: min(380px, 40%)'), 'drawer width min');
+  assert.ok(css.includes('left: 50%'), 'drawer is centered');
+  assert.ok(css.includes('bottom: 0'), 'drawer sits on the bottom');
+  assert.ok(css.includes('translate(-50%, 100%)'), 'drawer starts hidden below');
+  assert.ok(css.includes('max-height: min(320px, 60%)'), 'drawer max-height');
+  assert.ok(css.includes('width: min(420px, 92%)'), 'drawer width min');
+  assert.ok(css.includes('.audio-library.is-open'), 'open state rule exists');
   assert.ok(!css.includes('.mixer-browser {'), 'popup CSS gone');
   assert.ok(!css.includes('.mixer-folder-rail'), 'rail CSS gone');
   assert.ok(!css.includes('audio-library { flex: 0 0 auto'), 'old dock flex rule gone');

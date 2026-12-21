@@ -419,6 +419,13 @@ export const SHORTCUT_GROUPS = [
         token: 'library-search',
       },
       {
+        id: 'mixer-audio-library',
+        keys: ['F'],
+        text: 'Open or close the audio library',
+        file: 'src/MixerPanel.jsx',
+        token: "event.key === 'f'",
+      },
+      {
         id: 'mixer-video-fullscreen',
         keys: ['Ctrl', 'Shift', 'Space'],
         text: 'Toggle the video full screen (only with a video loaded)',
