@@ -1,33 +1,34 @@
-# Handoff — Mixer audio library (fix + bottom sheet)
+# Handoff — Audio library shows one row
 
-Status: 0.2.358-beta, 2574/0 after final npm test (10 suites). Counter 1. No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/duck/export or pointer/zoom logic touched.
+Date: 2026-12-21
+Version: 0.2.360-beta (was 0.2.359-beta). Counter 3 — BACKUP DUE.
+No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/duck/export or pointer/zoom logic touched.
 
 ## What was done
-- Root cause fixed in AudioLibrary.jsx: `onDuration` spread dropped the FileSystemFileHandle, so the live entry had no file/handle and play/add silently did nothing. Added a module-level `withDuration` that preserves `handle`, a `previewIdRef` for synchronous toggle state, and a `lookupEntry` that reads the latest entries, so play/stop/add work without a re-render. Row double-click previews; add buttons no longer hide until hover.
-- F shortcut: a capture-phase document keydown in MixerPanel toggles the library, stops propagation, skips modified keys and other text inputs, but still toggles when the library filter has focus (so F can close it). The catalog entry `mixer-audio-library` (F) and the README line were added; plain F was free (Ctrl+F stays search-focus).
-- Drawer redesigned as a centered bottom sheet: `mixer-panel-shell` wrapper, `mixer-library-layer` inset 0 with pointer-events none, `.audio-library` bottom 0 / left 50% / width min(420px,92%) / max-height min(320px,60%) / 6px radius / app colors / shadow, transform translate(-50%,100%) closed and translate(-50%,0) open, visibility hidden when closed. The parent holds it mounted 240ms after close so it slides out, then unmounts (no background scan while closed). Focus returns to the filter on open and the toggle on close.
-- App.css: removed the old right/bottom 12px, radius-lg, pop-shadow and the dead `.mixer-panel.lib-dragging` rule; `.lib-actions` always visible (no opacity 0 / hover reveal); duration no longer hides on hover.
+- src/App.css: .lib-list changed from max-height: min(240px, 34vh) to height: 32px with overflow-y: auto, so the open list is exactly one row high (32px including its separator), flush on the bar, with no empty space above or below the row.
+- src/AudioLibrary.jsx: the open list is one row high and scrollable; one mouse-wheel notch moves exactly one file up/down through a non-passive preventDefault wheel listener on .lib-list only, with delta accumulation (wheelAccum.ref) so small trackpad deltas compose to one row per notch, clamped at the first and last file; ArrowDown/ArrowUp move the selection and scroll it into view (list.scrollTop = selectedIndex * ROW_HEIGHT); changing filter or sort reselects the first result; empty and permission messages render at auto height so they stay fully readable and may be taller than one row; one click still plays/stops; add buttons and drag unchanged. Sort option values name/newest/duration confirmed working against src/audioLibrary.js (untouched): Name -> a tiny.wav, Newest -> d long.wav, Duration -> a tiny.wav (ascending).
+- tests/audioLibraryBarSource.test.mjs: retargeted the list height assertion to height: 32px; added assertions for the non-passive preventDefault wheel listener with clamps, arrow keys, filter/sort first result, and auto height for empty messages.
+- tests/audioLibraryDockSource.test.mjs and tests/audioLibraryDrawerSource.test.mjs: retargeted the list height assertion to height: 32px.
+- package.json 0.2.360-beta, CHANGELOG entry, backup-log Counter 3.
 
 ## Verified
-- npm test: 2574 pass, 0 fail, 10 suites (~24 s), including the new tests/audioLibraryDrawerInteraction.test.mjs (5) and retargeted placement assertions in audioLibraryDrawerSource, audioLibraryDockSource, mixerFolderBesideSource.
-- Browser (playwright + installed Chromium, built /tmp/dist-check, mocked showDirectoryPicker and /speech*, generated WAVs): at 1600x900 F opens the drawer, focuses audio-library-filter, drawer 420x156 with bottom 809 == panel bottom 809; play single click increments plays and shows is-previewing/Stop preview, second click stops (plays stays 1); double-click a second row plays (plays 2, is-previewing); Add as sound effect runs and shows status "Load a voice first." plus log "Mixer effect rejected: Load a voice first."; F close moves the drawer below the panel (transform y ~120, bottom 930 > panelBottom 809) and unmounts after 240ms; reopen via F or the folder icon shows is-open and bottom == panel bottom. At 1366x768 the drawer is 420 wide, bottom 677 == panel bottom 677, above the player bar (top 689). No page errors. The raw both-viewport measurement is /root/outbox/review/voice-0.2.358-audio-library/measure.out (1054 lines) from measure.cjs, which measures 1600x900 and 1366x768 with element heights, scrollHeight vs clientHeight vs innerHeight, and the drawer ancestor chain; key numbers: 1600 drawer 420x123 bottom 809 == panel 809, scrollHeight 121 == clientHeight 121; 1366 drawer 420x123 bottom 677 == panel 677, panel scrollHeight 576 vs clientHeight 564. CLOSED mounted false and PAGEERRORS [] at both.
+- npm test: 2594 pass, 0 fail, 10 suites (raw output teed to /root/outbox/review/voice-0.2.360-audio-library-one-row/npm-test.txt).
+- npx oxlint src: exit 0, no warnings or errors.
+- Build to /tmp/dist-check clean (exit 0, no chunk-size warning).
+- Browser harness at 1920x1080 with 4 injected files (raw output in packet.md / measure.cjs): list height exactly 32px, scrollHeight 128, clientHeight 32; wheel down moves one row per notch (scrollTop 0->32->64->96, rows b->c->d) then clamps at last; wheel up clamps at first (scrollTop 0, row a); centre element always a whole lib-row.
 
 ## Not verified — owner must test live
-- Add as SFX/Music with a voice actually loaded (the probe had no voice, so the app correctly rejected with "Load a voice first."); the add handler runs and reports that reason, but the successful add path was not exercised with a voice.
-- Real OS folder pick / real file handles and real audio output (the probe injects showDirectoryPicker and generated WAVs); real drag/drop untouched.
-- Build/live via the owner's vship (the sandbox build to /tmp/dist-check succeeded; the owner's build and live browser are the final gate).
+- Real OS folder pick and real file handles; real audio output including preview; real drag/drop onto lanes.
+- Build and live app via the owner's vship on the P75 (final gate).
 
-## Known gaps
-- Real audio output and real OS drag are UNPROVEN by design (browser harness uses generated WAV bytes and an injected picker).
-- F no longer types the letter "f" while the library filter has focus (deliberate, so F can close the drawer); F still types in other text inputs.
+## Known bugs
+- None new.
 
 ## Open decisions
 - None.
 
-## Batch 20261221-3 (audio library fix + shortcut)
-- Single task: DONE (this task). No sub-tasks.
+## Next steps in order
+- Owner reviews the diff, runs vship ("<version>: <message>") which runs lint, build and tests, then commits.
 
-## Previous batches
-- 20261221-2 (0.2.357-beta, drawer redesign) and 20261221-1 (0.2.355-beta) remain as recorded.
-
-- No git in the sandbox (.git is not synced); the owner commits from his machine. Nothing outside /workspace/voice was written except the /tmp probes and the review packet under /root/outbox/review/.
+## Files not yet committed
+- src/AudioLibrary.jsx, src/App.css, tests/audioLibraryBarSource.test.mjs, tests/audioLibraryDockSource.test.mjs, tests/audioLibraryDrawerSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/lessons.md; review packet under /root/outbox/review/voice-0.2.360-audio-library-one-row/.
