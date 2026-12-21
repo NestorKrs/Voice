@@ -1,24 +1,39 @@
-# Handoff — Rejected SFX/Music drops no longer move the Mixer lanes
+# Handoff — voice 0.2.362-beta: batch 20261221-4
 
-Date: 2026-12-21
-Version: 0.2.361-beta. Counter 0 (reset by the backup-done message).
-No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/duck/export or pointer/zoom logic touched.
+Date: 2026-12-22
+Version: 0.2.362-beta. Counter 1 (incremented by the bookkeeping message).
+Scope: batch 20261221-4 (six tasks). No scheduler, wiring, speech, player, mix engine, clip-play, trim/fade/loop/duck/export or pointer/zoom logic touched beyond the named panel, lane-header, hover and sentence-cut pipeline.
 
 ## What was done
-- src/MixerPanel.jsx: removed the inline lane warnings rendered as direct children of .mixer-lanes (the SFX warning after the SFX track row, the MUSIC warning after the MUSIC track row). Each warning div was an extra grid row in .mixer-lanes (grid-template-rows minmax(123.2px, 1fr), gap 16px), so a rejection pushed MUSIC down one row (~140 px) and inflated the lanes box until the loop/range buttons sat under the Audio library.
-- Rejection now reports through the bottom status bar and the event log only, with the exact same wording: musicFileRejection / checkEffectAdd / load failures and the voice gate for drop, hidden file picker and AudioLibrary add buttons on both lanes (wrong type, too large, too long, clip limit). Rejected adds change nothing: no clip added, existing music kept, no lane moves or resizes.
-- Removed the now-write-only musicWarning/sfxWarning states and the .mixer-warning rule from src/App.css.
-- tests/mixerMusicDropSource.test.mjs, tests/mixerLayoutFixSource.test.mjs, tests/mixerMusicButtonSource.test.mjs, tests/mixerSfxLaneSource.test.mjs: retargeted to assert no inline lane warning markup remains and the status bar/log carry the reason. tests/mixerEdgeSource.test.mjs: dropped the obsolete setMusicWarning('') assertion.
+- Task 1: docs/panel-clip-diagnosis.md (read-only, 72 lines) with the panel-width, clipping and overlap diagnosis. DONE 0.2.362-beta.
+- Task 2: panel mode order, collapse, drag cleanup, widths and the single fixed switch. DONE 0.2.362-beta.
+- Task 3: Voice lane header tools and the shared src/scopeParts.js Part buttons component. DONE 0.2.362-beta.
+- Task 4: src/sentenceCuts.js pure cuts module, the ClipEditor wiring and its tests. DONE 0.2.362-beta.
+- Task 5: hover hints shortened to at most three words, aria-labels and behaviour kept, tests/hoverHints.test.mjs added, source tests retargeted. DONE 0.2.362-beta.
+- Task 6: docs/handoff.md, docs/clip-editor-handoff.md and docs/lessons.md updated. DONE 0.2.362-beta.
+
+Skipped: none. Halted: none.
 
 ## Verified
-- npm test: 2594 pass, 0 fail, 10 suites.
+- npm test: 2616 pass, 0 fail (final run at 0.2.362-beta after the bookkeeping).
 - npx oxlint src: exit 0, no warnings or errors.
 - Build to /tmp/dist-check clean.
-- Browser harness at 1920x1080, 1600x900 and 1366x768: SFX lane, Music lane and loop button geometry identical before/after dropping .mp4 on the SFX lane and .txt on the Music lane (0 px); .mp4 on the Music lane is routed as video by the pre-existing panel rule (lane top unchanged). A valid .wav still adds to the music lane when a voice is loaded, with no lane movement.
+- Browser: no live browser run for this batch; the owner's vship build and live app are the final gate.
 
 ## Not verified — owner must test live
-- Real OS file pick and real drag/drop onto lanes; real audio output.
+- Panel switch order, collapse, drag cleanup and widths at the three widths; the lane header tools and Part buttons; sentence cuts in the Clip editor; hover labels and the source scanner's coverage.
 - Build and live app via the owner's vship on the P75 (final gate).
+
+## Owner live-test list
+1. Script, Clip editor, Mixer, then back, in several orders, with panels swapped and not swapped: nothing goes blank.
+2. Collapse the Script panel and open it again.
+3. Swap panels in the clip editor: the editor stays wide; narrow the window and check nothing scrolls sideways.
+4. Drag the editor onto the script text, drop, and also cancel with Escape: no highlight stays.
+5. Switch order reads Script, Clip editor, Mixer.
+6. Voice lane header holds the tools, lined up like the Mixer lanes.
+7. Part buttons work in the clip editor and Mixer; "All" joins the parts; no dropdown.
+8. Sentence cut: play across each cut; no word is split.
+9. Hover around the app: hints are short or absent.
 
 ## Known bugs
 - None new.
@@ -30,4 +45,6 @@ No scheduler, wiring, speech, player, mix engine, clip-play, cut/trim/fade/loop/
 - Owner reviews the diff, runs vship ("<version>: <message>") which runs lint, build and tests, then commits.
 
 ## Files not yet committed
-- src/MixerPanel.jsx, src/App.css, tests/mixerMusicDropSource.test.mjs, tests/mixerLayoutFixSource.test.mjs, tests/mixerMusicButtonSource.test.mjs, tests/mixerSfxLaneSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md; review packet under /root/outbox/review/voice-0.2.361-mixer-reject-lane-warning/.
+- src/App.jsx, src/App.css, src/ClipEditor.jsx, src/MixerPanel.jsx, src/ProjectsCard.jsx, src/AudioLibrary.jsx, src/ChunkSizeCard.jsx, src/chunkRow.jsx, src/MixerVideo.jsx, src/PlayerBar.jsx, src/scopeParts.js (new), src/sentenceCuts.js, src/panelWidths.js, src/theme.css (new).
+- tests/audioLibraryBarSource.test.mjs, tests/auditLeftoversSource.test.mjs, tests/chunkRowSource.test.mjs, tests/chunkStripSource.test.mjs, tests/clipEditorGatingSource.test.mjs, tests/clipEditorSource.test.mjs, tests/clipShortMarkSource.test.mjs, tests/clipSrtSentencesSource.test.mjs, tests/editorCleanupSource.test.mjs, tests/editorHeadSource.test.mjs, tests/editorMixerSwitchSource.test.mjs, tests/headerSwitchFrontPageSource.test.mjs, tests/libraryLayoutSource.test.mjs, tests/mixLoopDuckFix.test.mjs, tests/mixerAutoloadSource.test.mjs, tests/mixerBarControlSource.test.mjs, tests/mixerBlocksSource.test.mjs, tests/mixerBrowserSource.test.mjs, tests/mixerDragOffsetSource.test.mjs, tests/mixerEffectsWiringSource.test.mjs, tests/mixerExportSource.test.mjs, tests/mixerFadeHandlesSource.test.mjs, tests/mixerFadeStripSource.test.mjs, tests/mixerFullWidthSource.test.mjs, tests/mixerFxButtonsSource.test.mjs, tests/mixerHeadControlsSource.test.mjs, tests/mixerHeadGroupSource.test.mjs, tests/mixerLayoutSource.test.mjs, tests/mixerPushSource.test.mjs, tests/mixerRangeSource.test.mjs, tests/mixerReadabilitySource.test.mjs, tests/mixerScopeSelectSource.test.mjs, tests/mixerSfxExportSource.test.mjs, tests/mixerSfxLaneSource.test.mjs, tests/mixerShellSource.test.mjs, tests/mixerTrimHandlesSource.test.mjs, tests/mixerVideoPortraitSource.test.mjs, tests/panelSwitchSource.test.mjs (new), tests/panelWidths.test.mjs, tests/projectsUiSource.test.mjs, tests/readerIdleSource.test.mjs, tests/scopeParts.test.mjs (new), tests/scopePartsSource.test.mjs (new), tests/sentenceCuts.test.mjs, tests/srtExportSource.test.mjs, tests/stopResumeFlow.test.mjs, tests/studioSwitchSource.test.mjs, tests/studioTabsSource.test.mjs, tests/studioTextDrawerSource.test.mjs, tests/hoverHints.test.mjs (new).
+- docs/handoff.md, docs/clip-editor-handoff.md, docs/lessons.md, docs/batch.md, docs/panel-clip-diagnosis.md, package.json, CHANGELOG.md, docs/backup-log.md; review packet under /root/outbox/review/20261221-4/.
