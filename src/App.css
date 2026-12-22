@@ -457,6 +457,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: crosshair; }
 .mixer-range-times { padding-left: 4px; padding-bottom: 2px; line-height: 10px; font-size: 10px; font-family: var(--font-mono); white-space: nowrap; color: var(--accent); font-variant-numeric: tabular-nums; }
 .mixer-range-handle { position: absolute; top: 14px; bottom: 0; width: 8px; margin-left: -4px; background: var(--accent); cursor: ew-resize; touch-action: none; z-index: 6; }
+.mixer-range-handle::before { content: ''; position: absolute; top: -14px; bottom: 0; left: -3px; right: -3px; }
 .mixer-range-zoom { position: absolute; top: auto; bottom: 0; height: 18px; padding: 0 6px; font-size: 11px; line-height: 1; background: var(--panel); color: var(--danger); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; z-index: 6; pointer-events: auto; }
 /* Lanes: share the available height equally so all lanes (incl. the bottom VIDEO lane) always fit with none clipped; on tall screens they land at or above 123.2px, on shorter screens they shrink rather than overflow. Gaps stay 16px. */
 .mixer-lanes { --mixer-lane-gap: 16px; --mixer-lane-h: calc((100% - (var(--mixer-lane-count) - 1) * var(--mixer-lane-gap)) / var(--mixer-lane-count)); position: relative; display: grid; grid-template-rows: repeat(var(--mixer-lane-count), var(--mixer-lane-h)); gap: var(--mixer-lane-gap); flex: 1; min-height: 0; overflow: hidden; }
@@ -710,6 +711,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-fadelane-in { top: 0; }
 .clip-fadelane-out { top: 20px; }
 .edit-ruler { position: relative; height: 20px; overflow: hidden; pointer-events: none; box-sizing: border-box; background: rgba(0, 0, 0, 0.35); border-bottom: 1px solid var(--line, #262b32); }
+.edit-ruler.mixer-ruler { pointer-events: auto; }
 .edit-ruler-playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--signal, #ff6f6f); pointer-events: none; display: none; }
 .clip-timeline-grid { display: grid; grid-template-columns: var(--lane-head-w, 200px) minmax(0, 1fr); gap: 0; align-items: start; }
 .clip-lane-left, .clip-lane-right { min-width: 0; }

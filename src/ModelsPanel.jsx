@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { modelDisabledReason, modelInUse, modelVoiceChoices, modelVoiceName, modelShortLabel } from './modelsModel.js';
 
-export default function ModelsPanel({ providers, providerId, voice, kokoroVoices, isBusy, onPick, onClose }) {
+export default function ModelsPanel({ providers, providerId, voice, kokoroVoices, isBusy, onPick }) {
   const [tab, setTab] = useState(providerId);
   const [voiceInput, setVoiceInput] = useState('');
   const [voiceCustom, setVoiceCustom] = useState(false);

@@ -32,7 +32,7 @@ export default function LaneHeader({
           title={muted ? unmuteLabel : muteLabel}
           onClick={onToggleMute}
         >{muted ? muteIcon : unmuteIcon}</button>
-        <div className={'pill-slider mixer-volume' + (muted ? ' mixer-volume-muted' : '')} style={{ '--val': (volumeMax || 1) ? volume / volumeMax : 0 }}>
+        <div className={'pill-slider mixer-volume' + (muted ? ' mixer-volume-muted' : '')} style={{ '--val': volume / (volumeMax || 1) }}>
           <input
             type="range"
             min={volumeMin}

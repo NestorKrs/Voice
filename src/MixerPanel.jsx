@@ -63,7 +63,7 @@ const signedOffsetText = (seconds) => {
 // SFX lane layout constants (shared between render and box-selection)
 const SFX_MAX_ROWS = 2;
 
-export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3', selectedVoice = null, sessionRef = null, chunkTexts = null, pushedClips = [], pushedClipsRate = null, projectId = null, pushedClipsScope = null, mixerFullscreenError = '', onToggleMixerFullscreen = null, onVideoAvailabilityChange = null, cutMarkers = { samples: [], rate: 1 }, scopeValue = null, onScopeChange = null }) {
+export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3', sessionRef = null, chunkTexts = null, pushedClips = [], pushedClipsRate = null, projectId = null, pushedClipsScope = null, mixerFullscreenError = '', onToggleMixerFullscreen = null, onVideoAvailabilityChange = null, cutMarkers = { samples: [], rate: 1 }, scopeValue = null, onScopeChange = null }) {
   // A snapshot written by the previous mount's unmount cleanup is the initial
   // state, never an effect. It is read once and the ref cleared so a later
   // mount cannot inherit it twice.
@@ -3317,7 +3317,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const fadeDragSide = fadePreview && dragRef.current && dragRef.current.kind === 'fade' ? dragRef.current.side : null;
   const fadeInLabelMs = fadePreview ? Math.round(fadePreview.fadeInSec * 10000) / 10 : 0;
   const fadeOutLabelMs = fadePreview ? Math.round(fadePreview.fadeOutSec * 10000) / 10 : 0;
-  const sfxRows = packRows(sfxClips);
 
   blockOffsetsRef.current = blockOffsets;
 

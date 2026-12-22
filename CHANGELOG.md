@@ -1,18 +1,18 @@
 # Changelog
 
+## 0.2.368-beta - 2026-12-22
+- Fix: Mixer range handles — the ruler gets `pointer-events: auto` so handles receive pointer events, and each handle gains a `::before` hit-area inset (-14px top, -3px sides) for reliable dragging; added source test.
+- Cleanup: consolidated duplicate 0.2.365/0.2.366 CHANGELOG headings; simplified LaneHeader volume calc; removed unused ModelsPanel onClose, MixerPanel selectedVoice, and dead sfxRows const; retargeted one source test.
+
 ## 0.2.367-beta - 2026-12-22
 - Fix: Models panel — rows are disabled only while audio is actually playing, provider tabs stay clickable, a pick saves provider and voice under the open tab (a pick was sending an undefined provider id, so every pick landed under Fish), Custom ID confirms through a Confirm button with a non-empty typed ID, the In use mark follows the open tab, and an invalid stored (provider, voice) pair is replaced on load by the provider's default while a typed custom ID is kept; added tests (npm test 2668/0).
 
 ## 0.2.366-beta - 2026-12-22
 - Fix: Mixer fade handles were half outside their clips at 0/100% fades and clipped by the clip's overflow hidden; they are clamped inside the clip (5px inset for the 10px SFX square, 6px for the 12px music square) and music fade geometry is block-relative for offset/trimmed clips. Browser measure 51/51 at 1920x1080, 1600x900 and 1366x768; npm test 2658/0.
-
-## 0.2.365-beta - 2026-12-22
-- Fix: the model selector no longer sends a voice from one provider to another (batch 20261222-1 follow-up): switching provider tabs in the Models panel now clears any custom ID typed for another provider, and confirming an empty Custom ID saves nothing. The button label uses the provider's short label, e.g. "Fish 2.1 · Selene ▾". Random and Custom ID appear only where the old Settings offered them (Fish); HeyGen and Kokoro show their plain voice lists. Tab labels are Fish 2.1, Fish 3, HeyGen, Kokoro on one line. Added source tests and a mocked-HTTP test reproducing the HTTP 400 "Reference not found" from a cross-provider voice.
-
-## 0.2.366-beta - 2026-12-22
 - Fix: the model selector now opens as a right-hand column (batch 20261222-1 follow-up): clicking the teal "Choose model and voice" button in the Script panel head opens the Models panel in a 336px right column with a Close button, the text stays visible beside it, and reader-idle no longer hides it while Models is open. The button label shows model and voice, for example "HeyGen · vincent ▾", using the provider's short label in the existing teal; the top bar dropdown stays removed. Added source tests for the column behaviour and the new label.
 
 ## 0.2.365-beta - 2026-12-22
+- Fix: the model selector no longer sends a voice from one provider to another (batch 20261222-1 follow-up): switching provider tabs in the Models panel now clears any custom ID typed for another provider, and confirming an empty Custom ID saves nothing. The button label uses the provider's short label, e.g. "Fish 2.1 · Selene ▾". Random and Custom ID appear only where the old Settings offered them (Fish); HeyGen and Kokoro show their plain voice lists. Tab labels are Fish 2.1, Fish 3, HeyGen, Kokoro on one line. Added source tests and a mocked-HTTP test reproducing the HTTP 400 "Reference not found" from a cross-provider voice.
 - Feature: Models panel — pick model and voice outside Settings (batch 20261222-1 tasks 2-3): the current voice name is a teal "Choose model and voice" button in the Script panel head that opens the new Models panel; the panel lists one tab per provider (Fish, Fish 3, HeyGen, Kokoro - Local and custom providers) with the voice rows of the chosen tab, and a row pick or Enter/Space saves provider and voice at once through the existing handleProviderChange reset path, cancels the scheduler and stops audio, with no speech request on open or pick and no commit of unsaved chunk size, lookahead or daily limit; rows are disabled with the exact reason "Stop playback to change the voice." while playing or paused.
 - Fix: removed the top bar model dropdown and voice name and the Settings Provider and Voice card (chunk size, lookahead, daily limit and Save settings untouched); deleted the now-unused provider-select, provider-reason, voice-row, voice-custom, voice-select and editor-subtitle CSS rules and the orphaned handleVoiceSelect handler and voice state; retargeted 12 source tests to the new state.
 
