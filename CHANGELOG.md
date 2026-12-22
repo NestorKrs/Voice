@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.364-beta - 2026-12-22
+- Fix: Mixer panel video lane cut in half on screen. The lanes grid used `max(123.2px, equal-share)` per lane with `overflow: hidden`, so on shorter screens the fixed grid overflowed the lanes container and the bottom VIDEO lane was clipped (half visible). Changed `--mixer-lane-h` to the equal share of the available height (no minimum clamp) and restored the vertical stretch chain (`align-self: stretch` on `.mixer-timeline-rows`, `flex: 1` on `.mixer-lanes-wrap` and `.mixer-lanes`) so all four lanes always exactly fill the container with none clipped. Verified in-browser at 1920x1080 (152px lanes), 1600x900 (107px lanes) and 1366x768 (95px lanes): gridNeeded equals wrapper height and the video lane bottom equals the container bottom in all three. Retargeted two source assertions (mixerLaneHeightSource height:100%->flex:1; editorParityRuler/mixerVideoRail to the flex:1/equal-share rule).
+
 ## 0.2.363-beta - 2026-12-22
 - Batch 20261222-1: one Part row everywhere (src/scopeParts.js, src/ChunkStrip.jsx wheel fix), Part 1/first-ready and no "All"/joined scope, real part totals and sentence cuts, Clip editor Voice lane header in the shared LaneHeader, Mixer lane layout (one --mixer-lane-h, SFX two half-rows, music full lane with name/length inside, empty hint absolute), empty-lane centering and wheel direction fix; 12 stale source tests retargeted, 7 new tests; full npm test 2633/0; browser layout/part/wheel/library/header checks with a mocked speech route.
 

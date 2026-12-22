@@ -32,7 +32,7 @@ test('the lanes wrapper is an equal-height grid', () => {
   assert.ok(
     wrapper.includes('grid-template-rows: repeat(var(--mixer-lane-count), var(--mixer-lane-h))'),
     'the wrapper must share the one lane-height variable');
-  assert.ok(wrapper.includes('height: 100%'), 'the wrapper must fill its parent');
+  assert.ok(wrapper.includes('flex: 1'), 'the wrapper must fill its parent');
   assert.ok(wrapper.includes('min-height: 0'), 'the wrapper must have min-height: 0');
   assert.ok(wrapper.includes('overflow: hidden'), 'the wrapper must not scroll');
 });

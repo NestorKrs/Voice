@@ -58,7 +58,7 @@ test('the ruler row is one band with a 6px gap in both editors and no per-editor
 
   assert.ok(mixer.includes('className="mixer-ruler edit-ruler"'), 'the Mixer ruler carries the shared ruler class');
   assert.ok(css.includes('.clip-wave { position: relative; width: 100%; height: 140px; margin-top: 6px;'), 'the clip ruler-to-frame gap is 6px');
-  assert.ok(css.includes('.mixer-lanes-wrap { position: relative; width: 100%; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }'), 'the Mixer ruler-to-lane gap is 6px');
+  assert.ok(css.includes('.mixer-lanes-wrap { position: relative; width: 100%; min-height: 0; min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }'), 'the Mixer ruler-to-lane gap is 6px and the lanes wrap stretches to fill the timeline rows');
 });
 
 test('the clip ruler row has one playhead overlay painted through a ref', () => {

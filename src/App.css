@@ -441,8 +441,8 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-lanes-block { display: flex; flex-direction: column; gap: 0; flex: 1 1 0; min-height: 0; min-width: 0; }
 .mixer-chip-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; align-items: center; margin-bottom: 20px; }
 
-.mixer-timeline-rows { position: relative; flex: 1 1 auto; width: auto; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-.mixer-lanes-wrap { position: relative; width: 100%; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.mixer-timeline-rows { position: relative; flex: 1 1 auto; width: auto; min-width: 0; align-self: stretch; display: flex; flex-direction: column; gap: 16px; }
+.mixer-lanes-wrap { position: relative; width: 100%; min-height: 0; min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
 .mixer-ruler-row { display: grid; grid-template-columns: var(--lane-head-w) minmax(0, 1fr); gap: 0; align-items: start; }
 .mixer-ruler-spacer { width: var(--lane-head-w); flex: none; display: flex; align-items: flex-end; height: var(--mixer-ruler-height); }
 .mixer-track-row { display: grid; grid-template-columns: var(--lane-head-w) minmax(0, 1fr); gap: 0; align-items: stretch; }
@@ -467,8 +467,8 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mixer-range-times { padding-left: 4px; padding-bottom: 2px; line-height: 10px; font-size: 10px; font-family: var(--font-mono); white-space: nowrap; color: var(--accent); font-variant-numeric: tabular-nums; }
 .mixer-range-handle { position: absolute; top: 14px; bottom: 0; width: 8px; margin-left: -4px; background: var(--accent); cursor: ew-resize; touch-action: none; z-index: 6; }
 .mixer-range-zoom { position: absolute; top: auto; bottom: 0; height: 18px; padding: 0 6px; font-size: 11px; line-height: 1; background: var(--panel); color: var(--danger); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; z-index: 6; pointer-events: auto; }
-/* Lanes: 112px min raised 10% (123.2px) for the owner's taller-lane request; gaps stay 16px. */
-.mixer-lanes { --mixer-lane-gap: 16px; --mixer-lane-h: max(123.2px, calc((100% - (var(--mixer-lane-count) - 1) * var(--mixer-lane-gap)) / var(--mixer-lane-count))); position: relative; display: grid; grid-template-rows: repeat(var(--mixer-lane-count), var(--mixer-lane-h)); gap: var(--mixer-lane-gap); height: 100%; min-height: 0; overflow: hidden; }
+/* Lanes: share the available height equally so all lanes (incl. the bottom VIDEO lane) always fit with none clipped; on tall screens they land at or above 123.2px, on shorter screens they shrink rather than overflow. Gaps stay 16px. */
+.mixer-lanes { --mixer-lane-gap: 16px; --mixer-lane-h: calc((100% - (var(--mixer-lane-count) - 1) * var(--mixer-lane-gap)) / var(--mixer-lane-count)); position: relative; display: grid; grid-template-rows: repeat(var(--mixer-lane-count), var(--mixer-lane-h)); gap: var(--mixer-lane-gap); flex: 1; min-height: 0; overflow: hidden; }
 .mixer-track-row.mixer-track-muted .mixer-lane { opacity: 0.45; }
 .mixer-volume { flex: none; width: 140px; margin: 0; }
 .mixer-volume-muted { opacity: 0.5; }
