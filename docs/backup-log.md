@@ -1,9 +1,10 @@
 # Backup log
 
-Counter: 3
+Counter: 0
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-22 | 0.2.364-beta | v0.2.364-beta | backup made |
 | 2026-12-21 | 0.2.361-beta | v0.2.361-beta | backup made |
 | 2026-12-22 | 0.2.363-beta | v0.2.363-beta | batch 20261222-1 tasks 1-6: Part row everywhere, Part 1/first-ready/no All, real totals and sentence cuts, Clip editor lane header, Mixer lane layout (one --mixer-lane-h, SFX half-rows, music full lane), empty hint absolute, wheel sign fix; 2633/0; browser measure |
 | 2026-12-22 | 0.2.362-beta | v0.2.362-beta | batch 20261221-4 tasks 2-6: panel order/collapse/drag/widths, lane header tools and Part buttons, sentence cuts, hover hints, docs |
