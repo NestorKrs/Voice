@@ -67,7 +67,7 @@ test('Esc and Close stop the sample', () => {
 
 test('the width override exists for library-open and not for phones', () => {
   // Desktop: .reader-panel.library-open should have the same two-thirds width override as .editor-open
-  assert.ok(/\.reader-panel\.library-open\s*\{[^}]*display:\s*none/.test(css) || /\.columns:has\(\.reader-panel\.library-open\)/.test(css), 'CSS must have width override for .reader-panel.library-open');
+  assert.ok(/\.reader-panel\.library-open\s*\{[^}]*display:\s*none/.test(css) || /\.columns:has\(\.reader-panel\.library-open(?:, \.reader-panel\.models-open)?\)/.test(css), 'CSS must have width override for .reader-panel.library-open');
   // The phone block (max-width: 768px) should not have the library-open width override
   const phoneBlock = css.slice(css.indexOf('@media (max-width: 768px)'));
   assert.ok(!/\.library-open/.test(phoneBlock), 'Phone block must not have library-open width override');

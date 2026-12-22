@@ -39,7 +39,7 @@ test("clip editor's .clip-head-actions rule still exists", () => {
 test('slot and Close are not wrapped in a Mixer-only span in App.jsx', () => {
   // The fixed studio actions block holds the slot and Close directly (no wrapper span)
   const fixedStart = appJsx.indexOf('{mixerOpen || editorOpen ? (');
-  const fixedEnd = appJsx.indexOf(') : libraryOpen && !editorOpen ? (', fixedStart);
+  const fixedEnd = appJsx.indexOf(') : (libraryOpen || modelsOpen) && !editorOpen ? (', fixedStart);
   assert.ok(fixedStart > 0 && fixedEnd > fixedStart, 'the fixed studio head actions zone exists');
   const fixedBlock = appJsx.slice(fixedStart, fixedEnd);
   assert.ok(!fixedBlock.includes('mixer-head-wrap'), 'the fixed block must not wrap slot and Close in mixer-head-wrap');

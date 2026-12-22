@@ -45,7 +45,8 @@ test('the right zone holds the portal target and the Tag library Close in both m
   assert.ok(!studio.includes("'Close editor'") && !studio.includes("'Close mixer'"), 'studio zone has no mode Close labels');
 
   const libraryOnly = blocks[1];
-  assert.ok(libraryOnly.includes('aria-label="Close tag library"'), 'tag-library-only zone lost its Close');
+  assert.ok(libraryOnly.includes("aria-label={libraryOpen ? 'Close tag library' : 'Close models'}"), 'tag-library-only zone carries the Close label');
+  assert.ok(libraryOnly.includes("'Close models'"), 'tag-library-only zone names the models Close');
   assert.ok(!libraryOnly.includes('Close editor'), 'tag-library-only zone gained an editor Close');
 });
 

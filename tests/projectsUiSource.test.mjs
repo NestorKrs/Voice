@@ -147,7 +147,7 @@ test('Recall applies only provider, voice and chunkSize and leaves lookahead and
   assert.ok(recallBody.includes('saveSettings(storage, next)'));
   assert.ok(recallBody.includes("setNotice('Could not save the settings in this browser.');"));
   assert.ok(recallBody.includes('loadSettings(storage)'));
-  assert.ok(recallBody.includes('setVoiceInput(loaded.voice)'));
+  assert.equal(recallBody.includes('setVoiceInput('), false, 'recall no longer touches the removed Settings voice input');
   assert.ok(recallBody.includes('setChunkInput(loaded.chunkSize)'));
   assert.equal(/setLookInput|setDailyInput|lookahead|dailyLimit/.test(recallBody), false);
 });

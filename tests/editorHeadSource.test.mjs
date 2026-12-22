@@ -29,10 +29,10 @@ test('the clip editor and Mixer heads carry the edit-title and the library head 
   assert.ok(readerTitles.includes('className="edit-title">{editorOpen ? \'Clip editor\' : \'Mixer\'}'), 'one edit-title must choose the mode');
   assert.ok(readerTitles.includes('>Clip editor<') || readerTitles.includes("'Clip editor'"), 'the Clip editor mode title must exist');
   assert.ok(readerTitles.includes("'Mixer'"), 'the Mixer mode title must exist');
-  assert.ok(readerTitles.includes('editor-subtitle">Tag Library'), 'the library subtitle must remain');
+  assert.equal(readerTitles.includes('editor-subtitle'), false, 'the Tag Library subtitle is gone from the head');
   assert.equal(readerTitles.includes('editor-subtitle">Script'), false, 'no Script subtitle in the head');
   assert.equal(readerTitles.includes('editor-subtitle">Mixer'), false, 'no Mixer subtitle in the head');
-  assert.ok(readerTitles.includes('>Reader<'), 'the library head keeps the Reader word');
+  assert.ok(readerTitles.includes("modelsOpen ? 'Models' : libraryOpen ? 'Tag library' : 'Reader'"), 'the library head reads Tag library through the ternary');
   assert.ok(readerTitles.includes('reader-head-line'), 'the library head keeps the voice-name line');
   assert.ok(!clipHead.includes('>Reader<') && !mixerHead.includes('>Reader<'), 'the editor portals must not carry the Reader word');
   assert.ok(!clipHead.includes('text-panel-collapse') && !mixerHead.includes('text-panel-collapse'), 'no collapse square in the editor portals');

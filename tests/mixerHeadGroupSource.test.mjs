@@ -42,7 +42,7 @@ test('the source select and Download are in mixer-head-group in portal, with no 
 
 test('Close button is in App.jsx fixed studio head actions, not in portal', () => {
   const fixedStart = app.indexOf('{mixerOpen || editorOpen ? (');
-  const fixedEnd = app.indexOf(') : libraryOpen && !editorOpen ? (', fixedStart);
+  const fixedEnd = app.indexOf(') : (libraryOpen || modelsOpen) && !editorOpen ? (', fixedStart);
   assert.ok(fixedStart > 0 && fixedEnd > fixedStart, 'the fixed studio head actions zone exists');
   const fixedBlock = app.slice(fixedStart, fixedEnd);
   assert.ok(fixedBlock.includes('reader-head-slot'), 'fixed block must have reader-head-slot');

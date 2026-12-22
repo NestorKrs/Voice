@@ -1,6 +1,6 @@
 # Backup log
 
-Counter: 0
+Counter: 3
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |

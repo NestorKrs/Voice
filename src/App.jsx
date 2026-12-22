@@ -23,6 +23,7 @@ import { readyRun, editorScopeOptions } from './editorScopes.js';
 import { partOptions, preferredPart } from './scopeParts.js';
 import { RATES, activeRowIndex } from './playerCore.js';
 import { allProviders, loadCustomProviders, getProvider, providerLabel, directiveSupport, voiceLabel } from './providers.js';
+import { modelShortLabel, modelStoredVoices } from './modelsModel.js';
 import { fetchKokoroVoices } from './kokoro.js';
 import { parseSlashInput, moveHighlight, slashGroupNames, slashEntries, slashContext } from './slashMenu.js';
 import { insertAt } from './directives.js';
@@ -44,6 +45,7 @@ import DownloadMenu from './DownloadMenu.jsx';
 import { TextReadView } from './TextReadView.jsx';
 import PlayerBar from './PlayerBar.jsx';
 import LibraryPanel from './LibraryPanel.jsx';
+import ModelsPanel from './ModelsPanel.jsx';
 import MixerPanel from './MixerPanel.jsx';
 import ProjectsCard from './ProjectsCard.jsx';
 import { ApiKeyCard } from './ApiKeyCard.jsx';
@@ -143,6 +145,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [modelsOpen, setModelsOpen] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(false);
   const [panelTransport, setPanelTransport] = useState({ position: 0, total: 0, playing: false });
   const [libraryRootOverride, setLibraryRootOverride] = useState(() => {
@@ -156,8 +159,6 @@ export default function App() {
   const [libraryRootInput, setLibraryRootInput] = useState('');
   const [libraryRootError, setLibraryRootError] = useState('');
   const [keyInput, setKeyInput] = useState('');
-  const [voiceInput, setVoiceInput] = useState(settings.voice);
-  const [voiceCustom, setVoiceCustom] = useState(false);
   const [kokoroVoices, setKokoroVoices] = useState([]);
   const [chunkInput, setChunkInput] = useState(settings.chunkSize);
   const [lookInput, setLookInput] = useState(settings.lookahead);
@@ -411,17 +412,7 @@ export default function App() {
   const providers = allProviders(customProviders);
   const provider = getProvider(providers, settings.provider);
   const support = directiveSupport(provider);
-  const voiceRowLabel = provider.id === 'heygen' ? 'HeyGen' : provider.id === 'fish-s3' ? 'Fish 3' : provider.id === 'fish' ? 'Fish 2.1' : provider.label;
   // Kokoro voices are fetched from the local server; Fish and HeyGen are static.
-  const kokoroVoiceList = provider.id === 'kokoro' ? kokoroVoices : provider.voices;
-  const voiceList = Array.isArray(kokoroVoiceList) ? kokoroVoiceList : [];
-  const namedVoices = voiceList.filter((v) => v && typeof v === 'object' && typeof v.id === 'string');
-  const plainVoices = voiceList.filter((v) => typeof v === 'string');
-  const voiceIsNamed = namedVoices.some((v) => v.id === voiceInput) || plainVoices.includes(voiceInput);
-  // Custom mode is a UI choice: it can be on with an empty id, and a stored id
-  // that matches no listed voice implies it after a reload.
-  const voiceIsCustom = voiceCustom || (voiceInput !== '' && !voiceIsNamed);
-  const voiceSelectValue = voiceIsCustom ? '__custom__' : voiceIsNamed ? voiceInput : '';
   const textSlash = editorSlash ? parseSlashInput(editorSlash.query, support) : null;
   const slashFromText = !!(textSlash && textSlash.active);
   const slash = slashFromText ? textSlash : { active: false, items: [], hint: '' };
@@ -431,7 +422,6 @@ export default function App() {
   const slashGroups = slashGroupNames(slashItems);
   const slashEntriesList = slashEntries(slashItems, slashInput.slice(1), slashCategory);
   const slashGridItems = slashEntriesList.filter((item) => item.kind !== 'group');
-  const switchLocked = schedState.state === 'generating';
 
   // Fetch Kokoro voices from the local server when Kokoro is selected.
   useEffect(() => {
@@ -513,22 +503,19 @@ export default function App() {
     setSchedState({ state: 'idle', resetAt: null, playhead: 0, chunks: [] });
   };
 
-  const handleProviderChange = (id) => {
-    if (id === provider.id) return;
+  const handleProviderChange = (id, voice) => {
+    if (id === provider.id && voice === settings.voice) return;
     const next = getProvider(providers, id);
     logEvent('Provider switched to ' + providerLabel(next));
     try {
       if (!storage) return;
-      if (!saveSettings(storage, { ...settings, provider: next.id, voice: undefined })) {
+      if (!saveSettings(storage, { ...settings, provider: next.id, voice })) {
         logEvent('Could not save the provider');
         setNotice('Could not save the provider in this browser.');
         return;
       }
       const loaded = loadSettings(storage);
       setSettings(loaded);
-      setVoiceInput(loaded.voice);
-      if (next.id === 'kokoro' && loaded.voice === '') setVoiceInput('af_bella');
-      setVoiceCustom(false);
       cancelScheduler();
       resetSchedToIdle();
       if (playerEngineRef.current) playerEngineRef.current.stop();
@@ -538,7 +525,7 @@ export default function App() {
       setSelIcon(null);
       stopSelectionAudio();
       setJobError('');
-      setNotice('Provider: ' + providerLabel(next) + '. Press Narrate to continue.');
+      setNotice('Model: ' + providerLabel(next) + ', voice: ' + voiceLabel(next, voice) + '. Press Narrate to continue.');
     } catch (e) {
       const m = e && e.message ? e.message : 'error';
       setJobError(m);
@@ -608,6 +595,19 @@ export default function App() {
   useEffect(() => () => {
     if (confirmTimerRef.current !== null) clearTimeout(confirmTimerRef.current);
   }, []);
+
+  // Repair a stored (provider, voice) pair that is invalid for its provider
+  // (label text as voice, or another provider's named voice): replace it with
+  // the provider's default voice (the empty voice, Random) and persist it. A
+  // typed custom ID is kept. Kokoro's voices are fetched from the local server
+  // later, so a stored Kokoro voice is kept until its list loads.
+  useEffect(() => {
+    const repaired = modelStoredVoices(providers, kokoroVoices, settings.voices);
+    if (repaired === settings.voices) return;
+    const next = { ...settings, voices: repaired, voice: repaired[provider.id] || '' };
+    if (storage) saveSettings(storage, next);
+    setSettings(next);
+  }, [provider.id, settings.voice, settings.voices, kokoroVoices, providers]);
 
   const handleStart = async () => {
     if (libraryOpen) setLibraryOpen(false);
@@ -966,7 +966,7 @@ export default function App() {
     logEvent('Save settings pressed');
     try {
       if (!storage) return;
-      const next = { ...settings, voice: voiceInput, chunkSize: Number(chunkInput), lookahead: Number(lookInput), dailyLimit: Number(dailyInput) };
+      const next = { ...settings, chunkSize: Number(chunkInput), lookahead: Number(lookInput), dailyLimit: Number(dailyInput) };
       saveSettings(storage, next);
       const loaded = loadSettings(storage);
       setSettings(loaded);
@@ -985,16 +985,6 @@ export default function App() {
       setJobError(m);
       logEvent(m);
     }
-  };
-  // The select only switches mode; the stored value stays the id string (or empty
-  // for Random), so saving, requests and the cache key are unchanged.
-  const handleVoiceSelect = (value) => {
-    if (value === '__custom__') {
-      setVoiceCustom(true);
-      return;
-    }
-    setVoiceCustom(false);
-    setVoiceInput(value);
   };
   // The samples location is an immediate-save setting: it lives in the panel's
   // own voice.library key, so every write here is a read-modify-write of that key.
@@ -2186,8 +2176,6 @@ export default function App() {
       }
       const loaded = loadSettings(storage);
       setSettings(loaded);
-      setVoiceInput(loaded.voice);
-      setVoiceCustom(false);
       setChunkInput(loaded.chunkSize);
       setText(record.text);
       resetForNewText();
@@ -2524,15 +2512,18 @@ export default function App() {
     setStudioTextOpen(true);
   };
 
+  const openModels = () => {
+    if (mixerOpen) return;
+    if (playerState.status === 'playing' || playerState.status === 'paused') handlePlayerStop();
+    setLibraryOpen(false);
+    setModelsOpen(true);
+  };
+
   return (
-    <div ref={appRef} className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerFullscreen ? "mixer-fullscreen" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""} ${!mixerOpen && !editorOpen && !libraryOpen ? "reader-idle" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
+    <div ref={appRef} className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerFullscreen ? "mixer-fullscreen" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""} ${!mixerOpen && !editorOpen && !libraryOpen && !modelsOpen ? "reader-idle" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && modelsOpen) { e.stopPropagation(); setModelsOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
         <span className="title">Voice</span>
         <span className="version">v{APP_VERSION}</span>
-        <select className="provider-select" value={provider.id} onChange={(e) => handleProviderChange(e.target.value)} disabled={switchLocked} title={switchLocked ? 'Wait for Stop' : undefined} aria-label="Voice provider">
-          {providers.map((p) => (<option key={p.id} value={p.id}>{providerLabel(p)}</option>))}
-        </select>
-        <span className="topbar-voice" title="Voice">{voiceLabel(provider, settings.voice)}</span>
         <div className="studio-tabs" role="tablist" aria-label="Studio view">
             <button
               type="button"
@@ -2607,6 +2598,7 @@ export default function App() {
           }
         }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={studioTextOpen ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} /></svg></button>) : null}
             <span className="panel-title" aria-label="Script">Script</span>
+            {!editorOpen ? (<button type="button" className="voice-btn" aria-label="Choose model and voice" title={mixerOpen ? 'Close Mixer first' : undefined} disabled={mixerOpen} onClick={openModels}>{modelShortLabel(provider) + (settings.voice ? ' · ' + voiceLabel(provider, settings.voice) : '') + ' ▾'}</button>) : null}
             <div className="stats text-head-stats">
               <span>{plural(stats.characters, 'character')}</span>
               <span>{plural(stats.pages, 'page')}</span>
@@ -2634,7 +2626,7 @@ export default function App() {
               </div>
             ) : null}
             <button type="button" className="icon-btn find-icon-btn text-head-find" aria-label="Find in text" title={text === '' ? 'Nothing to search.' : 'Find in text'} disabled={text === ''} onClick={toggleFind}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-            {!editorOpen ? (<button className="icon-btn library-btn text-head-tags" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close Mixer first' : libraryOpen ? 'Close tag library' : undefined} disabled={mixerOpen} onClick={(e) => { e.stopPropagation(); if (mixerOpen) return; const opened = !libraryOpen; if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>) : null}
+            {!editorOpen ? (<button className="icon-btn library-btn text-head-tags" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close Mixer first' : libraryOpen ? 'Close tag library' : undefined} disabled={mixerOpen} onClick={(e) => { e.stopPropagation(); if (mixerOpen) return; const opened = !libraryOpen; if (opened) { setModelsOpen(false); } if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>) : null}
             </div>
           {slash.active ? (
               <div className="slash-menu" role="listbox">
@@ -2706,7 +2698,7 @@ export default function App() {
             <button type="button" className={'icon-btn fullscreen-play' + (transportPlaying ? ' play-active' : '')} onClick={handlePlayerToggle} disabled={transportDisabled} title={transportDisabled ? 'No audio loaded' : (transportPlaying ? 'Pause' : 'Play')} aria-label={transportPlaying ? 'Pause' : 'Play'}><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">{transportPlaying ? <path d="M6 5h4v14H6zM14 5h4v14h-4z"/> : <path d="M8 5v14l11-7z"/>}</svg></button>
           ) : null}
         </section>
-        <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '') + (libraryOpen && !editorOpen ? ' library-open' : '') + (mixerOpen ? ' mixer-open' : '')} style={{ gridColumn: mixerOpen ? '1 / -1' : order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
+        <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '') + (libraryOpen && !editorOpen ? ' library-open' : '') + (modelsOpen && !editorOpen ? ' models-open' : '') + (mixerOpen ? ' mixer-open' : '')} style={{ gridColumn: mixerOpen ? '1 / -1' : order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
                   <div className="panel-head studio-head">
                     <div className="studio-head-left">
                       <span className="grip" role="button" tabIndex={0} draggable="true" title="Move panel" aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
@@ -2716,10 +2708,9 @@ export default function App() {
                         ) : (
                           <>
                             <div className="reader-head-line">
-                              <span className="panel-title">Reader</span>
-                              <span className="now" style={{color:"var(--accent)"}}>{voiceLabel(provider, settings.voice)}</span>
+                              <span className="panel-title">{modelsOpen ? 'Models' : libraryOpen ? 'Tag library' : 'Reader'}</span>
+                              {!modelsOpen && !libraryOpen && <span className="now" style={{color: "var(--accent)"}}>{voiceLabel(provider, settings.voice)}</span>}
                             </div>
-                            {libraryOpen ? <span className="editor-subtitle">Tag Library</span> : null}
                           </>
                         )}
                       </div>
@@ -2729,9 +2720,9 @@ export default function App() {
                           <span className="reader-head-slot" ref={setHeadSlot}></span>
                           {editorOpen && libraryOpen ? (<button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library">Close</button>) : null}
                         </div>
-                    ) : libraryOpen && !editorOpen ? (
+                    ) : (libraryOpen || modelsOpen) && !editorOpen ? (
                       <div className="studio-head-actions">
-                        <button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); }} aria-label="Close tag library">Close</button>
+                        <button type="button" className="close-editor-btn" style={{ marginLeft: 'auto' }} onClick={() => { setLibraryOpen(false); setModelsOpen(false); }} aria-label={libraryOpen ? 'Close tag library' : 'Close models'}>Close</button>
                       </div>
                     ) : (
                       <></>
@@ -2741,6 +2732,8 @@ export default function App() {
                     <MixerErrorBoundary onClose={closeMixer} onError={(error) => logEvent('Mixer error: ' + (error && error.message ? error.message : String(error)))}>
                       <MixerPanel scopeOptions={mixerVoiceOptions} scopeValue={mixerScope} onScopeChange={setMixerScope} cutMarkers={mixerCutMarkers} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} mixerFullscreen={mixerFullscreen} mixerFullscreenError={mixerFullscreenError} onToggleMixerFullscreen={toggleMixerFullscreen} onVideoAvailabilityChange={setMixerHasVideo} />
                     </MixerErrorBoundary>
+                  ) : modelsOpen && !editorOpen ? (
+                    <ModelsPanel providers={providers} providerId={provider.id} voice={settings.voice} kokoroVoices={kokoroVoices} isBusy={playerState.status === 'playing'} onPick={handleProviderChange} onClose={() => { setModelsOpen(false); }} />
                   ) : ! (libraryOpen && !editorOpen) ? (
                     editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeParts={editorParts} partTotal={editorPartTotal} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} onVolumeChange={handleVolumeChange} transportRef={editorActionsRef} onTransportState={setPanelTransport} onPushClip={pushClipToMixer} />) : null
                   ) : (
@@ -2778,71 +2771,6 @@ export default function App() {
             <button className="close-btn" onClick={() => { setDrawerOpen(false); focusIfConnected(drawerOpenerRef.current); }} aria-label="Close settings">×</button>
           </div>
           <ApiKeyCard keyInput={keyInput} setKeyInput={setKeyInput} handleSaveKey={handleSaveKey} handleClearKey={handleClearKey} />
-          <section className="settings-card">
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">Provider</span></div>
-              <div className="segmented-text-picker wide-xl">
-                <TextToggle
-                  onClick={() => handleProviderChange('fish')}
-                  selected={provider.id === 'fish'}
-                  disabled={switchLocked}
-                  title={switchLocked ? 'Wait for Stop' : undefined}
-                  ariaLabel="Fish 2.1"
-                >
-                  Fish 2.1
-                </TextToggle>
-                <TextToggle
-                  onClick={() => handleProviderChange('fish-s3')}
-                  selected={provider.id === 'fish-s3'}
-                  disabled={switchLocked}
-                  title={switchLocked ? 'Wait for Stop' : undefined}
-                  ariaLabel="Fish 3"
-                >
-                  Fish 3
-                </TextToggle>
-                <TextToggle
-                  onClick={() => handleProviderChange('heygen')}
-                  selected={provider.id === 'heygen'}
-                  disabled={switchLocked}
-                  title={switchLocked ? 'Wait for Stop' : undefined}
-                  ariaLabel="HeyGen"
-                >
-                  HeyGen
-                </TextToggle>
-                <TextToggle
-                  onClick={() => handleProviderChange('kokoro')}
-                  selected={provider.id === 'kokoro'}
-                  disabled={switchLocked}
-                  title={switchLocked ? 'Wait for Stop' : undefined}
-                  ariaLabel="Kokoro - Local"
-                >
-                  Kokoro - Local
-                </TextToggle>
-              </div>
-            </div>
-            {switchLocked ? <span className="provider-reason">Wait for the request or press Stop on the part.</span> : null}
-            <div className="settings-row voice-row">
-              <div className="row-text"><span className="row-label">Voice ({voiceRowLabel})</span></div>
-              {namedVoices.length ? (
-                <>
-                  <select value={voiceSelectValue} onChange={(e) => handleVoiceSelect(e.target.value)} aria-label="Voice" className="short-input voice-select">
-                    <option value="">Random (chunk)</option>
-                    {namedVoices.map((v) => (<option key={v.id} value={v.id}>{v.name || v.id}</option>))}
-                    <option value="__custom__">Custom ID...</option>
-                  </select>
-                  {voiceIsCustom ? (
-                    <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice ID" className="short-input voice-custom" placeholder="Paste a voice ID" />
-                  ) : null}
-                </>
-              ) : plainVoices.length ? (
-                <select value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice" className="short-input voice-select">
-                  {plainVoices.map((v) => (<option key={v} value={v}>{v}</option>))}
-                </select>
-              ) : (
-                <input type="text" value={voiceInput} onChange={(e) => setVoiceInput(e.target.value)} aria-label="Voice" className="short-input voice-select" placeholder="Default voice" />
-              )}
-            </div>
-          </section>
           <ChunkSizeCard chunkInput={chunkInput} setChunkInput={setChunkInput} lookInput={lookInput} setLookInput={setLookInput} dailyInput={dailyInput} setDailyInput={setDailyInput} />
           <section className="settings-card">
             <div className="settings-row">

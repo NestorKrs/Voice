@@ -429,13 +429,13 @@ test('the editor highlight uses mapper ranges and follows the live preview', () 
 
 test('the reader head carries the mode edit-title and keeps the library head', () => {
   assert.ok(appSource.includes('className="edit-title">{editorOpen ? \'Clip editor\' : \'Mixer\'}'), 'the clip editor mode carries the edit-title');
-  assert.ok(appSource.includes('editor-subtitle">Tag Library</span>'), 'the library mode keeps the Tag Library subtitle');
+  assert.equal(appSource.includes('editor-subtitle'), false, 'the Tag Library subtitle markup is gone');
   assert.equal(appSource.includes('editor-subtitle">Script</span>'), false, 'no Script subtitle in the head');
   assert.ok(appSource.includes('className="reader-head-titles"'));
   assert.ok(appSource.includes('<div className="reader-head-line">'));
   assert.ok(!appSource.includes('editor-head-title'), 'the old centred head title is gone');
   assert.ok(!source.includes('className="panel-title">Clip editor'), 'the editor no longer owns a head title');
-  assert.ok(css.includes('.editor-subtitle { margin: 2px 0 0; font-size: 10px; line-height: 1.2; color: var(--muted);'));
+  assert.equal(css.includes('.editor-subtitle { margin: 2px 0 0; font-size: 10px; line-height: 1.2; color: var(--muted);'), false, 'the editor-subtitle CSS rule is gone');
   assert.ok(!css.includes('.editor-subtitle { margin: 0 auto;'), 'the subtitle no longer centres itself');
   assert.ok(css.includes('.reader-head-line { display: inline-flex; align-items: center; gap: 8px;'));
   assert.ok(!css.includes('.editor-head-title'));

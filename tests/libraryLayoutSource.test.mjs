@@ -21,8 +21,8 @@ function ruleBody(selector) {
 }
 
 test('library-open rule gives Text the rest and Reader 340px, with swapped-order variant and no phone override', () => {
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+12px\s+336px/.test(css), 'library-open should give Text the rest (1fr) and Reader 336px');
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\]\)\s*\{[^}]*grid-template-columns:\s*336px\s+12px\s+minmax\(0,\s*1fr\)/.test(css), 'swapped-order variant for library-open');
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open(?:, \.reader-panel\.models-open)?\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+12px\s+336px/.test(css), 'library-open should give Text the rest (1fr) and Reader 336px');
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\](?:, \.reader-panel\.models-open\[style\*="grid-column: 1"\])?\)\s*\{[^}]*grid-template-columns:\s*336px\s+12px\s+minmax\(0,\s*1fr\)/.test(css), 'swapped-order variant for library-open');
   const phoneBlock = css.slice(css.indexOf('@media (max-width: 768px)'));
   assert.ok(!/\.library-open/.test(phoneBlock), 'Phone block must not have library-open width override');
 });
@@ -148,8 +148,8 @@ test('the row is the play target and the play icon is gone', () => {
 });
 
 test('Close sits in the same container and class as the clip editor Close', () => {
-  // Library Close button uses close-editor-btn class in the libraryOpen && !editorOpen branch
+  // Library Close button uses close-editor-btn class in the (libraryOpen || modelsOpen) && !editorOpen branch
   // The button may be on the next line after the ternary
-  assert.ok(/libraryOpen\s*&&\s*!editorOpen\s*\?\s*\(\s*[\s\S]*?<button[^>]*className="close-editor-btn"/.test(app), 'Library Close must use close-editor-btn class');
+  assert.ok(/\(libraryOpen\s*\|\|\s*modelsOpen\)\s*&&\s*!editorOpen\s*\?\s*\([\s\S]*?<button[^>]*className="close-editor-btn/.test(app), 'Library Close must use close-editor-btn class');
   assert.ok(/reader-head-slot/.test(app), 'Reader head slot must exist');
 });

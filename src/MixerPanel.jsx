@@ -3308,8 +3308,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   zoomInRef.current = onZoomInClick;
   zoomOutRef.current = onZoomOutClick;
   const musicBlockNow = musicBlock();
-  const fadeInHandlePct = musicBlockNow ? musicBlockNow.left + (musicBlockNow.width * musicBlockNow.fadeIn) / 100 : 0;
-  const fadeOutHandlePct = musicBlockNow ? musicBlockNow.left + musicBlockNow.width - (musicBlockNow.width * musicBlockNow.fadeOut) / 100 : 0;
+  // Music fade handles are block-relative, not lane-relative, so they stay on
+  // the clip when it is narrower than the lane. The left clamp keeps the 12px
+  // square inside the clip: the clip clips its overflow, and the handle is
+  // centred on the fade edge with a -6px margin.
+  const fadeInHandlePct = musicBlockNow ? (musicBlockNow.width * musicBlockNow.fadeIn) / 100 : 0;
+  const fadeOutHandlePct = musicBlockNow ? musicBlockNow.width - (musicBlockNow.width * musicBlockNow.fadeOut) / 100 : 0;
   const fadeDragSide = fadePreview && dragRef.current && dragRef.current.kind === 'fade' ? dragRef.current.side : null;
   const fadeInLabelMs = fadePreview ? Math.round(fadePreview.fadeInSec * 10000) / 10 : 0;
   const fadeOutLabelMs = fadePreview ? Math.round(fadePreview.fadeOutSec * 10000) / 10 : 0;
@@ -3717,8 +3721,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                                       <span className="mixer-trim-handle mixer-trim-end mixer-sfx-trim-handle" title="Crop" onPointerDown={onSfxTrimDown('right', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('right', record.id)} />
                                     </>
                                   ) : null}
-                                  <span className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle" style={{ left: fadeInPct + '%' }} title="Fade in" onPointerDown={onSfxFadeDown('in', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('in', record.id)} />
-                                  <span className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle" style={{ left: (100 - fadeOutPct) + '%' }} title="Fade out" onPointerDown={onSfxFadeDown('out', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('out', record.id)} />
+                                  <span className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle" style={{ left: 'clamp(5px, ' + fadeInPct + '%, calc(100% - 5px))' }} title="Fade in" onPointerDown={onSfxFadeDown('in', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('in', record.id)} />
+                                  <span className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle" style={{ left: 'clamp(5px, ' + (100 - fadeOutPct) + '%, calc(100% - 5px))' }} title="Fade out" onPointerDown={onSfxFadeDown('out', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('out', record.id)} />
                                   {sfxDragKind === 'fade-in' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + fadeInPct + '% + 14px)' }}>{'in ' + Math.round(eff.fadeInSec * 10000) / 10 + ' ms'}</span> : null}
                                   {sfxDragKind === 'fade-out' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + (100 - fadeOutPct) + '% + 14px)' }}>{'out ' + Math.round(eff.fadeOutSec * 10000) / 10 + ' ms'}</span> : null}
                                   {sfxDragKind === 'block' ? <span className="mixer-offset-readout mixer-sfx-offset-readout">{signedOffsetText(eff.offsetSec)}</span> : null}
@@ -3834,7 +3838,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               {fadeInHandlePct >= 0 && fadeInHandlePct <= 100 ? (
                                 <span
                                   className="mixer-fade-handle mixer-fade-in"
-                                  style={{ left: fadeInHandlePct + '%' }}
+                                  style={{ left: 'clamp(6px, ' + fadeInHandlePct + '%, calc(100% - 6px))' }}
                                   title="Fade in"
                                   onPointerDown={onFadeHandleDown('in')}
                                   onPointerMove={onFadeHandleMove}
@@ -3848,7 +3852,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                               {fadeOutHandlePct >= 0 && fadeOutHandlePct <= 100 ? (
                                 <span
                                   className="mixer-fade-handle mixer-fade-out"
-                                  style={{ left: fadeOutHandlePct + '%' }}
+                                  style={{ left: 'clamp(6px, ' + fadeOutHandlePct + '%, calc(100% - 6px))' }}
                                   title="Fade out"
                                   onPointerDown={onFadeHandleDown('out')}
                                   onPointerMove={onFadeHandleMove}

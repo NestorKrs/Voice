@@ -54,7 +54,7 @@ test('removed focus selectors are gone', () => {
 });
 
 test('kept focus states carry no outline and no focus box-shadow', () => {
-  ['.col-handle:focus-visible', '.provider-select:focus-visible'].forEach((sel) => {
+  ['.col-handle:focus-visible'].forEach((sel) => {
     const bodies = ruleBodies(css, sel);
     assert.ok(bodies.length > 0, sel + ' must still exist as a rule');
     bodies.forEach((body) => {

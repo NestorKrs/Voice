@@ -84,7 +84,7 @@ test('handleDropFile length and start unchanged (untouched)', () => {
 });
 
 test('handleProviderChange length and start unchanged (untouched)', () => {
-  const expectedStart = src.indexOf('const handleProviderChange = (id) => {');
+  const expectedStart = src.indexOf('const handleProviderChange = (id, voice) => {');
   assert.notEqual(expectedStart, -1);
   assert.ok(providerBody.length > 50, 'handleProviderChange body should be substantial');
 });

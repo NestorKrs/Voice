@@ -169,3 +169,22 @@ test('11 non-JSON error body', async () => {
   const r2 = await requestSpeech({ apiKey: 'k', input: 'hi', fetchImpl: fetchImpl2, sleep: instantSleep });
   assert.equal(r2.error.kind, 'upstream');
 });
+
+test('12 a voice from another provider is sent as-is and rejected with 400', async () => {
+  // Root cause reproduction: a HeyGen voice ID stored under the Fish provider is
+  // forwarded verbatim in the request body, and OpenRouter rejects it with 400.
+  let capturedBody = null;
+  const fetchImpl = async (url, opts) => {
+    capturedBody = JSON.parse(opts.body);
+    return makeResponse(400, JSON.stringify({ error: { message: 'Reference not found' } }));
+  };
+  const fish = { model: 'fish-audio/s2.1-pro-free:free', format: 'mp3' };
+  const r = await requestSpeech({ apiKey: 'k', input: 'hi', voice: 'vincent', provider: fish, fetchImpl, sleep: instantSleep });
+  assert.equal(capturedBody.model, fish.model);
+  assert.equal(capturedBody.voice, 'vincent', 'the stored voice is forwarded even though it belongs to another provider');
+  assert.equal(r.ok, false);
+  assert.equal(r.error.kind, 'bad_request');
+  assert.equal(r.error.status, 400);
+  assert.equal(r.error.message, 'Reference not found');
+  assert.equal(r.attempts, 1, 'a 400 is not retried');
+});

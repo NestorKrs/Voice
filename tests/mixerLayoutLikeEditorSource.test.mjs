@@ -30,7 +30,7 @@ test('the Mixer timeline rows take the remaining width beside the folder panel',
   assert.ok(rows.includes('flex: 1 1 auto'), 'rows fill the rows area width');
   assert.ok(rows.includes('width: auto'), 'rows size to the rows area');
   assert.ok(rows.includes('min-width: 0'), 'rows can shrink beside the panel');
-  assert.ok(!/flex-grow|min-height/.test(rows), 'the timeline must not grow vertically: ' + rows.trim());
+  assert.ok(!/flex-grow|min-height:(?!\s*0;)/.test(rows), 'the timeline must not grow vertically: ' + rows.trim());
   assert.ok(css.includes('.mixer-body {'), 'body row exists');
   assert.ok(css.includes('width: 280px'), 'folder column is 280px');
 });

@@ -54,9 +54,10 @@ test('the Tag library button sits in the Text head and is the only library butto
   assert.ok(app.indexOf('library-btn') > headStart, 'the library button is not in the top bar');
 });
 
-test('topbar-voice exists once', () => {
-  assert.equal(count(app, 'topbar-voice'), 1, 'topbar-voice appears once');
-  assert.ok(app.indexOf('topbar-voice') < app.indexOf('text-head'), 'the voice name is in the top bar');
+test('the Script head voice button exists once', () => {
+  assert.equal(count(app, 'aria-label="Choose model and voice"'), 1, 'the Choose model and voice button exists once');
+  assert.ok(app.indexOf('aria-label="Choose model and voice"') < app.indexOf('text-head'), 'the voice button is in the Script head');
+  assert.equal(count(app, 'topbar-voice'), 0, 'the top bar voice name is gone');
 });
 
 test('panelWidths.js and panelLayout.js are untouched by reader-idle', () => {
