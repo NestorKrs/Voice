@@ -22,11 +22,12 @@ test('the single CSS rule pins the row to the bottom of its header cell', () => 
 });
 
 test('Voice has no button row while the other three do, with their own buttons', () => {
-  const voiceAt = panel.indexOf('mixer-track-head-name">VOICE');
+  const voiceAt = panel.indexOf('label="VOICE"');
+  const laneOpen = panel.lastIndexOf('<LaneHeader', voiceAt);
   const sfxAt = panel.indexOf('mixer-track-head-name">SFX');
   const musicAt = panel.indexOf('mixer-track-head-name">MUSIC');
   const videoAt = panel.indexOf('mixer-track-head-name">VIDEO');
-  assert.ok(voiceAt >= 0 && sfxAt > voiceAt && musicAt > sfxAt && videoAt > musicAt, 'the four header cells are in order');
+  assert.ok(voiceAt > -1 && laneOpen > -1 && laneOpen < voiceAt && sfxAt > voiceAt && musicAt > sfxAt && videoAt > musicAt, 'the four header cells are in order');
   const voice = panel.slice(voiceAt, sfxAt);
   assert.equal(voice.includes('mixer-lane-buttons'), false, 'Voice renders no empty row');
   const sfx = panel.slice(sfxAt, musicAt);

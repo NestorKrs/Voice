@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.363-beta - 2026-12-22
+- Batch 20261222-1: one Part row everywhere (src/scopeParts.js, src/ChunkStrip.jsx wheel fix), Part 1/first-ready and no "All"/joined scope, real part totals and sentence cuts, Clip editor Voice lane header in the shared LaneHeader, Mixer lane layout (one --mixer-lane-h, SFX two half-rows, music full lane with name/length inside, empty hint absolute), empty-lane centering and wheel direction fix; 12 stale source tests retargeted, 7 new tests; full npm test 2633/0; browser layout/part/wheel/library/header checks with a mocked speech route.
+
 ## 0.2.362-beta - 2026-12-22
 - Task 2: panel mode order, collapse, drag cleanup and widths (src/panelWidths.js, App.jsx/App.css, new tests/panelSwitchSource.test.mjs); single fixed switch. Full npm test 2616/0.
 - Task 3: Voice lane header tools and the shared src/scopeParts.js Part buttons (src/ClipEditor.jsx, new scopeParts tests). Full npm test 2616/0.

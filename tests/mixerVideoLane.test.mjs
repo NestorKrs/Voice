@@ -44,19 +44,22 @@ test('removing audio mutes the element and clears the waveform, and the strip is
   assert.ok(video.includes('url && stripActive ?'), 'the picture strip must show while dragging, not when audio is removed');
 });
 
-test('the VIDEO and MUSIC captions sit inside their lanes with the name centred and the duration at the right', () => {
+test('the VIDEO footer and the MUSIC name and length sit inside their lanes', () => {
   assert.ok(panel.includes('footer={'), 'the VIDEO caption must be passed into the lane as its footer');
   const videoFooter = panel.indexOf('footer={');
   assert.ok(videoFooter > -1, 'the VIDEO lane needs a footer');
   const videoCaptionBlock = panel.slice(videoFooter, videoFooter + 400);
   assert.ok(videoCaptionBlock.includes('title={videoName}'), 'the VIDEO caption must show the video name');
   assert.ok(videoCaptionBlock.includes('formatTime(videoDuration, 1)'), 'the VIDEO caption must use the video Duration format');
-  assert.ok(panel.includes("title={musicInfo ? musicInfo.name : ''}"), 'the MUSIC caption must show the music name');
-  assert.ok(panel.includes('formatTime(musicInfo.total, musicInfo.rate)'), 'the MUSIC caption must use the music length');
-  assert.ok(panel.includes('</div>\n                          <div className="mixer-lane-caption">\n                            <span className="mixer-lane-caption-name" title={musicInfo'), 'the MUSIC caption must sit inside the MUSIC lane');
-  assert.equal(panel.includes('mixer-music-name" title={musicInfo.name}'), false, 'the MUSIC header name is gone; the caption carries it');
-  assert.equal(panel.includes('mixer-music-length" title="Music length"'), false, 'the MUSIC header length is gone; the caption carries it');
-  assert.ok(css.includes('.mixer-lane-caption'), 'App.css must style the caption row');
+  const blockAt = panel.indexOf('mixer-music-block');
+  const nameAt = panel.indexOf('mixer-music-name');
+  const lenAt = panel.indexOf('mixer-music-length');
+  assert.ok(blockAt > -1 && blockAt < nameAt && nameAt < lenAt, 'the MUSIC name and length sit inside the MUSIC clip');
+  assert.ok(panel.includes('formatTime(musicInfo.total, musicInfo.rate)'), 'the MUSIC clip uses the music length');
+  assert.ok(panel.includes('mixer-music-name'), 'the MUSIC name is inside the clip');
+  assert.equal(panel.includes('mixer-music-name" title={musicInfo.name}'), false, 'the MUSIC header name is gone; the clip carries it');
+  assert.equal(panel.includes('mixer-music-length" title="Music length"'), false, 'the MUSIC header length is gone; the clip carries it');
+  assert.ok(css.includes('.mixer-lane-caption'), 'App.css must style the VIDEO caption row');
   assert.ok(css.includes('.mixer-lane-video { display: flex; flex-direction: column; }'), 'the VIDEO lane is a column so its footer sits at the bottom');
   assert.equal(css.includes('grid-column: 2; grid-row: 2;'), false, 'the caption is no longer a grid item outside the lane');
 });

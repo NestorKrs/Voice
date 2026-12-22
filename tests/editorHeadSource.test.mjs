@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const clipEditor = readFileSync(new URL('../src/ClipEditor.jsx', import.meta.url), 'utf8');
 const mixerPanel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const laneHeader = readFileSync(new URL('../src/LaneHeader.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 const clipHeadStart = clipEditor.indexOf('<div className="studio-head-group">');
@@ -37,15 +38,21 @@ test('the clip editor and Mixer heads carry the edit-title and the library head 
   assert.ok(!clipHead.includes('text-panel-collapse') && !mixerHead.includes('text-panel-collapse'), 'no collapse square in the editor portals');
 });
 
-test('both editor heads list the tools, Download and SRT in that order', () => {
-  const ceTools = clipHead.indexOf('aria-label="Loop clips"');
+test('the editor heads hold only Download and SRT, and the tools live in the lane header', () => {
   const ceDownload = clipHead.indexOf('>Download</button>');
   const ceSrt = clipHead.indexOf('>SRT</button>');
-  assert.ok(ceTools > -1 && ceDownload > ceTools && ceSrt > ceDownload, 'clip editor order: tools, Download, SRT');
-  const mpButtons = mixerHead.indexOf('<ChunkStrip options={scopeOptions}');
+  assert.ok(ceDownload > -1 && ceSrt > ceDownload, 'clip editor head order: Download, SRT');
+  assert.ok(!clipHead.includes('icon-btn edit-tool'), 'clip editor head has no tools');
+  const toolsAt = clipEditor.indexOf('aria-label="Loop clips"');
+  assert.ok(toolsAt > -1, 'the four tools exist in the lane header');
+  assert.ok(laneHeader.includes('tools'), 'LaneHeader renders the tool row it is given');
   const mpDownload = mixerHead.indexOf('>Download</button>');
   const mpSrt = mixerHead.indexOf('>SRT</button>');
-  assert.ok(mpButtons > -1 && mpDownload > mpButtons && mpSrt > mpDownload, 'Mixer order: part buttons, Download, SRT');
+  assert.ok(mpDownload > -1 && mpSrt > mpDownload, 'Mixer head order: Download, SRT');
+  assert.ok(!mixerHead.includes('<ChunkStrip'), 'the Mixer head has no part buttons');
+  const rowAt = mixerPanel.indexOf('className="mixer-part-row"');
+  const msgAt = mixerPanel.indexOf('className="mixer-message"');
+  assert.ok(rowAt > msgAt, 'the part row sits at the bottom, below the status message');
 });
 
 test('neither editor head has a Send to Mixer button', () => {

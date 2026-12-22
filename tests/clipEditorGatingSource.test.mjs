@@ -44,8 +44,8 @@ test('the stale-close effect does not depend on chunk statuses', () => {
 test('editorScopeOptions is imported from the new module', () => {
   assert.ok(app.includes("import { readyRun, editorScopeOptions } from './editorScopes.js';"), 'the import is exact');
   assert.ok(app.includes('const editorScopes = editorScopeOptions(chunkReady, editorChunkLabel);'), 'the options come from the pure module');
-  assert.ok(app.includes('scopeParts={scopeParts}'), 'the editor receives the part buttons');
-  assert.ok(app.includes('scopeButtonParts(chunkReady)'), 'the button list comes from the pure module');
+  assert.ok(app.includes('scopeParts={editorParts}'), 'the editor receives the part buttons');
+  assert.ok(app.includes('partOptions(chunkStatuses'), 'the button list comes from the pure module');
 });
 
 test('the reader head has one edit-title and no partial-scope note', () => {

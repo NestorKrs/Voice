@@ -7,7 +7,7 @@ const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 const ruleLines = (selector) => css.split('\n').filter((line) => line.trim().startsWith(selector + ' {'));
 
-test('ChunkStrip is a presentational component with the group label and no side effects', () => {
+test('ChunkStrip keeps the group label and the row wheel, with no network or storage side effects', () => {
   assert.ok(component.includes('export default function ChunkStrip'), 'default export');
   assert.ok(component.includes('role="group"'), 'group role');
   assert.ok(component.includes('aria-label="Chunks"'), 'group aria-label');
@@ -17,9 +17,11 @@ test('ChunkStrip is a presentational component with the group label and no side 
   assert.ok(component.includes('btn-secondary'), 'shared secondary button class');
   assert.ok(component.includes('if (!segments || segments.length === 0) return null;'), 'null without segments');
   assert.ok(component.includes('onClick={() => onSelect(segment.from)}'), 'click jumps to the segment start');
-  for (const token of ['fetch(', 'localStorage', 'setInterval', 'useEffect', 'requestSpeech']) {
+  for (const token of ['fetch(', 'localStorage', 'setInterval', 'requestSpeech']) {
     assert.ok(!component.includes(token), 'no ' + token);
   }
+  assert.ok(component.includes("addEventListener('wheel', onWheel, { passive: false })"), 'the row wheel is native and non-passive');
+  assert.ok(component.includes('removeEventListener(\'wheel\', onWheel)'), 'the wheel listener is removed on unmount');
 });
 
 test('ChunkStrip labels single chunks and groups with the Part word and no selected class', () => {
@@ -27,7 +29,7 @@ test('ChunkStrip labels single chunks and groups with the Part word and no selec
   assert.ok(component.includes('`Part ${segment.from + 1} of ${total}, ${segment.state}`'), 'single label');
   assert.ok(component.includes('`${label}. Click to jump.`'), 'title invites the jump');
   assert.ok(component.includes('chunk-seg-${mode}'), 'mode class');
-  assert.ok(component.includes("option.value === value ? ' chunk-seg-selected' : ''"), 'the scope buttons can mark the selected part');
+  assert.ok(component.includes("option.active || (option.value === value && String(option.value).startsWith('chunk-'))"), 'the scope buttons mark the selected part');
   assert.ok(component.includes("hasControl ? ' chunk-seg-ctl' : ''"), 'the Script chips keep their control class');
 });
 

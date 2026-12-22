@@ -1,10 +1,11 @@
 # Backup log
 
-Counter: 1
+Counter: 2
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
 | 2026-12-21 | 0.2.361-beta | v0.2.361-beta | backup made |
+| 2026-12-22 | 0.2.363-beta | v0.2.363-beta | batch 20261222-1 tasks 1-6: Part row everywhere, Part 1/first-ready/no All, real totals and sentence cuts, Clip editor lane header, Mixer lane layout (one --mixer-lane-h, SFX half-rows, music full lane), empty hint absolute, wheel sign fix; 2633/0; browser measure |
 | 2026-12-22 | 0.2.362-beta | v0.2.362-beta | batch 20261221-4 tasks 2-6: panel order/collapse/drag/widths, lane header tools and Part buttons, sentence cuts, hover hints, docs |
 | 2026-12-20 | 0.2.356-beta | v0.2.356-beta | batch 20261220-2 task 2: pure audio library modules (filter/sort/view, recursive scan, peak queue) and 23 tests; 2569/0; batch halted at task 3 on the 20-test rewrite cap (30 popup + 8 video tests read the removed popup) |
 | 2026-12-20 | 0.2.355-beta | v0.2.355-beta | batch 20261221-1: clip editor parity proof, 2546/0, 140/140 |

@@ -72,6 +72,14 @@
 .chunk-seg.playing::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--fill, 0%); background: color-mix(in srgb, var(--accent, #4fa9a2) 38%, transparent); }
 .chunk-seg.partial { background: linear-gradient(to right, var(--bg-raised, #1c2025) 0, var(--bg-raised, #1c2025) 50%, color-mix(in srgb, var(--accent, #4fa9a2) 14%, var(--bg-panel, #15181c)) 50%, color-mix(in srgb, var(--accent, #4fa9a2) 14%, var(--bg-panel, #15181c)) 100%); }
 .chunk-seg.failed { background: color-mix(in srgb, var(--fail, #e5484d) 18%, var(--bg-panel, #15181c)); border-color: var(--fail, #e5484d); color: var(--fail, #e5484d); }
+.chunk-strip.part-row { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.chunk-strip.part-row::-webkit-scrollbar { display: none; }
+.chunk-strip.part-row .chunk-seg-part { flex: 0 0 auto; min-width: 62px; }
+.chunk-seg-state-not-generated { background: transparent; border-color: var(--line, #262b32); color: var(--text-faint, #6a7078); }
+.chunk-seg-state-generating { border-color: var(--accent, #4fa9a2); animation: part-border-pulse 1.2s ease-in-out infinite; }
+.chunk-seg-state-ready::after { content: ""; position: absolute; top: 3px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent, #4fa9a2); }
+.chunk-seg-state-failed { border-color: #ff6f6f; }
+@keyframes part-border-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 .chunk-seg-part { flex-basis: 64px; }
 .chunk-seg-selected { background: color-mix(in srgb, var(--accent, #4fa9a2) 28%, var(--bg-panel, #15181c)); border-color: var(--accent, #4fa9a2); color: var(--accent-strong, #6bd1c8); }
 .chunk-seg-number { flex-basis: 30px; }
@@ -460,7 +468,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mixer-range-handle { position: absolute; top: 14px; bottom: 0; width: 8px; margin-left: -4px; background: var(--accent); cursor: ew-resize; touch-action: none; z-index: 6; }
 .mixer-range-zoom { position: absolute; top: auto; bottom: 0; height: 18px; padding: 0 6px; font-size: 11px; line-height: 1; background: var(--panel); color: var(--danger); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; z-index: 6; pointer-events: auto; }
 /* Lanes: 112px min raised 10% (123.2px) for the owner's taller-lane request; gaps stay 16px. */
-.mixer-lanes { position: relative; display: grid; grid-template-rows: repeat(var(--mixer-lane-count), minmax(123.2px, 1fr)); gap: 16px; height: 100%; min-height: 0; overflow: hidden; }
+.mixer-lanes { --mixer-lane-gap: 16px; --mixer-lane-h: max(123.2px, calc((100% - (var(--mixer-lane-count) - 1) * var(--mixer-lane-gap)) / var(--mixer-lane-count))); position: relative; display: grid; grid-template-rows: repeat(var(--mixer-lane-count), var(--mixer-lane-h)); gap: var(--mixer-lane-gap); height: 100%; min-height: 0; overflow: hidden; }
 .mixer-track-row.mixer-track-muted .mixer-lane { opacity: 0.45; }
 .mixer-volume { flex: none; width: 140px; margin: 0; }
 .mixer-volume-muted { opacity: 0.5; }
@@ -470,15 +478,15 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .edit-cutmarks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
 .edit-cutmark { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--marker, #e9b25f); }
 .edit-cutmark b { position: absolute; top: 1px; left: 2px; font: 10px var(--font-mono, monospace); font-weight: 400; color: var(--marker, #e9b25f); line-height: 1; }
-.mixer-lane-music { display: flex; flex-direction: column; }
-.mixer-fade-strip { position: relative; flex: none; height: 22px; }
-.mixer-wave-box { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .mixer-lane-draggable { cursor: grab; }
+.mixer-lane-music { position: relative; }
 .mixer-lane-choose { cursor: pointer; }
 .mixer-lane-dragging { cursor: grabbing; }
 .mixer-panning { cursor: grabbing; }
 .mixer-snapping { outline: 2px solid var(--accent); outline-offset: -2px; }
-.mixer-music-block { position: absolute; top: 0; bottom: 0; z-index: 2; border: 1px solid var(--accent); border-radius: 4px; background: rgba(79, 169, 162, 0.10); pointer-events: none; touch-action: none; }
+.mixer-music-block { position: absolute; top: 0; bottom: 0; z-index: 2; border: 1px solid var(--accent); border-radius: 4px; background: rgba(79, 169, 162, 0.10); pointer-events: none; touch-action: none; overflow: hidden; }
+.mixer-music-name { position: absolute; top: 4px; left: 8px; right: 8px; font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.mixer-music-length { position: absolute; bottom: 4px; right: 8px; font-size: 12px; color: var(--text-dim, #a0a5ac); font-family: var(--font-mono); font-variant-numeric: tabular-nums; pointer-events: none; }
 .mixer-trim-handle { position: absolute; top: 0; bottom: 0; width: 8px; background: var(--accent); cursor: col-resize; pointer-events: auto; touch-action: none; }
 .mixer-trim-start { left: 0; }
 .mixer-trim-end { right: 0; }
@@ -503,10 +511,10 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
    .mixer-wave-box, so the selector is a descendant, not a direct child. The
    video lane already does this. */
 .mixer-lane:not(.mixer-lane-video) .mixer-lane-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.mixer-lane-empty { position: relative; inset: 0; z-index: 1; background: var(--bg-panel); padding: 2px 10px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
+.mixer-lane-empty { position: absolute; inset: 0; z-index: 1; background: var(--bg-panel); padding: 2px 10px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
 .mixer-sfx-lane { display: flex; flex-direction: column; overflow: hidden; }
 .mixer-sfx-content { position: relative; width: 100%; height: 100%; }
-.mixer-sfx-block { position: absolute; height: 66px; box-sizing: border-box; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent-fill); overflow: hidden; cursor: pointer; touch-action: none; }
+.mixer-sfx-block { position: absolute; box-sizing: border-box; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent-fill); overflow: hidden; cursor: pointer; touch-action: none; }
 .mixer-sfx-block-selected, .mixer-music-block-selected { box-shadow: inset 0 0 0 2px var(--mixer-coral); outline: none; z-index: 2; }
 .mixer-sfx-block-selected::after, .mixer-music-block-selected::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--mixer-coral); border-radius: 4px; pointer-events: none; }
 .mixer-sfx-block-dup-preview { position: absolute; border: 1px dashed var(--mixer-coral); background: color-mix(in srgb, var(--mixer-coral) 12%, transparent); box-shadow: inset 0 0 0 2px var(--mixer-coral); opacity: 0.8; pointer-events: none; z-index: 1; }
@@ -587,6 +595,8 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mixer-seek-wrap { flex: 1 1 auto; min-width: 0; }
 .mixer-preview-volume { flex: none; }
 .mixer-mix-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.mixer-part-row { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px 6px; border-top: 1px solid var(--line, #262b32); background: var(--bg-panel, #15181c); }
+.mixer-part-row .chunk-strip { flex: 1 1 auto; min-width: 0; }
 .mixer-num { width: 84px; flex: none; }
 .mixer-remove { flex: none; }
 .clip-time-row { display: grid; grid-template-columns: var(--lane-head-w, 200px) minmax(0, 1fr); gap: 0; align-items: center; min-height: 40px; margin: 0; }
@@ -636,7 +646,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 /* The Select all switch is 40px wide; --clip-actions-w is the delete column width the row and this padding share. */
 .clip-select-all { display: flex; align-items: center; gap: 8px; padding-right: calc(var(--clip-actions-w) + 2px); font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }
 .clip-scope-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line, #262b32); background: var(--bg-panel, #15181c); }
-.clip-scope-row .chunk-strip { flex: 0 1 auto; width: auto; flex-wrap: wrap; }
+.clip-scope-row .chunk-strip { flex: 1 1 auto; min-width: 0; width: auto; flex-wrap: nowrap; overflow-x: auto; }
 @container (max-width: 700px) {
   .clip-row { grid-template-columns: auto auto minmax(120px, min(320px, 40%, calc(100% - 248px))) minmax(0, 1fr) 28px 28px var(--clip-dot-col) var(--clip-actions-w); }
   .clip-row > span:nth-child(7) { display: none; }
@@ -814,6 +824,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
   .columns { transition: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .chunk-seg-generating::after { animation: none; width: 100%; opacity: 0.7; }
+  .chunk-seg-state-generating { animation: none; }
 }
 
 /* Mixer and Clip editor modes (desktop): the bottom player bar stays; only Start Reading is hidden. */

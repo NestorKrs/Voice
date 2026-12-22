@@ -30,7 +30,7 @@ test('the empty lane box has a panel background, padding and a raised z-index', 
   const at = css.indexOf('.mixer-lane-empty {');
   assert.ok(at > -1, 'empty lane rule exists');
   const rule = css.slice(at, css.indexOf('}', at));
-  assert.ok(rule.includes('position: relative'), 'position relative');
+  assert.ok(rule.includes('position: absolute'), 'position absolute so the hint covers the lane');
   assert.ok(rule.includes('z-index: 1'), 'z-index 1');
   assert.ok(rule.includes('background: var(--bg-panel)'), 'panel background');
   assert.ok(rule.includes('padding: 2px 10px'), 'padding');
@@ -40,7 +40,7 @@ test('the empty lane box has a panel background, padding and a raised z-index', 
 test('the old centre line is gone and the empty lane still covers the lane area', () => {
   assert.equal(panel.includes('mixer-sfx-divider'), false, 'the old centre line is not rendered');
   assert.equal(css.includes('.mixer-sfx-divider'), false, 'the old centre-line rule is gone');
-  assert.ok(css.includes('.mixer-lane-empty { position: relative;'), 'the empty lane is the stacking context');
+  assert.ok(css.includes('.mixer-lane-empty { position: absolute;'), 'the empty lane is the stacking context');
   assert.equal(css.includes('.mixer-sfx-hint'), false, 'no absolute hint remains');
 });
 

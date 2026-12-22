@@ -20,7 +20,7 @@ import { createPlayerEngine } from './playerEngine.js';
 import { createProgressStore } from './progressStore.js';
 import { newlyReady, readyFlags, playheadToSend } from './followPlayback.js';
 import { readyRun, editorScopeOptions } from './editorScopes.js';
-import { scopeButtonParts } from './scopeParts.js';
+import { partOptions, preferredPart } from './scopeParts.js';
 import { RATES, activeRowIndex } from './playerCore.js';
 import { allProviders, loadCustomProviders, getProvider, providerLabel, directiveSupport, voiceLabel } from './providers.js';
 import { fetchKokoroVoices } from './kokoro.js';
@@ -28,7 +28,6 @@ import { parseSlashInput, moveHighlight, slashGroupNames, slashEntries, slashCon
 import { insertAt } from './directives.js';
 import { PCM_DEFAULT_RATE, PCM_DEFAULT_CHANNELS, audioMime } from './audioFormat.js';
 import { chunkFileName, audioKind, convertChunk, encodeWav } from './chunkDownload.js';
-import { buildStrip } from './chunkStrip.js';
 import { createMp3Encoder, encodeMp3, pcmToInt16Channels, floatToInt16 } from './mp3Encoder.js';
 import { createZip, zipChunks } from './zipStore.js';
 import { stripId3, wavHeader, wavParts, joinMode, sameAs } from './joinAudio.js';
@@ -1975,16 +1974,24 @@ export default function App() {
     }
   };
 
+  const chunkStatuses = chunks.map((_, index) => {
+    const entry = schedState.chunks[index];
+    const status = entry ? entry.status : 'queued';
+    return status === 'generating' || status === 'ready' || status === 'failed' ? status : 'queued';
+  });
+
   const openClipEditor = () => {
     editorOpenerRef.current = editorTabRef.current;
-    const scope = scopeButtonParts(readyFlags(schedState.chunks)).find((part) => !part.disabled)?.value || 'all';
+    const allParts = partOptions(chunkStatuses, -1, false);
+    const picked = editorScope.startsWith('chunk-') && allParts.some((part) => part.value === editorScope) ? editorScope : '';
+    const preferred = picked || preferredPart(allParts) || 'all';
     if (playerEngineRef.current) try { playerEngineRef.current.pause(); } catch {}
     if (libraryOpen) setLibraryOpen(false);
-    setEditorScope(scope);
+    setEditorScope(preferred);
     setClipView(null);
     setEditorOpen(true);
     logEvent('Clip editor opened');
-    loadEditor(scope);
+    loadEditor(preferred);
   };
 
   const loadMixerVoice = async (scopeId) => {
@@ -2336,9 +2343,12 @@ export default function App() {
   const noReadyReason = 'Not ready';
   const chunkReady = readyFlags(schedState.chunks);
   const editorScopes = editorScopeOptions(chunkReady, editorChunkLabel);
-  const scopeParts = scopeButtonParts(chunkReady);
+  const editorPartIndex = editorScope.startsWith('chunk-') ? Number(editorScope.slice(6)) : -1;
+  const editorParts = partOptions(chunkStatuses, editorPartIndex, false);
+  const editorPartTotal = editorScope.startsWith('chunk-') ? chunks.length : readyRun(chunkReady);
+  const [mixerScope, setMixerScope] = useState(null);
   const mixerVoiceOptions = [
-    ...scopeParts,
+    ...partOptions(chunkStatuses, -1, false),
     ...(pushedClips && pushedClips.clips.length > 0 ? [{ value: 'clips', label: 'Clips (' + pushedClips.clips.length + ')', disabled: false, title: 'Load the pushed clips as one voice.' }] : []),
     ...pushedVoices,
   ];
@@ -2391,14 +2401,8 @@ export default function App() {
     if (pushed) return { samples: pushed.samples, rate: pushed.rate, scopeId };
     return loadMixerVoice(scopeId);
   };
-  const stripStatuses = chunks.map((chunk, i) => {
-    const entry = schedState.chunks[i];
-    const status = entry ? entry.status : 'queued';
-    return status === 'generating' || status === 'ready' || status === 'failed' ? status : 'queued';
-  });
   const playingIndex = activeRowIndex(playerState);
-  const stripSegments = buildStrip({ statuses: stripStatuses, playingIndex });
-  const stripProgress = playingIndex >= 0 && playerState.duration > 0 ? Math.max(0, Math.min(100, (playerState.position / playerState.duration) * 100)) : 0;
+  const stripOptions = partOptions(chunkStatuses, playingIndex);
   const noteState = ['paused', 'waiting_reset', 'cancelled', 'error'].includes(schedState.state);
   const firstErrChunk = schedState.chunks.find((c) => c && c.error && c.error.message);
   const firstChunkError = firstErrChunk ? (typeof firstErrChunk.error.status === 'number' ? 'HTTP ' + firstErrChunk.error.status + ': ' : '') + firstErrChunk.error.message : '';
@@ -2686,7 +2690,7 @@ export default function App() {
           ) : null}
 <ChunkFailure text={failure ? failure.text : ''} actions={failure ? failure.actions : []} />
           <div className="row write-footer">
-            <ChunkStrip segments={stripSegments} progress={stripProgress} onSelect={(index) => rowJump(index)} control={chunkControl} />
+            <ChunkStrip options={stripOptions} value={playingIndex >= 0 ? 'chunk-' + playingIndex : null} onSelect={(value) => rowJump(Number(value.slice(6)))} control={chunkControl} label="Parts" />
             <span style={{ flex: 1 }} />
             <DownloadMenu items={downloadItems} />
             <button className="icon-btn" title="Load file" aria-label="Load file" onClick={() => fileInputRef.current && fileInputRef.current.click()}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -2735,10 +2739,10 @@ export default function App() {
                   </div>
                   {mixerOpen ? (
                     <MixerErrorBoundary onClose={closeMixer} onError={(error) => logEvent('Mixer error: ' + (error && error.message ? error.message : String(error)))}>
-                      <MixerPanel scopeOptions={mixerVoiceOptions} cutMarkers={mixerCutMarkers} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} mixerFullscreen={mixerFullscreen} mixerFullscreenError={mixerFullscreenError} onToggleMixerFullscreen={toggleMixerFullscreen} onVideoAvailabilityChange={setMixerHasVideo} />
+                      <MixerPanel scopeOptions={mixerVoiceOptions} scopeValue={mixerScope} onScopeChange={setMixerScope} cutMarkers={mixerCutMarkers} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} mixerFullscreen={mixerFullscreen} mixerFullscreenError={mixerFullscreenError} onToggleMixerFullscreen={toggleMixerFullscreen} onVideoAvailabilityChange={setMixerHasVideo} />
                     </MixerErrorBoundary>
                   ) : ! (libraryOpen && !editorOpen) ? (
-                    editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeParts={scopeParts} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} transportRef={editorActionsRef} onTransportState={setPanelTransport} onPushClip={pushClipToMixer} />) : null
+                    editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeParts={editorParts} partTotal={editorPartTotal} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} onVolumeChange={handleVolumeChange} transportRef={editorActionsRef} onTransportState={setPanelTransport} onPushClip={pushClipToMixer} />) : null
                   ) : (
                     <LibraryPanel base={import.meta.env.BASE_URL} rootOverride={libraryRootOverride} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} />
                   )}

@@ -4,17 +4,17 @@ import { readFileSync } from 'node:fs';
 
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 
-test('App.jsx imports and mounts the strip before the stats row', () => {
+test('App.jsx imports and mounts the part row before the stats row', () => {
   assert.ok(app.includes("import ChunkStrip from './ChunkStrip.jsx';"), 'imports the component');
-  assert.ok(app.includes("import { buildStrip } from './chunkStrip.js';"), 'imports the model');
+  assert.ok(app.includes("import { partOptions") && app.includes("preferredPart } from './scopeParts.js';"), 'imports the state function and the picker');
   assert.ok(!app.includes('const [stripSel, setStripSel] = useState(-1);'), 'no strip selection state');
   const stripAt = app.indexOf('<ChunkStrip');
   const statsAt = app.indexOf('<TextIconRow');
   assert.ok(stripAt > -1 && statsAt > -1 && stripAt < statsAt, 'the strip renders before the icon row');
   const element = app.slice(stripAt, app.indexOf('/>', stripAt) + 2);
-  assert.ok(element.includes('onSelect={(index) => rowJump(index)}'), 'onSelect jumps only');
-  assert.ok(element.includes('segments={stripSegments}'), 'passes segments');
-  assert.ok(!element.includes('total='), 'the component takes the total from segments');
+  assert.ok(element.includes('onSelect={(value) => rowJump(Number(value.slice(6)))}'), 'onSelect jumps only');
+  assert.ok(element.includes('options={stripOptions}'), 'passes options');
+  assert.ok(!element.includes('total='), 'the component takes the total from the options');
 });
 
 test('the download menu reuses the row handlers with the disabled and title rules', () => {
@@ -37,7 +37,7 @@ test('resetForNewText clears the job and the notes, not the strip selection', ()
 });
 
 test('the new strip code makes no speech, request or counter call', () => {
-  const constStart = app.indexOf('const stripStatuses');
+  const constStart = app.indexOf('const stripOptions');
   const constEnd = app.indexOf('const noteState', constStart);
   const stripStart = app.indexOf('<ChunkStrip');
   const stripEnd = app.indexOf('/>', stripStart) + 2;

@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
+const laneHeader = readFileSync(join(root, 'src/LaneHeader.jsx'), 'utf8');
 const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 
 test('each track header holds its controls and the old controls row is gone', () => {
@@ -13,10 +14,11 @@ test('each track header holds its controls and the old controls row is gone', ()
   assert.ok(panel.indexOf("className={'mixer-track-row' + (params.voiceGain") > -1, 'expected the VOICE track row');
   assert.equal(panel.includes('className="mixer-track-heads"'), false, 'the old header column is gone');
   assert.ok(panel.includes('mixer-track-head edit-lane-head'), 'expected a track header');
-  assert.ok(panel.includes('mixer-track-head-name">VOICE</span>'), 'voice header name');
+  assert.ok(panel.includes('<LaneHeader'), 'VOICE uses the shared lane header');
+  assert.ok(panel.includes('label="VOICE"'), 'the voice label is passed to the lane header');
   assert.ok(panel.includes('mixer-track-head-name">SFX</span>'), 'SFX header name');
   assert.ok(panel.includes('mixer-track-head-name">MUSIC</span>'), 'MUSIC header name');
-  assert.ok(panel.includes('aria-label="Voice volume"'), 'voice volume in the header');
+  assert.ok(panel.includes('volumeAriaLabel="Voice volume"'), 'voice volume in the header');
   assert.ok(panel.includes('aria-label="Music volume"'), 'music volume in the header');
   assert.ok(panel.includes('aria-label="SFX volume"'), 'SFX volume in the header');
 });
@@ -54,22 +56,26 @@ test('"Mixer saved" is logged but not shown in the strip', () => {
 });
 
 test('all three mute buttons carry an aria-pressed state and a title', () => {
-  const muteVoice = panel.indexOf('aria-label={params.voiceGain === 0 ?');
   const muteMusic = panel.indexOf('aria-label={params.musicGain === 0 ?');
   const muteSfx = panel.indexOf('aria-label={sfxMasterGain === 0 ?');
-  assert.ok(muteVoice > -1, 'expected the voice mute aria-label');
   assert.ok(muteMusic > -1, 'expected the music mute aria-label');
   assert.ok(muteSfx > -1, 'expected the SFX mute aria-label');
-  assert.ok(panel.includes('aria-pressed={params.voiceGain === 0}'), 'expected the voice aria-pressed');
+  assert.ok(laneHeader.includes('aria-label={muted ? unmuteLabel : muteLabel}'), 'LaneHeader owns the voice mute label');
+  assert.ok(panel.includes('muteLabel="Mute voice"'), 'the Mixer passes the voice mute label');
   assert.ok(panel.includes('aria-pressed={params.musicGain === 0}'), 'expected the music aria-pressed');
   assert.ok(panel.includes('aria-pressed={sfxMasterGain === 0}'), 'expected the SFX aria-pressed');
-  assert.ok(panel.includes("title={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}"), 'expected the voice title');
+  assert.ok(laneHeader.includes('aria-pressed={muted}'), 'LaneHeader owns the voice aria-pressed');
+  assert.ok(panel.includes('muted={params.voiceGain === 0}'), 'the Mixer passes the voice muted state');
   assert.ok(panel.includes("title={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}"), 'expected the music title');
   assert.ok(panel.includes("title={sfxMasterGain === 0 ? 'Unmute SFX' : 'Mute SFX'}"), 'expected the SFX title');
+  assert.ok(panel.includes('muteLabel="Mute voice"'), 'expected the voice mute label');
+  assert.ok(panel.includes('unmuteLabel="Unmute voice"'), 'expected the voice unmute label');
 });
 
 test('muted lane sliders retain the last gain and remain visible but disabled', () => {
-  for (const [lane, state, ref] of [['voice', 'params.voiceGain', 'voiceLastGainRef'], ['music', 'params.musicGain', 'musicLastGainRef'], ['SFX', 'sfxMasterGain', 'sfxLastGainRef']]) {
+  assert.ok(panel.includes('volume={params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain}'), 'voice slider value must survive mute');
+  assert.ok(panel.includes('volumeDisabled={params.voiceGain === 0}'), 'voice slider must be disabled while muted');
+  for (const [lane, state, ref] of [['music', 'params.musicGain', 'musicLastGainRef'], ['SFX', 'sfxMasterGain', 'sfxLastGainRef']]) {
     assert.ok(panel.includes(`value={${state} === 0 ? ${ref}.current : ${state}}`), `${lane} slider value must survive mute`);
     assert.ok(panel.includes(`disabled={${state} === 0}`), `${lane} slider must be disabled while muted`);
   }

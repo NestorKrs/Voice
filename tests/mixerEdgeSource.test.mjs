@@ -23,7 +23,7 @@ test('the scope-disappeared effect watches scope and scopeOptions and unloads th
 });
 
 test('changing the scope stops playback and closes the engine', () => {
-  const onScopeChange = panel.slice(panel.indexOf('const onScopeChange ='), panel.indexOf('const onMusicChosen ='));
+  const onScopeChange = panel.slice(panel.indexOf('const handleScopeChange ='), panel.indexOf('const onMusicChosen ='));
   assert.ok(onScopeChange.includes('loadVoiceInto(value)'), 'must call loadVoiceInto');
   const engineEffect = panel.slice(panel.indexOf('Create the engine only when a voice is loaded'));
   const cleanup = engineEffect.slice(0, engineEffect.indexOf('}, [voiceInfo, musicInfo])'));

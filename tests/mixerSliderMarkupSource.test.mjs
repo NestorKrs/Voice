@@ -3,21 +3,22 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const laneHeader = readFileSync(new URL('../src/LaneHeader.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('the track volume slider shares the pill-slider wrapper class', () => {
-  const at = panel.indexOf('aria-label="Voice volume"');
-  assert.ok(at > -1, 'expected the voice volume slider');
-  const open = panel.lastIndexOf("className={'pill-slider mixer-volume'", at);
+  const at = laneHeader.indexOf('aria-label={volumeAriaLabel}');
+  assert.ok(at > -1, 'LaneHeader owns the voice volume slider');
+  const open = laneHeader.lastIndexOf("className={'pill-slider mixer-volume'", at);
   assert.ok(open > -1, 'expected the muted-state wrapper before the slider');
-  assert.ok(panel.slice(open, at).includes('mixer-volume-muted'), 'the wrapper must add muted styling');
+  assert.ok(laneHeader.slice(open, at).includes('mixer-volume-muted'), 'the wrapper must add muted styling');
+  assert.ok(panel.includes('volumeDisabled={params.voiceGain === 0}'), 'the Mixer disables the voice slider while muted');
 });
 
 test('no mixer slider wrapper carries the bare slider class that positions it absolutely', () => {
-  const at = panel.indexOf('aria-label="Voice volume"');
-  const open = panel.lastIndexOf('<div className="', at);
-  const name = panel.slice(open + '<div className="'.length, panel.indexOf('"', open + '<div className="'.length));
-  assert.equal(name.split(' ').includes('slider'), false, 'the track wrapper must not carry the bare slider class: ' + name);
+  assert.equal((laneHeader.match(/className="slider"/g) || []).length, 0, 'LaneHeader must not use the bare slider class');
+  assert.equal((laneHeader.match(/className=\{?'slider'/g) || []).length, 0, 'LaneHeader must not use the bare slider class in a brace expression');
+  assert.ok(laneHeader.includes('pill-slider mixer-volume'), 'the wrapper uses the pill-slider class');
 });
 
 test('the Mixer renders no transport slider of its own', () => {

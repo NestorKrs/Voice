@@ -147,7 +147,8 @@ test('CSS has mixer-sfx rules and no new colour literal', () => {
   assert.ok(css.includes('.mixer-sfx-block-danger {'));
   const block = css.split('\n').find((l) => l.includes('.mixer-sfx-block {'));
   assert.ok(block.includes('touch-action: none'));
-  assert.ok(block.includes('height: 66px'));
+  assert.equal(block.includes('height:'), false, 'the SFX block height comes from the measured row, not CSS');
+  assert.ok(panel.includes('sfxRow.blockHeight'), 'the JSX uses the measured block height');
 });
 
 test('lane order top to bottom is chunks (voice), SFX, music', () => {

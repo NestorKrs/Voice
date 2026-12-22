@@ -112,8 +112,12 @@ test('shared class family for source select and Download in both head slots', ()
   assert.ok(ceGroup.includes('>SRT</button>'), 'ClipEditor head missing SRT button');
   assert.ok(!ceGroup.includes('<ChunkStrip options='), 'the clip head has no part buttons (they are in the scope row)');
   const mpGroup = mixerPanel.slice(mixerPanel.indexOf('<span className="studio-head-group mixer-head-group">'), mixerPanel.indexOf('<span className="studio-head-group mixer-head-group">') + 4000);
-  assert.ok(mpGroup.includes('<ChunkStrip options='), 'MixerPanel head missing part buttons');
+  assert.ok(!mpGroup.includes('<ChunkStrip'), 'MixerPanel head has no part buttons');
   assert.ok(mpGroup.includes('>Download</button>'), 'MixerPanel head missing Download button');
+  assert.ok(mpGroup.includes('>SRT</button>'), 'MixerPanel head missing SRT button');
+  const rowAt = mixerPanel.indexOf('className="mixer-part-row"');
+  const msgAt = mixerPanel.indexOf('className="mixer-message"');
+  assert.ok(rowAt > msgAt, 'MixerPanel part row is at the bottom, below the status message');
 });
 
 test('secondary buttons stay after Download in ClipEditor', () => {

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const appJsx = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const mixerJsx = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
+const laneHeader = readFileSync(new URL('../src/LaneHeader.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('mixer-head-wrap and mixer-head-left appear nowhere in App.jsx and MixerPanel.jsx', () => {
@@ -22,9 +23,11 @@ test('.mixer-head-group has the nowrap rule', () => {
 test('no mixer-head-name remains; the track titles live in the header column faint', () => {
   assert.equal(css.includes('.mixer-head-name'), false, 'head-name rules must be gone');
   assert.equal(mixerJsx.includes('mixer-head-name'), false, 'no head name span may remain');
-  assert.ok(mixerJsx.includes('mixer-track-head-name">VOICE</span>'), 'the voice title is in the header');
   assert.ok(mixerJsx.includes('mixer-track-head-name">SFX</span>'), 'the SFX title is in the header');
   assert.ok(mixerJsx.includes('mixer-track-head-name">MUSIC</span>'), 'the MUSIC title is in the header');
+  assert.ok(laneHeader.includes('mixer-track-head-name'), 'LaneHeader owns the voice title class');
+  assert.ok(mixerJsx.includes('label="VOICE"'), 'the Mixer passes VOICE to the lane header');
+  assert.equal((mixerJsx.match(/mixer-track-head-name">VOICE<\/span>/g) || []).length, 0, 'the voice title is not duplicated inline');
   const headNameRule = css.split('\n').find((l) => l.includes('.mixer-track-head-name {'));
   assert.ok(headNameRule && headNameRule.includes('color: var(--text-faint, #6a7078)'), 'header titles are faint');
 });

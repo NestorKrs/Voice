@@ -30,8 +30,8 @@ test('the lanes wrapper is an equal-height grid', () => {
   assert.ok(wrapper, 'the .mixer-lanes wrapper rule must exist');
   assert.ok(wrapper.includes('display: grid'), 'the wrapper must be display: grid');
   assert.ok(
-    wrapper.includes('grid-template-rows: repeat(var(--mixer-lane-count), minmax(123.2px, 1fr))'),
-    'the wrapper must share equal minmax(123.2px, 1fr) rows');
+    wrapper.includes('grid-template-rows: repeat(var(--mixer-lane-count), var(--mixer-lane-h))'),
+    'the wrapper must share the one lane-height variable');
   assert.ok(wrapper.includes('height: 100%'), 'the wrapper must fill its parent');
   assert.ok(wrapper.includes('min-height: 0'), 'the wrapper must have min-height: 0');
   assert.ok(wrapper.includes('overflow: hidden'), 'the wrapper must not scroll');
@@ -54,9 +54,10 @@ test('no lane rule or inline style sets a fixed height, max-height, flex-basis o
     const fixedHeight = rule.split(';').some((decl) => /^height:/.test(decl.trim()) && !/^height:\s*auto\b/.test(decl.trim()));
     assert.ok(!fixedHeight, sel + ' must not set a fixed height');
   }
-  // No inline style sets a lane-sizing property (height, max-height, flex-basis or aspect-ratio).
+  // No lane inline style sets a lane-sizing property; the SFX clip height is
+  // the measured two-row split, not a lane height.
   const inlineStyles = panel.match(/style=\{\{[^}]*\}\}/g) || [];
-  assert.ok(!inlineStyles.some((s) => /(?:height|max-height|flex-basis|aspect-ratio)\s*:/.test(s)), 'no inline style sets height/max-height/flex-basis/aspect-ratio');
+  assert.ok(!inlineStyles.some((s) => /(?:height|max-height|flex-basis|aspect-ratio)\s*:/.test(s) && !s.includes('sfxRow.blockHeight')), 'no lane inline style sets height/max-height/flex-basis/aspect-ratio');
 });
 
 test('lane canvases are absolutely positioned and fill the lane', () => {

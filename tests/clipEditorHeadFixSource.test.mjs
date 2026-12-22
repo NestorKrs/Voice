@@ -66,17 +66,20 @@ test('the highlight is a 4px pill with 0.15em horizontal padding and clone decor
 });
 
 test('no head square button exists in either editor head', () => {
-  const all = app + clip + mixer + css;
+  const lane = readFileSync(new URL('../src/LaneHeader.jsx', import.meta.url), 'utf8');
+  const all = app + clip + mixer + css + lane;
   assert.equal(/head-square|headSquare|square-btn/i.test(all), false, 'no stray head square button may exist');
-  const clipHeadStart = clip.indexOf('<div className="edit-lane-head">');
+  const clipHeadStart = clip.indexOf('<div className="studio-head-group">');
   const clipHeadEnd = clip.indexOf('</div>', clipHeadStart);
   const clipHead = clip.slice(clipHeadStart, clipHeadEnd);
-  assert.ok(clipHead.includes('mixer-track-head-name'), 'the clip head keeps its VOICE label');
-  assert.ok(clipHead.includes('mixer-voice-length'), 'the clip head keeps the duration');
+  assert.ok(clipHead.includes('head-btn'), 'the clip head keeps Download and SRT');
   assert.equal(/icon-btn/.test(clipHead), false, 'the clip head has no icon button');
+  assert.ok(lane.includes('mixer-track-head-name'), 'the lane header keeps the VOICE label');
+  assert.ok(lane.includes('mixer-voice-length'), 'the lane header keeps the duration');
+  assert.equal(/icon-btn/.test(lane), true, 'the lane header owns the mute icon button');
 
   for (const label of ['Mute voice', 'Remove effects', 'Duck the effects under the voice', 'Mute music', 'Remove music', 'Loop the music until the end of the voice']) {
-    assert.ok(mixer.includes(label), 'the Mixer lane-head control is still there: ' + label);
+    assert.ok(mixer.includes(label) || lane.includes(label), 'the Mixer lane-head control is still there: ' + label);
   }
   assert.equal(/head-square|headSquare|square-btn/i.test(mixer), false, 'the Mixer head has no stray square button');
 });

@@ -27,11 +27,15 @@ test('the Tag library button render is conditional on editorOpen', () => {
   assert.ok(app.includes('aria-label="Tag library"'), 'the Tag library button still exists for the plain Script view');
 });
 
-test('the clip head carries the four tools and the Mixer head has no square button', () => {
+test('the clip head carries Download and SRT and the four tools sit in the lane header', () => {
+  const lane = readFileSync(new URL('../src/LaneHeader.jsx', import.meta.url), 'utf8');
   const clipHead = clipEditor.slice(clipEditor.indexOf('<div className="studio-head-group">'), clipEditor.indexOf('</div>', clipEditor.indexOf('<div className="studio-head-group">')) + 6);
   const mixerHead = mixerPanel.slice(mixerPanel.indexOf('<span className="studio-head-group mixer-head-group">'), mixerPanel.indexOf('</span>', mixerPanel.indexOf('<span className="studio-head-group mixer-head-group">')) + 7);
-  assert.equal((clipHead.match(/icon-btn edit-tool/g) || []).length, 4, 'clip editor head has the four tools');
+  assert.equal((clipHead.match(/icon-btn edit-tool/g) || []).length, 0, 'clip editor head has no tools');
   assert.ok(clipHead.includes('head-btn'), 'clip editor head has Download and SRT');
+  assert.ok(clipEditor.includes('tools={'), 'the clip editor passes the tools to the lane header');
+  assert.ok(clipEditor.includes('aria-label="Loop clips"') && clipEditor.includes('aria-label="Blade tool"') && clipEditor.includes('aria-label="Cut at sentences"') && clipEditor.includes('aria-label="Delete cut"'), 'the four tools exist in the lane header');
+  assert.ok(lane.includes('lane-header-buttons'), 'the lane header renders the tool row');
   assert.equal(mixerHead.includes('icon-btn'), false, 'Mixer head has no square icon button');
 });
 

@@ -19,8 +19,9 @@ test('the 208px track row column is the grid and the head stretches', () => {
 
 test('every old lane control appears exactly once and its handler is unchanged', () => {
   const expected = [
-    "aria-label={params.voiceGain === 0 ? 'Unmute voice' : 'Mute voice'}",
-    'aria-label="Voice volume"',
+    'volumeAriaLabel="Voice volume"',
+    'muteLabel="Mute voice"',
+    'unmuteLabel="Unmute voice"',
     'aria-label={sfxMasterGain === 0 ? \'Unmute SFX\' : \'Mute SFX\'}',
     'aria-label="SFX volume"',
     'aria-label="Remove effects"',

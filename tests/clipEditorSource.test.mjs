@@ -647,9 +647,14 @@ test('clip deletion reuses marker deletion and cancels on Escape, timeout or an 
 
 test('the part buttons sit at the bottom left and the old dropdown is gone', () => {
   const head = source.indexOf('<div className="studio-head-group">');
-  const loop = source.indexOf('aria-label="Loop clips"', head);
   const download = source.indexOf('>Download</button>', head);
-  assert.ok(head > -1 && loop > head && download > loop, 'the tools precede Download in the head slot');
+  const srt = source.indexOf('>SRT</button>', head);
+  assert.ok(head > -1 && download > head && srt > download, 'the head slot keeps Download and SRT');
+  const headEnd = source.indexOf('</div>, headSlot) : null}', head);
+  const headBlock = source.slice(head, headEnd);
+  assert.ok(source.indexOf('aria-label="Loop clips"', head) === -1 || headBlock.indexOf('aria-label="Loop clips"') === -1, 'the tools are not in the panel head');
+  assert.ok(source.includes('tools={'), 'the tools are passed to the lane header');
+  assert.ok(source.includes('aria-label="Loop clips"'), 'the loop tool still exists in the lane header');
   const row = source.indexOf('className="clip-scope-row"');
   const now = source.indexOf('className="clip-now"');
   assert.ok(row > -1 && now > row, 'the part row sits above the status line');
@@ -680,7 +685,7 @@ test('one effect feeds fades and segments to the player, throttled to 30 ms', ()
 });
 
 test('unmount clears fades and pointerup always lands the last drag value', () => {
-  const cleanupStart = source.indexOf('useEffect(() => () => {', source.indexOf('}, [speed, volume]);'));
+  const cleanupStart = source.indexOf('useEffect(() => () => {', source.indexOf('}, [speed, volume, clipMuted]);'));
   const cleanup = source.slice(cleanupStart, source.indexOf('}, []);', cleanupStart));
   assert.ok(cleanup.includes('playerRef.current.setFades(null);'), 'the unmount cleanup clears automation');
   const endDrag = source.slice(source.indexOf('const endFadeDrag ='), source.indexOf('const resetFade ='));

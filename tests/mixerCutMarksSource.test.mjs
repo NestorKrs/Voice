@@ -8,7 +8,7 @@ const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const marker = readFileSync(new URL('../src/markerOverlay.js', import.meta.url), 'utf8');
 
 test('App computes cut markers read-only from the stored record and passes them to the Mixer', () => {
-  assert.ok(app.includes('<MixerPanel scopeOptions={mixerVoiceOptions} cutMarkers={mixerCutMarkers}'), 'MixerPanel receives cutMarkers');
+  assert.ok(/<MixerPanel scopeOptions=\{mixerVoiceOptions\}[^>]*cutMarkers=\{mixerCutMarkers\}/.test(app), 'MixerPanel receives cutMarkers');
   assert.match(app, /import \{ STORE_KEY, audioKeyFrom \} from '\.\/clipMarkerStore\.js';/);
   const block = app.slice(app.indexOf('const [mixerCutMarkers'));
   assert.ok(!block.slice(0, 3000).includes('.save('), 'the Mixer path never saves the marker store');

@@ -122,5 +122,5 @@ test('the seek bar, its time label and the active chunk row read the store; inac
   assert.ok(!inactiveProgress.includes('position'), 'inactive rows receive no position');
   assert.ok(!rowSource.includes('playerState.position'), 'the active row does not read position from playerState');
   assert.ok(!rowSource.includes('playerState.duration'), 'the active row does not read duration from playerState');
-  assert.ok(app.includes('const stripProgress'), 'the strip is the App position consumer for its fill');
+  assert.ok(app.includes('const stripOptions = partOptions(chunkStatuses, playingIndex)'), 'the row follows the playing part');
 });

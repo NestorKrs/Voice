@@ -27,8 +27,12 @@ test('the clip editor timeline is a two-column grid with the ruler and frame in 
 });
 
 test('edit-lane-head is used by both editors and styled once', () => {
-  assert.equal((clip.match(/edit-lane-head/g) || []).length, 1, 'the clip editor declares the class once');
-  assert.equal((mixer.match(/edit-lane-head/g) || []).length, 4, 'the Mixer has four lane heads');
+  const lane = readFileSync(new URL('../src/LaneHeader.jsx', import.meta.url), 'utf8');
+  assert.equal((clip.match(/edit-lane-head/g) || []).length, 0, 'the clip editor uses the shared component, not the old class');
+  assert.ok(clip.includes("from './LaneHeader.jsx'"), 'the clip editor imports the lane header');
+  assert.equal((lane.match(/edit-lane-head/g) || []).length, 1, 'the lane header declares the class once');
+  assert.equal((mixer.match(/edit-lane-head/g) || []).length, 3, 'the Mixer keeps its three inline lane heads');
+  assert.ok(mixer.includes('LaneHeader'), 'the Mixer uses the lane header for VOICE');
   const sharedRule = css.slice(css.indexOf('.edit-lane-head {'), css.indexOf('}', css.indexOf('.edit-lane-head {')));
   assert.equal((css.match(/\.edit-lane-head\s*{/g) || []).length, 1, 'one shared rule');
   assert.ok(sharedRule.includes('box-sizing: border-box'), 'shared rule keeps box-sizing');
@@ -39,10 +43,13 @@ test('edit-lane-head is used by both editors and styled once', () => {
   assert.ok(sharedRule.includes('overflow: hidden'), 'shared rule clips');
 });
 
-test('the clip VOICE head shows the label and the total duration, with no slider or mute', () => {
-  const head = clip.slice(clip.indexOf('className="edit-lane-head"'));
-  assert.match(head, /mixer-track-head-name">VOICE</);
-  assert.match(head, /mixer-voice-length" title="Voice length">\{formatTime\(total, rate\)\}</);
-  assert.equal(/pill-slider|mixer-volume|aria-label="Voice volume"|Mute voice/.test(head), false, 'the clip head must have no slider or mute');
-  assert.match(mixer, /mixer-voice-length" title="Voice length">\{voiceText\}/);
+test('the clip VOICE head shows the label, duration and tools through the lane header', () => {
+  const lane = readFileSync(new URL('../src/LaneHeader.jsx', import.meta.url), 'utf8');
+  assert.match(clip, /label="VOICE"/);
+  assert.ok(clip.includes('tools={'), 'the clip passes its tools to the lane header');
+  assert.ok(lane.includes('mixer-track-head-name'), 'the lane header keeps the label');
+  assert.ok(lane.includes('mixer-voice-length'), 'the lane header keeps the length');
+  assert.ok(lane.includes('pill-slider'), 'the lane header has the volume slider');
+  assert.ok(lane.includes('aria-pressed'), 'the lane header has the mute toggle');
+  assert.match(mixer, /label="VOICE"/);
 });

@@ -40,12 +40,13 @@ test('App push handler upserts the clip entry and selects it', () => {
 });
 
 test('MixerPanel starts on the pushed voice and App passes the merged options and loader', () => {
-  assert.ok(panelSource.includes('selectedVoice || scopeOptions[0]?.value'), 'MixerPanel must select the pushed voice');
-  assert.ok(panelSource.includes('const first = scope || scopeOptions[0]?.value'), 'MixerPanel open must load the selected voice');
+  assert.ok(panelSource.includes('preferredPart(scopeOptions)'), 'MixerPanel must select the pushed voice or the preferred part');
+  assert.ok(panelSource.includes('scopeValue ?? localScope'), 'MixerPanel must be controlled by the App scope');
+  assert.ok(panelSource.includes('const first = valid ? scope : preferredPart(scopeOptions)'), 'MixerPanel open must load the selected or preferred voice');
   assert.ok(appSource.includes('const mixerVoiceOptions = ['), 'App builds the merged options');
   assert.ok(appSource.includes('...pushedVoices,'), 'App merges the pushed entries into the list');
   assert.ok(appSource.includes('return loadMixerVoice(scopeId);'), 'App must delegate reading scopes to loadMixerVoice');
-  assert.ok(appSource.includes('<MixerPanel scopeOptions={mixerVoiceOptions} cutMarkers={mixerCutMarkers} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId}'), 'App must pass the merged options, the cut markers, the loader and the selection');
+  assert.ok(appSource.includes('<MixerPanel scopeOptions={mixerVoiceOptions} scopeValue={mixerScope} onScopeChange={setMixerScope} cutMarkers={mixerCutMarkers} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId}'), 'App must pass the merged options, the cut markers, the loader, the selection and the controlled scope');
 });
 
 test('App passes pushClipToMixer to ClipEditor', () => {

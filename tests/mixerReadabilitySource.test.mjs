@@ -13,12 +13,12 @@ test('the music strip drag readout uses two decimals and a sign', () => {
   assert.ok(fn.includes('Number.isFinite'), 'expected finite check in signedOffsetText');
 });
 
-test('the music name truncates under the lane and carries a title', () => {
-  const line = panel.split('\n').find((l) => l.includes('mixer-lane-caption-name'));
-  assert.ok(line, 'expected the music name line under the lane');
+test('the music name truncates inside the clip and carries a title', () => {
+  const line = panel.split('\n').find((l) => l.includes('mixer-music-name'));
+  assert.ok(line, 'expected the music name line inside the clip');
   assert.match(line, /title=\{musicInfo \? musicInfo\.name : ''\}/);
-  const rule = css.split('\n').find((l) => l.includes('.mixer-lane-caption-name') && l.includes('text-overflow'));
-  assert.ok(rule, 'expected the lane caption music name rule');
+  const rule = css.split('\n').find((l) => l.includes('.mixer-music-name') && l.includes('text-overflow'));
+  assert.ok(rule, 'expected the in-clip music name rule');
   assert.match(rule, /text-overflow:\s*ellipsis/);
   assert.equal(css.includes('.mixer-track-head .mixer-music-name'), false, 'the removed track-head music name rule is gone');
   assert.equal(css.includes('.mixer-track-name'), false, 'the old lane name rule is gone');
@@ -33,8 +33,8 @@ test('the ruler tick labels use the dim variable', () => {
 });
 
 test('the 16px spacing rule exists between the tracks', () => {
-  const rule = css.split('\n').find((l) => l.includes('.mixer-lanes {') && l.includes('gap: 16px'));
-  assert.ok(rule, 'expected the .mixer-lanes 16px gap');
+  const rule = css.split('\n').find((l) => l.includes('.mixer-lanes {') && l.includes('--mixer-lane-gap: 16px'));
+  assert.ok(rule, 'expected the .mixer-lanes 16px gap variable');
 });
 
 test('the music strip carries the exact drag title text', () => {

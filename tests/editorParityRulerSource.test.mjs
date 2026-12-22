@@ -7,6 +7,7 @@ const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const css = read('src/App.css');
 const clip = read('src/ClipEditor.jsx');
 const mixer = read('src/MixerPanel.jsx');
+const laneHeader = read('src/LaneHeader.jsx');
 
 // One declaration block: the selector line plus its declarations, ending at
 // the first line that is only a closing brace (single-line rules return one line).
@@ -39,8 +40,9 @@ test('the VOICE lane heads share one rule set and both editors use it', () => {
   assert.ok(length.includes('font-size: 12px'), 'the lane duration is 12px');
   assert.ok(length.includes('tabular-nums'), 'the lane duration is tabular');
 
-  assert.ok(clip.includes('edit-lane-head') && clip.includes('mixer-track-head-name') && clip.includes('mixer-voice-length'), 'the clip editor uses the shared lane head classes');
-  assert.ok(mixer.includes('edit-lane-head') && mixer.includes('mixer-track-head-name') && mixer.includes('mixer-voice-length'), 'the Mixer uses the shared lane head classes');
+  assert.ok(laneHeader.includes('edit-lane-head') && laneHeader.includes('mixer-track-head-name') && laneHeader.includes('mixer-voice-length'), 'LaneHeader owns the shared lane head classes');
+  assert.ok(clip.includes('import LaneHeader') && clip.includes('<LaneHeader'), 'the clip editor uses the shared lane header');
+  assert.ok(mixer.includes('import LaneHeader') && mixer.includes('<LaneHeader'), 'the Mixer uses the shared lane header');
 });
 
 test('the ruler row is one band with a 6px gap in both editors and no per-editor ruler rule', () => {

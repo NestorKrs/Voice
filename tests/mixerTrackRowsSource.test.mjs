@@ -38,8 +38,16 @@ test('four track rows, each with one head and one lane, in VOICE SFX MUSIC VIDEO
   assert.equal(rows.length, 4, 'there must be exactly four track rows');
   rows.forEach((row, index) => {
     const name = names[index];
-    assert.ok(row.includes('<span className="mixer-track-head-name">' + name + '</span>'), name + ' head is missing in row ' + (index + 1));
-    const headCount = (row.match(/className="mixer-track-head( edit-lane-head)?"/g) || []).length + (row.match(/className=\{?'mixer-track-head( edit-lane-head)?'[^}]*'/g) || []).length;
+    if (index === 0) {
+      assert.ok(row.includes('<LaneHeader'), 'VOICE row uses the shared lane header');
+      assert.ok(row.includes('label="VOICE"'), 'the VOICE label is passed to the lane header');
+      assert.equal((row.match(/mixer-track-head-name">VOICE<\/span>/g) || []).length, 0, 'VOICE is not duplicated inline');
+    } else {
+      assert.ok(row.includes('<span className="mixer-track-head-name">' + name + '</span>'), name + ' head is missing in row ' + (index + 1));
+    }
+    const headCount = index === 0
+      ? (row.match(/<LaneHeader/g) || []).length
+      : (row.match(/className="mixer-track-head( edit-lane-head)?"/g) || []).length + (row.match(/className=\{?'mixer-track-head( edit-lane-head)?'[^}]*'/g) || []).length;
     assert.equal(headCount, 1, name + ' must have exactly one head');
     if (index === 3) {
       assert.equal((row.match(/<VideoAudioLane/g) || []).length, 1, 'VIDEO must have exactly one VideoAudioLane');
@@ -128,7 +136,7 @@ test('one hint per empty lane: the long text once, the old uppercase text zero t
   const emptyCss = rule('mixer-lane-empty');
   assert.ok(emptyCss.includes('background: var(--bg-panel)'), 'the remaining hint has the panel background');
   assert.ok(emptyCss.includes('padding: 2px 10px'), 'the remaining hint has padding');
-  assert.ok(emptyCss.includes('position: relative'), 'the remaining hint is positioned relative');
+  assert.ok(emptyCss.includes('position: absolute'), 'the remaining hint is positioned absolute');
   assert.ok(emptyCss.includes('z-index: 1'), 'the remaining hint is above the centre line');
 });
 

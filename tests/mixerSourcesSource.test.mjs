@@ -29,5 +29,5 @@ test('App.jsx defines the Mixer voice loader and passes the pushed entries to Mi
   assert.match(app, /const loadMixerVoice = async \(scopeId\) =>/);
   assert.ok(app.includes('const loadMixerVoiceEntry = async (scopeId) =>'), 'loadMixerVoiceEntry must exist');
   assert.ok(app.includes('return loadMixerVoice(scopeId);'), 'loadMixerVoiceEntry must delegate to loadMixerVoice for reading scopes');
-  assert.match(app, /<MixerPanel scopeOptions=\{mixerVoiceOptions\} cutMarkers=\{mixerCutMarkers\} loadVoice=\{loadMixerVoiceEntry\} selectedVoice=\{pushedVoiceId\}/);
+  assert.match(app, /<MixerPanel scopeOptions=\{mixerVoiceOptions\} scopeValue=\{mixerScope\} onScopeChange=\{setMixerScope\} cutMarkers=\{mixerCutMarkers\} loadVoice=\{loadMixerVoiceEntry\} selectedVoice=\{pushedVoiceId\}/);
 });

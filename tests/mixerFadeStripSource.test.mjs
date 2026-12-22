@@ -6,14 +6,13 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const rule = (sel) => css.split('\n').find((l) => l.startsWith(sel + ' {')) || css.split('\n').find((l) => l.startsWith(sel + ':')) || '';
 
-test('fade strip exists at 22px inside the music lane', () => {
-  assert.ok(rule('.mixer-fade-strip').includes('height: 22px'), rule('.mixer-fade-strip'));
-  const stripAt = panel.indexOf('className="mixer-fade-strip"');
+test('fade handles sit inside the full-height music clip, with no strip or wave box', () => {
+  assert.equal(panel.includes('className="mixer-fade-strip"'), false, 'no fade strip');
+  assert.equal(panel.includes('className="mixer-wave-box"'), false, 'no wave box');
+  const blockAt = panel.indexOf('mixer-music-block');
   const inAt = panel.indexOf('className="mixer-fade-handle mixer-fade-in"');
   const outAt = panel.indexOf('className="mixer-fade-handle mixer-fade-out"');
-  const waveAt = panel.indexOf('className="mixer-wave-box"');
-  assert.ok(stripAt > -1 && stripAt < inAt && inAt < waveAt, 'fade-in handle inside strip above wave box');
-  assert.ok(stripAt < outAt && outAt < waveAt, 'fade-out handle inside strip above wave box');
+  assert.ok(blockAt > -1 && blockAt < inAt && inAt < outAt, 'fade handles inside the full-height music clip');
 });
 
 test('handle CSS has the 12px size, 2px ring and 24px hit-area pseudo-element', () => {

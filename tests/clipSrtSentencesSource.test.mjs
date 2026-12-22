@@ -55,7 +55,8 @@ test('Cut at sentences uses the alignment, one undo step and never estimated tim
   assert.ok(body.includes('sentenceRanges('), 'must take sentence ends from the text');
   assert.equal((body.match(/applyCuts\(/g) || []).length, 1, 'the whole batch must be one undo step');
   assert.ok(body.includes('minGapMs: 200'), 'existing cuts within 200 ms must be dropped');
-  assert.ok(body.includes("'Cut ' + added.length + ' of ' + matchedTotal + ' sentences'"), 'must report Cut n of M sentences');
+  assert.ok(body.includes("'Cut ' + added.length + ' of ' + totalSentences + ' sentences'"), 'must report Cut n of M sentences');
+  assert.ok(body.includes('totalSentences += sentenceEnds.length;'), 'M counts every sentence in the part');
   assert.ok(body.includes('silences: silenceResult.silences'), 'must pass the part pauses to the cut step');
   assert.ok(body.includes('offset: start'), 'must apply the part start offset');
   assert.ok(body.includes('chunk(s) skipped'), 'must report the number of chunks skipped');

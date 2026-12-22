@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const portalStart = panel.indexOf('{headSlot ? createPortal(');
-const portalEnd = panel.indexOf('</>, headSlot) : null}');
+const portalEnd = panel.indexOf(': null}', portalStart);
 const portal = panel.slice(portalStart, portalEnd);
 
 test('there is no Choose File button and the old labels are gone', () => {
@@ -13,12 +13,14 @@ test('there is no Choose File button and the old labels are gone', () => {
   assert.equal(panel.includes('Choose music file'), false, 'Choose music file must be gone');
 });
 
-test('the part buttons sit in the same portal as Download and before it', () => {
-  const buttonsAt = portal.indexOf('<ChunkStrip options={scopeOptions}');
-  const downloadAt = portal.indexOf('>Download</button>');
-  assert.ok(buttonsAt > -1, 'the part buttons must be in the head portal');
-  assert.ok(downloadAt > -1, 'the Download button must be in the head portal');
-  assert.ok(buttonsAt < downloadAt, 'the buttons must come before Download');
+test('the part buttons sit at the bottom of the mixer, outside the head portal', () => {
+  assert.equal(portal.includes('<ChunkStrip'), false, 'the head portal must not hold the part buttons');
+  assert.equal(panel.includes('onSelect={onScopeChange}'), false, 'the old head scope handler must be gone');
+  const rowAt = panel.indexOf('className="mixer-part-row"');
+  const messageAt = panel.indexOf('className="mixer-message"');
+  assert.ok(rowAt > -1, 'the part row wrapper exists');
+  assert.ok(rowAt > messageAt, 'the row is below the status message');
+  assert.equal((panel.match(/<ChunkStrip options=\{scopeOptions\}/g) || []).length, 1, 'the part buttons render exactly once, at the bottom');
 });
 
 test('the part buttons render once: the old select class is gone and the mixer-bar row is gone', () => {

@@ -77,7 +77,8 @@ test('the app CSS has the strip rules, the 900/560 layout and the restyle gaps',
   }
   assert.equal(css.includes('.video-rail'), false, 'App.css must not define the old rail');
   assert.ok(css.includes('gap: 4px; flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px;'), 'the panel padding and gap must restyle');
-  assert.ok(css.includes('.mixer-lanes { position: relative; display: grid; grid-template-rows: repeat(var(--mixer-lane-count), minmax(123.2px, 1fr)); gap: 16px; height: 100%; min-height: 0; overflow: hidden; }'), 'lanes are an equal-height grid');
+  assert.ok(css.includes('--mixer-lane-h: max(123.2px, calc((100% - (var(--mixer-lane-count) - 1) * var(--mixer-lane-gap)) / var(--mixer-lane-count)))'), 'lanes share the one lane-height variable');
+  assert.ok(css.includes('grid-template-rows: repeat(var(--mixer-lane-count), var(--mixer-lane-h))'), 'the grid uses the lane-height variable');
   assert.ok(css.includes('.mixer-track-row { display: grid; grid-template-columns: var(--lane-head-w) minmax(0, 1fr); gap: 0; align-items: stretch; }'), 'the track rows are lane-head grids');
   assert.ok(css.includes('.mixer-head-group { display: inline-flex; align-items: center; gap: 8px;'), 'the head group gap must be 8px');
 });

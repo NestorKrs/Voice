@@ -43,12 +43,12 @@ test('the Duck row is untouched under the lanes', () => {
   assert.ok(rule.includes('margin-top: 8px'), 'the mix row must stay under the lanes with its normal 8px gap: ' + rule.trim());
 });
 
-test('the music name truncates under the lane and keeps the full name in the title', () => {
-  const line = panel.split('\n').find((l) => l.includes('mixer-lane-caption-name'));
-  assert.ok(line, 'expected the music name line under the lane');
+test('the music name truncates inside the clip and keeps the full name in the title', () => {
+  const line = panel.split('\n').find((l) => l.includes('mixer-music-name'));
+  assert.ok(line, 'expected the music name line inside the clip');
   assert.match(line, /title=\{musicInfo \? musicInfo\.name : ''\}/);
-  const rule = css.split('\n').find((l) => l.includes('.mixer-lane-caption-name') && l.includes('text-overflow'));
-  assert.ok(rule, 'expected the lane caption music name rule');
+  const rule = css.split('\n').find((l) => l.includes('.mixer-music-name') && l.includes('text-overflow'));
+  assert.ok(rule, 'expected the in-clip music name rule');
   assert.match(rule, /text-overflow:\s*ellipsis/);
   assert.equal(css.includes('.mixer-track-head .mixer-music-name'), false, 'the removed track-head music name rule is gone');
   assert.equal(css.includes('.mixer-track-name'), false, 'the old lane name rule is gone');
