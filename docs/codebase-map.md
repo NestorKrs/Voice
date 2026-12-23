@@ -1,5 +1,5 @@
 # Codebase map
-Built from the code as of version 0.2.331-beta (2026-12-16). One line per src module: path, purpose, exports, the src files that import it, and the test file (ls tests). "tests only" means no src file imports it.
+Built from the code as of version 0.2.372-beta (2026-12-23). One line per src module: path, purpose, exports, the src files that import it, and the test file (ls tests). "tests only" means no src file imports it.
 
 ## src modules
 
@@ -62,6 +62,9 @@ Built from the code as of version 0.2.331-beta (2026-12-16). One line per src mo
 - src/mixBrowse.js - pure browsing helpers for the Mixer folder panel; exports AUDIO_EXTENSIONS, MAX_BROWSE_ENTRIES, isMediaName, isAudioName, sortEntries, filterEntries, capEntries, toggleSelection; imported by mixBrowseTree.js, MixerBrowser.jsx; tests/mixBrowse.test.mjs, tests/mixBrowseStore.test.mjs, tests/mixBrowseTree.test.mjs.
 - src/mixBrowseStore.js - IndexedDB store for the remembered Mixer folder root handle; exports createBrowseStore; imported by MixerBrowser.jsx; tests/mixBrowseStore.test.mjs.
 - src/mixBrowseTree.js - pure tree model for the Mixer folder panel; exports nodeId, parentOf, toggleExpanded, flattenRows, typeJump, keyAction; imported by MixerBrowser.jsx; tests/mixBrowseTree.test.mjs.
+- src/mixClipPlan.js - pure preview/export plan for the six-track Mixer; exports CROSSFADE_STEP_SEC, crossfadePoints, buildClipPlan; no src importer (stage 1 is tests only); tests/mixClipPlan.test.mjs.
+- src/mixClips.js - pure clip and track rules for the six-track Mixer; exports TRACK_COUNT, MAX_CLIPS, MAX_CLIP_SECONDS, MAX_CLIP_BYTES, MAX_TOTAL_SECONDS, MAX_OVERLAP_SECONDS, CLIP_NAME_MAX, FADE_STEP, clipLimitReason, clipSecondsReason, clipBytesReason, totalSecondsReason, overlapReason, threeReason, containReason, beyondMixReason, missingReason, moveDeltaReason, updateMissingReason, moveMissingReason, duplicateMissingReason, trackReason, normalizeClip, normalizeTracks, clipLength, clipEnd, mixEnd, totalDecodedSeconds, pruneSources, validatePlacement, addClip, updateClip, removeClips, moveClips, duplicateClips; no src importer (stage 1 is tests only); tests/mixClips.test.mjs.
+- src/mixClipsSave.js - migrates a saved v1/v2 record to the six-clip shape; exports WARN_EFFECTS_NOT_SAVED, WARN_MUSIC_NOT_SAVED, migrateSaved; no src importer (stage 1 is tests only); tests/mixClipsSave.test.mjs.
 - src/mixCore.js - mixes a mono voice track with optional music into a stereo pair; exports mixDown; imported by mixExport.js (tests only in src); tests/mixCore.test.mjs.
 - src/mixDrag.js - pure drag maths for the Mixer (pixel to seconds, trim handles, fade handles); exports pxToSec, trimDragLeft, trimDragRight, fadeDrag; imported by mixerGestures.js, MixerPanel.jsx; tests/mixDrag.test.mjs.
 - src/mixDuck.js - ducking envelope for mixing voice under music; exports DUCK_FRAME_MS, DEFAULT_DUCK, duckEnvelope, gainAtSample, resampleMono, combineDuck, alignDuckToMix; imported by mixCore.js, mixSfxRender.js, MixerPanel.jsx; tests/mixDuck.test.mjs, tests/mixDuckAlign.test.mjs, tests/mixDuckSmooth.test.mjs, tests/mixVideoDuck.test.mjs.

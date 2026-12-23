@@ -1,39 +1,40 @@
 # Handoff
 
-Date: 2026-12-23 | Version: 0.2.371-beta (package.json matches CHANGELOG first entry; this batch is docs-only, no bump) | Backup counter: 1 (docs/backup-log.md)
+Date: 2026-12-23 | Version: 0.2.372-beta (package.json and the CHANGELOG first entry match) | Backup counter: 2 (docs/backup-log.md)
 
 ## What was done
 
-- 20261223-3 (docs-only, 0.2.371-beta): rewrote docs/mixer-lanes-plan.md (143 lines) from the code. The nine decisions replace the seven open questions of the 20261223-2 plan: six equal tracks 1-6 with volume/mute and no solo; per-clip loop and duck, both off for new clips; multi-select move/duplicate/delete only, trim/fade/duck/loop on one clip; one clip toolbar on the last pressed clip showing its name; 2 s max overlap per track with one equal-power crossfade used by preview and export and stored fades unchanged; refusal with a visible reason for a longer overlap, three clips at one moment or containment, and a group move that would cause it moves nothing; a looping clip plays to the mix end and occupies its track; one file limit of 30 MB/600 s, 24 clips, 900 s decoded total, no separate music/effect limits; saved mixes store every clip's file. The plan has the exact clip and track shapes with ranges and defaults, a 19-row table mapping every v1 saved/session field to its new place or "dropped" with the reason, the v2 files section and the old-v1 effect warning, five stages (4 split into 4a/4b with the reason), the per-stage files/NEW exports/deletions/tests/must-not-change/live check, the code quality gate, and seven risks with one open question (the crossfade edge, with a recommendation to reject a placement that would cut a fade-out).
-- docs/handoff.md rewritten here; docs/batch.md Status line set to DONE 0.2.371-beta 2026-12-23 (batch mode step 11).
-- No code, test, CSS or config file changed; no version bump, CHANGELOG line or counter increment.
+- 20261223-4 (code + docs, 0.2.372-beta): five tasks. Task 1 corrected docs/mixer-lanes-plan.md to 160 lines with the eleven 20261223-4 decisions applied (musicGain is track 1 volume with clip gain 1; voiceGain and videoDuck stay settings; no parseSession and no history migration; sourceId keys buffers and files and duplicates; undo audio counts to 900 with the oldest unused source dropped; one validatePlacement for every placement edit; overlap fades ignored in the plan with stored values kept; stage 2 adapter is MixerPanel-only with setPlan/setSfx removed; stage 3 lane headers edit per-clip loop/duck and a new clip gets duck false; stage 4a enforces placement as a behaviour change; tracks are 1-6 and stage 5 retargets rather than keeps dead code). Tasks 2-4 added pure, unwired modules and tests: src/mixClips.js (28 tests), src/mixClipPlan.js (10), src/mixClipsSave.js (9). No existing file under src and no existing test changed. Task 5 rewrote this file and added the three modules to docs/codebase-map.md as tests only. Bookkeeping: PATCH 0.2.371-beta to 0.2.372-beta, one CHANGELOG entry with three lines, counter 1 to 2, and docs/batch.md Status set to DONE 0.2.372-beta 2026-12-23 (batch mode step 11).
+- Nothing is wired: MixerPanel still uses its old music/sfx state; the three modules are imported by tests only.
 
 ## Verified here
 
-- This batch is docs-only, so no npm test was run by design (the batch rule: a docs-only batch has no final test). The last full run recorded before it was 2670 pass / 0 fail / 11 suites (previous handoff); this batch claims no fresh test result.
-- docs/mixer-lanes-plan.md is 143 lines (under the batch's 150-line cap); this file is 38 lines (under its 80-line cap; wc -l below).
-- The previous turn recorded a clean Vite build and App.jsx duplicate check; no .jsx/.css changed here.
+- npm test (full, unfiltered, after the final bookkeeping edit): 2717 pass / 0 fail / 11 suites.
+- New modules: node --check src/mixClips.js, src/mixClipPlan.js, src/mixClipsSave.js (no output); focused runs 28/0, 10/0 and 9/0.
+- docs/mixer-lanes-plan.md is 160 lines (the batch cap); this file is 39 lines (under its 80-line cap; wc -l below).
+- No .jsx or .css changed, so no Vite build or browser measurement was run or needed; the owner's vship build is the build gate. The previous turn recorded a clean build and duplicate check; no App.jsx edit here.
 
 ## Owner must test live
 
-Open from 0.2.371-beta: (1) the three tools at the bottom of the lane column, one row below the VOICE header, and the 35.5px gap at 1600x900 and 1366x768; (2) the clip length flush to the lane's right edge at narrow widths; (3) Select all on a one-clip file - count, label and toggle do not move, the count reads n/N without the duration, and a multi-clip file with double-digit counts fits the 88px width; (4) the previous live list: loop highlight, X marker delete, Select all round button, clip length teal.
-
-From this batch's plan, when the implementation batch runs: stage 1 none visible; stage 2 play/export a music+effects mix and compare duration/loudness; stage 3 open an old saved mix with music and effects and confirm every offset/trim/fade/loop/duck/gain plus the exact "choose again" warning for old effect files; stage 4a six rows, drag across tracks, per-track limits, no overflow at 1600x900 and 1366x768; stage 4b toolbar shows the last clip name, >2 s/three-way/containment refusals, a refusing group move moves nothing, crossfade export matches preview; stage 5 full Mixer pass with an old v1 and a new v2 save.
+Nothing to check live: stage 1 is pure modules and tests with no app behavior change. The owner should run vship "Six track Mixer stage 1: clip rules, plan and migration" (lint, build, tests) and vdocs "Six track plan corrections and handoff", and confirm the 2717/0 result on the P75. When stage 2 starts, the live checks are the plan's: play/export a music+effects mix and compare duration and loudness.
 
 ## Known bugs
 
-- None new. The known-bug list in docs/mixer-bugs.md is unchanged; nothing here adds to it.
+- None new. docs/mixer-bugs.md is unchanged.
 
 ## Open decisions
 
-One question is still open: the crossfade edge in docs/mixer-lanes-plan.md section 7.6 - if the first clip's stored fade-out is longer than the overlap and it extends past the later clip, its tail after the overlap would be silent. Recommendation: reject that placement in stage 1 with "Overlap would cut the fade-out of <name>" until the owner chooses otherwise. Every other decision is binding; there are no other open questions.
+None. The 20261223-4 decision 7 closed the plan's crossfade-edge question (risk 6); the plan's track-name recommendation (risk 7) is a recommendation, not an open decision.
 
 ## Next steps
 
-1. Owner runs vdocs "Mixer six track plan revised" (commits the two docs and the batch Status line; vship is not needed, nothing to ship).
-2. Owner answers the one open question or accepts the recommendation; the implementation batch starts at stage 1 only then.
+1. Owner runs vship "Six track Mixer stage 1: clip rules, plan and migration" and vdocs "Six track plan corrections and handoff"; vship commits src, tests, package.json, CHANGELOG.md and docs/backup-log.md, vdocs commits the docs files.
+2. Stage 2 (engine and export take clips and tracks, one MixerPanel-only adapter) is next.
 3. Then handoff this file to the next session.
 
 ## Files not yet committed
 
-- docs/mixer-lanes-plan.md (rewritten), docs/handoff.md (rewritten), docs/batch.md (Status line only). All are under docs/, so vdocs takes them; vship is not needed.
+- src/mixClips.js, src/mixClipPlan.js, src/mixClipsSave.js (new; vship stages src)
+- tests/mixClips.test.mjs, tests/mixClipPlan.test.mjs, tests/mixClipsSave.test.mjs (new; vship stages tests)
+- docs/mixer-lanes-plan.md, docs/handoff.md, docs/codebase-map.md, docs/batch.md (Status line; vdocs stages docs/*.md)
+- package.json, CHANGELOG.md, docs/backup-log.md (vship stages these)
