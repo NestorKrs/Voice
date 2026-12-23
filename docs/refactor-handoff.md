@@ -40,6 +40,13 @@ Cut re-renders and per-frame work without changing behaviour or looks, then move
 
 ## Done so far, per batch
 
+- 20261223-1 (0.2.369-beta): four-task batch, not a refactor batch.
+  - Task 1: Mixer download without music — removed music gate from mixExportDisabledReason and onDownloadMix; file name base uses 'voice' when no music; totalSec = range ? max(voiceSec, range.outSec) : voiceSec. src/MixerPanel.jsx, tests/mixerExportSource.test.mjs.
+  - Task 2: Clip editor controls overhaul — removed blade tool (button, sliceMode state, B key, right-click, .slice CSS, shortcuts, empty hint); trash button becomes X (same SVG as Mixer Remove), removes all cuts in one undo step; cut at pauses replaces cut at sentences (findSilences with CUT_MIN_PAUSE_SEC=0.3, skip within 0.2s of existing cut or start/end, one undo step, message "Added N cuts at pauses." or "No pause of 0.3 s or longer."); three buttons (Loop, Cut at pauses, X) moved to bottom of voice lane header; Select all switch replaced with round button matching .clip-select column (dot/dash/empty states). src/ClipEditor.jsx, src/App.css, src/shortcuts.js, src/sentenceCuts.js, tests/clipEditorSource.test.mjs, tests/clipSrtSentencesSource.test.mjs, tests/clipEditorHeadFixSource.test.mjs.
+  - Task 3: Faster clip editor with cache + soft tab fade — loadEditor caches decoded audio keyed by scope + cache keys, returns instantly on match (log "Clip editor ready: N ms (cached|decoded)"), cache cleared in handleClearCache; @keyframes view-in (opacity 0 to 1, 140ms ease-out) on .mixer-panel, .clip-editor, and .reader-panel when neither editor nor Mixer is open; reduced-motion rule covers it. src/App.jsx, src/App.css.
+  - Task 4: Read-only lane merge plan — new docs/mixer-lane-merge-plan.md analyzing SFX vs music model, limits, ducking, saved data migration, 9 pinned tests, 5 proposed batches, risks and owner questions. docs/mixer-lane-merge-plan.md.
+  - Batch bookkeeping: package.json 0.2.368-beta -> 0.2.369-beta; CHANGELOG.md top entry; docs/handoff.md, docs/refactor-handoff.md, docs/batch.md status DONE; docs/backup-log.md Counter 1 -> 2.
+
 - 20261222-3 (0.2.368-beta): not a refactor batch; two cleanup/fix tasks.
   - Task 1: Mixer range handles — `.edit-ruler.mixer-ruler { pointer-events: auto }` and `.mixer-range-handle::before` hit-area in src/App.css; new tests/mixerRangeHandleHitSource.test.mjs (3). npm test 2671/0.
   - Task 2: Cleanup — consolidated duplicate 0.2.365/0.2.366 CHANGELOG headings; simplified LaneHeader volume calc `volume / (volumeMax || 1)`; removed unused ModelsPanel onClose, MixerPanel selectedVoice, and dead `const sfxRows` in MixerPanel; retargeted tests/mixerSliderSizeSource.test.mjs line 13. npm test 2671/0.

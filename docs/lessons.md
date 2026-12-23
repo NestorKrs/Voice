@@ -7,3 +7,4 @@ A horizontal strip's wheel handler must map deltaY to scrollLeft in the scroll d
 .mixer-lane-empty { position: relative; inset: 0 } does not fill the lane; absolute is required to cover and center. A source test pinned relative and had to be retargeted.
 Retarget stale tests only where the batch changes the mechanism, rename them, and run the full suite after each pass; a 13th stale file (mixerLabelHeadSource) can appear, so list the failing names rather than assuming 12.
 For browser proof, mock the OpenRouter speech route with a generated WAV and seed localStorage text/settings to get a real voice and parts; then measure lanes/blocks/part row/header/library with Playwright, never call the provider.
+A pressed-state class with no matching CSS rule leaves the toggle visually unpressed -> every container that uses the shared play-active class must be listed in that one rule, and a new container gets the class and the rule entry together.
