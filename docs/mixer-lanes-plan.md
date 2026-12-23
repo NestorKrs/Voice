@@ -1,61 +1,144 @@
-# Mixer six-track lane plan (20261223-2, plan only)
+# Mixer six-track lane plan (20261223-3, revised)
 
-Read-only plan; no code changes in this batch. Counts are `wc -l`; stage line changes are estimates to confirm per stage.
+The 20261223-3 decisions replace the seven open questions of the 20261223-2 plan. Docs only: no code, test, CSS or config file changed, no version bump, no CHANGELOG line, no counter change. Counts are wc -l. Every claim names the file and function that proves it, or is marked UNPROVEN.
 
-## 1. Data model: one kind of item
+## 1. Decisions
 
-One item: {id, name, track 0-5, offsetSec, trimStartSec, trimEndSec, gain 0-2, fadeInSec, fadeOutSec, loop, duck}. One buffer Map by id (name, file, channels, rate, seconds, peaks). One list; six equal tracks; voice stays the timeline base and video audio stays its own bus, both outside the six. After migration there is no musicInfo/musicTrim/params music field: the music file is an item like any other. Legacy names are read only by the migration (§2) and disappear in stage 6.
+1. Six equal tracks 1-6; each has volume 0-1.5 and mute; no solo. The lane grid is .mixer-lanes with --mixer-lane-count 3 (+1 video) at MixerPanel.jsx L3624; the old 2-row SFX model is SFX_MAX_ROWS 2 in mixSfxLane.js L12 and packRows in mixSfx.js L87-105.
+2. Each clip has its own loop and duck, both false for a new clip. mixSfx.js normalizeSfxClip L26-52 and newSfxRecord in mixSfxLane.js L64-78 default both false.
+3. With several clips selected, only move, duplicate and delete act on all; trim, fade, duck and loop act on one clip. Group move/duplicate/delete are onSfxBlockDown/Move/Up at MixerPanel.jsx L1695-1836; trim L1838-1905 and fade L1907-1961 take one record. No per-clip loop/duck control exists today (the lane toggles are L3678-3683).
+4. One clip toolbar acts on the last pressed clip and shows its name. New UI; today the only clip controls are the SFX header MixerPanel.jsx L3657-3685 and the MUSIC header L3873-3921.
+5. Two clips on one track may overlap by at most 2 s. The overlap is an equal-power crossfade from one function used by preview and export; it replaces the first clip's fade-out and the second's fade-in inside the overlap; stored fade values do not change. Today fades are per clip in renderSfxBus mixSfxRender.js L19-60 and sfxSchedule mixSfxPlan.js L79-126; no crossfade exists.
+6. A longer overlap, three clips at one moment, or one clip inside another is refused with a visible reason; a group move that would cause this moves nothing. Today fitMove mixSfxLane.js L239-251 checks only the 2-row count; there is no overlap or containment rule.
+7. A looping clip plays to the mix end and occupies its track until then. sfxSchedule mixSfxPlan.js L101 uses durationSec - startSec for a loop; rowsNeeded mixSfxLane.js L161-171 extends a loop to durationSec; renderSfxBus L39 loops to the mix end.
+8. One file limit: 30 MB and 600 s. At most 24 clips and 900 s of decoded audio in total. No separate music and effect limits. Today mixLoad.js L3-4 has 30 MB/600 s for music; mixSfxLane.js L9-12 has 10 MB, 60 s per clip, 120 s total, 16 clips and 240 s retained for effects.
+9. Saved mixes store every clip's file. Today buildSavedRecord MixerPanel.jsx L3359-3367 stores only musicFile; SFX files are memory-only and applySavedMix L3540 warns they were not saved.
 
-## 2. Migration: every saved mix and session loads without losing or moving audio
+## 2. Data shape
 
-Old saved record (mixSaveModel.js SAVE_VERSION 1): values.params + values.musicTrim + values.musicFile (File) + values.sfx (presents) + hadVideo/hadEffects + pushedClips.
-- On open, before UI: decode values.musicFile at the voice rate (mixLoad.js loadMusicFile, today's exact error path), then build one item: track 0, offsetSec = params.musicStartSec, trim = values.musicTrim, fadeInSec/fadeOutSec = params.fadeInSec/fadeOutSec, loop = params.loop, duck = params.duck, gain = params.musicGain (0-1.5, inside the model's 0-2), name = musicFile.name.
-- values.sfx becomes items with the same id/gain/offset/trim/fades/loop/duck and track 0 (the old format has no track).
-- Today's music lands as one item on track 0 at its exact offset, trim, fades, loop, duck and gain; today's effects land as items on track 0 with their ids and values. No audio moves: the same samples, offsets, trims, fades, loop and duck reach the plan.
-- Old in-memory session (mixSession.js SESSION_FIELDS): the same conversion from musicRef/musicTrim/params/sfxClips/sfxBuffersRef.
-- Save after migration writes the new shape; the old shape stays readable by the same reader for one release. The migration must not claim more than today: SFX and video buffers are memory-only and are not restored from a saved record (applySavedMix MixerPanel.jsx L3470-3545 warns today), so the music File must stay in the record and effect files need a decision (§8 q7).
+Clip (one item on any track):
+- id: non-empty string, unique; default clip-N.
+- name: string, trimmed, max 80 chars; default the file name. mixSfx.js normalizeSfxClip L41 caps 80; newSfxRecord L70 caps 40. Stage 1 must use one cap; recommend 80.
+- track: integer 1-6; default 1; an add uses the lane it was dropped on, else 1.
+- offsetSec: number 0..mix duration, 0.001 rounded; default 0.
+- trimStartSec/trimEndSec: numbers within 0..fullSec, at least 0.1 s apart (MIN_TRIM_SECONDS mixTrim.js L3, clampTrim L7-22); default 0/fullSec.
+- gain: 0-2; default 1.
+- fadeInSec/fadeOutSec: 0..trimmed length, 0.01 step; default 0.
+- loop: boolean; default false.
+- duck: boolean; default false.
+- fullSec: number >= 0, the decoded file length; stored in the record, derived from the file on add.
+- buffers: a Map by id in memory, never saved (today sfxBuffersRef MixerPanel.jsx L242; mixSession.js L9-36 carries sfxBuffers).
 
-## 3. Preview and export from one plan
+Track:
+- track: integer 1-6.
+- volume: 0-1.5; default 1.
+- mute: boolean; default false.
+No solo.
 
-buildClipPlan({items, voiceLength, rate}) in NEW mixClipPlan.js returns per item {id, track, startSec, endSec, fadeInPoints, fadeOutPoints, duck, loop, gain} plus the mix length. The live engine consumes the same plan (setPlan -> schedule each item) and renderMix consumes the same plan (renderItems -> one bus). One schedule, two sinks. A test feeds one input to both and asserts the per-item start/end/fade/duck/gain and the mix length equal mixTimeline.js mixSeconds. No special music path at the end: the music item is an item.
+Invariants: on any track at any moment at most 2 clips; if 2, their overlap <= 2 s; no clip contained in another; a looping clip runs to the mix end and occupies the track to then. Mix length = max(voice length, last non-looping end), looping clips ending at the mix end; capped by MAX_MIX_SECONDS 660 (mixTimeline.js L3, mixSeconds L11-22) and the voice by 600 s (mixPlan.js L3). 24 clips; 900 s summed fullSec (decoded, not trimmed); one file 30 MB/600 s.
 
-## 4. Module layout: what moves out and to what
+## 3. Migration from v1
 
-NEW: src/mixClips.js (~200) item type, normalizeItem, addItem, removeItem, updateItem, totalSeconds, packRows, track limits - moves mixSfx.js and mixSfxLane.js limits/placement/duplicate/group move. src/mixClipPlan.js (~180) buildClipPlan and per-item schedule/fades/duck - moves the music branch of mixPlan.js and mixSfxPlan.js. src/mixClipsRender.js (~120) renderClipsBus - moves mixSfxRender.js and the music path of mixDown. src/mixClipsSave.js (~140) migrateSaved/parseSession - the only reader of old fields.
-Moves out of MixerPanel.jsx: musicClipState/musicTrim/params music fields/sfxClips/sfxBuffersRef become one items state plus one buffers Map; the two lane JSX blocks, their drag/commit handlers, applyEffectFiles/removeMusic/removeAllSfx, the box-select block list and the lane drawing calls become one lane block. mixerGestures.js gets one generic createClipDrag replacing createTrimDrag/createFadeDrag/createBlockDrag for clips; mixerDraw.js one drawClipLane replacing drawMusicLane/drawSfxLane. mixEngine.js setPlan+setSfx becomes setClips(items, plan); mixExport.js/mixCore.js take the item list; mixSession.js SESSION_FIELDS swaps the music/sfx fields for items/buffers; mixSaveModel.js keeps the old reader and writes the new shape.
+Old record: {version:1, ...JSON-safe SESSION_FIELDS, musicFile, hadVideo, hadEffects, pushedClips}. SESSION_FIELDS is mixSession.js L9-36; buildSavedRecord is MixerPanel.jsx L3359-3367; applySavedMix is L3470-3545; fromSavedMix is mixSaveModel.js L58-73.
 
-## 5. Stages (each one batch task; the app works fully after every)
+| Old field | New place | Why |
+| --- | --- | --- |
+| scope | kept: the loaded audio scope | decides which source is restored (applySavedMix L3480-3496) |
+| voiceInfo, voice, music, musicInfo, sfxBuffers | dropped from the saved record | Float32Array/Map are not JSON-safe (mixSaveModel.js L15-21); the voice/music are regenerated or re-decoded, SFX buffers were never restored (L3540); kept in a session snapshot (mixSession.js L9-36) |
+| musicTrim | the music clip trimStartSec/trimEndSec | default 0/full file |
+| params | musicStartSec -> music clip offsetSec; musicGain -> music clip gain; fadeInSec/fadeOutSec -> music clip fades; loop/duck -> music clip loop/duck; voiceGain -> the VOICE track volume; videoDuck -> a plan input for the video bus (not a clip) | normalizeParams mixPlan.js L25-37 |
+| history | kept in a session; stored in a record but not applied on restore | applySavedMix never sets history; a restored mix starts a fresh history; migration re-keys entries when a session is migrated |
+| sfxClips | items on tracks 2/3 by packRows (mixSfx.js L87-105, placement mixSfxLane.js L179-231); id/name/offset/trim/fades/gain/loop/duck carried; the lane duck becomes each clip's duck; the lane volume becomes tracks 2 and 3 volume | the old format has no track |
+| sfxMasterGain | dropped; replaced by track 2 volume and track 3 volume | both get the old lane gain |
+| sfxDuck | dropped; replaced by each effect clip's duck | every effect clip gets the old lane value |
+| range | kept: the selection range | not a clip |
+| loopPlay | kept: playback loop for the range | not a clip loop |
+| browserOpen, mixView | kept: panel UI and view | unchanged |
+| videoFile, videoName, videoDuration | dropped from the saved record | File not JSON-safe; the video is re-selected; the hadVideo warning stays (L3540) |
+| videoOffset, videoMuted, videoVolume, videoAudioRemoved | kept as the video bus settings | the video stays outside the six tracks; not a clip |
+| position | dropped | applySavedMix restores the position from mixView (L3499-3502), never from position; dead on restore today |
+| blockOffsets | kept for the clips scope | applied to pushedClips (L3503-3506); not a lane clip |
+| musicFile | the music clip's file | today at record level; v2 stores one file per clip |
+| hadVideo, hadEffects | kept as flags | drive the "choose again" warning (L3540) |
+| pushedClips | kept as clips-scope metadata (scopeValue/rate) for the scope mismatch | the clip list is the parent's current clips scope, not restored from the record; the arrangement audio is regenerated |
+| version | 2; the reader accepts 1 and 2 | v1 migrates, v3+ rejected (mixSaveModel.js L58-73) |
 
-Stage 1 (pure): NEW mixClips.js, mixClipPlan.js, mixClipsSave.js + behaviour tests. Deletes nothing. Existing suite unchanged. MixerPanel 4082 (no change). Live: none visible; owner runs the suite.
-Stage 2 (model in the panel, two lanes): MixerPanel.jsx, mixerGestures.js, mixSession.js, mixSaveModel.js reader, tests. Deletes musicClipState/musicTrim/sfxClips/sfxBuffersRef and the per-lane handlers. Retarget lane source tests; new migration tests. MixerPanel -400..-500. Live: load a mix with music + SFX; offsets, rows, loop, duck and export must match the old build.
-Stage 3 (engine and export on one plan): MixerPanel.jsx, mixEngine.js, mixExport.js, mixCore.js, mixClipPlan.js, tests. Deletes the separate setSfx/setPlan music path. mixEngineSfx, mixSfxExport, mixCore, mixExport and a plan-equality test. MixerPanel -50..-100. Live: play and export with music + SFX; compare duration and loudness with the stage-2 build.
-Stage 4 (one lane, six tracks): MixerPanel.jsx, App.css, tests. Deletes the two lane blocks in favour of one six-row lane and the music/SFX lane JSX. Retarget lane layout/height/box tests. MixerPanel -100..-200. Live: six rows, drag across tracks, per-track limits, no overflow.
-Stage 5 (persistence): MixerPanel.jsx, mixClipsSave.js, mixSaveModel.js, mixSession.js, tests. Keeps the old restore branches as the reader. Migration tests with a gold old record; save/reload a new mix. MixerPanel -100. Live: reload an old saved mix and an old session; verify positions and no loss; save/reload a new mix.
-Stage 6 (cleanup): MixerPanel.jsx, mixerGestures.js, mixerDraw.js, mixEngine.js, mixExport.js, mixCore.js, mixSession.js, mixSaveModel.js, tests. Deletes mixSfx.js, mixSfxLane.js, mixSfxPlan.js, mixSfxState.js, mixSfxRender.js, mixSfxRows.js and dead music state/CSS/keys. Full suite retarget. MixerPanel -300. Live: full Mixer pass: add/move/duplicate/trim/fade/loop/duck/undo/redo/export/save/reload.
+New v2 record: {version:2, ...values, files: {clipId: File}}. Files sit outside values (like musicFile today, buildSavedRecord L3359-3367) so mixSaveModel's JSON-only rule (L15-21) still applies to values; the reader reads files separately and re-decodes each clip. Old v1 has musicFile only and no effect files: effect items restore with their settings but no audio, and the app shows the exact current warning "Video and sound effects were not saved. Choose them again." (MixerPanel.jsx L3541), with those clips marked missing until the owner chooses the files again. The code shows no better path today, so the warning stays.
 
-## 6. Code quality gate for every stage
+## 4. Preview and export from one plan
 
-- One source of truth per rule: limits in mixClips.js, snap in mixSnap.js, drag maths in mixDrag.js/mixerGestures.js, fades in one place; no music-only or SFX-only copy of a shared rule.
-- No duplicated music/effect code left: after each stage grep MixerPanel.jsx for musicInfo/musicTrim/params.music/sfxClips/sfxBuffers; only mixClipsSave.js may name the old fields.
-- No unused state, props, imports, CSS or exports: sweep each removed name across src and tests, run the App.jsx duplicate check, delete dead CSS only when no test pins it.
-- No move mixed with a behaviour change: moves keep bodies byte-identical; a behaviour change is its own stage.
-- MixerPanel.jsx does not grow: net lines must fall or hold; a stage that grows it is split.
+buildClipPlan({items, tracks, voiceLength, rate, mixDurationSec}) in mixClipPlan.js returns per item {id, track, startSec, endSec, fadeInPoints, fadeOutPoints, duck, loop, gain, crossfade} and the mix length. mixEngine.js (setPlan/setSfx L113-192, scheduleMusic/scheduleSfx L237-270) and mixExport.js renderMix L9-41 with mixCore.js mixDown L10-126 and mixSfxRender.js renderSfxBus L19-60 consume the same plan. crossfadePoints(overlapSec, stepSec) is the one crossfade function: the engine schedule and the renderer call it with the same overlap and step; a test feeds one case to both and compares per-item start/end/fade/duck/gain and the mix length with mixTimeline.js mixSeconds. Loop and duck are per item, so the music-only branch disappears.
 
-## 7. Risks
+## 5. Stages
 
-- Saved mixes: the old record holds a music File but no effect or video files, and SFX are not restored today (MixerPanel.jsx L3540). The migration must keep exact positions and must not silently drop effect files; storing effect files is q7.
-- Preview/export differences: today the engine and renderMix read the same data through different shapes (MixerPanel.jsx L2201 vs L1014); one plan must be tested on a case that can differ (loop + duck + range + an SFX at another rate).
-- Playback speed with many clips: the engine schedules one source per clip per play and rebuilds on setSfx (mixEngine.js scheduleSfx/setSfx); 96 clips means many sources and re-scheduling. Measure scheduling time and consider one bus per track.
-- Migration decode: the stored music File may fail to decode at the new voice rate; keep the exact reason (mixLoad.js).
-- Limits: 16 clips / 120 s / 2 rows are global today (mixSfxLane.js); six tracks need per-track limits (q5).
-- Range/export: export renders then slices (MixerPanel.jsx L1025-1033); the 660 s cap (mixTimeline.js MAX_MIX_SECONDS) must not change.
+Stage 1 - pure modules and tests. Nothing wired; the app is unchanged.
+Files: new src/mixClips.js (~230), src/mixClipPlan.js (~180), src/mixClipsSave.js (~140); tests/mixClips.test.mjs, tests/mixClipPlan.test.mjs, tests/mixClipsSave.test.mjs.
+NEW exports: mixClips.js - TRACK_COUNT 6, MAX_CLIPS 24, MAX_CLIP_SECONDS 600, MAX_CLIP_BYTES 31457280, MAX_TOTAL_SECONDS 900, MAX_OVERLAP_SECONDS 2, normalizeClip(raw) -> clip, addClip(list, raw) -> {list, error}, removeClip(list, id) -> list, updateClip(list, id, patch) -> list, clipLength(clip) -> number, clipEnd(clip, mixDurationSec) -> number, totalDecodedSeconds(list) -> number, findTrack(list, clip, mixDurationSec) -> {track, error}, validatePlacement(list, clip, mixDurationSec) -> {ok, reason}, normalizeTracks(raw) -> tracks, trackDefaults() -> tracks. mixClipPlan.js - buildClipPlan(args) -> {items, durationSec, rejections}, crossfadePoints(overlapSec, stepSec) -> {a, b}. mixClipsSave.js - migrateSaved(raw) -> {values, files, warnings} | null, parseSession(snapshot) -> {items, tracks, buffers, warnings}.
+Deleted: nothing.
+Tests: 25th clip refused; 600.001 s file and 900.001 s total refused; 2.001 s overlap refused while exactly 2 s is ok; three clips at one moment refused; containment refused; a loop ends at the mix end and occupies the track; crossfadePoints at 0/mid/end has a 1->0 and b 0->1 with a^2+b^2 = 1; v1 migration puts music on track 1 and effects on 2/3 by packRows, sets both track volumes to sfxMasterGain and every effect duck to sfxDuck, and leaves offsets/trims/fades/gains unchanged; a v1 record with effects warns and omits those files; v2 with files restores them; v3 returns null; parseSession maps the old snapshot the same way and keeps buffers memory-only.
+Must not change: no app behavior; the existing suite stays green.
+Live check: none visible; the owner runs npm test.
+Size: fits one batch (~550 new lines plus tests).
 
-## 8. Open questions (owner decides; I recommend, I do not decide)
+Stage 2 - engine and export take clips and tracks; MixerPanel converts its current state through one temporary adapter; output unchanged.
+Files: src/mixEngine.js (setClips(items, tracks) replaces setPlan/setSfx; the old two become thin adapters), src/mixExport.js (renderMix takes items/tracks), src/mixCore.js (mixDown takes the clips bus built by the renderer), new src/mixClipsRender.js (~120) with renderClipsBus({clips, rate, totalSec, duckEnv}) and the music path, src/mixClipPlan.js (buildClipPlan used by both), src/MixerPanel.jsx (adapter only: build items/tracks from musicInfo/musicTrim/params/sfxClips/sfxBuffersRef and pass them; no UI change).
+NEW exports: mixEngine.js - setClips(items, tracks), keeping load/play/pause/seek/getPosition/getState/setVolume/setOnEnd/close; mixExport.js - renderMix({items, tracks, voice, rate, ...}); mixClipsRender.js - renderClipsBus, renderMusicClip; mixClipPlan.js - buildClipPlan (used here).
+Deleted: nothing yet; mixSfxPlan.js and mixSfxRender.js stay as per-clip helpers until stage 5.
+Tests: a fixture with music + 2 SFX (offset/trim/fade/loop/duck, one at another rate) through the new engine and export; compare duration, peak and per-clip gains with the current mixEngine/mixExport/mixCore output from a golden of today's build; mixEngineSfx, mixSfxExport, mixCore, mixExport still pass.
+Must not change: sample output; no UI change; the 660/600 s caps unchanged.
+Live check: play and export a music+effects mix; compare duration and loudness with the stage-1 build.
+Size: one batch; the adapter is removed in stage 3.
 
-1. Ducking per clip or per track? (a) per clip via item.duck at plan level; (b) per track, one duck per track; (c) keep lane-wide until the merge. Recommendation: (a) the model already carries duck. Depends on: stages 1, 3, 4.
-2. Looping? (a) per item until the mix end, fade-out at the mix end (today's music); (b) a fixed count or the item's own end; (c) a track loop flag. Recommendation: (a) per item, as mixPlan.js L102 does. Depends on: 1, 3, 4.
-3. Overlaps on one track? (a) allow and sum, rows are layout only (today's SFX); (b) reject or overwrite a third overlap; (c) cap overlaps per track. Recommendation: (a) with a visible overlap warning. Depends on: 1, 4, 5.
-4. Track mute, solo and volume? (a) per-track mute/solo/volume only; (b) per-track mute/solo/volume plus per-clip gain (the model has it); (c) per-clip mute/solo only. Recommendation: (b), solo counting non-soloed tracks. Depends on: 2, 3, 4.
-5. Limits? (a) one global 16 clips / 120 s like today; (b) per-track 16/120 plus a global 96/600; (c) per-track 8/60 plus a global 600. Recommendation: (b), file limits unchanged (10 MB SFX, 30 MB music, 60 s clip, 600 s file). Depends on: 1, 4, 5.
-6. What "adjust together" does when selected values differ? (a) move/duplicate together and a trim/fade/gain/duck change applies to every selected item (last value wins); (b) move together, trim/fade/gain apply only to the pressed item; (c) move together and open a per-item list for edits. Recommendation: (a) for move/duplicate, (b) for edits until a multi-edit UI exists. Depends on: 2, 4.
-7. Where do effect files live in a saved mix? (a) store each File like the music File so all restore; (b) keep today's "choose again" for effects; (c) store the mix but not the files. Recommendation: (a), the music File is already stored. Depends on: 5, 6.
+Stage 3 - state, session and save format change together; still two lanes (track 1 shown as music, tracks 2/3 as effects); remove the adapter.
+Files: src/MixerPanel.jsx (items/tracks state, migration on load, new buildSavedRecord/applySavedMix), src/mixSession.js (SESSION_FIELDS items/tracks/files), src/mixSaveModel.js (SAVE_VERSION 2, a files section outside values, v1 reader), src/mixClipsSave.js (migration wired), tests/mixSaveModel.test.mjs (retargeted), tests/mixSession.test.mjs, new migration tests.
+NEW exports: mixSaveModel.js - SAVE_VERSION 2, fromSavedMix accepts 1/2 and returns {values, files} or null for v3; mixSession.js - SESSION_FIELDS with items/tracks/files; mixClipsSave.js - migrateSaved/parseSession used by the panel.
+Deleted: the adapter; the old music/sfx split in the saved record (the fields move per the table).
+Tests: a v1 gold record with music + 2 effects round-trips with every offset/trim/fade/gain/loop/duck; a v2 round trip with files; save/reload a new mix with no loss; a v1 record with effects restores the items and shows the exact warning with those clips missing; history is not restored on a saved mix; the mixSaveModel test that pins a version+1 rejection is retargeted to v3 (name the test).
+Must not change: every offset/trim/fade/gain/loop/duck; old saves readable; no audio moves.
+Live check: open an old saved mix with music and effects; confirm every offset/trim/fade/loop/duck/gain and the warning for old effect files; save/reload a new mix.
+Size: the largest stage; one batch because state, session and reader must land together or old saves become unreadable.
+
+Stage 4a - six-track lane, shared gestures, track headers, lane drawing.
+Files: src/MixerPanel.jsx (one lane block, six rows, track headers, shared drag/commit handlers), src/mixerGestures.js (one createClipDrag replacing createTrimDrag/createFadeDrag/createBlockDrag), src/mixerDraw.js (one drawClipLane), src/App.css (six-row lane), tests (lane layout/height/box/headers/drag retargeted).
+NEW exports: mixerGestures.js - createClipDrag(clip, tracks, handlers) -> drag handle, replacing the three creators; mixerDraw.js - drawClipLane(canvas, items, tracks, view).
+Deleted: the two lane JSX blocks and the per-lane drag handlers; the 2-row SFX_MAX_ROWS layout.
+Tests: six rows equal height; drag across tracks; per-track limits; selection and group move/duplicate/delete; keyboard; undo/redo; preview; export unchanged; box select now targets the six-track lane instead of the SFX lane only (today MixerPanel.jsx L424-616 and mixBoxSelect.js).
+Must not change: selection, move/duplicate/delete, keyboard, undo/redo, preview, export; no overflow at 1600x900 and 1366x768.
+Live check: six rows, drag across tracks, per-track limits, headers and volume/mute; no overflow at both sizes.
+Size: one batch.
+
+Stage 4b - clip toolbar and crossfades.
+Files: src/MixerPanel.jsx (toolbar on the last pressed clip with its name; loop/duck; refusal messages; crossfade visuals), src/mixClipPlan.js (crossfade enforcement in buildClipPlan), tests/mixClipPlan.test.mjs, tests/mixerClipToolbarSource.test.mjs, tests/mixerCrossfadeSource.test.mjs.
+NEW exports: MixerPanel.jsx - lastClipId state and the toolbar handlers (component-level, not exported); mixClipPlan.js - buildClipPlan refuses a >2 s overlap, three clips at one moment or containment with a reason, and a group move that would fail returns the reason and moves nothing.
+Deleted: nothing.
+Tests: the toolbar acts on the last pressed clip and shows its name; multi-select trim/fade/gain/duck/loop edits one clip; loop/duck off for a new clip; >2 s, three-way and containment refusals with the exact reason; a refusing group move keeps the old offsets; preview/export crossfade parity with the same points and sum of squares 1.
+Must not change: the 4a lane behavior and the six-row layout.
+Live check: toolbar shows the last clip name; >2 s overlap refused; three-way/containment refused; a refusing group move moves nothing; crossfade visible and export matches preview.
+Size: one batch; split from 4a because the lane structure and the editing controls fail for different reasons and MixerPanel.jsx must not grow.
+
+Stage 5 - delete old modules, state, CSS and tests of removed code.
+Files: delete src/mixSfx.js, src/mixSfxLane.js, src/mixSfxPlan.js, src/mixSfxState.js, src/mixSfxRender.js, src/mixSfxRows.js (if no test pins it), the music-only state/CSS/keys in src/MixerPanel.jsx and src/App.css; retarget the lane source tests.
+NEW exports: none (deletion).
+Deleted: those modules and the old state/CSS/tests.
+Tests: full suite green after retarget; no dead exports (grep each removed name across src and tests); the App.jsx duplicate check clean; each mixSfx*.test.mjs is deleted or retargeted to the new modules (name each).
+Must not change: behavior; the six-track app works end to end.
+Live check: full Mixer pass - add/move/duplicate/trim/fade/loop/duck/undo/redo/export/save/reload on six tracks, with an old v1 save and a new v2 save.
+Size: one batch if the deletions are contained; otherwise split by module group and say why.
+
+## 6. Code quality gate
+
+- One source of truth per rule: limits in mixClips.js, snap in mixSnap.js, drag maths in mixDrag.js/mixerGestures.js, fades and the crossfade in mixClipPlan.js/mixClipsRender.js; no music-only or SFX-only copy.
+- No duplicated music/effect code: after each stage grep MixerPanel.jsx for musicInfo/musicTrim/params.music/sfxClips/sfxBuffers; only mixClipsSave.js may name the old fields during migration, and stage 5 removes those names.
+- No unused state, props, imports, CSS or exports: sweep each removed name across src and tests, run the App.jsx duplicate check (expect no output before "dup check done"), delete dead CSS only when no test pins it.
+- No move mixed with a behaviour change: moves keep bodies byte-identical; a behaviour change is its own stage (4a moves, 4b adds the toolbar/crossfade).
+- MixerPanel.jsx does not grow: net lines must fall or hold (it is 4082 today, inventory section 5); the stage-2 adapter is temporary and removed in stage 3.
+
+## 7. Remaining risks and the open question
+
+1. Old saves: v1 stores a music File and no effect/video files (buildSavedRecord L3359-3367; applySavedMix L3540). Migration must keep exact positions and not silently drop effect files; v2 stores every clip file, but mixSaveModel's JSON-only rule (L15-21) must extend to the files section without changing the values rule. The current tests pin the drop of musicFile/voice/sfxBuffers (tests/mixSaveModel.test.mjs L16-27, L45-62) and must be retargeted when SAVE_VERSION changes; the plan names that.
+2. Preview/export parity: today the engine and renderMix read the same data through different shapes (MixerPanel.jsx L2201-2249 vs L1014-1033; mixEngine.js setPlan/setSfx L113-192; mixExport.js L9-41). One plan must be tested on a case that can differ: loop + duck + overlap + an SFX at another rate (the engine skips clips whose rate != voiceRate, mixEngine.js L200).
+3. Looping clips: the engine schedules a loop source with loopEnd = musicSec (mixEngine.js L263-267) and the plan extends it to the mix end; many loops mean more scheduling and rebuilds. Measure before stage 4.
+4. Migration decode: the stored music File may fail to decode at the voice rate; keep the exact reason (mixLoad.js L31-61).
+5. Limits: 900 s decoded vs the 660 s timeline cap (mixTimeline.js L3) and the 600 s voice cap (mixPlan.js L3). The 900 s budget bounds decoded memory, not the timeline, and never binds for a mix that plays; if the owner meant timeline length, the two caps conflict and the decision needs a second answer.
+6. Crossfade edge (the one question still open): the crossfade spans the overlap and the first clip reaches 0 at the overlap end. If its stored fade-out is longer and it extends past the later clip, the tail after the overlap would be silent. Recommendation: reject that placement in stage 1 with "Overlap would cut the fade-out of <name>" until the owner chooses otherwise.
+7. Track names: the decisions give no names for tracks 4-6. Recommendation: headers show the number and, for 1-3, the current role (Music / Effects); no user names.
