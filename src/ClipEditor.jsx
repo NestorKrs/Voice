@@ -20,7 +20,7 @@ import { sentenceRanges, charWeights } from './highlight.js';
 import { createFades, setFade, realignFades, toExportFades } from './clipFades.js';
 import { createPortal } from 'react-dom';
 import { buildSrt } from './srt.js';
-import { cutsAtSentences } from './sentenceCuts.js';
+import { cutsAtPauses } from './sentenceCuts.js';
 import { drawWaveform } from './clipDraw.js';
 import { EDITOR_COLORS } from './editorColors.js';
 
@@ -77,7 +77,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
   const [fades, setFades] = useState([]);
   const [fadeLabel, setFadeLabel] = useState(null);
   const [playingClip, setPlayingClip] = useState(null);
-  const [sliceMode, setSliceMode] = useState(false);
   const [hoverSample, setHoverSample] = useState(null);
   const [dragPreview, setDragPreview] = useState(null);
   const [shiftDown, setShiftDown] = useState(false);
@@ -107,12 +106,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
   const clipSegments = displayCuts ? segments(displayCuts) : [];
   const committedFadeSegments = cutsRefCurrent ? segments(cutsRefCurrent) : [];
   const dragFadeSegments = previewCuts && previewCuts.total === total && previewCuts.rate === rate ? segments(previewCuts) : null;
-  const deleteTolerance = Math.max(1, Math.round(rate * 0.25));
-  const deleteIndex = cutsRefCurrent
-    ? (selectedMarker !== null && selectedMarker < cutsRefCurrent.markers.length
-      ? selectedMarker
-      : nearestMarkerIndex(cutsRefCurrent.markers, playPos, deleteTolerance))
-    : -1;
+  const _deleteTolerance = Math.max(1, Math.round(rate * 0.25));
   const orderedSegments = rowOrder.length === clipSegments.length
     ? rowOrder.map((index) => clipSegments.find((s) => s.index === index))
     : null;
@@ -314,7 +308,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
     const next = audio ? fullView(audio.samples.length) : null;
     viewRef.current = next;
     setView(next);
-    setSliceMode(false);
     setHoverSample(null);
     setStoreMessage('');
     setNames([]);
@@ -531,8 +524,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
     const line = EDITOR_COLORS.frame;
     const panel = EDITOR_COLORS.surface;
     const v = view || fullView(total);
-    drawWaveform(ctx, { deviceWidth, deviceHeight, peaks, samples: audio.samples, offsets: audio.offsets, view: v, total, cuts, fades, selectedMarker, dragPreview, sliceMode, hoverSample, shiftDown, rate, accent, line, panel });
-  }, [audio, peaks, total, width, message, view, cuts, selectedMarker, hoverSample, sliceMode, dragPreview, shiftDown, fades]);
+    drawWaveform(ctx, { deviceWidth, deviceHeight, peaks, samples: audio.samples, offsets: audio.offsets, view: v, total, cuts, fades, selectedMarker, dragPreview, hoverSample, shiftDown, rate, accent, line, panel });
+  }, [audio, peaks, total, width, message, view, cuts, selectedMarker, hoverSample, dragPreview, shiftDown, fades]);
 
   useEffect(() => {
     if (playStatus !== 'playing') return undefined;
@@ -563,13 +556,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [playStatus, total]);
-
-  const turnOffBlade = (event) => {
-    if (!sliceMode) return;
-    event.preventDefault();
-    setSliceMode(false);
-    setHoverSample(null);
-  };
 
   const togglePlay = () => {
     const player = playerRef.current;
@@ -771,7 +757,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
         }
         return;
       }
-      if ((event.code === 'Delete' || event.code === 'Backspace') && event.type === 'keydown') {
+      if ((event.code === 'Delete' || event.code === 'Backspace' || event.code === 'KeyX') && event.type === 'keydown') {
         event.preventDefault();
         deleteNearestMarker();
         return;
@@ -793,11 +779,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
         const direction = event.code === 'ArrowLeft' ? -stepMs : stepMs;
         const deltaSamples = msToSamples(direction, rate);
         applyCuts(nudgeMarker(cutsRef.current, selectedMarker, deltaSamples));
-        return;
-      }
-      if (event.code === 'KeyB') {
-        event.preventDefault();
-        if (event.type === 'keydown') { setSliceMode((on) => !on); setHoverSample(null); }
         return;
       }
       if (event.type !== 'keydown' || !cutsRef.current) return;
@@ -969,19 +950,11 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
       }
       return;
     }
-    if (sliceMode && audio) {
-      const wrap = wrapRef.current;
-      const box = wrap ? wrap.getBoundingClientRect() : null;
-      if (box && box.width > 0) {
-        const base = viewRef.current || fullView(total);
-        setHoverSample(sampleAtX(base, event.clientX - box.left, box.width));
-      }
-    }
     const drag = dragRef.current;
     if (!drag || drag.id !== event.pointerId) {
       const wrap = wrapRef.current;
       const box = wrap ? wrap.getBoundingClientRect() : null;
-      if (box && box.width > 0 && !sliceMode) {
+      if (box && box.width > 0) {
         const base = viewRef.current || fullView(total);
         const px = event.clientX - box.left;
         const headX = xAtSample(base, livePosition(), box.width);
@@ -1038,9 +1011,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
       if (box && box.width > 0) {
         const base = viewRef.current || fullView(total);
         const sample = sampleAtX(base, event.clientX - box.left, box.width);
-        if (sliceMode) {
-          if (cutsRef.current) applyCuts(addMarker(cutsRef.current, snapIf(sample, event.shiftKey)));
-        } else if (playerRef.current) {
+        if (playerRef.current) {
           seekTo(sample);
           clipRangeRef.current = null;
           setPlayingClip(null);
@@ -1170,57 +1141,31 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
     clipExportDeps.save(srtBase(only) + '.srt', 'text/srt', async () => new TextEncoder().encode(text)).then(exportFailed);
   };
 
-  // Sentence cuts: align each chunk's spoken text to its audio, turn the
-  // sentence ends into samples and add every new cut in one undo step.
-  // Estimated (non-aligned) positions are never used.
-  const applySentenceCuts = () => {
+  // Pause cuts: for each part, find silences >= CUT_MIN_PAUSE_SEC and add a cut
+  // in the middle of each pause. No text or alignment. Skip cuts within
+  // CUT_MIN_GAP_SEC of an existing cut or of the start/end. One undo step.
+  const applyPauseCuts = () => {
     setExportMsg('');
     if (!audio || !audio.samples || audio.samples.length === 0) { setExportMsg('No audio loaded.'); return; }
     const current = cuts || createCuts(total, rate);
     const offsets = audio.offsets || [];
     const indexes = audio.indexes || [];
-    const gapSamples = Math.round(0.2 * rate);
-    const added = [];
-    let dropped = 0;
-    let totalSentences = 0;
-    const skippedChunks = [];
-    let firstReason = '';
-    for (let position = 0; position < offsets.length; position += 1) {
-      const start = offsets[position];
-      const end = position + 1 < offsets.length ? offsets[position + 1] : total;
-      const text = spokenTexts[indexes[position]];
-      if (!text) { skippedChunks.push(position); continue; }
-      const silenceResult = findSilences(audio.samples.subarray(start, end), rate);
-      let alignment;
-      try {
-        alignment = alignTimeMap(text, silenceResult, { weightAt: (i) => charWeights(text)[i] });
-      } catch (error) {
-        alignment = { ok: false, reason: (error && error.message) || 'Alignment failed' };
-      }
-      if (!alignment || !alignment.ok || typeof alignment.indexToTime !== 'function') {
-        skippedChunks.push(position);
-        if (!firstReason) firstReason = (alignment && alignment.reason) || 'Alignment is not available.';
-        continue;
-      }
-      const sentenceEnds = sentenceRanges(text).map((range) => range.end);
-      totalSentences += sentenceEnds.length;
-      const result = cutsAtSentences({ sentenceEnds, indexToTime: alignment.indexToTime, total: end - start, rate, minGapMs: 200, silences: silenceResult.silences, offset: start });
-      for (const global of result.cuts) {
-        if (global <= 0 || global >= total) { dropped += 1; continue; }
-        if (current.markers.some((marker) => Math.abs(marker - global) < gapSamples)) { dropped += 1; continue; }
-        added.push(global);
-      }
-    }
-    if (added.length === 0) {
-      setExportMsg(firstReason || (totalSentences > 0 ? 'Cut 0 of ' + totalSentences + ' sentences.' : 'No sentence boundary has a pause.'));
-      return;
-    }
-    const unique = [...new Set([...current.markers, ...added])].sort((a, b) => a - b);
+    const result = cutsAtPauses({ offsets, indexes, audio, total, rate, cuts: current });
+    if (result.cuts.length === 0) { setExportMsg(result.message); return; }
+    const unique = [...new Set([...current.markers, ...result.cuts])].sort((a, b) => a - b);
     const scratch = unique.reduce((state, marker) => addMarker(state, marker), createCuts(total, rate));
     const past = current.past.concat([current.markers]);
     applyCuts({ total: scratch.total, rate: scratch.rate, markers: unique, past: past.slice(-100), future: [] });
-    const skipped = dropped + skippedChunks.length;
-    setExportMsg('Cut ' + added.length + ' of ' + totalSentences + ' sentences' + (skipped > 0 ? ' (skipped ' + skipped + ')' : '') + (skippedChunks.length > 0 ? ' ' + skippedChunks.length + ' chunk(s) skipped.' : '.'));
+    setExportMsg(result.message + (result.skipped > 0 ? ` (skipped ${result.skipped})` : ''));
+  };
+
+  // Remove all cuts in one undo step.
+  const removeAllCuts = () => {
+    if (!cuts || cuts.markers.length === 0) return;
+    const empty = createCuts(total, rate);
+    const past = cuts.past.concat([cuts.markers]);
+    applyCuts({ total: empty.total, rate: empty.rate, markers: empty.markers, past: past.slice(-100), future: [] });
+    setExportMsg('Removed all cuts.');
   };
 
   const downloadClip = (index) => {
@@ -1331,7 +1276,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
               <div className="clip-ruler-spacer" aria-hidden="true" />
               <LaneHeader
                 label="VOICE"
-                length={formatTime(total, rate)}
                 muted={clipMuted}
                 onToggleMute={() => setClipMuted((value) => !value)}
                 muteLabel="Mute clip"
@@ -1341,15 +1285,12 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
                 volume={volume}
                 onVolumeChange={onVolumeChange}
                 volumeAriaLabel="Clip volume"
-                volumePercent={(value) => Math.round(value * 100) + '%'}
-                tools={
-                  <>
-                    <button type="button" className={'icon-btn edit-tool' + (loopOn ? ' active' : '')} aria-label="Loop clips" aria-pressed={loopOn} title={!audio ? 'No audio' : (loopOn ? 'Turn loop off' : 'Turn loop on')} disabled={!audio} onClick={() => { setLoopOn(!loopOn); if (playerRef.current) playerRef.current.setLoop(!loopOn); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
-                    <button type="button" className={'icon-btn edit-tool' + (sliceMode ? ' active' : '')} aria-label="Blade tool" aria-pressed={sliceMode} title={!audio ? 'No audio' : (sliceMode ? 'Turn blade off' : 'Turn blade on')} disabled={!audio} onClick={() => { setSliceMode((on) => !on); setHoverSample(null); }} onContextMenu={turnOffBlade}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v12M16 6v12M3 12h18"/></svg></button>
-                    <button type="button" className="icon-btn edit-tool" aria-label="Cut at sentences" title={!audio ? 'No audio' : 'Cut sentences'} disabled={!audio} onClick={applySentenceCuts}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
-                    <button type="button" className="icon-btn edit-tool" aria-label="Delete cut" title={!audio ? 'No audio' : (deleteIndex < 0 ? 'No cut selected' : 'Delete cut')} disabled={!audio || deleteIndex < 0} onClick={deleteNearestMarker}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l-1 13M10 11v5M14 11v5"/></svg></button>
-                  </>
-                } />
+                volumePercent={(value) => Math.round(value * 100) + '%'} />
+              <div className="clip-editor-tools">
+                <button type="button" className={'icon-btn edit-tool' + (loopOn ? ' play-active' : '')} aria-label="Loop clips" aria-pressed={loopOn} title={!audio ? 'No audio' : (loopOn ? 'Turn loop off' : 'Turn loop on')} disabled={!audio} onClick={() => { setLoopOn(!loopOn); if (playerRef.current) playerRef.current.setLoop(!loopOn); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
+                <button type="button" className="icon-btn edit-tool" aria-label="Cut at pauses" title={!audio ? 'No audio' : 'Cut at pauses'} disabled={!audio} onClick={applyPauseCuts}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h10M4 18h16"/></svg></button>
+                <button type="button" className="icon-btn edit-tool" aria-label="Remove all cuts" title={!cuts || cuts.markers.length === 0 ? 'No cuts' : 'Remove all cuts'} disabled={!cuts || cuts.markers.length === 0} onClick={removeAllCuts}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+              </div>
             </div>
             <div className="clip-lane-right">
               <div className="edit-ruler">
@@ -1365,14 +1306,13 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
             })}
           </div>
           <div
-            className={`clip-wave${dragging ? ' dragging' : ''}${sliceMode ? ' slice' : ''}${dragPreview ? ' marker-drag' : ''}${nearPlayhead ? ' near-playhead' : ''}`}
+            className={`clip-wave${dragging ? ' dragging' : ''}${dragPreview ? ' marker-drag' : ''}${nearPlayhead ? ' near-playhead' : ''}`}
             ref={wrapRef}
             title="Waveform help"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
-            onContextMenu={turnOffBlade}
             onPointerLeave={() => { setHoverSample(null); setNearPlayhead(false); }}
             onDoubleClick={showAll}
           >
@@ -1405,10 +1345,8 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
       <div className="clip-select-all">
         <span className="clip-select-count">Selected: {selectedClips.length}/{clipSegments.length}{selectedClips.length > 0 ? ' · ' + formatTime(selectedSamples, rate) : ''}</span>
         <span className="clip-select-label">Select all</span>
-        <label className="switch" title="Select all clips">
-          <input type="checkbox" checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all clips" />
-          <span className="slider" />
-        </label>
+        <button type="button" className={'clip-select' + (allClipsSelected ? ' selected' : '') + (selectedClips.length > 0 && !allClipsSelected ? ' partial' : '')} aria-label="Select all clips" aria-pressed={allClipsSelected} title={allClipsSelected ? 'Deselect all' : (selectedClips.length > 0 ? 'Select all' : 'Select all clips')} onClick={toggleSelectAll}>{allClipsSelected ? <span className="clip-select-dot" /> : (selectedClips.length > 0 ? <span className="clip-select-dash" /> : null)}</button>
+        <span className="clip-lane-length">{formatTime(total, rate)}</span>
       </div>
       <div className="clip-list" ref={listRef}>
         {audio && clipSegments.length > 0
@@ -1560,7 +1498,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
                 </div>
               );
             })
-          : audio ? <div>No cuts yet: use M, the blade tool (B), or typed times.</div> : null}
+          : audio ? <div>No cuts yet: use M, or typed times.</div> : null}
       </div>
       <div className="clip-scope-row">
         <ChunkStrip options={scopeParts} value={scopeValue} onSelect={onScopeChange} label="Voice parts" />

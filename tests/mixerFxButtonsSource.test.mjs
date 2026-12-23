@@ -73,8 +73,8 @@ test('the pressed style is the shared play-active highlight and the shared switc
   assert.ok(css.includes('.drawer .switch {'), 'shared Settings switch rules stay');
 });
 
-test("the clip editor's loop button markup is untouched", () => {
-  assert.ok(editor.includes("className={'icon-btn edit-tool' + (loopOn ? ' active' : '')}"), 'clip loop class');
+test("the clip editor's loop button carries the shared play-active class", () => {
+  assert.ok(editor.includes("className={'icon-btn edit-tool' + (loopOn ? ' play-active' : '')}"), 'clip loop class');
   assert.ok(editor.includes('aria-label="Loop clips"'), 'clip loop label');
   assert.ok(editor.includes('aria-pressed={loopOn}'), 'clip loop pressed');
 });

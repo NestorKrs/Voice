@@ -4,6 +4,10 @@
   inherits: true;
   initial-value: 0px;
 }
+@keyframes view-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .app { max-width: 100%; display: flex; flex-direction: column; height: calc(100vh - 28px); padding-bottom: 0; --lane-head-w: 208px; }
 .topbar { position: relative; display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: var(--bg-app, #0e1013); border-bottom: 1px solid var(--line); }
 .title { font-weight: 700; font-size: 15px; letter-spacing: 0.02em; }
@@ -14,6 +18,7 @@
 .columns.resizing { cursor: col-resize; user-select: none; }
 .panel { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; min-width: 0; transition: border-color var(--ease), opacity var(--ease); }
 .reader-panel { border-left: 1px solid var(--line, #262b32); }
+.app:not(.editor-mode):not(.mixer-mode) .reader-panel { animation: view-in 140ms ease-out; }
 .app.mixer-mode .reader-panel, .app.editor-mode:not(.library-open) .reader-panel { border-left: 0; }
 .panel-head { position: relative; display: flex; align-items: center; gap: 8px; min-height: 20px; }
 .panel-title { font-family: var(--font-ui); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
@@ -135,7 +140,7 @@
 .bar { height: 100%; background: var(--accent); transition: width var(--ease); }
 .playerbar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: var(--bg-app, #0e1013); border-top: 1px solid var(--line); max-height: 200px; overflow: hidden; transition: max-height 0.3s var(--ease), opacity 0.3s var(--ease), padding 0.3s var(--ease), border-width 0.3s var(--ease), transform 0.3s var(--ease), visibility 0s 0s; }
 .playerbar button { min-width: 64px; display: inline-flex; align-items: center; justify-content: center; }
-.playerbar button.play-active, .mixer-track-controls .icon-btn.play-active, .mixer-mix-row .icon-btn.play-active, .mixer-lane-buttons .icon-btn.play-active { background: var(--accent-fill); color: var(--accent-strong); border-color: var(--accent); }
+.playerbar button.play-active, .mixer-track-controls .icon-btn.play-active, .mixer-mix-row .icon-btn.play-active, .mixer-lane-buttons .icon-btn.play-active, .clip-editor-tools .icon-btn.play-active { background: var(--accent-fill); color: var(--accent-strong); border-color: var(--accent); }
 .playerbar button.play-primary:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); border-color: var(--line-strong); }
 .playerbar button:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); border-color: var(--line-strong); }
 .playerbar .seek { flex: 1; accent-color: var(--accent); }
@@ -359,7 +364,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
     z-index: 101;
 }
 
-.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px; --clip-scrollbar: 8px; --clip-delete-col: 64px; --clip-actions-w: var(--clip-delete-col); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 0 12px 12px; }
+.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px; --clip-scrollbar: 8px; --clip-delete-col: 64px; --clip-actions-w: var(--clip-delete-col); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 0 12px 12px; animation: view-in 140ms ease-out; }
 .clip-editor > * { flex: 0 0 auto; }
 .clip-editor > .clip-list { flex: 1 1 auto; }
 .clip-wave canvas { display: block; width: 100%; height: 100%; }
@@ -379,7 +384,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 /* Mixer with the Text drawer open: the Text panel is the third track; the template comes from .app.editor-mode .columns. */
 .columns:has(.app.text-drawer-open) > .text-panel { display: flex; }
 .columns:has(.app.text-drawer-open) > .col-handle { display: block; }
-.mixer-panel { --mixer-coral: var(--coral); --mixer-readout-height: 34px; --mixer-ruler-height: 20px; --mixer-collapsed-height: 96px; display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px; position: relative; }
+.mixer-panel { --mixer-coral: var(--coral); --mixer-readout-height: 34px; --mixer-ruler-height: 20px; --mixer-collapsed-height: 96px; display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px; position: relative; animation: view-in 140ms ease-out; }
 .mixer-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .mixer-body { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-height: 0; min-width: 0; }
@@ -605,8 +610,6 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .edit-timecode { grid-column: 2; justify-self: center; margin: 0; font-family: var(--font-mono); font-size: 20px; font-variant-numeric: tabular-nums; color: var(--accent, #4fa9a2); background: var(--bg-app, #0e1013); border: 1px solid var(--line, #262b32); border-radius: var(--radius, 8px); padding: 6px 14px; white-space: nowrap; min-width: max-content; line-height: 1; }
 .clip-now { position: sticky; bottom: 0; z-index: 1; padding: 12px; border-top: 1px solid var(--line, #262b32); font-size: 12px; color: var(--text-dim, #a0a5ac); min-height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .clip-transport .icon-btn.active { background: var(--accent-fill); border-color: var(--accent); color: var(--accent-strong); box-shadow: 0 0 0 1px var(--accent); }
-.clip-transport .icon-btn[aria-label="Blade tool"].active { background: var(--accent-fill); border-color: var(--accent); color: var(--accent-strong); box-shadow: 0 0 0 1px var(--accent); }
-.clip-wave.slice { cursor: crosshair; }
 .clip-wave.marker-drag { cursor: ew-resize; }
 .clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable; font-family: var(--font-mono); font-size: 11px; color: var(--muted); container-type: inline-size; }
 .clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w); align-items: center; gap: 12px; height: 44px; width: calc(100% - 0.2px); margin-right: 0; padding: 0 8px; background: transparent; border: 0; border-bottom: 1px solid var(--line, #262b32); border-radius: 0; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
@@ -635,7 +638,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-row:hover .clip-delete, .clip-row:focus-within .clip-delete { opacity: 1; }
 .clip-row:hover .clip-delete:disabled, .clip-row:focus-within .clip-delete:disabled { opacity: 0.35; }
 .clip-delete-confirm { display: inline-flex; align-items: center; gap: 2px; opacity: 1; }
-/* The Select all switch is 40px wide; --clip-actions-w is the delete column width the row and this padding share. */
+/* The Select all button uses the same column as the row dots (.clip-select). */
 .clip-select-all { display: flex; align-items: center; gap: 8px; padding-right: calc(var(--clip-actions-w) + 2px); font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }
 .clip-scope-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line, #262b32); background: var(--bg-panel, #15181c); }
 .clip-scope-row .chunk-strip { flex: 1 1 auto; min-width: 0; width: auto; flex-wrap: nowrap; overflow-x: auto; }
@@ -646,18 +649,17 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
   .clip-select-all { padding-right: calc(var(--clip-actions-w) + 2px); }
 }
 .clip-select-count { color: var(--muted); }
-.clip-select-label { color: var(--muted); margin-left: auto; }
-.clip-select-all .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex: none; margin: 0; }
-.clip-select-all .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.clip-select-all .slider { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: background var(--ease); }
-.clip-select-all .slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: var(--accent); border-radius: 50%; transition: transform var(--ease); }
-.clip-select-all .switch input:checked + .slider { background: var(--accent); }
-.clip-select-all .switch input:checked + .slider::before { transform: translateX(18px); background: var(--bg); }
+.clip-select-label { color: var(--muted); }
+.clip-lane-length { margin-left: auto; color: var(--accent); font-size: 12px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col); padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; cursor: pointer; transition: none; }
 .clip-select.selected { background: var(--accent-fill); border-color: var(--accent); }
 .clip-select.selected:hover:not(:disabled), .clip-select.selected:active:not(:disabled) { background: var(--accent-fill); border-color: var(--accent); }
-.clip-select:hover:not(:disabled):not(.selected) { border-color: var(--accent-hover); background: transparent; }
+.clip-select.partial { background: transparent; border-color: var(--accent); }
+.clip-select.partial:hover:not(:disabled) { border-color: var(--accent-hover); }
+.clip-select:hover:not(:disabled):not(.selected):not(.partial) { border-color: var(--accent-hover); background: transparent; }
 .clip-select-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bg); }
+.clip-select-dash { width: 10px; height: 2px; border-radius: 1px; background: var(--bg); }
+.clip-editor-tools { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-left: 2px; }
 .reader-head-titles { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .reader-head-line { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }

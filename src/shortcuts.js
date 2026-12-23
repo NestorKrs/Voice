@@ -239,13 +239,6 @@ export const SHORTCUT_GROUPS = [
         token: 'onRulerDown',
       },
       {
-        id: 'editor-blade-cut',
-        keys: ['B'],
-        text: 'Toggle the blade tool; click the waveform to cut there',
-        file: 'src/ClipEditor.jsx',
-        token: 'sliceMode',
-      },
-      {
         id: 'editor-drag-cut',
         keys: ['Drag a cut line'],
         text: 'Move a cut line to a new position',

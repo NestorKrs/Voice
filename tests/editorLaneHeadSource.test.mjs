@@ -43,10 +43,11 @@ test('edit-lane-head is used by both editors and styled once', () => {
   assert.ok(sharedRule.includes('overflow: hidden'), 'shared rule clips');
 });
 
-test('the clip VOICE head shows the label, duration and tools through the lane header', () => {
+test('the clip VOICE head shows the label, duration and tools in the editor tools row', () => {
   const lane = readFileSync(new URL('../src/LaneHeader.jsx', import.meta.url), 'utf8');
   assert.match(clip, /label="VOICE"/);
-  assert.ok(clip.includes('tools={'), 'the clip passes its tools to the lane header');
+  assert.ok(!clip.includes('tools={'), 'the clip does not pass its tools to the lane header');
+  assert.ok(clip.includes('className="clip-editor-tools"'), 'the clip renders its tools in its own row');
   assert.ok(lane.includes('mixer-track-head-name'), 'the lane header keeps the label');
   assert.ok(lane.includes('mixer-voice-length'), 'the lane header keeps the length');
   assert.ok(lane.includes('pill-slider'), 'the lane header has the volume slider');

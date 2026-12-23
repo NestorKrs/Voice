@@ -976,11 +976,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const mixFormat = downloadFormat === 'wav' ? 'wav' : 'mp3';
   const mixExportDisabledReason = !voiceInfo
     ? 'No voice audio to mix.'
-    : (!musicInfo ? 'Load a music file first.' : (exporting ? 'Mixing...' : ''));
+    : (exporting ? 'Mixing...' : '');
 
   const onDownloadMix = () => {
     const voice = voiceRef.current;
-    if (!voice || !voice.samples || !voiceInfo || !musicRef.current) return;
+    if (!voice || !voice.samples || !voiceInfo) return;
     if (!saveFile) {
       showStatus('Export is not available.', true);
       logEvent('Export is not available.');
@@ -988,11 +988,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
     const format = mixFormat;
     const mime = format === 'wav' ? 'audio/wav' : 'audio/mpeg';
-    const musicBase = String(musicRef.current.name || '').replace(/\.[^.]*$/, '');
+    const music = musicRef.current;
+    const musicBase = music ? String(music.name || '').replace(/\.[^.]*$/, '') : 'voice';
     const activeRange = range ? normalizeRange(range, mixSec) : null;
     const fileName = uniqueNames([musicBase])[0] + '-mix' + rangeSuffix(activeRange) + '.' + format;
-    const seconds = voice.samples.length / voiceInfo.rate;
-    let exportSeconds = seconds;
+    const voiceSec = voice.samples.length / voiceInfo.rate;
+    let exportSeconds = voiceSec;
     let exportSliced = false;
     const saved = saveFile(fileName, mime, async () => {
       try {
@@ -1017,9 +1018,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           sfx.push({ buffer: entry.channels, offsetSec: record.offsetSec, trimStartSec: record.trimStartSec, trimEndSec: record.trimEndSec, gain: record.gain * sfxMasterGain, fadeInSec: record.fadeInSec, fadeOutSec: record.fadeOutSec, loop: record.loop });
         }
         const fxDuckEnv = sfxDuck ? duckEnvelope(voice.samples, voiceInfo.rate) : null;
+        const totalSec = activeRange ? Math.max(voiceSec, activeRange.outSec) : voiceSec;
         const rendered = sfx.length > 0
-          ? renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec: mixSec })
-          : renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec: mixSec });
+          ? renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec })
+          : renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec });
         if (activeRange) {
           const sliced = sliceRange(rendered.left, rendered.right, rendered.rate, activeRange);
           exportSeconds = sliced.left.length / rendered.rate;

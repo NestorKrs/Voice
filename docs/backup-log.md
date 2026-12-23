@@ -1,9 +1,11 @@
 # Backup log
 
-Counter: 1
+Counter: 3
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-23 | 0.2.370-beta | v0.2.370-beta | loop icon shared play-active highlight, X marker delete, Select all group next to counter, clip length to row right end teal; 2671/0 |
+| 2026-12-23 | 0.2.369-beta | v0.2.369-beta | batch 20261223-1 tasks 1-4: Mixer download without music, clip editor controls (blade removed, X for all cuts, cut at pauses, three buttons at header bottom, Select all round button), clip editor cache + view-in fade, lane merge plan doc; 2671/0 |
 | 2026-12-22 | 0.2.367-beta | v0.2.367-beta | backup made |
 | 2026-12-22 | 0.2.364-beta | v0.2.364-beta | backup made |
 | 2026-12-21 | 0.2.361-beta | v0.2.361-beta | backup made |

@@ -243,11 +243,11 @@ test('the highlight is rounded across line breaks and the grip is styled', () =>
 test('marker selection and delete are wired', () => {
   assert.ok(source.includes('nearestMarkerIndex'));
   assert.ok(source.includes('deleteMarker(state, index)'));
-  assert.ok(source.includes('aria-label="Delete cut"'));
+  assert.ok(source.includes('aria-label="Remove all cuts"'));
   assert.ok(source.includes("event.code === 'Delete'"));
   assert.ok(source.includes('setSelectedMarker(index)'));
   assert.ok(source.includes('selectedMarker !== null'));
-  assert.ok(source.includes("'No cut selected'"));
+  assert.ok(source.includes("'No cuts'"));
   assert.ok(source.includes('setSelectedMarker(null)'));
   assert.ok(source.includes('}, [playStatus, playPos, rate, selectedMarker]);'));
 });
@@ -271,12 +271,15 @@ test('select dot has no transition and stays teal when hovered while selected', 
   assert.ok(selectLine.includes('transition: none;'), 'the dot button has no transition');
   assert.ok(!selectLine.includes('transition: background var(--ease)'), 'the old transition is gone');
   const selectedHover = '.clip-select.selected:hover:not(:disabled), .clip-select.selected:active:not(:disabled) { background: var(--accent-fill); border-color: var(--accent); }';
-  const plainHover = '.clip-select:hover:not(:disabled):not(.selected) { border-color: var(--accent-hover); background: transparent; }';
+  const partialHover = '.clip-select.partial:hover:not(:disabled) { border-color: var(--accent-hover); }';
+  const plainHover = '.clip-select:hover:not(:disabled):not(.selected):not(.partial) { border-color: var(--accent-hover); background: transparent; }';
   assert.ok(css.includes(selectedHover), 'selected hover and active stay accent-filled');
+  assert.ok(css.includes(partialHover), 'partial hover uses the accent hover colour');
   assert.ok(css.includes(plainHover), 'unselected hover uses the accent hover colour');
   assert.equal(css.split('.clip-select.selected:hover:not(:disabled)').length - 1, 1, 'selected hover appears once');
   assert.equal(css.split('.clip-select.selected:active:not(:disabled)').length - 1, 1, 'selected active appears once');
-  assert.equal(css.split('.clip-select:hover:not(:disabled):not(.selected)').length - 1, 1, 'unselected hover appears once');
+  assert.equal(css.split('.clip-select.partial:hover:not(:disabled)').length - 1, 1, 'partial hover appears once');
+  assert.equal(css.split('.clip-select:hover:not(:disabled):not(.selected):not(.partial)').length - 1, 1, 'unselected hover appears once');
 });
 
 test('the clip list follows the cut preview during a marker drag', () => {
@@ -378,8 +381,7 @@ test('the clip row puts download after the name, ends with the select dot and us
   assert.ok(!css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--accent);'), 'the solid accent fill is gone');
   assert.ok(!css.includes('.clip-row.reordering { background: var(--accent-fill);'), 'the old faded-teal rule is gone');
   assert.ok(!css.includes('inset 0 2px 0 var(--accent)'), 'the teal drop line is gone');
-  assert.ok(css.includes('.clip-select-all .switch'), 'Select all uses the app switch design');
-  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px'), 'the name column is 40% capped by the available width and the download icon is a fixed column');
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w);'), 'the name column is 40% capped by the available width and the download icon is a fixed column');
 });
 
 test('clip editor wires per-clip fade handles and exports their fades', () => {
@@ -481,17 +483,17 @@ test('the clip list reserves the scrollbar and the select-all row leaves an 8px 
   assert.ok(css.includes('.clip-row .clip-name { min-width: 0; width: 97%;'));
 });
 
-test('Selected n/N sits before the Select all switch', () => {
-  assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 8px;'), 'the counter, label and switch share one row with an 8px gap');
+test('Selected n/N sits before the Select all button', () => {
+  assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 8px;'), 'the counter, label and button share one row with an 8px gap');
   assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w);'), 'the dot column still sits before the shared actions width, the name is 40% clamped and the duration is 76px');
   assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col);'));
   assert.ok(css.includes('.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px;'));
   const all = source.indexOf('className="clip-select-all"');
   const count = source.indexOf('Selected: ', all);
   const labelText = source.indexOf('>Select all<', count);
-  const toggle = source.indexOf('className="switch"', labelText);
-  assert.ok(all > -1 && count > all && labelText > count && toggle > labelText, 'the counter comes before the label and the switch');
-  assert.ok(source.includes('aria-label="Select all clips"') && source.includes('title="Select all clips"'));
+  const toggle = source.indexOf('clip-select', labelText);
+  assert.ok(all > -1 && count > all && labelText > count && toggle > labelText, 'the counter comes before the label and the button');
+  assert.ok(source.includes('aria-label="Select all clips"'), 'the button has the select all aria-label');
   assert.ok(css.includes('.clip-select-dot {'));
 });
 
@@ -556,16 +558,14 @@ test('Refresh is gone while restore-on-open and autosave stay', () => {
   assert.ok(source.includes('saveTimerRef.current = timer') && source.includes('clearTimeout(timer)'), 'the autosave timer and its cleanup stay');
 });
 
-test('right-click turns the blade off on the waveform and on the icon only while it is on', () => {
-  const helper = source.slice(source.indexOf('const turnOffBlade ='), source.indexOf('const togglePlay ='));
-  assert.ok(helper.includes('if (!sliceMode) return;'), 'the browser menu stays while the blade is off');
-  assert.ok(helper.includes('event.preventDefault();') && helper.includes('setSliceMode(false);') && helper.includes('setHoverSample(null);'), 'right-click cancels the menu and clears blade and hover state');
-  assert.equal(source.split('onContextMenu={turnOffBlade}').length - 1, 2, 'the one handler is wired to both the waveform and the blade icon');
-  const waveStart = source.indexOf('className={`clip-wave');
-  assert.ok(source.slice(waveStart, source.indexOf('clip-fadelane', waveStart)).includes('onContextMenu={turnOffBlade}'), 'right-click the waveform turns the blade off');
-  const blade = source.indexOf('aria-label="Blade tool"');
-  assert.ok(source.slice(blade, source.indexOf('</button>', blade)).includes('onContextMenu={turnOffBlade}'), 'right-click the icon turns the blade off');
-  assert.ok(source.includes("setSliceMode((on) => !on)"), 'the icon and B still toggle the blade');
+test('blade tool is removed', () => {
+  assert.ok(!source.includes('sliceMode'), 'sliceMode state is removed');
+  assert.ok(!source.includes('turnOffBlade'), 'turnOffBlade handler is removed');
+  assert.ok(!source.includes('aria-label="Blade tool"'), 'blade tool button is removed');
+  assert.ok(!source.includes('KeyB'), 'B key binding is removed');
+  assert.ok(!source.includes('onContextMenu={turnOffBlade}'), 'right-click handler is removed');
+  assert.ok(!css.includes('.clip-wave.slice'), 'slice cursor CSS is removed');
+  assert.ok(!css.includes('.clip-transport .icon-btn[aria-label="Blade tool"].active'), 'blade active CSS is removed');
 });
 
 test('a marker drag clears the selection but a plain click keeps it teal', () => {
@@ -586,7 +586,7 @@ test('clip selection changes only through the dots and the count or audio resets
   const rowTag = source.slice(row, source.indexOf('>', row) + 1);
   assert.ok(rowTag.includes('onClick={handleRowClick}'), 'the row body has a click handler for play');
   assert.ok(source.includes('onClick={(event) => { event.stopPropagation(); toggleClip(segment.index); }}'), 'the per-clip dot toggles selection');
-  assert.ok(source.includes('onChange={toggleSelectAll}'), 'the Select all switch toggles the whole list');
+  assert.ok(source.includes('onClick={toggleSelectAll}'), 'the Select all button toggles the whole list');
   assert.equal(source.split('setSelectedClips(').length - 1, 5, 'only the two resets, the clip dot, Select all and the existing Escape shortcut call it');
 });
 
@@ -652,9 +652,9 @@ test('the part buttons sit at the bottom left and the old dropdown is gone', () 
   assert.ok(head > -1 && download > head && srt > download, 'the head slot keeps Download and SRT');
   const headEnd = source.indexOf('</div>, headSlot) : null}', head);
   const headBlock = source.slice(head, headEnd);
-  assert.ok(source.indexOf('aria-label="Loop clips"', head) === -1 || headBlock.indexOf('aria-label="Loop clips"') === -1, 'the tools are not in the panel head');
-  assert.ok(source.includes('tools={'), 'the tools are passed to the lane header');
-  assert.ok(source.includes('aria-label="Loop clips"'), 'the loop tool still exists in the lane header');
+  assert.ok(headBlock.indexOf('aria-label="Loop clips"') === -1, 'the tools are not in the panel head');
+  assert.ok(!source.includes('tools={'), 'the tools are not passed to the lane header');
+  assert.ok(source.includes('aria-label="Loop clips"'), 'the loop tool still exists in the editor tools');
   const row = source.indexOf('className="clip-scope-row"');
   const now = source.indexOf('className="clip-now"');
   assert.ok(row > -1 && now > row, 'the part row sits above the status line');
@@ -767,12 +767,11 @@ test('the Text panel follows the editor chunk scope', () => {
   assert.ok(appSource.includes('staticRange={editorOpen && clipView'), 'the exact clip range is still applied');
 });
 
-test('Select all is a real app-style switch beside the counter', () => {
+test('Select all is a round button beside the counter', () => {
   assert.ok(source.includes('<span className="clip-select-label">Select all</span>'), 'the label sits in front of the toggle');
-  assert.ok(source.includes('<label className="switch" title="Select all clips">'), 'the toggle uses the app switch markup');
-  assert.ok(source.includes('<input type="checkbox" checked={allClipsSelected} onChange={toggleSelectAll} aria-label="Select all clips" />'), 'the checkbox is bound to the select-all state');
-  assert.ok(!source.includes('aria-pressed={allClipsSelected}'), 'the old dot button is gone');
-  assert.ok(css.includes('.clip-select-all .switch input:checked + .slider { background: var(--accent); }'), 'checked state matches the drawer switch');
+  assert.ok(source.includes('clip-select'), 'the toggle uses the round button markup');
+  assert.ok(source.includes('onClick={toggleSelectAll}'), 'the button is bound to the select-all state');
+  assert.ok(css.includes('.clip-select.selected { background: var(--accent-fill); border-color: var(--accent); }'), 'selected state matches the row dots');
   assert.ok(!css.includes('.clip-select-all .switch input:focus-visible + .slider'), 'the switch has no focus ring');
   assert.ok(css.includes('*:focus, *:focus-visible { outline: none !important; }'), 'the safety rule removes every ring');
   const rowAt = css.indexOf('.clip-select-all {');

@@ -18,7 +18,6 @@ function handlerBody() {
 test('Download button exists in the head group with the exact titles and no Choose File button', () => {
   assert.ok(mixer.includes('>Download</button>'));
   assert.ok(mixer.includes("'No voice audio to mix.'"));
-  assert.ok(mixer.includes("'Load a music file first.'"));
   assert.ok(mixer.includes("'Mixing...'"));
   assert.ok(!mixer.includes("'Download the mix as WAV'"));
   assert.ok(!mixer.includes("'Download the mix as MP3'"));
@@ -47,8 +46,8 @@ test('click handler calls the save dialog before the first await and renders fro
   assert.ok(saveAt >= 0 && awaitAt >= 0);
   assert.ok(saveAt < awaitAt, `save at ${saveAt}, await at ${awaitAt}`);
   assert.ok(body.includes('await new Promise((resolve) => setTimeout(resolve, 0))'));
-  assert.ok(body.includes('renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec: mixSec })'));
-  assert.ok(body.includes('renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec: mixSec })'));
+  assert.ok(body.includes('renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec }'));
+  assert.ok(body.includes('renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec }'));
   assert.ok(body.indexOf('getCombinedDuckEnv()') < body.indexOf('renderMix('));
   const ensureStart = mixer.indexOf('const getVoiceDuckEnv =');
   const ensureEnd = mixer.indexOf('const mixFormat', ensureStart);

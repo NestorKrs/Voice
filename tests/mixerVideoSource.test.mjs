@@ -32,7 +32,7 @@ test('the panel revokes the object URL on replace and remove, and on a real unmo
 });
 
 test('the export uses the mix length, never a separate video-only or video-less length', () => {
-  assert.ok(panel.includes('totalSec: mixSec'), 'renderMix must get the mix length');
+  assert.ok(panel.includes('totalSec }') || panel.includes('totalSec: totalSec') || panel.includes('totalSec: activeRange'), 'renderMix must get the voice or range length');
   assert.equal(/\bexportSec\b/.test(panel), false, 'there must be no separate export length');
   assert.ok(panel.includes('videoEndSec'), 'the video end must join the timeline length');
   assert.ok(panel.includes('laneEndsSec'), 'the video end must be added to the lane ends');

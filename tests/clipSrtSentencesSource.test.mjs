@@ -48,29 +48,22 @@ test('the ZIP gets the same SRT next to the cut list', () => {
   assert.ok(zip.includes('buildZipEntries'), 'the ZIP must still build the clips and cut list');
 });
 
-test('Cut at sentences uses the alignment, one undo step and never estimated times or speech', () => {
-  const body = handler('applySentenceCuts');
-  assert.ok(body.includes('cutsAtSentences('), 'must call cutsAtSentences');
-  assert.ok(body.includes('alignTimeMap('), 'must align the chunk text');
-  assert.ok(body.includes('sentenceRanges('), 'must take sentence ends from the text');
+test('Cut at pauses uses findSilences, one undo step and never estimated times or speech', () => {
+  const body = handler('applyPauseCuts');
+  assert.ok(body.includes('cutsAtPauses('), 'must call cutsAtPauses');
+  assert.ok(body.includes('result.message'), 'must use the message from cutsAtPauses');
   assert.equal((body.match(/applyCuts\(/g) || []).length, 1, 'the whole batch must be one undo step');
-  assert.ok(body.includes('minGapMs: 200'), 'existing cuts within 200 ms must be dropped');
-  assert.ok(body.includes("'Cut ' + added.length + ' of ' + totalSentences + ' sentences'"), 'must report Cut n of M sentences');
-  assert.ok(body.includes('totalSentences += sentenceEnds.length;'), 'M counts every sentence in the part');
-  assert.ok(body.includes('silences: silenceResult.silences'), 'must pass the part pauses to the cut step');
-  assert.ok(body.includes('offset: start'), 'must apply the part start offset');
-  assert.ok(body.includes('chunk(s) skipped'), 'must report the number of chunks skipped');
-  for (const forbidden of ['requestSpeech', 'fetch(', 'counter', 'estimated', 'estimatedText']) {
-    assert.ok(!body.includes(forbidden), 'sentence handler must not use ' + forbidden);
+  for (const forbidden of ['requestSpeech', 'fetch(', 'counter', 'estimated', 'estimatedText', 'alignTimeMap', 'sentenceRanges', 'cutsAtSentences']) {
+    assert.ok(!body.includes(forbidden), 'pause handler must not use ' + forbidden);
   }
 });
 
-test('the sentence button is disabled with an exact reason and calls the handler', () => {
-  const anchor = source.indexOf('aria-label="Cut at sentences"');
-  assert.ok(anchor > -1, 'the sentence button must exist');
+test('the pause button is disabled with an exact reason and calls the handler', () => {
+  const anchor = source.indexOf('aria-label="Cut at pauses"');
+  assert.ok(anchor > -1, 'the pause button must exist');
   const end = source.indexOf('</button>', anchor);
   const button = source.slice(Math.max(0, anchor - 500), end + 8);
   assert.ok(button.includes('disabled={!audio}'), 'must be disabled without audio');
   assert.ok(button.includes("title={!audio ? 'No audio'"), 'disabled reason must be exact');
-  assert.ok(button.includes('onClick={applySentenceCuts}'), 'must call the sentence handler');
+  assert.ok(button.includes('onClick={applyPauseCuts}'), 'must call the pause handler');
 });

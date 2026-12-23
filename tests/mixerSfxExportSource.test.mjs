@@ -21,14 +21,13 @@ test('renderMix receives sfx only through the conditional list built from commit
   const body = handler();
   assert.ok(body.includes('for (const record of sfxClips)'));
   assert.ok(body.includes('buffer: entry.channels'));
-  assert.ok(body.includes('params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec: mixSec })'));
-  assert.ok(body.includes('params, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec: mixSec })'), 'the empty-list call includes duckEnv, the video duck envelope and the video');
+  assert.ok(body.includes('params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec }'));
+  assert.ok(body.includes('params, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec }'), 'the empty-list call includes duckEnv, the video duck envelope and the video');
   assert.equal(body.includes('sfxPreview'), false, 'export must never read the drag preview');
 });
 
 test('the four download titles are gone', () => {
   assert.ok(panel.includes("'No voice audio to mix.'"));
-  assert.ok(panel.includes("'Load a music file first.'"));
   assert.ok(panel.includes("'Mixing...'"));
   assert.ok(!panel.includes("'Download the mix as WAV'"), 'old WAV title is gone');
   assert.ok(!panel.includes("'Download the mix as MP3'"), 'old MP3 title is gone');

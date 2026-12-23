@@ -1,6 +1,7 @@
 // Sentence cuts for the clip editor. Pure: no DOM, no audio, no imports of
 // App code. The caller passes the sentence character offsets and the alignment
 // function as plain data; this module turns them into sample positions.
+import { findSilences } from './silenceMap.js';
 
 // Turns sentence end character offsets into sorted unique sample positions.
 // `total` is the part length in samples. Every cut is inside (0, total) and
@@ -44,4 +45,39 @@ export function cutsAtSentences({ sentenceEnds, indexToTime, total, rate, minGap
     cuts.push(sample + offset);
   }
   return { cuts, skipped, matched };
+}
+
+// Pause-based cuts for the clip editor. Pure: no DOM, no audio, no imports of
+// App code. For each part, calls findSilences with minSilence = CUT_MIN_PAUSE_SEC
+// (0.3 s) and adds a cut in the middle of every pause. No text or alignment.
+// Skips cuts within CUT_MIN_GAP_SEC (0.2 s) of an existing cut or of the start/end.
+// One undo step. Returns { cuts, skipped, message }.
+export const CUT_MIN_PAUSE_SEC = 0.3;
+export const CUT_MIN_GAP_SEC = 0.2;
+
+export function cutsAtPauses({ offsets, audio, total, rate, cuts }) {
+  const gap = Math.round(CUT_MIN_GAP_SEC * rate);
+  const partEnd = Math.round(total);
+  const existingMarkers = cuts ? cuts.markers : [];
+  const allCuts = [];
+  let skipped = 0;
+  for (let i = 0; i < offsets.length; i += 1) {
+    const start = offsets[i];
+    const end = i + 1 < offsets.length ? offsets[i + 1] : total;
+    if (end <= start) continue;
+    const partSamples = audio.samples.subarray(start, end);
+    const silenceResult = findSilences(partSamples, rate, { minSilence: CUT_MIN_PAUSE_SEC });
+    for (const pause of silenceResult.silences) {
+      const mid = Math.round(((pause.start + pause.end) / 2) * rate) + start;
+      if (mid <= 0 || mid >= partEnd) { skipped += 1; continue; }
+      if (mid < gap || partEnd - mid < gap) { skipped += 1; continue; }
+      const tooClose = existingMarkers.some((marker) => Math.abs(marker - mid) < gap);
+      if (tooClose) { skipped += 1; continue; }
+      const alreadyInAll = allCuts.some((c) => Math.abs(c - mid) < gap);
+      if (alreadyInAll) { skipped += 1; continue; }
+      allCuts.push(mid);
+    }
+  }
+  allCuts.sort((a, b) => a - b);
+  return { cuts: allCuts, skipped, message: allCuts.length > 0 ? `Added ${allCuts.length} cuts at pauses.` : `No pause of ${CUT_MIN_PAUSE_SEC} s or longer.` };
 }

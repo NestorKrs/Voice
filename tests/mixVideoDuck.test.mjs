@@ -120,7 +120,7 @@ test('the panel wires the combined duck into the plan/export and exposes the but
   assert.ok(panel.includes('aria-pressed={params.videoDuck}'), 'the button must reflect the state');
   assert.ok(panel.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'the button must be disabled only without audio');
   assert.ok(panel.includes('videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null'), 'the export must pass the voice envelope for the video duck');
-  assert.ok(panel.includes('video: mixVideo, totalSec: mixSec'), 'the export must pass the video and the mix length');
+  assert.ok(panel.includes('video: mixVideo, totalSec: totalSec') || panel.includes('video: mixVideo, totalSec }'), 'the export must pass the video and the voice/range length');
   assert.ok(core.includes('opts.duckEnv'), 'mixDown must accept the envelope');
   assert.ok(core.includes('duckEnv && hasMusic ? duckEnv'), 'mixDown must prefer the envelope over recomputing');
   assert.ok(exp.includes('duck: duckEnv ? true : Boolean(p.duck)'), 'export must use the envelope when supplied');

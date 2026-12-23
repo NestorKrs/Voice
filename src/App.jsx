@@ -294,6 +294,7 @@ export default function App() {
   const [mixerFullscreenError, setMixerFullscreenError] = useState('');
   const editorActionsRef = useRef(null);
   const editorLoadId = useRef(0);
+  const editorCacheRef = useRef(null);
   const statusIsError = jobError !== '' || schedState.state === 'error' || Object.keys(chunkNotes).length > 0;
 
   const logEvent = (msg) => {
@@ -1035,6 +1036,7 @@ export default function App() {
       const n = await services.cache.totalBytes();
       setCacheSize(n);
       setNotice('Cache cleared.');
+      editorCacheRef.current = null;
     } catch (e) {
       const m = e && e.message ? e.message : 'error';
       setJobError(m);
@@ -1947,12 +1949,30 @@ export default function App() {
       if (bytes !== null) keysUsed.push(key);
       return bytes;
     };
+    // Build cache key from scope and the keys of the chunks to load
+    const cacheKey = scope + '|' + keysUsed.join(',');
+    const cached = editorCacheRef.current;
+    if (cached && cached.key === cacheKey && cached.audio) {
+      if (id !== editorLoadId.current) return;
+      setEditorAudioKey(cached.audioKey);
+      setEditorAudio(cached.audio);
+      logEvent('Clip editor ready: 0 ms (cached)');
+      if (id === editorLoadId.current) setEditorLoading(false);
+      return;
+    }
+    const start = performance.now();
     try {
       const r = await loadEditorAudio({ indexes, getBytes, decode: decodeChunk, toMonoFn: toMono });
       if (id !== editorLoadId.current) return;
-      setEditorAudioKey(r.audio ? audioKeyFrom(keysUsed) : null);
+      const audioKey = r.audio ? audioKeyFrom(keysUsed) : null;
+      setEditorAudioKey(audioKey);
       setEditorAudio(r.audio);
-      logEvent('Clip editor: ' + (r.audio ? r.audio.indexes.length : 0) + ' chunk(s) loaded, ' + r.skipped.length + ' without audio');
+      const elapsed = Math.round(performance.now() - start);
+      logEvent('Clip editor ready: ' + elapsed + ' ms (decoded)');
+      // Cache only if no chunks were skipped
+      if (r.audio && r.skipped.length === 0) {
+        editorCacheRef.current = { key: cacheKey, audio: r.audio, audioKey };
+      }
     } catch (e) {
       if (id !== editorLoadId.current) return;
       setEditorAudio(null);

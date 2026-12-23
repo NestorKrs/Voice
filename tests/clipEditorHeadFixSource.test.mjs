@@ -84,7 +84,7 @@ test('no head square button exists in either editor head', () => {
   assert.equal(/head-square|headSquare|square-btn/i.test(mixer), false, 'the Mixer head has no stray square button');
 });
 
-test('the Select all label and switch share one right-end group with an 8px gap', () => {
+test('the Select all group sits next to the counter and the clip length sits at the right end', () => {
   const row = block(css, '.clip-select-all');
   assert.ok(row.includes('gap: 8px'), 'the row gap must be 8px');
   assert.ok(row.includes('padding-right: calc(var(--clip-actions-w) + 2px)'), 'the row keeps the shared actions padding');
@@ -92,19 +92,24 @@ test('the Select all label and switch share one right-end group with an 8px gap'
   assert.ok(row.includes('margin: 0 0 8px;'), 'the row keeps its 8px margin below');
 
   const label = block(css, '.clip-select-label');
-  assert.ok(label.includes('margin-left: auto'), 'the label is pushed to the right end');
+  assert.ok(!label.includes('margin-left: auto'), 'the label no longer carries the auto margin; the length does');
   assert.ok(label.includes('color: var(--muted)'), 'the label keeps its colour');
 
-  const sw = block(css, '.clip-select-all .switch');
-  assert.ok(sw.includes('width: 40px'), 'the switch keeps its width');
-  assert.ok(sw.includes('height: 22px'), 'the switch keeps its height');
-  assert.ok(sw.includes('flex: none'), 'the switch keeps its width');
-  assert.ok(!sw.includes('margin-left: auto'), 'the switch no longer carries the auto margin; the label does');
+  const btn = block(css, '.clip-select');
+  assert.ok(btn.includes('width: var(--clip-dot-col)'), 'the button keeps its width');
+  assert.ok(btn.includes('height: var(--clip-dot-col)'), 'the button keeps its height');
+  assert.ok(btn.includes('border-radius: 50%'), 'the button is round');
+  assert.ok(!btn.includes('margin-left: auto'), 'the button does not carry the auto margin');
+
+  const length = block(css, '.clip-lane-length');
+  assert.ok(length.includes('margin-left: auto'), 'the length is pushed to the right end');
+  assert.ok(length.includes('color: var(--accent)'), 'the length is teal');
 
   const all = clip.indexOf('className="clip-select-all"');
   const count = clip.indexOf('Selected: ', all);
   const labelText = clip.indexOf('>Select all<', count);
-  const toggle = clip.indexOf('className="switch"', labelText);
-  assert.ok(all > -1 && count > all && labelText > count && toggle > labelText, 'the counter, label and switch stay in one group in that order');
-  assert.ok(clip.slice(all, toggle).includes('className="clip-select-label"'), 'the label is inside the select-all row');
+  const toggle = clip.indexOf('clip-select', labelText);
+  const lengthText = clip.indexOf('clip-lane-length', toggle);
+  assert.ok(all > -1 && count > all && labelText > count && toggle > labelText && lengthText > toggle, 'the counter, label, button and length stay in one group in that order');
+  assert.ok(clip.slice(all, lengthText).includes('className="clip-select-label"'), 'the label is inside the select-all row');
 });

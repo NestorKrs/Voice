@@ -73,5 +73,5 @@ test('the status bar keeps the log and colours only the error entries', () => {
 });
 
 test('the logEvent caller count includes the new Stop and Resume refusal logs', () => {
-  assert.equal((app.match(/logEvent\(/g) || []).length, 135, 'the stop log and the refusal log are counted');
+  assert.equal((app.match(/logEvent\(/g) || []).length, 136, 'the stop log and the refusal log are counted');
 });
