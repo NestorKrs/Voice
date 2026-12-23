@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.372-beta - 2026-12-23
+- Batch 20261223-4 task 2: new pure src/mixClips.js (six-track clip and track rules, one validatePlacement, edits returning {list, error}) and tests/mixClips.test.mjs (28 tests).
+- Batch 20261223-4 task 3: new pure src/mixClipPlan.js (crossfadePoints and buildClipPlan with equal-power crossfades, effective fades and rejections) and tests/mixClipPlan.test.mjs (10 tests).
+- Batch 20261223-4 task 4: new pure src/mixClipsSave.js (v1/v2 migration, music on track 1, effects on 2/3 by packRows, warnings) and tests/mixClipsSave.test.mjs (9 tests).
+
 ## 0.2.371-beta - 2026-12-23
 - Clip editor: the three tools (Loop, Cut at pauses, Remove all cuts) sit at the bottom of the lane column, the clip length is flush to the lane's right edge with no gap, and the Selected count shows n/N without the summed duration with a fixed width, so Select all no longer shifts the row.
 
