@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.371-beta - 2026-12-23
+- Clip editor: the three tools (Loop, Cut at pauses, Remove all cuts) sit at the bottom of the lane column, the clip length is flush to the lane's right edge with no gap, and the Selected count shows n/N without the summed duration with a fixed width, so Select all no longer shifts the row.
+
 ## 0.2.370-beta - 2026-12-23
 - Clip editor: loop icon uses the shared play-active class and highlight rule so it matches the Mixer; X also deletes the selected marker; the Select all group sits next to the Selected n/N counter; the clip length moved from the lane header to the row's right end in teal.
 

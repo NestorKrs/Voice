@@ -661,10 +661,6 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
 
   const allClipsSelected = clipSegments.length > 0 && selectedClips.length === clipSegments.length;
 
-  const selectedSamples = selectedClips.length > 0
-    ? clipSegments.reduce((sum, segment) => (selectedClips.includes(segment.index) ? sum + (segment.end - segment.start) : sum), 0)
-    : 0;
-
   const toggleSelectAll = () => {
     setSelectedClips(allClipsSelected ? [] : clipSegments.map((segment) => segment.index));
     anchorRef.current = null;
@@ -1343,7 +1339,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
         </>
       )}
       <div className="clip-select-all">
-        <span className="clip-select-count">Selected: {selectedClips.length}/{clipSegments.length}{selectedClips.length > 0 ? ' · ' + formatTime(selectedSamples, rate) : ''}</span>
+        <span className="clip-select-count">Selected: {selectedClips.length}/{clipSegments.length}</span>
         <span className="clip-select-label">Select all</span>
         <button type="button" className={'clip-select' + (allClipsSelected ? ' selected' : '') + (selectedClips.length > 0 && !allClipsSelected ? ' partial' : '')} aria-label="Select all clips" aria-pressed={allClipsSelected} title={allClipsSelected ? 'Deselect all' : (selectedClips.length > 0 ? 'Select all' : 'Select all clips')} onClick={toggleSelectAll}>{allClipsSelected ? <span className="clip-select-dot" /> : (selectedClips.length > 0 ? <span className="clip-select-dash" /> : null)}</button>
         <span className="clip-lane-length">{formatTime(total, rate)}</span>

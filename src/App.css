@@ -639,19 +639,18 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-row:hover .clip-delete:disabled, .clip-row:focus-within .clip-delete:disabled { opacity: 0.35; }
 .clip-delete-confirm { display: inline-flex; align-items: center; gap: 2px; opacity: 1; }
 /* The Select all button uses the same column as the row dots (.clip-select). */
-.clip-select-all { display: flex; align-items: center; gap: 8px; padding-right: calc(var(--clip-actions-w) + 2px); font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }
+.clip-select-all { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }
 .clip-scope-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line, #262b32); background: var(--bg-panel, #15181c); }
 .clip-scope-row .chunk-strip { flex: 1 1 auto; min-width: 0; width: auto; flex-wrap: nowrap; overflow-x: auto; }
 @container (max-width: 700px) {
   .clip-row { grid-template-columns: auto auto minmax(120px, min(320px, 40%, calc(100% - 248px))) minmax(0, 1fr) 28px 28px var(--clip-dot-col) var(--clip-actions-w); }
   .clip-row > span:nth-child(7) { display: none; }
   .clip-row > .clip-duration { display: none; }
-  .clip-select-all { padding-right: calc(var(--clip-actions-w) + 2px); }
 }
-.clip-select-count { color: var(--muted); }
-.clip-select-label { color: var(--muted); }
+.clip-select-count { min-width: 88px; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+.clip-select-label { flex: none; white-space: nowrap; color: var(--muted); }
 .clip-lane-length { margin-left: auto; color: var(--accent); font-size: 12px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col); padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; cursor: pointer; transition: none; }
+.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col); padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; cursor: pointer; transition: none; flex: none; }
 .clip-select.selected { background: var(--accent-fill); border-color: var(--accent); }
 .clip-select.selected:hover:not(:disabled), .clip-select.selected:active:not(:disabled) { background: var(--accent-fill); border-color: var(--accent); }
 .clip-select.partial { background: transparent; border-color: var(--accent); }
@@ -659,7 +658,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-select:hover:not(:disabled):not(.selected):not(.partial) { border-color: var(--accent-hover); background: transparent; }
 .clip-select-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bg); }
 .clip-select-dash { width: 10px; height: 2px; border-radius: 1px; background: var(--bg); }
-.clip-editor-tools { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-left: 2px; }
+.clip-editor-tools { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-left: 2px; }
 .reader-head-titles { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .reader-head-line { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
@@ -717,7 +716,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .edit-ruler-playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--signal, #ff6f6f); pointer-events: none; display: none; }
 .clip-timeline-grid { display: grid; grid-template-columns: var(--lane-head-w, 200px) minmax(0, 1fr); gap: 0; align-items: start; }
 .clip-lane-left, .clip-lane-right { min-width: 0; }
-.clip-lane-left { display: flex; flex-direction: column; margin-top: -6px; }
+.clip-lane-left { display: flex; flex-direction: column; align-self: stretch; }
 .clip-ruler-spacer { height: 32px; flex: none; }
 .edit-tick { position: absolute; top: 2px; font: 10px var(--font-mono); color: var(--text-dim, #a0a5ac); display: flex; align-items: flex-end; pointer-events: none; }
 .edit-tick-line { flex: none; width: 1px; height: 6px; background: var(--line-strong, #363c45); margin-right: 4px; }

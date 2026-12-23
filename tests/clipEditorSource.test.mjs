@@ -478,7 +478,7 @@ test('the editor drives the shared bottom bar and renders no transport of its ow
 
 test('the clip list reserves the scrollbar and the select-all row leaves an 8px margin below it', () => {
   assert.ok(css.includes('overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable;'), 'the list always reserves the scrollbar gutter');
-  assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 8px; padding-right: calc(var(--clip-actions-w) + 2px); font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }'), 'the select-all row is 12px text-dim with an 8px gap and an 8px margin below it, and its shared actions pad (plus the 2px list inset) puts the switch on the delete button');
+  assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim, #a0a5ac); margin: 0 0 8px; }'), 'the select-all row is 12px text-dim with an 8px gap and an 8px margin below it, with no right padding so the clip length sits flush with the lane');
   assert.ok(css.includes('--clip-scrollbar: 8px;'), 'the reserved width matches the 8px theme scrollbar');
   assert.ok(css.includes('.clip-row .clip-name { min-width: 0; width: 97%;'));
 });

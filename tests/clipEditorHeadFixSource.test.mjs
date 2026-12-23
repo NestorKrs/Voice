@@ -87,7 +87,7 @@ test('no head square button exists in either editor head', () => {
 test('the Select all group sits next to the counter and the clip length sits at the right end', () => {
   const row = block(css, '.clip-select-all');
   assert.ok(row.includes('gap: 8px'), 'the row gap must be 8px');
-  assert.ok(row.includes('padding-right: calc(var(--clip-actions-w) + 2px)'), 'the row keeps the shared actions padding');
+  assert.ok(!row.includes('padding-right'), 'the row has no right padding, so the clip length sits flush with the lane');
   assert.ok(row.includes('font-size: 12px'), 'the row keeps 12px text');
   assert.ok(row.includes('margin: 0 0 8px;'), 'the row keeps its 8px margin below');
 

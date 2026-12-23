@@ -12,20 +12,15 @@ function selectCount() {
   return src.slice(start, end);
 }
 
-test('the summed length uses formatTime', () => {
+test('the selected count shows n/N without a summed duration', () => {
   const row = selectCount();
-  assert.ok(row.includes('formatTime(selectedSamples, rate)'), 'the summed length must be formatted with formatTime');
+  assert.ok(row.includes('Selected: '), 'the count must keep its label');
+  assert.ok(row.includes('{selectedClips.length}/{clipSegments.length}'), 'the count must show the selected and total clip numbers');
+  assert.ok(!row.includes('·'), 'the count must not append a duration');
+  assert.ok(!row.includes('formatTime(selectedSamples, rate)'), 'the count must not format a summed length');
 });
 
-test('the duration is guarded by a positive count', () => {
-  const row = selectCount();
-  assert.ok(row.includes("selectedClips.length > 0 ? ' · '"), 'the duration must be added only when at least one clip is selected');
-});
-
-test('the summed length is computed from the selected segments', () => {
-  const start = src.indexOf('const selectedSamples =');
-  assert.notEqual(start, -1, 'selectedSamples must be defined');
-  const body = src.slice(start, src.indexOf(';', src.indexOf(':', start)) + 1);
-  assert.ok(body.includes('selectedClips.includes(segment.index)'), 'the sum must count only selected clips');
-  assert.ok(body.includes('segment.end - segment.start'), 'the sum must add the clip length in samples');
+test('the count has no summed-length computation', () => {
+  assert.ok(!src.includes('const selectedSamples'), 'the selected-samples sum must be gone with the count duration');
+  assert.ok(!selectCount().includes('selectedSamples'), 'the count must not read the selected-samples sum');
 });
