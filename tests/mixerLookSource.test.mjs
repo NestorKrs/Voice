@@ -27,13 +27,12 @@ test('lane labels are small uppercase faint labels and values are mono 12px text
   assert.ok(label.includes('text-transform: uppercase'), 'label uppercase');
   assert.ok(label.includes('letter-spacing: 0.08em'), 'label tracking');
   assert.ok(label.includes('color: var(--text-faint, #6a7078)'), 'label faint');
-  for (const value of ['.mixer-voice-length', '.mixer-music-length']) {
-    const ruleText = rule(value);
-    assert.ok(ruleText, value + ' rule must exist');
-    assert.ok(ruleText.includes('font-family: var(--font-mono)'), value + ' mono');
-    assert.ok(ruleText.includes('font-size: 12px'), value + ' 12px');
-    assert.ok(ruleText.includes('color: var(--text-dim, #a0a5ac)'), value + ' text-dim');
-  }
+  const value = rule('.mixer-voice-length');
+  assert.ok(value, '.mixer-voice-length rule must exist');
+  assert.ok(value.includes('font-family: var(--font-mono)'), 'voice length mono');
+  assert.ok(value.includes('font-size: 12px'), 'voice length 12px');
+  assert.ok(value.includes('color: var(--text-dim, #a0a5ac)'), 'voice length text-dim');
+  assert.equal(rule('.mixer-music-length'), undefined, 'the old music length rule is gone');
 });
 
 test('the lanes are 6px apart with no divider lines between them', () => {
@@ -76,7 +75,11 @@ test('there is no custom audio file popup: the Mixer uses hidden OS file inputs'
 });
 
 test('the lane header buttons keep their handlers and titles', () => {
-  for (const title of ['Mute voice', 'Duck the music under the voice', 'Remove music', 'Loop the music until the end of the voice']) {
+  for (const title of ['Mute voice', 'Duck', 'Loop', 'Mute video audio', 'Remove video', 'Replace video']) {
     assert.ok(mixerPanel.includes(title), 'missing header button: ' + title);
   }
+  assert.ok(mixerPanel.includes('muteLabel="Mute video audio"'), 'the video mute label is passed');
+  assert.equal(mixerPanel.includes('Duck the music under the voice'), false, 'the old music Duck label is gone');
+  assert.equal(mixerPanel.includes('aria-label="Remove music"'), false, 'the old music Remove label is gone');
+  assert.equal(mixerPanel.includes('title="Remove music"'), false, 'the old music Remove title is gone');
 });

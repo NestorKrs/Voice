@@ -11,14 +11,15 @@ const voiceHeaderColumn = panel.indexOf('label="VOICE"') > -1 ? panel.slice(pane
 test('both tracks render a mute button with aria-pressed', () => {
   assert.ok(laneHeader.includes('aria-pressed={muted}'), 'LaneHeader owns the voice mute aria-pressed');
   assert.ok(panel.includes('muted={params.voiceGain === 0}'), 'the Mixer passes the voice muted state');
-  assert.ok(voiceHeaderColumn.includes('aria-pressed={params.musicGain === 0}'), 'music button aria-pressed');
+  assert.ok(panel.includes('muted={track.mute}'), 'each track header passes its muted state');
   assert.equal((panel.match(/aria-pressed=\{params\.voiceGain === 0\}/g) || []).length, 0, 'the voice aria-pressed lives in LaneHeader');
 });
 
-test('the four exact title strings exist', () => {
+test('the exact title strings exist', () => {
   assert.ok(panel.includes('muteLabel="Mute voice"'), 'the voice mute label is passed');
   assert.ok(panel.includes('unmuteLabel="Unmute voice"'), 'the voice unmute label is passed');
-  assert.ok(panel.includes("'Mute music'") && panel.includes("'Unmute music'"), 'the music labels exist');
+  assert.ok(panel.includes("muteLabel={'Mute track ' + track.track}"), 'the per-track mute label is passed');
+  assert.ok(panel.includes("unmuteLabel={'Unmute track ' + track.track}"), 'the per-track unmute label is passed');
 });
 
 test('the Settings switch markup is gone from the track headers', () => {

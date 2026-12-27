@@ -27,6 +27,7 @@ export const updateMissingReason = () => 'Clip not found.';
 export const moveMissingReason = missingReason;
 export const duplicateMissingReason = missingReason;
 export const trackReason = 'Track must be 1 to 6.';
+export const noRoomReason = () => 'No room on any track here.';
 const finiteOr = (value, fallback) => (Number.isFinite(value) ? value : fallback);
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 const round3 = (value) => Math.round(value * 1000) / 1000;
@@ -73,6 +74,16 @@ export function normalizeTracks(raw) {
     const track = index + 1;
     return byTrack.get(track) || defaultTracks()[index];
   });
+}
+// True when the clip can be placed on at least one of the six tracks,
+// given the current clip list. Used to distinguish "this track is full"
+// from "no track has room".
+export function anyTrackHasRoom(list, clip, voiceLength) {
+  const mix = mixEnd(list, voiceLength);
+  for (let t = 1; t <= TRACK_COUNT; t += 1) {
+    if (validatePlacement(list, { ...clip, track: t }, mix).ok) return true;
+  }
+  return false;
 }
 export function clipLength(clip) {
   return clip && Number.isFinite(clip.trimStartSec) && Number.isFinite(clip.trimEndSec)
@@ -139,8 +150,9 @@ function nextClipId(list) {
 // (it may include clip); entries with clip's id are skipped.
 export function validatePlacement(list, clip, mixDurationSec) {
   const mix = Number.isFinite(mixDurationSec) ? mixDurationSec : 0;
-  const known = (list || []).find((entry) => entry && entry.id === clip.id);
-  const track = known ? known.track : clip.track;
+  // A track change must be validated on the target track, not the one the
+  // clip currently sits on; an unknown clip keeps its own track.
+  const track = clip.track;
   if (!Number.isFinite(track) || track < 1 || track > TRACK_COUNT) return { ok: false, reason: trackReason };
   if (clipEnd(clip, mix) > mix + 1e-9) return { ok: false, reason: beyondMixReason(clip, mix) };
   const intervals = [];
@@ -188,7 +200,11 @@ export function addClip(list, raw, voiceLength = 0, size) {
   if (clip.id === '') clip.id = nextClipId(base);
   const candidate = [...base, clip];
   if (Math.round(totalDecodedSeconds(candidate) * 1000) / 1000 > MAX_TOTAL_SECONDS) return { list: base, error: totalSecondsReason() };
-  return commit(candidate, base, clip, voiceLength);
+  const result = commit(candidate, base, clip, voiceLength);
+  if (result.error && !anyTrackHasRoom(base, clip, voiceLength)) {
+    return { list: base, error: noRoomReason() };
+  }
+  return result;
 }
 export function updateClip(list, id, patch, voiceLength = 0) {
   const base = Array.isArray(list) ? list : [];

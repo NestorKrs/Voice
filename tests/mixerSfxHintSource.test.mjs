@@ -12,17 +12,14 @@ const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 const count = (haystack, needle) => haystack.split(needle).length - 1;
 
-test('the SFX hint text appears once, inside the empty lane box', () => {
-  const text = 'Click or drop sound effects here (';
+test('the empty-lane hint text appears once, after the lanes', () => {
+  const text = 'Drop audio on any track';
   assert.equal(count(panel, text), 1, 'the hint text must appear once');
   assert.equal(count(panel, 'CLICK OR DROP FILES HERE TO ADD SOUND EFFECTS'), 0, 'the old uppercase hint is gone');
   assert.equal(panel.includes('mixer-sfx-hint'), false, 'the old hint element is gone');
   assert.equal(panel.includes('mixer-sfx-divider'), false, 'the old centre line is gone');
-  const longHint = 'Click or drop sound effects here (';
-  assert.equal(count(panel, longHint), 1, 'the long hint appears once');
-  const marker = '{sfxClips.length === 0 ? <div className="mixer-lane-empty">{sfxHint}</div> : null}';
-  assert.ok(panel.includes(marker), 'the hint is inside the SFX empty lane');
-  assert.ok(panel.indexOf(marker) > panel.indexOf('sfxLaneRef'), 'the hint is in the SFX lane');
+  assert.ok(panel.includes('mixer-track-empty'), 'the hint is in the empty-state box');
+  assert.ok(panel.indexOf('Drop audio on any track') > panel.indexOf('mixer-lanes'), 'the hint is after the lanes');
 });
 
 test('the empty lane box has a panel background, padding and a raised z-index', () => {

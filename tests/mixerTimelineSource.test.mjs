@@ -20,8 +20,8 @@ test('MixerPanel draws each lane on a canvas', () => {
 
 test('the scope is auto-selected and loaded in an effect, once', () => {
   assert.match(panel, /useEffect\(\(\) => \{/);
-  assert.ok(panel.includes('autoScopeRef'), 'an auto-load guard ref must exist');
-  const effect = panel.slice(panel.indexOf('autoScopeRef.current !== null'));
+  assert.ok(panel.includes('attemptedScopeRef'), 'an auto-load guard ref must exist');
+  const effect = panel.slice(panel.indexOf('attemptedScopeRef.current === readySig'));
   assert.ok(effect.includes('loadVoiceInto(first)'), 'the first scope must be loaded');
 });
 
@@ -32,9 +32,11 @@ test('the new mixer classes exist in MixerPanel.jsx and App.css', () => {
   }
 });
 
-test('the empty voice and music lines are conditional renders, not empty boxes', () => {
+test('the empty voice line is conditional, and there is no music lane empty box', () => {
   assert.ok(panel.includes('{voiceInfo ? null : <div className="mixer-lane-empty">'), 'voice empty hint must be conditional');
-  assert.ok(panel.includes('{musicInfo ? null : <div className="mixer-lane-empty">'), 'music empty hint must be conditional');
+  assert.equal(panel.includes('{musicInfo ? null'), false, 'there is no music lane empty hint');
+  assert.equal(panel.includes('ref={musicCanvasRef}'), false, 'there is no music canvas');
+  assert.ok(panel.includes('Drop audio on any track'), 'the empty state hint exists once');
 });
 
 test('MixerPanel.jsx still has no fetch, speak or requestSpeech', () => {
@@ -43,18 +45,18 @@ test('MixerPanel.jsx still has no fetch, speak or requestSpeech', () => {
   assert.ok(!panel.includes('requestSpeech'), 'no requestSpeech');
 });
 
-test('exactly one mixer-timeline-rows container holds the ruler and both wave boxes, and the toolbar follows the lanes', () => {
+test('exactly one mixer-timeline-rows container holds the ruler and the voice canvas, and the toolbar follows the lanes', () => {
   const hits = panel.match(/className="mixer-timeline-rows"/g) || [];
   assert.equal(hits.length, 1, 'expected one mixer-timeline-rows container');
   const rows = panel.indexOf('className="mixer-timeline-rows"');
   const ruler = panel.indexOf('className="mixer-ruler edit-ruler"');
   const clipTimeRow = panel.indexOf('className="clip-time-row"');
   const voice = panel.indexOf('ref={voiceCanvasRef}');
-  const music = panel.indexOf('ref={musicCanvasRef}');
   const mixRow = panel.indexOf('className="mixer-mix-row"');
-  assert.ok(rows < ruler && rows < voice && rows < music, 'ruler and waves must be inside the timeline rows');
-  assert.ok(clipTimeRow < ruler && ruler < voice && clipTimeRow < music, 'clip-time-row must be before ruler and before lanes');
-  assert.ok(mixRow > -1 && voice < mixRow && music < mixRow, 'the toolbar row must come after the lanes');
+  assert.ok(rows < ruler && rows < voice, 'ruler and the voice wave must be inside the timeline rows');
+  assert.ok(clipTimeRow < ruler && ruler < voice, 'clip-time-row must be before ruler and before the lane');
+  assert.ok(mixRow > -1 && voice < mixRow, 'the toolbar row must come after the lanes');
+  assert.equal(panel.includes('ref={musicCanvasRef}'), false, 'no music canvas in the rows');
 });
 
 test('the playhead position comes from secToX over the view', () => {

@@ -19,10 +19,10 @@ test('coral token is aliased on the mixer panel root and not duplicated as the a
   assert.ok(!css.includes('--accent: #ff6f6f'));
 });
 
-test('playhead z-index is above the music block z-index', () => {
+test('playhead z-index is above the selected clip block', () => {
   const z = (r) => Number((r.match(/z-index: (\d+)/) || [])[1]);
-  assert.ok(z(rule('.mixer-music-block')) >= 0, rule('.mixer-music-block'));
-  assert.ok(z(rule('.mixer-playhead')) > z(rule('.mixer-music-block')), 'playhead above block');
+  assert.ok(z(rule('.mixer-sfx-block-selected')) >= 0, rule('.mixer-sfx-block-selected'));
+  assert.ok(z(rule('.mixer-playhead')) > z(rule('.mixer-sfx-block-selected')), 'playhead above selected block');
 });
 
 test('lane and ruler rules carry the copied clip editor values', () => {

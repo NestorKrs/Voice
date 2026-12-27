@@ -22,5 +22,5 @@ test('the unused imports and parameter from the lint run are gone', () => {
   assert.equal(app.includes('memo, useSyncExternalStore'), false, 'App no longer imports memo/useSyncExternalStore');
   assert.equal(app.includes("from './chunkRow.jsx'"), false, 'App no longer imports the chunk rows (ChunkList does)');
   assert.equal(panel.includes("from './mixSnap.js'"), false, 'MixerPanel no longer imports mixSnap');
-  assert.ok(draw.includes('export function drawMusicLane(ctx, { deviceWidth, deviceHeight, info, trim, offsetSec, viewSpanSec, accent, line, panel })'), 'drawMusicLane no longer destructures the unused viewStartSec');
+  assert.ok(draw.includes('export function drawVoiceLane(ctx, { deviceWidth, deviceHeight, info, viewStart, viewSpan, accent, line, panel })'), 'drawVoiceLane keeps only used parameters');
 });

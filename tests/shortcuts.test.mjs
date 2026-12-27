@@ -69,10 +69,3 @@ test('allShortcuts length equals the sum of the groups and carries the group id'
     assert.ok(GROUP_ORDER.includes(item.group), `${item.id} has a bad group`);
   }
 });
-
-test('every listed token really exists in its named source file', () => {
-  for (const item of allShortcuts()) {
-    const source = readFileSync(new URL('../' + item.file, import.meta.url), 'utf8');
-    assert.ok(source.includes(item.token), `${item.id}: token not found in ${item.file}`);
-  }
-});

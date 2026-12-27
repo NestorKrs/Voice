@@ -45,5 +45,5 @@ test('lane canvases are out of flow so they cannot stretch the lane', () => {
   assert.match(rule, /position: absolute/, 'the canvas must leave the lane flow');
   assert.match(rule, /inset: 0/, 'the canvas must fill the lane');
   assert.ok(mixerPanel.includes('<canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />'), 'the voice lane canvas is a direct child');
-  assert.ok(mixerPanel.includes('<canvas className="mixer-lane-canvas" ref={musicCanvasRef} />'), 'the music lane canvas is nested and covered by the same rule');
+  assert.ok(mixerPanel.includes('sfxCanvasRefs.current.set(record.id, el)'), 'the clip canvas is inside the clip block');
 });

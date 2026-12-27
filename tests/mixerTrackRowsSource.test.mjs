@@ -23,40 +23,14 @@ const rule = (selector) => {
   return css.slice(at, css.indexOf('}', at));
 };
 
-test('four track rows, each with one head and one lane, in VOICE SFX MUSIC VIDEO order', () => {
-  const names = ['VOICE', 'SFX', 'MUSIC', 'VIDEO'];
-  const rows = [];
-  let cursor = 0;
-  for (let index = 0; index < 4; index += 1) {
-    const at = panel.indexOf("className={'mixer-track-row", cursor);
-    assert.ok(at > -1, 'track row ' + (index + 1) + ' is missing');
-    const end = index === 3 ? panel.length : panel.indexOf("className={'mixer-track-row", at + 1);
-    assert.ok(end > at, 'track row ' + (index + 1) + ' is empty');
-    rows.push(panel.slice(at, end));
-    cursor = end;
-  }
-  assert.equal(rows.length, 4, 'there must be exactly four track rows');
-  rows.forEach((row, index) => {
-    const name = names[index];
-    if (index === 0) {
-      assert.ok(row.includes('<LaneHeader'), 'VOICE row uses the shared lane header');
-      assert.ok(row.includes('label="VOICE"'), 'the VOICE label is passed to the lane header');
-      assert.equal((row.match(/mixer-track-head-name">VOICE<\/span>/g) || []).length, 0, 'VOICE is not duplicated inline');
-    } else {
-      assert.ok(row.includes('<span className="mixer-track-head-name">' + name + '</span>'), name + ' head is missing in row ' + (index + 1));
-    }
-    const headCount = index === 0
-      ? (row.match(/<LaneHeader/g) || []).length
-      : (row.match(/className="mixer-track-head( edit-lane-head)?"/g) || []).length + (row.match(/className=\{?'mixer-track-head( edit-lane-head)?'[^}]*'/g) || []).length;
-    assert.equal(headCount, 1, name + ' must have exactly one head');
-    if (index === 3) {
-      assert.equal((row.match(/<VideoAudioLane/g) || []).length, 1, 'VIDEO must have exactly one VideoAudioLane');
-      assert.equal((row.match(/className="mixer-lane"/g) || []).length, 0, 'VIDEO uses the VideoAudioLane component, not a plain lane');
-    } else {
-      const laneCount = (row.match(/className="mixer-lane"/g) || []).length + (row.match(/className=\{?'mixer-lane/g) || []).length;
-      assert.equal(laneCount, 1, name + ' must have exactly one lane');
-    }
-  });
+test('VOICE, six numbered tracks and VIDEO, each with one head and one lane', () => {
+  assert.ok(panel.includes("'mixer-track-row'"), 'the VOICE row exists');
+  assert.ok(panel.includes('tracks.map((track) => {'), 'the six tracks render from the tracks array');
+  assert.ok(panel.includes('data-track={track.track}'), 'each track row carries its track number');
+  assert.ok(panel.includes("className={'mixer-track-row mixer-video-track'"), 'the VIDEO row exists');
+  assert.ok(panel.includes('<VideoAudioLane'), 'VIDEO uses the VideoAudioLane');
+  assert.ok(panel.includes('<MixerHead'), 'every row uses the shared header');
+  assert.ok(panel.includes("className={'mixer-lane mixer-track-lane'"), 'the track template has one lane');
 });
 
 test('the old separate heads column and its spacer are gone', () => {
@@ -126,9 +100,9 @@ test('the timeline fills the rows area and the 1060px limit is gone', () => {
   assert.equal(/1060/.test(css + panel), false, 'no 1060px limit remains');
 });
 
-test('one hint per empty lane: the long text once, the old uppercase text zero times', () => {
-  const longHint = 'Click or drop sound effects here (';
-  assert.equal(count(panel, longHint), 1, 'the long SFX hint appears once');
+test('one hint per empty lane: the current text once, the old uppercase text zero times', () => {
+  const longHint = 'Drop audio on any track';
+  assert.equal(count(panel, longHint), 1, 'the current empty hint appears once');
   assert.equal(count(panel, 'CLICK OR DROP FILES HERE TO ADD SOUND EFFECTS'), 0, 'the old uppercase hint appears zero times');
   assert.equal(css.includes('.mixer-sfx-hint'), false, 'the old hint rule is gone');
   assert.equal(css.includes('.mixer-sfx-divider'), false, 'the old centre line is gone');
@@ -144,7 +118,7 @@ test('the V3 video handlers and the V5 playhead/timeline refs still exist', () =
   for (const name of ['toggleVideoMute', 'setVideoAudioVolume', 'handleRemoveVideo', 'onExportVideoSrt', 'beginVideoDrag', 'moveVideoDrag', 'endVideoDrag', 'resetVideoOffset']) {
     assert.ok(panel.includes('const ' + name), name + ' must still exist');
   }
-  for (const name of ['playheadRef', 'playheadHandleRef', 'timelineRef', 'lanesWrapRef', 'lanesRef', 'rulerCanvasRef', 'voiceCanvasRef', 'musicCanvasRef']) {
+  for (const name of ['playheadRef', 'playheadHandleRef', 'timelineRef', 'lanesWrapRef', 'lanesRef', 'rulerCanvasRef', 'voiceCanvasRef', 'trackLaneRefs']) {
     assert.ok(panel.includes('const ' + name), name + ' must still exist');
   }
   assert.ok(panel.includes('secToX(position, 100)'), 'the playhead conversion is unchanged');

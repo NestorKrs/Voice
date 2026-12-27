@@ -1,3 +1,4 @@
+// retargeted 20261227-5: the Mixer uses its own one-line MixerHead, not the shared LaneHeader.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -42,7 +43,7 @@ test('the VOICE lane heads share one rule set and both editors use it', () => {
 
   assert.ok(laneHeader.includes('edit-lane-head') && laneHeader.includes('mixer-track-head-name') && laneHeader.includes('mixer-voice-length'), 'LaneHeader owns the shared lane head classes');
   assert.ok(clip.includes('import LaneHeader') && clip.includes('<LaneHeader'), 'the clip editor uses the shared lane header');
-  assert.ok(mixer.includes('import LaneHeader') && mixer.includes('<LaneHeader'), 'the Mixer uses the shared lane header');
+  assert.ok(mixer.includes('function MixerHead') && mixer.includes('mixer-lane-head-line'), 'the Mixer uses its own one-line header component');
 });
 
 test('the ruler row is one band with a 6px gap in both editors and no per-editor ruler rule', () => {

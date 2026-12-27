@@ -334,3 +334,46 @@ test('the 2 s overlap limit is the exported constant', () => {
   assert.equal(MAX_TOTAL_SECONDS, 900);
   assert.equal(MAX_CLIP_BYTES, 30 * 1024 * 1024);
 });
+
+test('updateClip moves a clip to an empty track and does not mutate the input', () => {
+  const list = [
+    makeClip({ id: 'c1', offsetSec: 0, trimEndSec: 10, track: 1 }),
+    makeClip({ id: 'c2', offsetSec: 0, trimEndSec: 10, track: 2 }),
+  ];
+  const out = updateClip(list, 'c1', { track: 3 }, 50);
+  assert.equal(out.error, '');
+  assert.equal(out.list[0].track, 3);
+  assert.equal(out.list[1].track, 2);
+  assert.equal(list[0].track, 1);
+});
+
+test('updateClip refuses a track change that overlaps a clip on the target track', () => {
+  const list = [
+    makeClip({ id: 'c1', offsetSec: 0, trimEndSec: 10, track: 1 }),
+    makeClip({ id: 'c2', offsetSec: 0, trimEndSec: 10, track: 3 }),
+  ];
+  const out = updateClip(list, 'c1', { track: 3 }, 50);
+  assert.equal(out.error, containReason(list[0], list[1], 3));
+  assert.equal(out.list, list);
+  assert.equal(list[0].track, 1);
+});
+
+test('updateClip accepts a track change that only touches another clip at the edge', () => {
+  const list = [
+    makeClip({ id: 'c1', offsetSec: 0, trimEndSec: 10, track: 1 }),
+    makeClip({ id: 'c2', offsetSec: 10, trimEndSec: 20, track: 3 }),
+  ];
+  const out = updateClip(list, 'c1', { track: 3, offsetSec: 20 }, 50);
+  assert.equal(out.error, '');
+  assert.equal(out.list[0].track, 3);
+  assert.equal(out.list[0].offsetSec, 20);
+});
+
+test('validatePlacement checks a clip on its target track, not its current one', () => {
+  const list = [
+    makeClip({ id: 'c1', offsetSec: 0, trimEndSec: 10, track: 1 }),
+    makeClip({ id: 'c2', offsetSec: 2, trimEndSec: 12, track: 2 }),
+  ];
+  assert.equal(validatePlacement(list, { ...list[0], track: 2 }, 50).ok, false);
+  assert.equal(validatePlacement(list, { ...list[0], track: 3 }, 50).ok, true);
+});

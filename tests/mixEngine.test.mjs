@@ -223,6 +223,17 @@ test('setClips with only a gain change while playing creates no new source and u
   assert.equal(sets[sets.length - 1].v, 0.25);
 });
 
+test('setClips with an unchanged plan while playing creates no new source or buffer', () => {
+  const { engine, calls, music } = setup();
+  engine.play();
+  const sourcesBefore = calls.sources.length;
+  const buffersBefore = calls.buffers.length;
+  engine.setClips([music], tracks(1));
+  assert.equal(calls.sources.length, sourcesBefore, 'no new source for an unchanged plan');
+  assert.equal(calls.buffers.length, buffersBefore, 'no new buffer for an unchanged plan');
+  assert.equal(calls.sources[0].starts.length, 1, 'the voice keeps its single start');
+});
+
 test('setClips with a changed offset while playing restarts only the music', () => {
   const { engine, calls, music } = setup();
   engine.play();

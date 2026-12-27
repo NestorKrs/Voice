@@ -8,8 +8,7 @@ const css = readFileSync(fileURLToPath(new URL('../src/App.css', import.meta.url
 
 // P1 table: one Loop button per location, identified by title string.
 const LOOP_BUTTONS = [
-  { title: 'Loop the music until the end of the voice', classExpr: 'params.loop', ariaExpr: 'Boolean(params.loop)' },
-  { title: 'Loop the video until the end of the mix', classExpr: 'videoLoop', ariaExpr: 'videoLoop' },
+  { title: 'Loop video', classExpr: 'videoLoop', ariaExpr: 'videoLoop' },
   { title: 'Loop playback', classExpr: 'loopPlay', ariaExpr: 'loopPlay' },
 ];
 
@@ -22,16 +21,22 @@ test('every Loop button reads its own state and carries aria-pressed', () => {
     const end = panel.indexOf('>', at);
     assert.ok(start > -1 && end > at, 'button element surrounds the label: ' + btn.title);
     const slice = panel.slice(start, end + 1);
-    assert.ok(slice.includes('className={\'icon-btn edit-tool\' + (' + btn.classExpr + ' ? \' play-active\' : \'\')}'), 'active class driven by ' + btn.classExpr + ' for ' + btn.title);
+    assert.ok(slice.includes("className={'icon-btn edit-tool' + (" + btn.classExpr + " ? ' play-active' : '')}"), 'active class driven by ' + btn.classExpr + ' for ' + btn.title);
     assert.ok(slice.includes('aria-pressed={' + btn.ariaExpr + '}'), 'aria-pressed driven by ' + btn.ariaExpr + ' for ' + btn.title);
     found += 1;
   }
-  assert.strictEqual(found, LOOP_BUTTONS.length, 'all ' + LOOP_BUTTONS.length + ' Loop buttons from P1 are present');
+  const trackAt = panel.indexOf('aria-label={"Loop track " + track.track}');
+  assert.ok(trackAt > -1, 'the track loop template is present');
+  const trackSlice = panel.slice(panel.lastIndexOf('<button', trackAt), panel.indexOf('>', trackAt) + 1);
+  assert.ok(trackSlice.includes("className={'icon-btn edit-tool' + (track.loop ? ' play-active' : '')}"), 'active class driven by track.loop');
+  assert.ok(trackSlice.includes('aria-pressed={track.loop}'), 'aria-pressed driven by track.loop');
+  found += 1;
+  assert.strictEqual(found, LOOP_BUTTONS.length + 1, 'all Loop buttons from P1 are present');
 });
 
 test('every Loop button has aria-pressed false when off', () => {
   // aria-pressed is bound to a boolean state; when false it renders "false"
-  assert.ok(panel.includes('aria-pressed={Boolean(params.loop)}'), 'music loop aria-pressed false when off');
+  assert.ok(panel.includes('aria-pressed={track.loop}'), 'track loop aria-pressed false when off');
   assert.ok(panel.includes('aria-pressed={videoLoop}'), 'video loop aria-pressed false when off');
   assert.ok(panel.includes('aria-pressed={loopPlay}'), 'bottom row loop aria-pressed false when off');
 });

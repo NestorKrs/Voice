@@ -139,7 +139,8 @@ test('the mixer restores only with an empty session and applies the saved record
   assert.match(mixer, /Video and sound effects were not saved\. Choose them again\./);
   assert.match(mixer, /The audio for these clips is not available\. Generate it again\./);
   assert.match(mixer, /buildV2Record\(/);
-  assert.match(mixer, /files\[item\.sourceId \|\| item\.id\] = entry\.file/);
+  assert.match(mixer, /const sourceId = item\.sourceId \|\| item\.id;/);
+  assert.match(mixer, /files\[sourceId\] = entry\.file;/);
 });
 
 test('the app forgets the matching mixes and passes the project and clip scope down', () => {

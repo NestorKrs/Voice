@@ -3,32 +3,25 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
-const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
-
-const body = (from, to) => {
-  const at = panel.indexOf(from);
-  return panel.slice(at, panel.indexOf(to, at));
-};
 
 test('MixerPanel imports the history helpers', () => {
   assert.match(panel, /import \{ createHistory, push, redo, undo \} from '\.\/mixHistory\.js'/);
 });
 
-test('push is called by the commit helper; music pointermove commits periodically', () => {
-  assert.match(body('const commitMusicClip =', 'const applyMusicClip ='), /push\(historyRef\.current, mixerPresent\(next\)\)/);
-  const fadeAt = gestures.indexOf('const onFadeHandleMove =');
-  const fadeMove = gestures.slice(fadeAt, gestures.indexOf('const onFadeHandleUp =', fadeAt));
+test('push is called by the commit helper; drag moves do not commit', () => {
+  assert.ok(panel.includes('historyRef.current = push(historyRef.current, mixerPresent('), 'the commit helper pushes the present');
+  assert.ok(panel.includes('commitClipRecord = (id, patch)'), 'the clip commit helper exists');
+  const fadeMove = panel.slice(panel.indexOf('const onSfxFadeMove'), panel.indexOf('const onSfxFadeUp'));
   assert.equal(fadeMove.includes('push('), false, 'fade move must not push');
-  assert.equal(fadeMove.includes('commitMusicClip('), false, 'fade move must not commit');
-  const trimAt = gestures.indexOf('const onTrimHandleMove =');
-  const trimMove = gestures.slice(trimAt, gestures.indexOf('const onTrimHandleUp =', trimAt));
+  assert.equal(fadeMove.includes('commitClipRecord('), false, 'fade move must not commit');
+  const trimMove = panel.slice(panel.indexOf('const onSfxTrimMove'), panel.indexOf('const onSfxTrimUp'));
   assert.equal(trimMove.includes('push('), false, 'trim move must not push');
-  assert.equal(trimMove.includes('commitMusicClip('), false, 'trim move must not commit');
-  // Music block pointermove previews through flushMusicDrag, which commits
-  // the newest crop once per animation frame.
-  const musicFlush = gestures.slice(gestures.indexOf('const flushMusicDrag ='), gestures.indexOf('const onMusicPointerDown'));
-  assert.ok(musicFlush.includes('commitMusicClip(pending.commit)'), 'music pointermove commits the newest crop in the flush');
+  assert.equal(trimMove.includes('commitClipRecord('), false, 'trim move must not commit');
+  const blockMove = panel.slice(panel.indexOf('const onSfxBlockMove'), panel.indexOf('const onSfxBlockUp'));
+  assert.equal(blockMove.includes('push('), false, 'block move must not push');
+  assert.equal(blockMove.includes('commitClipRecord('), false, 'block move must not commit');
+  assert.ok(panel.includes('commitClipRecord(drag.id'), 'the block up handler commits the newest crop');
 });
 
 test('undo, redo and zoom live on the controlRef handle, not in the icon row', () => {
@@ -52,20 +45,26 @@ test('the key combinations appear in the Mixer key handler', () => {
   assert.match(handler, /tag === 'INPUT' \|\| tag === 'TEXTAREA' \|\| tag === 'SELECT'/);
 });
 
-test('a fresh history is created when music is loaded or removed', () => {
-  assert.equal((panel.match(/historyRef\.current = createHistory\(/g) || []).length, 1);
-  const reset = body('const resetMusicTrim =', '// Rebuilds the engine');
-  assert.match(reset, /historyRef\.current = createHistory\(/);
-  assert.ok(panel.indexOf('resetMusicTrim(music)') > -1, 'loading music must reset the history');
-  assert.ok(panel.indexOf('resetMusicTrim(null)') > -1, 'removing music must reset the history');
+test('a fresh history is created at mount and every commit pushes a new entry', () => {
+  const hist = readFileSync(new URL('../src/mixHistory.js', import.meta.url), 'utf8');
+  assert.match(hist, /export function createHistory/);
+  assert.match(hist, /export function push/);
+  assert.ok(panel.includes('commitClips(result.list)'), 'the commit helper commits the updated clips');
+  assert.ok(panel.includes('historyRef.current = push(historyRef.current, mixerPresent('), 'each commit pushes a new entry');
+  const resetBody = panel.slice(panel.indexOf('const resetMusicTrim'), panel.indexOf('const resetMusicTrim') + 1400);
+  assert.ok(resetBody.includes("removeClips(clips, ['music'])"), 'resetMusicTrim removes the music clip');
+  assert.equal(resetBody.includes('historyRef.current'), false, 'resetMusicTrim does not reset the history');
 });
 
-test('undo and redo apply the five numbers and reload the engine when the trim changed', () => {
-  const applied = body('const applyMusicClip =', 'const onMixerUndo =');
-  assert.match(applied, /trimChanged/);
-  assert.match(applied, /reloadMusicEngine\(\)/);
-  const clip = body('const musicClipState =', '// The params state');
-  for (const key of ['musicStartSec', 'trimStartSec', 'trimEndSec', 'fadeInSec', 'fadeOutSec']) {
-    assert.ok(clip.includes(key + ':'), 'the clip state must hold ' + key);
+test('undo and redo apply the present', () => {
+  const undo = panel.slice(panel.indexOf('const onMixerUndo ='), panel.indexOf('const onMixerRedo ='));
+  assert.ok(undo.includes('undo(historyRef.current)'), 'undo pops the history');
+  assert.ok(undo.includes('applyPresent(next.present)'), 'undo applies the present');
+  const redo = panel.slice(panel.indexOf('const onMixerRedo ='), panel.indexOf('// The voice duck envelope'));
+  assert.ok(redo.includes('redo(historyRef.current)'), 'redo pops the history');
+  assert.ok(redo.includes('applyPresent(next.present)'), 'redo applies the present');
+  for (const key of ['offsetSec', 'trimStartSec', 'trimEndSec', 'fadeInSec', 'fadeOutSec']) {
+    assert.ok(panel.includes(key + ':'), 'the clip present must hold ' + key);
   }
+  assert.ok(panel.includes('const applyPresent ='), 'the present is applied by applyPresent');
 });

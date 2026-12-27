@@ -78,7 +78,7 @@ test('no head square button exists in either editor head', () => {
   assert.ok(lane.includes('mixer-voice-length'), 'the lane header keeps the duration');
   assert.equal(/icon-btn/.test(lane), true, 'the lane header owns the mute icon button');
 
-  for (const label of ['Mute voice', 'Remove effects', 'Duck the effects under the voice', 'Mute music', 'Remove music', 'Loop the music until the end of the voice']) {
+  for (const label of ['Mute voice', 'Duck video', 'Loop video']) {
     assert.ok(mixer.includes(label) || lane.includes(label), 'the Mixer lane-head control is still there: ' + label);
   }
   assert.equal(/head-square|headSquare|square-btn/i.test(mixer), false, 'the Mixer head has no stray square button');

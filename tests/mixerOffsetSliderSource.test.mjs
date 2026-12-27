@@ -10,12 +10,12 @@ test('the Offset slider markup is gone', () => {
   assert.equal(panel.includes('onOffsetTyped'), false, 'the typed offset handler must be gone');
 });
 
-test('the offset is driven by the music strip drag instead', () => {
-  // Retargeted 2026-12-09: the strip must not start a box (it is a fade/offset
-  // handle), so it keeps its own onMusicPointerDown and the lanes wrap owns the box.
-  assert.ok(panel.includes('onPointerDown={(event) => onMusicPointerDown(event)}'), 'the strip keeps its own drag');
-  assert.ok(panel.includes('setPointerCapture(event.pointerId)'), 'the drag must capture the pointer');
-  assert.ok(panel.includes('onDoubleClick={onMusicDoubleClick}'), 'a double-click must reset the offset');
-  assert.ok(panel.includes('applyOffset(0)'), 'the reset must apply offset 0');
-  assert.ok(!panel.includes('onPointerDown={(event) => { onMusicPointerDown(event); onBoxDown(event); }}'), 'the strip must not start a box');
+test('the offset is driven by the block drag instead', () => {
+  assert.ok(panel.includes('const onSfxBlockDown ='), 'the block drag owns the offset');
+  assert.ok(panel.includes('const onSfxBlockUp ='), 'the block up commits the offset');
+  assert.ok(panel.includes('const onSfxTrimDoubleClick ='), 'the trim double-click resets the trim');
+  assert.equal(panel.includes('applyOffset('), false, 'the old offset setter is gone');
+  assert.equal(panel.includes('onMusicPointerDown'), false, 'the old strip drag is gone');
+  assert.equal(panel.includes('onMusicDoubleClick'), false, 'the old strip double-click is gone');
+  assert.equal(panel.includes('onPointerDown={(event) => { onMusicPointerDown(event); onBoxDown(event); }}'), false, 'the strip must not start a box');
 });

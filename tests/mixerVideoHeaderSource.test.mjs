@@ -8,27 +8,33 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
 const video = readFileSync(join(root, 'src/MixerVideo.jsx'), 'utf8');
 
+// retargeted 20261227-6: the VIDEO header is the one-line MixerHead (label,
+// mute, volume) and Remove/Duck/Loop/Replace live in mixer-lane-buttons right
+// after the header, inside the VIDEO track row.
 const videoHeader = () => {
-  const at = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  const at = panel.indexOf('label="VIDEO"');
   assert.ok(at > -1, 'the VIDEO header exists');
-  const end = panel.indexOf('<VideoAudioLane', at);
-  assert.ok(end > at, 'the lane follows the header');
-  return panel.slice(at, end);
+  const headClose = panel.indexOf('/>', at);
+  assert.ok(headClose > at, 'MixerHead self-closes');
+  const buttonsAt = panel.indexOf('mixer-lane-buttons', headClose);
+  assert.ok(buttonsAt > -1, 'video lane buttons exist after the header');
+  const buttonsEnd = panel.indexOf('</div>', buttonsAt);
+  return panel.slice(at, buttonsEnd > -1 ? buttonsEnd : panel.length);
 };
 
-test('the video controls row has Remove, Duck, Loop, Replace in that order, after the volume slider', () => {
+test('the video lane buttons have Remove, Duck, Loop, Replace in that order, after the header', () => {
   const header = videoHeader();
-  const sliderAt = header.indexOf('aria-label="Video volume"');
-  assert.ok(sliderAt > -1, 'the video volume slider must stay first');
+  const muteAt = header.indexOf('muteLabel="Mute video audio"');
+  assert.ok(muteAt > -1, 'the video mute button stays first');
   const labels = [
     'Remove video',
-    'Duck the video audio under the voice',
-    'Loop the video until the end of the mix',
+    'Duck video',
+    'Loop video',
     'Replace video',
   ];
-  const positions = labels.map((label) => header.indexOf(label, sliderAt));
-  for (let i = 0; i < labels.length; i += 1) assert.ok(positions[i] > sliderAt, 'the header must have ' + labels[i]);
-  for (let i = 1; i < positions.length; i += 1) assert.ok(positions[i] > positions[i - 1], 'the four buttons must stay in order after the slider');
+  const positions = labels.map((label) => header.indexOf(label, muteAt));
+  for (let i = 0; i < labels.length; i += 1) assert.ok(positions[i] > muteAt, 'the buttons must have ' + labels[i]);
+  for (let i = 1; i < positions.length; i += 1) assert.ok(positions[i] > positions[i - 1], 'the four buttons must be in order Remove, Duck, Loop, Replace');
   const remove = header.indexOf('aria-label="Remove video"');
   assert.ok(header.slice(remove, remove + 220).includes('onClick={handleRemoveVideo}'), 'Remove must call the remove handler');
   const replace = header.indexOf('aria-label="Replace video"');
@@ -69,11 +75,10 @@ test('Loop has aria-pressed, and the modulo and lane repeat code exist', () => {
 
 test('Duck is enabled with a video and disabled without an audio track, with no speech or counter calls', () => {
   const header = videoHeader();
-  assert.ok(header.includes('aria-label="Duck the video audio under the voice"'), 'Duck must keep its aria-label');
+  assert.ok(header.includes('aria-label="Duck video"'), 'Duck must keep its aria-label');
   assert.ok(header.includes('aria-pressed={params.videoDuck}'), 'Duck must be toggleable');
   assert.ok(header.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'Duck must be disabled only without a video audio track');
-  assert.ok(header.includes('This video has no audio to duck from.'), 'Duck must carry the required no-audio title');
-  assert.ok(header.includes('Turn off the video duck'), 'Duck must carry the on-state title');
+  assert.ok(header.includes("title={!videoAudioInfo || videoAudioRemoved ? 'No video audio' : (params.videoDuck ? 'Stop duck' : 'Duck video')}"), 'Duck must carry the short titles');
   assert.equal(header.includes('Video duck is not available yet.'), false, 'the old unavailable title must be gone');
   assert.equal(header.includes('requestSpeech'), false, 'the header must not call requestSpeech');
   assert.equal(header.includes('counter'), false, 'the header must not touch the request counter');

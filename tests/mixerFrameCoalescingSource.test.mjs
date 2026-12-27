@@ -3,19 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
-const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 const video = readFileSync(new URL('../src/MixerVideo.jsx', import.meta.url), 'utf8');
 
 const slice = (from, to) => {
   const at = panel.indexOf(from);
   assert.ok(at > -1, 'missing ' + from);
   return panel.slice(at, panel.indexOf(to, at));
-};
-
-const sliceGestures = (from, to) => {
-  const at = gestures.indexOf(from);
-  assert.ok(at > -1, 'missing ' + from);
-  return gestures.slice(at, gestures.indexOf(to, at));
 };
 
 test('the playback loop paints every frame and commits the position at most 250 ms', () => {
@@ -55,25 +48,4 @@ test('the wheel composes every delta and applies one view per animation frame', 
   assert.ok(wheel.includes('const next = pendingRef.view;'), 'the flush takes the latest view');
   assert.ok(wheel.includes('if (next) setMixView(next);'), 'the flush applies exactly one state update');
   assert.ok(wheel.includes('cancelAnimationFrame(pendingRef.raf)'), 'the pending frame is cancelled on unmount');
-});
-
-test('the music drag stores the latest preview and applies it in one frame', () => {
-  const move = sliceGestures('const onMusicPointerMove =', 'const onMusicPointerUp =');
-  assert.ok(move.includes('drag.pending = {'), 'the move stores the latest preview');
-  assert.ok(move.includes('if (!drag.raf) drag.raf = requestAnimationFrame(() => flushMusicDrag(drag))'), 'one frame per burst');
-  assert.ok(!move.includes('setDragOffset('), 'the move does not set state directly');
-  const flush = sliceGestures('const flushMusicDrag = (drag) => {', 'const onMusicPointerDown =');
-  assert.ok(flush.includes('setSnapping(pending.snapping);'), 'the flush applies snapping');
-  assert.ok(flush.includes('setTrimPreview(pending.trimPreview);'), 'the flush applies the trim preview');
-  assert.ok(flush.includes('setDragOffset(pending.dragOffset);'), 'the flush applies the offset readout');
-  assert.ok(flush.includes('commitMusicClip(pending.commit)'), 'the flush commits the newest crop');
-});
-
-test('music drag up and cancel drop the pending frame', () => {
-  const up = sliceGestures('const onMusicPointerUp =', 'const onMusicPointerCancel =');
-  assert.ok(up.includes('cancelAnimationFrame(drag.raf)'), 'up cancels the pending frame');
-  assert.ok(up.includes('drag.pending = null;'), 'up drops the pending preview');
-  const cancel = sliceGestures('const onMusicPointerCancel =', 'return { onMusicPointerDown');
-  assert.ok(cancel.includes('cancelAnimationFrame(drag.raf)'), 'cancel cancels the pending frame');
-  assert.ok(cancel.includes('drag.pending = null;'), 'cancel drops the pending preview');
 });

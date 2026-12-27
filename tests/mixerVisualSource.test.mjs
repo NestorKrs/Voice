@@ -1,3 +1,4 @@
+// retargeted 20261227-5: the lanes are a flex column with one box, not an equal-height grid.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,8 +25,8 @@ test('a ruler canvas exists', () => {
 // Duck and Loop are icon buttons (batch 20261208-10); no switch markup remains.
 test('Duck and Loop are icon buttons with their exact labels', () => {
   assert.equal(source.includes('className="switch"'), false, 'no switch markup remains in the Mixer');
-  assert.match(source, /aria-label="Duck the music under the voice"/, 'duck button');
-  assert.match(source, /aria-label="Loop the music until the end of the voice"/, 'loop button');
+  assert.match(source, /aria-label="Duck video"/, 'duck button');
+  assert.match(source, /aria-label="Loop video"/, 'loop button');
 });
 
 // The Mixer has no transport of its own; the bottom bar drives it.
@@ -43,7 +44,9 @@ test('no checkbox remains in the Mixer', () => {
 
 // The lanes fill the timeline height and the playhead is lane-scoped in CSS.
 test('lanes and playhead CSS follow the lane column', () => {
-  assert.match(css, /\.mixer-lanes \{[^}]*display: grid/, 'lanes are an equal-height grid');
-  assert.match(css, /\.mixer-lanes \{[^}]*grid-template-rows: repeat\(var\(--mixer-lane-count\), var\(--mixer-lane-h\)\)/, 'lanes share the one lane-height variable');
+  assert.match(css, /\.mixer-lanes \{[^}]*display: flex/, 'lanes are a flex column, not an equal-height grid');
+  assert.match(css, /\.mixer-lanes \{[^}]*flex-direction: column/, 'the lanes stack vertically');
+  assert.match(css, /\.mixer-lanes \{[^}]*gap: var\(--mixer-lane-gap\)/, 'the lanes share the one gap variable');
+  assert.match(css, /\.mixer-track-box > \.mixer-track-row \{[^}]*border-bottom: 1px solid/, 'the six tracks split into one box with thin dividers');
   assert.match(css, /\.mixer-playhead \{ position: absolute/, 'playhead absolutely positioned in .mixer-lanes');
 });

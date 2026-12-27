@@ -27,7 +27,8 @@ test('pan uses panByPixels from the snapshot with a 4 px threshold (ruler and mi
 test('double-click shows full view through setMixView', () => {
   assert.ok(panel.includes('setMixView(fullView(mixSamples))'));
   assert.ok(panel.includes('onDoubleClick={showFullView}'));
-  assert.ok(panel.includes('if (insideBlock) {'));
+  assert.equal(panel.includes('if (insideBlock) {'), false, 'the old insideBlock branch is gone');
+  assert.ok((panel.match(/onDoubleClick=\{showFullView\}/g) || []).length >= 2, 'the ruler and the lane keep the full-view double click');
 });
 
 test('zoom stays on the controlRef handle through zoomAt, with no buttons in the row', () => {

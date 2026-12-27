@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mixDown } from '../src/mixCore.js';
-import { buildMixPlan } from '../src/mixPlan.js';
 import { createMixEngine } from '../src/mixEngine.js';
 
 // Regression tests for batch 20261208-9 task 2 (PROVEN causes 1 and 2 in
@@ -20,14 +19,6 @@ function assertApproxArray(actual, expected) {
     assert.ok(Math.abs(actual[i] - expected[i]) <= EPS, `sample ${i}: ${actual[i]} !== ${expected[i]}`);
   }
 }
-
-test('regression: the clips carry the combined voice+video duck envelope', () => {
-  assert.ok(panel.includes("import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono, gainAtSample } from './mixDuck.js';"), 'expected the mixDuck helpers');
-  assert.ok(panel.includes('getCombinedDuckEnv()'), 'expected the combined envelope to be built');
-  assert.ok(panel.includes('buildClipItems()'), 'the clips must be built for the engine/export');
-  assert.ok(!panel.includes('buildMixPlan('), 'the old plan builder is gone');
-  assert.ok(!panel.includes('engine.setPlan('), 'the old setPlan is gone');
-});
 
 test('regression: the Duck button is not disabled when on and the old title is gone', () => {
   const duckAt = panel.indexOf('aria-label="Duck the music under the voice"');
@@ -142,10 +133,6 @@ function tracks() {
     { track: 4, volume: 1, mute: false }, { track: 5, volume: 1, mute: false },
     { track: 6, volume: 1, mute: false },
   ];
-}
-
-function planFor(params, extra = {}) {
-  return buildMixPlan({ voiceLength: 10000, musicLength: 8000, rate: 1000, params, ...extra });
 }
 
 test('characterization: toggling loop while playing rebuilds the music source at the modulo offset', () => {

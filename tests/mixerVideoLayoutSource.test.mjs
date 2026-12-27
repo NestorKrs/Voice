@@ -1,3 +1,4 @@
+// retargeted 20261227-5: the VIDEO header is one line; Replace/Remove are in the lane caption.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,42 +15,46 @@ const rule = (selector) => {
   return css.slice(at, css.indexOf('}', at));
 };
 
-test('the VIDEO header keeps mute and volume, has no Remove audio and no Offset, and Export SRT is in the Mixer header while Replace and Remove video are in the video header', () => {
+test('the VIDEO header is one line with mute and volume, no Remove audio or Offset, and Replace/Remove are in the lane caption', () => {
   const dockAt = panel.indexOf('mixer-video-dock');
   assert.ok(dockAt > -1, 'the dock exists');
-  const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  const headerAt = panel.indexOf('label="VIDEO"');
   assert.ok(headerAt > -1, 'the VIDEO header exists');
-  const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
-  const header = panel.slice(headerAt, headerEnd);
-  assert.ok(header.includes('aria-label="Video volume"'), 'the header must keep the volume slider');
-  assert.ok(header.includes('toggleVideoMute'), 'the header must have the mute');
+  const headerEnd = panel.indexOf('/>', headerAt);
+  assert.ok(headerEnd > headerAt, 'MixerHead self-closes before the buttons');
+  const header = panel.slice(headerAt, headerEnd + 2);
+  assert.ok(header.includes('volumeAriaLabel="Video volume"'), 'the header must keep the volume slider');
+  assert.ok(header.includes('onToggleMute={toggleVideoMute}'), 'the header must have the mute');
+  assert.ok(header.includes('label="VIDEO"'), 'the header is the one-line MixerHead for the video');
   assert.equal(header.includes('Remove audio'), false, 'the header must not have Remove audio (removed by owner request)');
   assert.equal(header.includes('Offset {signedOffsetText(videoOffset)}'), false, 'Offset is gone from the header');
   assert.equal(header.includes('mixer-music-name'), false, 'the video name must not be in the header');
   assert.equal(header.includes('Duration {formatTime(videoDuration, 1)}'), false, 'the video Duration must not be in the header');
+  assert.equal((header.match(/<button/g) || []).length, 0, 'the header holds no buttons');
   const afterSizeAt = panel.indexOf('mixer-video-dock-size-row', dockAt);
   assert.ok(afterSizeAt > dockAt, 'the dock size row must exist');
   const afterSize = panel.slice(afterSizeAt, panel.indexOf('mixer-message', afterSizeAt));
   assert.equal(afterSize.includes('Export SRT'), false, 'Export SRT moved to the Mixer header');
   assert.equal(afterSize.includes('onClick={onExportVideoSrt}'), false, 'the dock must not call the SRT handler');
-  assert.equal(afterSize.includes('Replace video'), false, 'Replace video moved to the video header controls');
-  assert.equal(afterSize.includes('Remove video'), false, 'Remove video moved to the video header controls');
+  assert.equal(afterSize.includes('Replace video'), false, 'Replace video moved to the lane caption');
+  assert.equal(afterSize.includes('Remove video'), false, 'Remove video moved to the lane caption');
   assert.equal((afterSize.match(/icon-btn mixer-remove/g) || []).length, 0, 'the dock tail must hold no Remove video X');
-  const videoHeaderAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
-  assert.ok(videoHeaderAt > -1, 'the VIDEO header exists');
-  const videoHeaderEnd = panel.indexOf('<VideoAudioLane', videoHeaderAt);
-  const videoHeader = panel.slice(videoHeaderAt, videoHeaderEnd);
-  const labels = ['Remove video', 'Duck the video audio under the voice', 'Loop the video until the end of the mix', 'Replace video'];
+  const videoHeadAt = panel.indexOf('label="VIDEO"');
+  const videoHeadClose = panel.indexOf('/>', videoHeadAt);
+  assert.ok(videoHeadClose > videoHeadAt, 'MixerHead self-closes');
+  const captionAt = panel.indexOf('mixer-lane-buttons', videoHeadClose);
+  assert.ok(captionAt > -1, 'the lane caption holds the four buttons');
+  const videoHeader = panel.slice(captionAt, panel.indexOf('</div>', captionAt));
+  const labels = ['Remove video', 'Duck video', 'Loop video', 'Replace video'];
   const order = labels.map((label) => videoHeader.indexOf(label));
-  for (let i = 0; i < labels.length; i += 1) assert.ok(order[i] > -1, 'the header must have ' + labels[i]);
+  for (let i = 0; i < labels.length; i += 1) assert.ok(order[i] > -1, 'the caption must have ' + labels[i]);
   for (let i = 1; i < order.length; i += 1) assert.ok(order[i] > order[i - 1], 'the four buttons must be in order Remove, Duck, Loop, Replace');
-  assert.ok(videoHeader.includes('onClick={handleRemoveVideo}'), 'the header Remove must call the handler');
-  assert.ok(videoHeader.includes('onClick={openVideoDockPicker}'), 'the header Replace must call the handler');
-  assert.ok(videoHeader.includes('aria-pressed={videoLoop}'), 'the header Loop must be toggleable');
-  assert.ok(videoHeader.includes('aria-pressed={params.videoDuck}'), 'the header Duck must be toggleable');
-  assert.ok(videoHeader.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'the header Duck must be disabled only without a video audio track');
-  assert.ok(videoHeader.includes('This video has no audio to duck from.'), 'the header Duck must carry the required no-audio title');
-  assert.ok(videoHeader.includes('Turn off the video duck'), 'the header Duck must carry the on-state title');
+  assert.ok(videoHeader.includes('onClick={handleRemoveVideo}'), 'the caption Remove must call the handler');
+  assert.ok(videoHeader.includes('onClick={openVideoDockPicker}'), 'the caption Replace must call the handler');
+  assert.ok(videoHeader.includes('aria-pressed={videoLoop}'), 'the caption Loop must be toggleable');
+  assert.ok(videoHeader.includes('aria-pressed={params.videoDuck}'), 'the caption Duck must be toggleable');
+  assert.ok(videoHeader.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'the caption Duck must be disabled only without a video audio track');
+  assert.ok(videoHeader.includes("title={!videoAudioInfo || videoAudioRemoved ? 'No video audio' : (params.videoDuck ? 'Stop duck' : 'Duck video')}"), 'the caption Duck carries short titles');
   assert.equal(videoHeader.includes('Video duck is not available yet.'), false, 'the old unavailable title must be gone');
 });
 
@@ -103,18 +108,20 @@ test('the video header no longer shows Offset and the music header lost its name
   assert.equal(panel.includes('mixer-music-name" title={musicInfo.name}'), false, 'no music name in the MUSIC header');
   assert.equal(panel.includes('mixer-music-length" title="Music length"'), false, 'no music length in the MUSIC header');
   assert.ok(panel.includes('mixer-lane-caption-name" title={videoName}'), 'the video name is under the lane');
-  assert.ok(panel.includes("title={musicInfo ? musicInfo.name : ''}"), 'the music name is under the lane');
+  assert.equal(panel.includes('title={musicInfo ? musicInfo.name : \'\'}'), false, 'the old music name title is gone from the header');
 });
 
 test('the four lane titles and the chunk dropdown use var(--accent)', () => {
-  const titles = ['SFX', 'MUSIC', 'VIDEO'];
-  for (const title of titles) {
-    assert.ok(panel.includes('<span className="mixer-track-head-name">' + title + '</span>'), title + ' label');
-  }
+  assert.ok(panel.includes('<span className="mixer-track-head-name">{label}</span>'), 'track head uses label expression');
   assert.ok(panel.includes('label="VOICE"'), 'the VOICE label is passed to the lane header');
-  const titleRule = rule('mixer-track-head-name');
+  const titleAt = css.indexOf('\n.mixer-track-head-name {');
+  assert.ok(titleAt > -1, 'track-head-name rule exists');
+  const titleRule = css.slice(titleAt, css.indexOf('}', titleAt));
   assert.match(titleRule, /color:\s*var\(--text-faint, #6a7078\)/, 'lane titles use the faint label colour');
-  assert.match(rule('mixer-head-group .editor-scope-select'), /color:\s*var\(--accent\)/, 'the chunk dropdown uses the accent');
+  const at = css.indexOf('.mixer-head-group .editor-scope-select {');
+  assert.ok(at > -1, 'chunk dropdown rule exists');
+  const dropdownRule = css.slice(at, css.indexOf('}', at));
+  assert.match(dropdownRule, /color:\s*var\(--accent\)/, 'the chunk dropdown uses the accent');
 });
 
 test('the playhead layer sits inside the lanes wrap and ends at the measured lane box', () => {

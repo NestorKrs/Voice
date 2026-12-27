@@ -5,53 +5,44 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 
-const sliceBetween = (start, end) => {
-  const a = panel.indexOf(start);
-  const b = panel.indexOf(end, a + start.length);
-  assert.ok(a !== -1, `missing ${start}`);
-  assert.ok(b !== -1, `missing ${end}`);
-  return panel.slice(a, b);
-};
-
 test('the offset commit writes no fade value', () => {
-  const apply = sliceBetween('const applyOffset =', '// The drawn music block');
-  assert.ok(apply.includes('commitMusicClip({ musicStartSec:'), 'applyOffset must commit only the offset');
-  assert.equal(apply.includes('fadeInSec'), false, 'applyOffset must not write fadeInSec');
-  assert.equal(apply.includes('fadeOutSec'), false, 'applyOffset must not write fadeOutSec');
+  const up = panel.slice(panel.indexOf('const onSfxBlockUp'), panel.indexOf('const onSfxBlockCancel'));
+  assert.ok(up.includes('commitClipRecord('), 'the block up commits only the offset/trim');
+  assert.ok(up.includes('offsetSec'), 'the offset is committed');
+  assert.equal(up.includes('fadeInSec'), false, 'the block up must not write fadeInSec');
+  assert.equal(up.includes('fadeOutSec'), false, 'the block up must not write fadeOutSec');
 });
 
 test('block drag handlers write no fade value', () => {
-  const move = gestures.slice(gestures.indexOf('const onMusicPointerMove ='), gestures.indexOf('const onMusicPointerUp ='));
+  const move = panel.slice(panel.indexOf('const onSfxBlockMove'), panel.indexOf('const onSfxBlockUp'));
   assert.equal(move.includes('fadeInSec'), false, 'block move must not write fadeInSec');
   assert.equal(move.includes('fadeOutSec'), false, 'block move must not write fadeOutSec');
-  // block move previews through flushMusicDrag, which commits the newest crop
-  const flushAt = gestures.indexOf('const flushMusicDrag');
-  assert.ok(flushAt > -1, 'the animation-frame flush must exist in createBlockDrag');
-  assert.ok(gestures.slice(flushAt, flushAt + 700).includes('commitMusicClip(pending.commit)'), 'block move commits the newest crop in the flush');
   assert.ok(move.includes('edgeCropMove({'), 'block move must use edgeCropMove');
-  assert.ok(move.includes('musicStartSec'), 'commitMusicClip call must include musicStartSec');
-  assert.ok(move.includes('trimStartSec'), 'commitMusicClip call must include trimStartSec');
-  const up = gestures.slice(gestures.indexOf('const onMusicPointerUp ='), gestures.indexOf('const onMusicPointerCancel ='));
+  assert.ok(move.includes('trimStartSec'), 'the preview must carry trimStartSec');
+  const up = panel.slice(panel.indexOf('const onSfxBlockUp'), panel.indexOf('const onSfxBlockCancel'));
   assert.equal(up.includes('fadeInSec'), false, 'block up must not write fadeInSec');
   assert.equal(up.includes('fadeOutSec'), false, 'block up must not write fadeOutSec');
-  // block up commits via commitMusicClip with edgeCropMove
-  assert.ok(up.includes('commitMusicClip({'), 'block up must commit via commitMusicClip');
-  assert.ok(up.includes('edgeCropMove({'), 'block up must use edgeCropMove');
-  assert.ok(up.includes('musicStartSec'), 'commitMusicClip call must include musicStartSec');
-  assert.ok(up.includes('trimStartSec'), 'commitMusicClip call must include trimStartSec');
+  assert.ok(up.includes('commitClipRecord('), 'block up commits via commitClipRecord');
+  assert.ok(up.includes('trimStartSec') && up.includes('offsetSec'), 'the commit carries trim and offset');
 });
 
 test('trim commit writes no fade value', () => {
-  const up = gestures.slice(gestures.indexOf('const onTrimHandleUp ='), gestures.indexOf('const onTrimHandleCancel ='));
+  const up = panel.slice(panel.indexOf('const onSfxTrimUp'), panel.indexOf('const onSfxTrimDoubleClick'));
   assert.equal(up.includes('fadeInSec'), false, 'trim up must not write fadeInSec');
   assert.equal(up.includes('fadeOutSec'), false, 'trim up must not write fadeOutSec');
-  assert.ok(up.includes('commitMusicClip({ trimStartSec: next.startSec, trimEndSec: next.endSec, musicStartSec: preview.offsetSec })'), 'trim up must commit only trim and offset');
+  assert.ok(up.includes('commitClipRecord(drag.id, drag.side === \'left\''), 'the left trim commits trim and offset');
+  assert.ok(up.includes('trimStartSec: nextTrim.startSec, trimEndSec: nextTrim.endSec, offsetSec: preview.offsetSec'), 'the left trim commit carries trim and offset');
+  assert.ok(up.includes('trimStartSec: nextTrim.startSec, trimEndSec: nextTrim.endSec }'), 'the right trim commit carries only trim');
+  assert.equal(up.includes('fadeInSec'), false, 'trim up must not write fadeInSec');
+  assert.equal(up.includes('fadeOutSec'), false, 'trim up must not write fadeOutSec');
 });
 
 test('the ramp reads the block edges, not the lane', () => {
-  const block = sliceBetween('const musicBlock =', 'const { onFadeHandleDown');
-  assert.ok(block.includes('offsetSec: musicOffsetNow() - viewSec().startSec'), 'the block left edge must come from the clip offset relative to the view');
-  assert.ok(block.includes('fadeIn: layout.lengthSec > 0 ? Math.min(fadeIn / layout.lengthSec, 1) * 100 : 0'), 'the fade-in ramp must be a share of the block length');
-  assert.ok(panel.includes('x2={fadeInHandlePct}'), 'the fade-in ramp must end at its handle');
-  assert.ok(panel.includes('x1={fadeOutHandlePct}'), 'the fade-out ramp must start at its handle');
+  const block = panel.slice(panel.indexOf('const getSfxBlock'), panel.indexOf('const getSfxBlock') + 900);
+  assert.ok(block.includes('clipLayout('), 'the block geometry must use clipLayout');
+  assert.ok(block.includes('offsetSec: record.offsetSec - view.startSec'), 'the block left edge must come from the clip offset relative to the view');
+  assert.ok(block.includes('clipSec: Math.max(record.trimEndSec - record.trimStartSec, 0)'), 'the block length must come from the trim');
+  assert.ok(panel.includes('block.clipSec > 0 ? (eff.fadeInSec / block.clipSec) * 100'), 'the fade-in ramp must be a share of the block length');
+  assert.ok(panel.includes('x2={fadeInPct}'), 'the fade-in ramp must end at its handle');
+  assert.ok(panel.includes('x1={100 - fadeOutPct}'), 'the fade-out ramp must start at its handle');
 });

@@ -4,17 +4,24 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 
-const removeLines = panel.split('\n').filter((l) => l.includes('title={musicInfo ? \'Remove music\''));
+const removeLines = panel.split('\n').filter((l) => l.includes("'Remove music'"));
 
-test('exactly one button has the title Remove music', () => {
-  assert.equal(removeLines.length, 1, 'expected one Remove music button');
+test('there is no Remove music button; removal is per track', () => {
+  assert.equal(removeLines.length, 0, 'the old Remove music button is gone');
+  assert.ok(panel.includes("removeClips(clips, ['music'])"), 'the music is removed as a track clip');
+  assert.ok(panel.includes("Duck track "), 'the track header has the Duck control');
+  assert.ok(panel.includes("Loop track "), 'the track header has the Loop control');
 });
 
-test('the Remove button sits after the music volume slider', () => {
-  const volumeAt = panel.indexOf('aria-label="Music volume"');
-  const removeAt = panel.indexOf('aria-label="Remove music"');
-  assert.ok(volumeAt > -1 && removeAt > -1, 'both controls must exist');
-  assert.ok(volumeAt < removeAt, 'Remove must come after the music volume slider');
+test('the remove path clears the music clip and commits, not a music state', () => {
+  const resetAt = panel.indexOf('const resetMusicTrim = (music, file) => {');
+  assert.ok(resetAt > -1, 'expected resetMusicTrim');
+  const reset = panel.slice(resetAt, panel.indexOf('const applyMusicFile', resetAt));
+  assert.ok(reset.includes("removeClips(clips, ['music'])"), 'the removal removes the music clip');
+  assert.ok(reset.includes('commitClips(result.list)'), 'the removal commits the remaining clips');
+  assert.equal(reset.includes('musicFileRef'), false, 'there is no music file ref');
+  assert.equal(reset.includes('setMusicInfo(null)'), false, 'there is no separate music info');
+  assert.equal(reset.includes('musicStartSec: 0'), false, 'there is no music start to reset');
 });
 
 test('the head no longer contains an X-icon button', () => {
@@ -25,14 +32,18 @@ test('the head no longer contains an X-icon button', () => {
   assert.equal(/M6 6l12 12M18 6L6 18/.test(portal), false, 'the head must not hold an X icon');
 });
 
-test('the remove function clears musicFileRef and musicInfo and rebuilds', () => {
-  const remove = panel.slice(panel.indexOf('const removeMusic = () => {'), panel.indexOf('const onMusicChosen ='));
-  assert.match(remove, /musicFileRef\.current = null/);
-  assert.match(remove, /setMusicInfo\(null\)/);
-  assert.match(remove, /musicRef\.current = null/);
-  assert.match(remove, /musicStartSec: 0/);
+test('the remove path clears the music clip and commits, not a music state', () => {
+  const resetAt = panel.indexOf('const resetMusicTrim = (music, file) => {');
+  assert.ok(resetAt > -1, 'expected resetMusicTrim');
+  const reset = panel.slice(resetAt, panel.indexOf('const applyMusicFile', resetAt));
+  assert.ok(reset.includes("removeClips(clips, ['music'])"), 'the removal removes the music clip');
+  assert.ok(reset.includes('commitClips(result.list)'), 'the removal commits the remaining clips');
+  assert.equal(reset.includes('musicFileRef'), false, 'there is no music file ref');
+  assert.equal(reset.includes('setMusicInfo(null)'), false, 'there is no separate music info');
+  assert.equal(reset.includes('musicStartSec: 0'), false, 'there is no music start to reset');
 });
 
-test('Remove logs the exact line', () => {
-  assert.ok(panel.includes("logEvent('Mixer music removed')"), 'expected the removed log');
+test('removing the music logs the bulk line, not a music-specific one', () => {
+  assert.equal(panel.includes("logEvent('Mixer music removed')"), false, 'the old music-remove log is gone');
+  assert.ok(panel.includes("logEvent('Mixer ' + clipSelectedIds.length + ' clip(s) removed')"), 'the bulk remove logs its own line');
 });

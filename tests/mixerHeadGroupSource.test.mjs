@@ -1,3 +1,4 @@
+// retargeted 20261227-5: the voice length stayed in LaneHeader (clip editor); the Mixer header has no length span.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,13 +12,13 @@ test('the "Voice:" label is gone from the Mixer', () => {
   assert.ok(!mixer.includes('Voice:'), 'MixerPanel must not render a "Voice:" label');
 });
 
-test('the voice length is a bare time span titled "Voice length" inside the voice controls row', () => {
+test('the voice length lives in LaneHeader (clip editor) and the Mixer header has no length span', () => {
   const at = laneHeader.indexOf('title="Voice length"');
   assert.ok(at > -1, 'the lane header owns the voice length span');
   const sliderAt = laneHeader.indexOf('aria-label={volumeAriaLabel}');
   assert.ok(sliderAt > -1 && at > sliderAt, 'the span sits after the volume slider in the lane header');
   assert.equal((laneHeader.match(/title="Voice length"/g) || []).length, 1, 'one length span in the lane header');
-  assert.ok(mixer.includes('length={voiceText}'), 'the Mixer passes the voice text length to the lane header');
+  assert.equal(mixer.includes('length={voiceText}'), false, 'the Mixer no longer renders its own voice length span (one-line header)');
   assert.equal((mixer.match(/title="Voice length"/g) || []).length, 0, 'the Mixer no longer renders its own voice length span');
 });
 

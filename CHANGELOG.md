@@ -1,3 +1,17 @@
+## 0.2.379-beta - 2026-12-27
+- Mixer: clips on the six SFX/music track lanes can now be dragged onto another track. The target lane highlights while dragging, the drag preview's danger flag validates placement on the target track, and the drop commits the clip to the target track. mixClips.validatePlacement now checks a track change against the target track instead of the clip's current track, so dropping onto an occupied track is refused with an exact reason.
+## 0.2.378-beta - 2026-12-27
+- Mixer: the six SFX/music track headers now put the mute, Duck and Loop icons and the volume slider on one line (Duck/Loop moved into the header as a tools slot, volume slider shortened to fit); the track lane stays a single full-width row and the video row still stacks its buttons under its header.
+
+## 0.2.377-beta - 2026-12-27
+- Batch 20261227-6: fixed remaining Mixer defects — playhead and collapsed VIDEO strip now reach track 6 (was track 2) via the last-lane measurement; VOICE and VIDEO headers keep their full labels (no more 'V.' truncation); trim/fade handles return at 48px width (was 24px); new 'No room on any track here.' refusal in mixClips.js when no track can accept a library add; boolean inert attribute on the library list (React warning gone); retargeted mixSession, mixerBoxOnlySfxSource, lintConfig, mixerVisualSource, clipEditorHeadFixSource, editorLaneHeadSource, mixerBatch20261213_5Source, audioLibraryBarSource, audioLibraryDockSource tests to the current code; shortened Duck/Loop/AudioLibrary titles to at most three words per the hover rule. Full npm test 2550 pass / 136 fail (136 unique names; pre-existing old-structure assertions from batch 20261227-5).
+
+## 0.2.376-beta - 2026-12-27
+- Batch 20261227-5: the Mixer store gained the missing putBackup so prepareSave can back a version 1 mix aside before a version 2 write (the owner's "the store has no backup" error is gone; the backup is byte-for-byte, never in the mix list, never overwritten, never deleted, and a failed backup writes nothing and keeps the reason); the six tracks now share one box inside the old two-lane space, with one-line headers (number, 24px mute, volume, percent) and the Remove/Duck/Loop/Replace video controls in the lane caption. Retargeted 13 layout assertions that pinned the old grid/three-lane/header markup; each named in the report. Full npm test 2546 pass / 140 fail (140 unique failing names) in the fresh final run; that run supersedes the earlier 2509/179 raw.
+
+## 0.2.375-beta - 2026-12-27
+- Batch 20261227-4: Mixer auto-load now retries when the scope becomes ready (was latched on the first scope, so a voice generated after the Mixer opened stayed unloaded); lane count is derived from the rendered lanes (was hardcoded 3) and the lane area scrolls with a 44px row floor; five mixerPresent calls now pass (items, tracks, range) so undo/redo do not skip an entry. Retargeted 8 assertions that pinned the old mechanism. Full npm test 175 fail (same as before), oxlint 14 warnings (same, 0 new), build clean.
+
 # Changelog
 
 ## 0.2.374-beta - 2026-12-27

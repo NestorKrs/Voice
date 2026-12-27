@@ -43,20 +43,18 @@ test('the Duck row is untouched under the lanes', () => {
   assert.ok(rule.includes('margin-top: 8px'), 'the mix row must stay under the lanes with its normal 8px gap: ' + rule.trim());
 });
 
-test('the music name truncates inside the clip and keeps the full name in the title', () => {
-  const line = panel.split('\n').find((l) => l.includes('mixer-music-name'));
-  assert.ok(line, 'expected the music name line inside the clip');
-  assert.match(line, /title=\{musicInfo \? musicInfo\.name : ''\}/);
-  const rule = css.split('\n').find((l) => l.includes('.mixer-music-name') && l.includes('text-overflow'));
-  assert.ok(rule, 'expected the in-clip music name rule');
-  assert.match(rule, /text-overflow:\s*ellipsis/);
-  assert.equal(css.includes('.mixer-track-head .mixer-music-name'), false, 'the removed track-head music name rule is gone');
+test('no music-name rule remains in the track head', () => {
+  assert.equal(css.includes('.mixer-track-head .mixer-music-name'), false, 'the track-head music name rule is gone');
   assert.equal(css.includes('.mixer-track-name'), false, 'the old lane name rule is gone');
+  assert.equal(panel.includes('mixer-music-name'), false, 'the old mixer-music-name class is gone');
+  // music name now rides inside the clip as mixer-sfx-name
+  assert.ok(css.includes('.mixer-sfx-name'), 'clip name style exists for music clips');
 });
 
-test('slider-bubble appears only where the Mixer defines the markup', () => {
+test('no volume percent bubble remains in the Mixer', () => {
   const uses = panel.match(/slider-bubble/g) || [];
   const defs = panel.match(/className="slider-bubble"/g) || [];
-  assert.ok(uses.length > 0, 'expected the track sliders to use the bubble');
-  assert.equal(uses.length, defs.length, 'every slider-bubble use must be a markup definition in this file');
+  assert.ok(uses.length > 0, 'the Size slider still uses a bubble');
+  assert.equal(defs.length, uses.length, 'every slider-bubble use matches a definition');
+  assert.equal(panel.includes('percent={pct}'), false, 'no volume percent bubble');
 });

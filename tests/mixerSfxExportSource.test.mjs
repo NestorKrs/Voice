@@ -17,12 +17,12 @@ test('the save dialog still opens before the first await in the makeBytes callba
   assert.ok(body.indexOf('ensureDuckEnv()') < body.indexOf('renderMix('));
 });
 
-test('renderMix receives sfx only through the conditional list built from committed sfxClips', () => {
+test('renderMix receives the engine items and tracks built from the committed clips', () => {
   const body = handler();
-  assert.ok(body.includes('buildClipItems()'), 'the clips are built from the committed clips');
-  assert.ok(body.includes('buildClipTracks()'), 'the tracks are built for the clips');
-  assert.ok(body.includes('items: buildClipItems()'), 'renderMix receives the items');
-  assert.ok(body.includes('tracks: buildClipTracks()'), 'renderMix receives the tracks');
+  assert.ok(body.includes('engineItems()'), 'the clips are built from the committed clips');
+  assert.ok(body.includes('engineTracks()'), 'the tracks are built for the clips');
+  assert.ok(body.includes('items: engineItems()'), 'renderMix receives the items');
+  assert.ok(body.includes('tracks: engineTracks()'), 'renderMix receives the tracks');
   assert.ok(body.includes('videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null'), 'the export passes the video duck envelope');
   assert.equal(body.includes('sfxPreview'), false, 'export must never read the drag preview');
   assert.equal(body.includes('sfxFromPresent'), false, 'the old sfx list is gone');

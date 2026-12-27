@@ -4,22 +4,21 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 
-const loopAt = panel.indexOf('aria-label="Loop the music until the end of the voice"');
+const loopAt = panel.indexOf('aria-label={"Loop track " + track.track}');
 const loop = panel.slice(panel.lastIndexOf('<button', loopAt), panel.indexOf('</button>', loopAt) + '</button>'.length);
 
-const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
-const fadeAt = gestures.indexOf('const onFadeHandleUp');
-const fade = gestures.slice(fadeAt, gestures.indexOf('return { onFadeHandleDown'));
-
-test('Loop writes its param key and the plan is rebuilt on change', () => {
-  assert.match(loop, /loop: !prev\.loop/);
-  const effect = panel.slice(panel.indexOf('Push the committed clips and tracks into the engine'));
-  assert.ok(effect.includes('engine.setClips(buildClipItems(), buildClipTracks())'), 'setClips must run on params change');
+test('Loop writes its track key and the clips follow, and the engine is pushed', () => {
+  assert.ok(loop.includes("entry.track === track.track ? { ...entry, loop: !entry.loop }"), 'the track loop toggles');
+  assert.ok(loop.includes("clip.track === track.track ? { ...clip, loop: !track.loop }"), 'the clips follow');
+  assert.ok(panel.includes('engine.setClips(engineItems(), engineTracks())'), 'setClips runs on every engine push');
 });
 
 test('the fade handles write their param keys', () => {
-  assert.match(fade, /fadeInSec: value/);
-  assert.match(fade, /fadeOutSec: value/);
+  assert.ok(panel.includes('const onSfxFadeUp'), 'the fade up handler exists');
+  const fade = panel.slice(panel.indexOf('const onSfxFadeUp'), panel.indexOf('const onSfxFadeCancel'));
+  assert.ok(fade.includes('fadeInSec'), 'fade-in commit');
+  assert.ok(fade.includes('fadeOutSec'), 'fade-out commit');
+  assert.ok(fade.includes('commitClipRecord'), 'the fade commit uses the clip commit helper');
 });
 
 test('the Duck control stays switchable and carries its title', () => {

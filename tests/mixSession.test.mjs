@@ -6,12 +6,11 @@ const buffers = new Map([['sfx-1', { name: 'riser', seconds: 2.5, channels: [new
 const values = {
   scope: 'all',
   voiceInfo: { samples: new Float32Array(10), total: 10, rate: 24000 },
-  musicInfo: { name: 'bed.mp3', total: 8, rate: 24000 },
-  musicTrim: { startSec: 1, endSec: 6 },
   params: { musicStartSec: 0, fadeInSec: 0, fadeOutSec: 0, duck: false },
   history: { present: { musicStartSec: 0 }, past: [], future: [] },
-  sfxClips: [{ id: 'sfx-1', name: 'riser' }],
-  sfxBuffers: buffers,
+  clips: [{ id: 'sfx-1', name: 'riser' }],
+  buffers: buffers,
+  tracks: [{ track: 1, volume: 1, mute: false }],
   voice: { samples: new Float32Array(10), rate: 24000 },
   music: { channels: [new Float32Array(8)], sampleRate: 24000, name: 'bed.mp3', seconds: 8 },
   musicFile: { name: 'bed.mp3' },
@@ -19,8 +18,6 @@ const values = {
   loopPlay: true,
   browserOpen: true,
   mixView: { start: 0, span: 100 },
-  sfxMasterGain: 0.8,
-  sfxDuck: true,
   videoFile: { name: 'clip.mp4' },
   videoName: 'clip.mp4',
   videoDuration: 12,
@@ -58,13 +55,13 @@ test('takeSnapshot returns a new object and leaves the input unchanged', () => {
 
 test('takeSnapshot copies arrays and maps so later live edits cannot leak in', () => {
   const snapshot = takeSnapshot(values);
-  assert.notEqual(snapshot.sfxClips, values.sfxClips);
-  assert.notEqual(snapshot.sfxBuffers, values.sfxBuffers);
-  assert.ok(snapshot.sfxBuffers instanceof Map);
-  snapshot.sfxClips.push({ id: 'sfx-2' });
-  snapshot.sfxBuffers.set('sfx-2', {});
-  assert.equal(values.sfxClips.length, 1);
-  assert.equal(values.sfxBuffers.has('sfx-2'), false);
+  assert.notEqual(snapshot.clips, values.clips);
+  assert.notEqual(snapshot.buffers, values.buffers);
+  assert.ok(snapshot.buffers instanceof Map);
+  snapshot.clips.push({ id: 'sfx-2' });
+  snapshot.buffers.set('sfx-2', {});
+  assert.equal(values.clips.length, 1);
+  assert.equal(values.buffers.has('sfx-2'), false);
 });
 
 test('takeSnapshot returns null for a non-object', () => {
@@ -93,8 +90,8 @@ test('readSnapshot copies and drops extras, keeping missing fields absent', () =
   const restored = readSnapshot(snapshot);
   assert.equal(restored.scope, 'all');
   assert.equal(restored.position, 3.5);
-  assert.equal(restored.sfxBuffers instanceof Map, true);
-  assert.equal(restored.sfxBuffers.get('sfx-1').name, 'riser');
+  assert.equal(restored.buffers instanceof Map, true);
+  assert.equal(restored.buffers.get('sfx-1').name, 'riser');
   assert.equal(restored.musicFile.name, 'bed.mp3');
   assert.equal('junk' in restored, false);
   for (const key of ['dragOffset', 'playing', 'status']) assert.equal(key in restored, false);
@@ -113,13 +110,8 @@ test('takeSnapshot and readSnapshot agree on a full round trip', () => {
   assert.equal(restored.position, values.position);
   assert.equal(restored.loopPlay, true);
   assert.equal(restored.browserOpen, true);
-  assert.equal(restored.sfxMasterGain, 0.8);
-  assert.equal(restored.sfxDuck, true);
-  assert.equal(restored.musicTrim.startSec, 1);
-  assert.equal(restored.musicTrim.endSec, 6);
-  assert.equal(restored.history.present.musicStartSec, 0);
-  assert.equal(restored.sfxClips[0].id, 'sfx-1');
-  assert.equal(restored.sfxBuffers.get('sfx-1').seconds, 2.5);
+  assert.equal(restored.clips[0].id, 'sfx-1');
+  assert.equal(restored.buffers.get('sfx-1').seconds, 2.5);
   assert.equal(restored.music.channels[0].length, 8);
 });
 

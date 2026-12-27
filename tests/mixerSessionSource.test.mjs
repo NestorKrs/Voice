@@ -12,9 +12,10 @@ const app = read('src/App.jsx');
 const session = read('src/mixSession.js');
 
 const FIELDS = [
-  'scope', 'voiceInfo', 'musicInfo', 'musicTrim', 'params', 'history',
-  'sfxClips', 'sfxBuffers', 'voice', 'music', 'musicFile',
-  'range', 'loopPlay', 'mixView', 'sfxMasterGain', 'sfxDuck', 'position',
+  'scope', 'voiceInfo', 'params', 'history', 'clips', 'buffers', 'tracks',
+  'voice', 'range', 'loopPlay', 'mixView',
+  'videoFile', 'videoName', 'videoDuration', 'videoOffset', 'videoMuted', 'videoVolume', 'videoAudioRemoved',
+  'position',
 ];
 
 const liveStart = panel.indexOf('liveRef.current = {');
@@ -33,7 +34,7 @@ test('every session field is restored from the snapshot and carried in liveRef',
 test('the restore happens once at mount, not in an effect', () => {
   assert.ok(panel.includes('readSnapshot(sessionRef.current)'));
   assert.ok(panel.includes('if (restoredRef.current === undefined)'));
-  assert.ok(panel.includes('if (restoredSnapshot) return undefined;'), 'auto-scope effect not guarded');
+  assert.ok(panel.includes('if (restoredSnapshot && restoredSnapshot.voiceInfo) return undefined;'), 'auto-scope effect skips only a restored voice');
 });
 
 test('the unmount cleanup snapshots liveRef into the session ref', () => {

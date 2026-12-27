@@ -80,7 +80,7 @@ export async function prepareSave(store, id, record) {
         await store.putBackup(backupKeyFor(id), existing);
       } catch (e) {
         const msg = e && e.message ? e.message : 'error';
-        return { ok: false, reason: 'Could not back up the previous version 1 mix: ' + msg };
+        return { ok: false, reason: msg.startsWith('Could not back up') ? msg : 'Could not back up the previous version 1 mix: ' + msg };
       }
     }
     await store.put(id, record);

@@ -13,7 +13,7 @@ const errorMessage = (error, fallback) => (error && error.message ? error.messag
 export function createMixStore(idbFactory = globalThis.indexedDB) {
   if (!idbFactory) {
     const unavailable = async () => { throw new Error('IndexedDB is not available.'); };
-    return { get: unavailable, put: unavailable, remove: unavailable };
+    return { get: unavailable, put: unavailable, putBackup: unavailable, remove: unavailable };
   }
 
   const open = () => new Promise((resolve, reject) => {
@@ -34,13 +34,14 @@ export function createMixStore(idbFactory = globalThis.indexedDB) {
   });
 
   // Commit-safe: resolve on transaction complete, reject on error or abort.
-  const run = (mode, action) => open().then((db) => new Promise((resolve, reject) => {
+  // `prefix` names the operation in the rejection so a backup failure says so.
+  const run = (mode, action, prefix = ERR_WRITE) => open().then((db) => new Promise((resolve, reject) => {
     let tx;
     try {
       tx = db.transaction(MIX_STORE, mode);
     } catch (error) {
       try { db.close(); } catch { /* already closed */ }
-      reject(new Error(ERR_WRITE + errorMessage(error, 'the transaction could not start')));
+      reject(new Error(prefix + errorMessage(error, 'the transaction could not start')));
       return;
     }
     let result;
@@ -50,21 +51,22 @@ export function createMixStore(idbFactory = globalThis.indexedDB) {
     } catch (error) {
       try { tx.abort(); } catch { /* already aborted */ }
       try { db.close(); } catch { /* already closed */ }
-      reject(new Error(ERR_WRITE + errorMessage(error, 'the write failed')));
+      reject(new Error(prefix + errorMessage(error, 'the write failed')));
       return;
     }
     if (request) {
       request.onsuccess = () => { result = request.result; };
-      request.onerror = () => reject(new Error(ERR_WRITE + errorMessage(request.error, 'the read failed')));
+      request.onerror = () => reject(new Error(prefix + errorMessage(request.error, 'the read failed')));
     }
     tx.oncomplete = () => { try { db.close(); } catch { /* already closed */ } resolve(result); };
-    tx.onerror = () => { try { db.close(); } catch { /* already closed */ } reject(new Error(ERR_WRITE + errorMessage(tx.error, 'the transaction failed'))); };
-    tx.onabort = () => { try { db.close(); } catch { /* already closed */ } reject(new Error(ERR_WRITE + 'the write was aborted')); };
+    tx.onerror = () => { try { db.close(); } catch { /* already closed */ } reject(new Error(prefix + errorMessage(tx.error, 'the transaction failed'))); };
+    tx.onabort = () => { try { db.close(); } catch { /* already closed */ } reject(new Error(prefix + 'the write was aborted')); };
   }));
 
   return {
     get: (id) => run('readonly', (store) => store.get(id)),
     put: (id, record) => run('readwrite', (store) => store.put(record, id)),
+    putBackup: (id, record) => run('readwrite', (store) => store.put(record, id), 'Could not back up the previous version 1 mix: '),
     remove: (id) => run('readwrite', (store) => store.delete(id)),
   };
 }

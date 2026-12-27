@@ -142,21 +142,28 @@ test('the dock uses every moved handler and wires it to the right control', () =
     assert.ok(panel.includes(name), 'the handler ' + name + ' must still exist');
   }
   const dock = panel.slice(dockAt, dockEnd);
-  const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  // retargeted 20261227-5: the VIDEO header is the one-line MixerHead (label, mute, volume, percent) and the Remove/Duck/Loop/Replace buttons moved to the video lane caption, so the header carries only the two controls and the buttons live in the caption, not the dock.
+  const headerAt = panel.indexOf('label="VIDEO"');
   const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
   const header = panel.slice(headerAt, headerEnd);
-  assert.ok(header.includes('onClick={toggleVideoMute}'), 'the header mute must call the panel toggle');
-  assert.ok(header.includes('setVideoAudioVolume(Number(e.target.value))'), 'the header slider must call the panel volume handler');
+  assert.ok(header.includes('onToggleMute={toggleVideoMute}'), 'the header mute must call the panel toggle');
+  assert.ok(header.includes('onVolumeChange={(value) => setVideoAudioVolume(value)}'), 'the header slider must call the panel volume handler');
   assert.equal(dock.includes('onClick={toggleVideoMute}'), false, 'the dock must not hold the mute after the move');
   assert.equal(dock.includes('setVideoAudioVolume(Number(e.target.value))'), false, 'the dock must not hold the volume slider after the move');
-  assert.equal(dock.includes('onClick={handleRemoveVideo}'), false, 'the dock remove moved to the video header');
-  assert.equal(dock.includes('onClick={openVideoDockPicker}'), false, 'the dock replace moved to the video header');
+  assert.equal(dock.includes('onClick={handleRemoveVideo}'), false, 'the dock remove moved to the video caption');
+  assert.equal(dock.includes('onClick={openVideoDockPicker}'), false, 'the dock replace moved to the video caption');
   assert.equal(dock.includes('onClick={onExportVideoSrt}'), false, 'the dock export moved to the Mixer header');
   const portalAt = panel.indexOf('mixer-head-group');
   assert.ok(panel.slice(portalAt, panel.indexOf(', headSlot)', portalAt)).includes('onClick={onExportVideoSrt}'), 'the header portal export must call the panel handler');
   assert.ok(dock.includes('onDrop={onDockDrop}'), 'the dock must be the drop target');
-  assert.ok(header.includes('onClick={handleRemoveVideo}'), 'the header remove must call the panel handler');
-  assert.ok(header.includes('onClick={openVideoDockPicker}'), 'the header replace must open the picker');
+  const videoHeadAt = panel.indexOf('label="VIDEO"');
+  const videoHeadClose = panel.indexOf('/>', videoHeadAt);
+  const videoButtonsAt = panel.indexOf('mixer-lane-buttons', videoHeadClose);
+  assert.ok(videoButtonsAt > -1, 'the video lane buttons exist');
+  const caption = panel.slice(videoButtonsAt, panel.indexOf('</div>', videoButtonsAt));
+  assert.ok(caption.includes('onClick={handleRemoveVideo}'), 'the caption remove must call the panel handler');
+  assert.ok(caption.includes('onClick={openVideoDockPicker}'), 'the caption replace must open the picker');
+  assert.ok(header.includes('label="VIDEO"'), 'the header is the one-line MixerHead');
   assert.ok(panel.includes('applyVideoFile(file)'), 'the dock picker and drop must route through the replace handler');
 });
 

@@ -15,14 +15,15 @@ test('MixerPanel imports the trim helpers it uses and mixDrag', () => {
 
 test('getMixMusic is gone; the music is a track-1 clip built from the loaded buffer', () => {
   assert.equal((panel.match(/const getMixMusic = /g) || []).length, 0, 'getMixMusic must be gone');
-  assert.ok(panel.includes('buildClipItems()'), 'buildClipItems builds the clips');
-  assert.ok(panel.includes('fullSec: music.seconds'), 'the music clip carries the loaded buffer length');
-  assert.ok(panel.includes('trimStartSec: trim.startSec'), 'the music clip carries the trim');
+  assert.ok(panel.includes('const engineItems = () =>'), 'engineItems builds the clips');
+  assert.ok(panel.includes('fullSec: entry.seconds'), 'the clip carries the loaded buffer length');
   assert.match(panel, /engine\.load\(\{\s*voice:/, 'the engine loads the voice only');
+  assert.equal(panel.includes('music: musicRef.current'), false, 'the full buffer must not reach the engine');
 });
 
 test('the full music buffer is never handed to the engine', () => {
   assert.equal(panel.includes('music: musicRef.current'), false, 'the full buffer must not reach the engine');
+  assert.equal(panel.includes('buildClipItems()'), false, 'buildClipItems is gone');
 });
 
 test('the engine reload effect does not depend on the redraw tick', () => {
@@ -36,24 +37,25 @@ test('the handles use pointer capture', () => {
 });
 
 test('the left drag changes both the trim start and the offset via trimDragLeft', () => {
-  const at = gestures.indexOf('const onTrimHandleMove');
-  const body = gestures.slice(at, gestures.indexOf('const onTrimHandleUp'));
-  assert.match(body, /snap\.side === 'left'/);
-  assert.match(body, /trimDragLeft/);
-  assert.match(body, /setTrimPreview/);
-  // No direct clampMusicOffset call in move handler; trimDragLeft handles it
-  assert.equal(body.includes('clampMusicOffset'), false, 'move handler must not call clampMusicOffset directly');
+  const at = panel.indexOf('const onSfxTrimMove');
+  const body = panel.slice(at, panel.indexOf('const onSfxTrimUp'));
+  assert.match(body, /sfxTrimPreviewFor\(/);
+  assert.match(body, /setSfxPreview\(/);
+  assert.match(panel, /trimDragLeft\(/);
+  assert.match(panel, /trimDragRight\(/);
+  assert.equal(body.includes('clampMusicOffset'), false, 'move handler must not clamp the offset directly');
+  assert.equal(body.includes('commitClipRecord('), false, 'move handler must not commit');
 });
 
 test('the trim commit happens in the pointer up handler, not in pointermove', () => {
-  const moveAt = gestures.indexOf('const onTrimHandleMove');
-  const moveBody = gestures.slice(moveAt, gestures.indexOf('const onTrimHandleUp'));
-  assert.equal(moveBody.includes('setMusicTrim('), false, 'pointermove must not commit the trim');
-  const upAt = gestures.indexOf('const onTrimHandleUp');
-  const upBody = gestures.slice(upAt, gestures.indexOf('const onTrimHandleCancel'));
-  // Commit uses preview.offsetSec from trimDragLeft/trimDragRight
-  assert.match(upBody, /commitMusicClip\(\{ trimStartSec: next\.startSec, trimEndSec: next\.endSec, musicStartSec: preview\.offsetSec \}\)/);
-  assert.match(upBody, /reloadMusicEngine\(\)/);
+  const moveAt = panel.indexOf('const onSfxTrimMove');
+  const moveBody = panel.slice(moveAt, panel.indexOf('const onSfxTrimUp'));
+  assert.equal(moveBody.includes('commitClipRecord('), false, 'pointermove must not commit the trim');
+  assert.equal(moveBody.includes('setSfxTrim('), false, 'pointermove must not set the trim');
+  const upAt = panel.indexOf('const onSfxTrimUp');
+  const upBody = panel.slice(upAt, panel.indexOf('const onSfxTrimCancel'));
+  assert.ok(upBody.includes('commitClipRecord(drag.id'), 'the up handler commits the trim');
+  assert.ok(upBody.includes('reloadMusicEngine') || upBody.includes('commitClipRecord('), 'the commit reloads the engine');
 });
 
 test('the handle title exists', () => {
@@ -67,9 +69,9 @@ test('the CSS has the col-resize cursor on the handles', () => {
 });
 
 test('the snapshot ref is written in pointerdown and read in pointermove', () => {
-  assert.match(gestures, /trimDragSnapshotRef\.current = \{/);
-  assert.match(gestures, /const snap = trimDragSnapshotRef\.current;/);
-  assert.match(gestures, /snap\.pxPerSec0/);
+  assert.match(panel, /sfxDragRef\.current = \{/);
+  assert.match(panel, /const drag = sfxDragRef\.current;/);
+  assert.match(panel, /drag\.pxPerSec0/);
 });
 
 test('pointermove handler bodies contain no getBoundingClientRect', () => {

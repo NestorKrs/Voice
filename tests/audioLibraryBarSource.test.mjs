@@ -131,15 +131,14 @@ test('no animation, opacity, transform or shadow anywhere in the library rules',
 test('the markup renders the bar, the body above it, and inert rows while closed', () => {
   assert.ok(lib.includes("className={'lib-body' + (open ? ' is-open' : '')}"), 'open class on the body');
   assert.ok(lib.includes('aria-hidden={!open}'), 'closed list hidden from assistive tech');
-  assert.ok(lib.includes("inert={open ? undefined : ''}"), 'closed list inert');
+  assert.ok(lib.includes("inert={!open}"), 'closed list inert');
   assert.ok(lib.includes('aria-expanded={open}'), 'the bar reports expanded');
   assert.ok(lib.includes('aria-controls="lib-list"'), 'the bar controls the list');
   assert.ok(lib.includes('aria-label="Audio library"'), 'the bar has the label');
   assert.ok(lib.includes('onClick={() => onTogglePreview()}'), 'one click toggles the preview');
   assert.ok(!lib.includes('onDoubleClick'), 'no double-click handler');
   assert.ok(lib.includes('onMouseDown'), 'a press selects the row');
-  assert.ok(lib.includes('title="Add SFX"'), 'add SFX title');
-  assert.ok(lib.includes('title="Add as music"'), 'add music title');
+  assert.ok(lib.includes('title="Add to mix"'), 'add button title');
   assert.ok(lib.includes('title="Change folder"'), 'change folder title');
   assert.ok(lib.includes('title="Recent folders"'), 'recent folders title');
   assert.ok(lib.includes("aria-label={open ? 'Hide audio library' : 'Show audio library'}"), 'chevron reports the action');

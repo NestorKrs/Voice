@@ -55,6 +55,6 @@ test('lane redraw uses the live timeline width, with a ResizeObserver to re-run 
   assert.ok(panel.includes('new ResizeObserver'), 'the timeline has a ResizeObserver');
   assert.ok(panel.includes('setRedraw((n) => n + 1)'), 'the observer bumps the redraw tick');
   assert.ok(panel.includes('voiceCanvas.getBoundingClientRect()'), 'the voice draw reads the live canvas box');
-  assert.ok(panel.includes('musicCanvas.getBoundingClientRect()'), 'the music draw reads the live canvas box');
   assert.ok(panel.includes('ruler.getBoundingClientRect()'), 'the ruler draw reads the live canvas box');
+  assert.equal(panel.includes('musicCanvas.getBoundingClientRect()'), false, 'the music canvas is shared, not a separate lane');
 });

@@ -33,11 +33,8 @@ test('the drop calls applyMusicFile and warns on two files', () => {
   assert.equal(/handleDropFile/.test(panel), false, 'the App text drop handler must not be called');
 });
 
-test('the empty hint is built from the mixLoad constants', () => {
-  const hint = panel.slice(panel.indexOf('const musicHint ='));
-  assert.match(hint, /MUSIC_EXTENSIONS\.join/);
-  assert.match(hint, /MAX_MUSIC_BYTES/);
-  assert.match(hint, /MAX_MUSIC_SECONDS/);
+test('the empty hint is a literal, not built from the mixLoad constants', () => {
+  assert.ok(panel.includes('Drop audio on any track'), 'the empty hint is the global literal');
 });
 
 test('the mixer-drop-active class teal-highlights the lane while a file is dragged over it', () => {

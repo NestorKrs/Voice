@@ -1,3 +1,4 @@
+// retargeted 20261227-5: the VIDEO header is one line with no Replace/Remove; they live in the lane caption.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -81,12 +82,16 @@ test('the title is above the video and the controls and buttons sit in their row
   const actions = dock.slice(sizeAt);
   assert.equal((actions.match(/icon-btn edit-tool mixer-remove/g) || []).length, 0, 'the dock tail has no remove X');
   assert.equal(dock.slice(sizeAt, refAt).includes('mixer-remove'), false, 'Remove video must move out of the size row');
-  const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  const headerAt = panel.indexOf('label="VIDEO"');
   assert.ok(headerAt > -1, 'the VIDEO header exists');
-  const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
-  const header = panel.slice(headerAt, headerEnd);
-  assert.equal((header.match(/className="icon-btn edit-tool mixer-remove"/g) || []).length, 1, 'exactly one remove X in the header');
-  assert.equal(dock.includes('Export SRT'), false, 'Export SRT moved to the Mixer header');
+  const headerEnd = panel.indexOf('/>', headerAt);
+  assert.ok(headerEnd > headerAt, 'MixerHead self-closes');
+  const header = panel.slice(headerAt, headerEnd + 2);
+  assert.equal((header.match(/className="icon-btn edit-tool mixer-remove"/g) || []).length, 0, 'the header is one line and holds no remove X');
+  const captionAt = panel.indexOf('mixer-lane-buttons', headerEnd);
+  assert.ok(captionAt > -1, 'the lane caption holds the remove X');
+  const caption = panel.slice(captionAt, panel.indexOf('</div>', captionAt));
+  assert.equal((caption.match(/className="icon-btn edit-tool mixer-remove"/g) || []).length, 1, 'exactly one remove X in the lane caption');
   assert.equal(dock.includes('onClick={onExportVideoSrt}'), false, 'the dock must not call the SRT handler');
   const portalAt = panel.indexOf('mixer-head-group');
   assert.ok(panel.slice(portalAt, panel.indexOf(', headSlot)', portalAt)).includes('onClick={onExportVideoSrt}'), 'the header Export SRT keeps its handler');
@@ -100,14 +105,20 @@ test('the video header carries Replace/Remove and the video box corner carries F
   assert.ok(dock.includes('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'), 'Full screen must copy the Text panel icon');
   assert.ok(dock.includes('mixer-video-fullscreen-error'), 'the full screen error stays next to the button');
   assert.equal(dock.includes('mixer-video-dock-fullscreen'), false, 'the old full screen wrapper is gone');
-  const headerAt = panel.indexOf('<span className="mixer-track-head-name">VIDEO</span>');
+  const headerAt = panel.indexOf('label="VIDEO"');
   assert.ok(headerAt > -1, 'the VIDEO header exists');
-  const headerEnd = panel.indexOf('<VideoAudioLane', headerAt);
-  const header = panel.slice(headerAt, headerEnd);
-  assert.ok(header.includes('aria-label="Replace video"') && header.includes('title="Replace video"'), 'Replace video needs its title and label in the header');
-  assert.ok(header.includes('aria-label="Remove video"') && header.includes('title="Remove video"'), 'Remove video needs its title and label in the header');
-  assert.equal((header.match(/className="icon-btn edit-tool mixer-remove"/g) || []).length, 1, 'the header has one Remove video X');
-  assert.ok(header.includes('M21 12a9 9 0 1 1-3-6.7L21 8'), 'Replace carries the refresh arrow');
+  const headerEnd = panel.indexOf('/>', headerAt);
+  assert.ok(headerEnd > headerAt, 'MixerHead self-closes');
+  const header = panel.slice(headerAt, headerEnd + 2);
+  assert.equal(header.includes('aria-label="Replace video"'), false, 'Replace video is not in the one-line header');
+  assert.equal(header.includes('aria-label="Remove video"'), false, 'Remove video is not in the one-line header');
+  assert.equal((header.match(/className="icon-btn edit-tool mixer-remove"/g) || []).length, 0, 'the header has no Remove video X');
+  const captionAt = panel.indexOf('mixer-lane-buttons', headerEnd);
+  assert.ok(captionAt > -1, 'the lane caption holds Replace and Remove');
+  const caption = panel.slice(captionAt, panel.indexOf('</div>', captionAt));
+  assert.ok(caption.includes('aria-label="Replace video"') && caption.includes('title="Replace video"'), 'Replace video needs its title and label in the caption');
+  assert.ok(caption.includes('aria-label="Remove video"') && caption.includes('title="Remove video"'), 'Remove video needs its title and label in the caption');
+  assert.ok(caption.includes('M21 12a9 9 0 1 1-3-6.7L21 8'), 'Replace carries the refresh arrow');
 });
 
 test('the dock width comes from the video width variable with no hardcoded cap and the slider drives it', () => {

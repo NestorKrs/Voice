@@ -29,8 +29,8 @@ test('the SFX and Music drops still reuse the existing add functions', () => {
 });
 
 test('row buttons have exact titles and the dock uses its own helpers', () => {
-  assert.ok(lib.includes('title="Add SFX"'), 'effect button title');
-  assert.ok(lib.includes('title="Add as music"'), 'music button title');
+  assert.ok(lib.includes('title="Add to mix"'), 'effect button title');
+  assert.ok(lib.includes('aria-label="Add to mix"'), 'music button title');
   assert.ok(lib.includes('buildLibraryView('), 'buildLibraryView used');
   assert.ok(lib.includes('scanDirectory('), 'scanDirectory used');
   assert.ok(!lib.includes("from './mixBrowseTree.js'"), 'the popup tree is gone');

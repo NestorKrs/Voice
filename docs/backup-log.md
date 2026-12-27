@@ -1,10 +1,13 @@
+| 2026-12-27 | 0.2.376-beta | v0.2.376-beta | batch 20261227-5: putBackup in the mix store (v1 backup byte-for-byte, never listed, never overwritten or deleted, failure writes nothing), six tracks in one box with one-line headers, 13 layout assertions retargeted; fresh final 2546 pass / 140 fail (140 unique names), build clean |
 | 2026-12-27 | 0.2.375-beta | v0.2.375-beta | batch 20261227-4 tasks 1-3 fixes: auto-load retry, lane count/overflow, mixerPresent history args |
 # Backup log
 
-Counter: 0
+Counter: 9
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-27 | 0.2.378-beta | v0.2.378-beta | Mixer six-track headers: mute/Duck/Loop icons and the volume slider on one line (Duck/Loop moved into the header as a tools slot, volume slider shortened to fit); track lane stays one full-width row, video row still stacks its buttons under the header; 2563 pass / 123 fail (identical to pre-change baseline, 0 new) |
+| 2026-12-27 | 0.2.377-beta | v0.2.377-beta | batch 20261227-6: playhead and VIDEO strip reach track 6 (last-lane measurement), full VOICE/VIDEO labels, trim/fade handles at 48px, 'No room on any track here.' refusal in mixClips.js, boolean inert, shortened Duck/Loop/AudioLibrary titles, 9 test files retargeted |
 | 2026-12-27 | 0.2.374-beta | v0.2.374-beta | Mixer save crash fixed: one import in MixerPanel.jsx for the three mixSaveV2.js names; new import wiring test; 2726/0/11 |
 | 2026-12-23 | 0.2.373-beta | v0.2.373-beta | batch 20261223-5 stage 3: adapter removal halted before editing (panel 4137 lines, ~140 old-state references); docs/handoff and codebase-map updated; 2725/0/11 |
 | 2026-12-23 | 0.2.371-beta | v0.2.371-beta | clip editor tools to the lane bottom, clip length flush to the lane right edge, Selected count without the summed duration and with a fixed width; 2670/0 |

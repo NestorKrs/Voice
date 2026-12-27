@@ -68,7 +68,7 @@ test('resizing and full screen switch never remount the video element', () => {
 test('the thin VIDEO strip is measured from the voice lane top to the music lane bottom and remeasured on resize', () => {
   assert.ok(panel.includes('const [videoStripBox, setVideoStripBox] = useState(null);'));
   assert.ok(panel.includes('const stripTop = voiceRect.top - timelineRect.top;'));
-  assert.ok(panel.includes('const stripHeight = musicRect.bottom - voiceRect.top;'));
+  assert.ok(panel.includes('const stripHeight = lastRect.bottom - voiceRect.top;'));
   assert.ok(panel.includes("window.addEventListener('resize', measure);"));
   assert.ok(panel.includes("return () => window.removeEventListener('resize', measure);"));
   assert.ok(panel.includes("style={videoStripBox ? { marginTop: videoStripBox.top + 'px', height: videoStripBox.height + 'px', alignSelf: 'flex-start' } : undefined}"));

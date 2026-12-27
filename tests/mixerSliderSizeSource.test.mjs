@@ -6,15 +6,14 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const laneHeader = readFileSync(new URL('../src/LaneHeader.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('voice, music, SFX and video-audio sliders stop at 1.5 and no slider stops at 2', () => {
-  assert.equal((panel.match(/max="1\.5"/g) || []).length, 3, 'the music, SFX and video-audio sliders must have max 1.5');
-  assert.ok(panel.includes('volumeMax={1.5}'), 'the voice slider max is 1.5');
+test('the shared track slider stops at 1.5 and no slider stops at 2', () => {
+  assert.equal((panel.match(/max="1\.5"/g) || []).length, 1, 'the shared track header slider max is 1.5');
   assert.equal((panel.match(/max="2"/g) || []).length, 0, 'the removed per-clip effect slider must be gone');
-  assert.ok(laneHeader.includes("'--val': volume / (volumeMax || 1)"), 'the voice fill scales by volumeMax and retains the muted value');
-  assert.ok(panel.includes('volume={params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain}'), 'the voice fill keeps the last gain while muted');
-  assert.ok(panel.includes("'--val': (params.musicGain === 0 ? musicLastGainRef.current : params.musicGain) / 1.5"), 'the music fill must scale by 1.5 and retain its muted value');
-  assert.ok(panel.includes("'--val': (sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain) / 1.5"), 'the SFX fill must scale by 1.5 and retain its muted value');
-  assert.ok(panel.includes("'--val': videoVolume / 1.5"), 'the video audio fill must scale by 1.5');
+  assert.ok(panel.includes("'--val': volume / 1.5"), 'the shared fill scales by 1.5');
+  assert.ok(panel.includes('volume={params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain}'), 'the voice slider keeps the last gain while muted');
+  assert.ok(panel.includes('volume={track.mute ? track.volume : track.volume || 1}'), 'the track slider keeps the value while muted');
+  assert.ok(panel.includes('volume={videoVolume}'), 'the video slider');
+  assert.ok(laneHeader.includes("'--val': volume / (volumeMax || 1)"), 'LaneHeader fills by volumeMax');
 });
 
 test('the track head row scopes the volume sliders to 140px', () => {

@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildPeaks } from '../src/waveformPeaks.js';
-import { drawVoiceLane, drawMusicLane, drawRuler, drawSfxLane } from '../src/mixerDraw.js';
+import { drawVoiceLane, drawRuler, drawSfxLane } from '../src/mixerDraw.js';
+
+const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 
 function fakeCtx() {
   const calls = [];
@@ -48,29 +51,29 @@ test('drawVoiceLane view beyond the voice draws no peaks', () => {
   assert.equal(moves(ctx).length, 1, 'centre line only');
 });
 
-test('drawMusicLane empty info only clears', () => {
+test('drawSfxLane empty entry only clears', () => {
   const ctx = fakeCtx();
-  drawMusicLane(ctx, { deviceWidth: 20, deviceHeight: 10, info: null, trim: { startSec: 0, endSec: 10 }, offsetSec: 0, viewStartSec: 0, viewSpanSec: 10, ...colours });
+  drawSfxLane(ctx, { deviceWidth: 20, deviceHeight: 10, entry: null, record: { trimStartSec: 0, trimEndSec: 10 }, ...colours });
   assert.deepEqual(ctx.calls, [['clearRect', 0, 0, 20, 10]]);
 });
 
-test('drawMusicLane normal view draws the cropped peaks', () => {
+test('a music clip with a full trim draws every column', () => {
   const ctx = fakeCtx();
-  drawMusicLane(ctx, { deviceWidth: 20, deviceHeight: 10, info, trim: { startSec: 0, endSec: 10 }, offsetSec: 0, viewStartSec: 0, viewSpanSec: 10, ...colours });
-  assert.ok(moves(ctx).length > 2);
+  drawSfxLane(ctx, { deviceWidth: 20, deviceHeight: 10, entry, record: { trimStartSec: 0, trimEndSec: 10 }, ...colours });
+  assert.equal(moves(ctx).length, 1 + 20);
 });
 
-test('drawMusicLane offset view shifts the window right', () => {
+test('a music clip with a sub-range trim still fills the lane width', () => {
   const ctx = fakeCtx();
-  drawMusicLane(ctx, { deviceWidth: 20, deviceHeight: 10, info, trim: { startSec: 0, endSec: 10 }, offsetSec: 5, viewStartSec: 0, viewSpanSec: 10, ...colours });
-  const peakMoves = moves(ctx).slice(2);
-  assert.ok(peakMoves.length > 0 && peakMoves[0][1] >= 10, 'first peak column at the offset x');
+  drawSfxLane(ctx, { deviceWidth: 20, deviceHeight: 10, entry, record: { trimStartSec: 2, trimEndSec: 12 }, ...colours });
+  assert.equal(moves(ctx).length, 1 + 20);
 });
 
-test('drawMusicLane window off-screen draws background only', () => {
-  const ctx = fakeCtx();
-  drawMusicLane(ctx, { deviceWidth: 20, deviceHeight: 10, info, trim: { startSec: 0, endSec: 10 }, offsetSec: 100, viewStartSec: 0, viewSpanSec: 10, ...colours });
-  assert.equal(moves(ctx).length, 1, 'centre line only, peakWindow null');
+test('a music clip outside the view is not drawn as a block', () => {
+  // The block is skipped by getSfxBlock before it is rendered, so the canvas
+  // is never called for an off-screen music clip.
+  assert.match(panel, /const getSfxBlock = \(record\) => \{/);
+  assert.match(panel, /layout\.leftPct >= 100/);
 });
 
 test('drawRuler draws tick labels in a normal view', () => {

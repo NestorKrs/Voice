@@ -48,9 +48,9 @@ test('voice peaks draw only inside the voice fraction of the view', () => {
 });
 
 test('draw effect deps include mixSamples and are declared after it', () => {
-  assert.ok(panel.includes('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);'), 'lane draw deps');
-  assert.ok(panel.includes('}, [sfxClips, voiceInfo, mixView, mixSamples, redraw]);'), 'effect draw deps');
-  assert.ok(panel.indexOf('const mixSamples =') < panel.indexOf('Draw both lanes'), 'mixSamples is declared above the draw effects');
+  assert.ok(panel.includes('[voiceInfo, musicClip, redraw, mixSec, mixSamples, mixView]'), 'voice/ruler draw deps');
+  assert.ok(panel.includes('[clips, voiceInfo, mixView, mixSamples, redraw]'), 'effect draw deps');
+  assert.ok(panel.indexOf('const mixSamples =') < panel.indexOf('}, [voiceInfo, musicClip, redraw'), 'mixSamples is declared above the draw effects');
 });
 
 test('effect fade ramps use block-local coordinates', () => {

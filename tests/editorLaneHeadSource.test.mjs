@@ -31,7 +31,7 @@ test('edit-lane-head is used by both editors and styled once', () => {
   assert.equal((clip.match(/edit-lane-head/g) || []).length, 0, 'the clip editor uses the shared component, not the old class');
   assert.ok(clip.includes("from './LaneHeader.jsx'"), 'the clip editor imports the lane header');
   assert.equal((lane.match(/edit-lane-head/g) || []).length, 1, 'the lane header declares the class once');
-  assert.equal((mixer.match(/edit-lane-head/g) || []).length, 3, 'the Mixer keeps its three inline lane heads');
+  assert.equal((mixer.match(/edit-lane-head/g) || []).length, 1, 'the Mixer declares the shared lane-head class once in MixerHead');
   assert.ok(mixer.includes('LaneHeader'), 'the Mixer uses the lane header for VOICE');
   const sharedRule = css.slice(css.indexOf('.edit-lane-head {'), css.indexOf('}', css.indexOf('.edit-lane-head {')));
   assert.equal((css.match(/\.edit-lane-head\s*{/g) || []).length, 1, 'one shared rule');

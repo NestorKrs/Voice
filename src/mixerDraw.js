@@ -3,7 +3,6 @@
 // rulerTicks (mixView.js); everything else (ctx, sizes, info, view, colours,
 // trim, offsets, record, entry) arrives as parameters from MixerPanel.jsx.
 import { peaksForRange } from './waveformPeaks.js';
-import { peakWindow } from './mixLayout.js';
 import { rulerTicks } from './mixView.js';
 
 export function drawVoiceLane(ctx, { deviceWidth, deviceHeight, info, viewStart, viewSpan, accent, line, panel }) {
@@ -35,36 +34,6 @@ export function drawVoiceLane(ctx, { deviceWidth, deviceHeight, info, viewStart,
     }
     ctx.stroke();
   }
-}
-
-export function drawMusicLane(ctx, { deviceWidth, deviceHeight, info, trim, offsetSec, viewSpanSec, accent, line, panel }) {
-  ctx.clearRect(0, 0, deviceWidth, deviceHeight);
-  if (!info) return;
-  const centre = deviceHeight / 2;
-  ctx.fillStyle = panel;
-  ctx.fillRect(0, 0, deviceWidth, deviceHeight);
-  ctx.strokeStyle = line;
-  ctx.beginPath();
-  ctx.moveTo(0, centre);
-  ctx.lineTo(deviceWidth, centre);
-  ctx.stroke();
-  const win = peakWindow({
-    offsetSec,
-    startSec: trim.startSec,
-    endSec: trim.endSec,
-    durationSec: viewSpanSec,
-    rate: info.rate,
-    columns: deviceWidth,
-  });
-  if (!win) return;
-  const { min, max } = peaksForRange(info.peaks, info.samples, win.sampleStart, win.sampleEnd, win.width);
-  ctx.strokeStyle = accent;
-  ctx.beginPath();
-  for (let x = 0; x < win.width; x += 1) {
-    ctx.moveTo(win.x + x + 0.5, centre - max[x] * centre);
-    ctx.lineTo(win.x + x + 0.5, centre - min[x] * centre);
-  }
-  ctx.stroke();
 }
 
 export function drawRuler(ctx, { deviceWidth, deviceHeight, viewStartSec, viewSpanSec, line, muted }) {

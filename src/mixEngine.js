@@ -31,6 +31,13 @@ export function createMixEngine({ createContext }) {
   let inputById = new Map();
   let bufferCache = new Map();
   let activeSources = [];
+  let lastSignature = '';
+  const envIds = new Map();
+  const envId = (env) => {
+    if (!env) return '';
+    if (!envIds.has(env)) envIds.set(env, envIds.size + 1);
+    return envIds.get(env);
+  };
 
   let voiceSource = null;
   let voiceRate = 0, closed = false;
@@ -79,6 +86,8 @@ export function createMixEngine({ createContext }) {
     inputs = [];
     inputById = new Map();
     bufferCache = new Map();
+    lastSignature = '';
+    envIds.clear();
   }
 
   function ensureBus() {
@@ -297,6 +306,13 @@ export function createMixEngine({ createContext }) {
       if (!same) changed.add(item.id);
     }
     if (next.length === 0) durationSec = Math.max(durationSec, voiceLength);
+    const signature = next.map((item) => [
+      item.id, item.startSec, item.effectiveGain, item.fadeInSec, item.fadeOutSec,
+      item.loop, item.track, envId(item.duckEnv), item.trimStartSec, item.trimEndSec,
+      item.rate, originals.get(item.id)?.channels === item.channels ? 'same' : 'new',
+    ].join(':')).join('\u0001');
+    if (signature === lastSignature) return plan.items.length;
+    lastSignature = signature;
     rebuildInputs(next);
     if (status === 'playing' && (changed.size || gainOnly.size)) scheduleClips(getPosition(), changed.size ? changed : null, gainOnly.size ? gainOnly : null);
     return plan.items.length;
@@ -374,6 +390,8 @@ export function createMixEngine({ createContext }) {
     inputs = [];
     inputById = new Map();
     bufferCache = new Map();
+    lastSignature = '';
+    envIds.clear();
     startedAt = 0;
     startPos = 0;
     onEnd = null;

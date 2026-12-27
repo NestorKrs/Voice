@@ -7,7 +7,6 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const applyStart = panel.indexOf('const applyMusicFile = async (file) => {');
 const applyEnd = panel.indexOf('const removeMusic = () => {');
 const apply = panel.slice(applyStart, applyEnd);
-const remove = panel.slice(applyEnd, panel.indexOf('const onMusicChosen = (file) => {'));
 
 test('applyMusicFile is defined once', () => {
   assert.ok(applyStart > -1, 'expected applyMusicFile');
@@ -40,10 +39,10 @@ test('a failed replacement leaves the current music untouched', () => {
 });
 
 test('the lane-click picker gate reads no ref', () => {
-  const start = panel.indexOf('const openMusicPicker = () => {');
-  assert.ok(start > -1, 'expected openMusicPicker');
-  const picker = panel.slice(start, panel.indexOf('const isFileDrag = (event)', start));
-  const gate = picker.slice(0, picker.indexOf('fileRef.current?.click()'));
+  const start = panel.indexOf('const openPickerForTrack = (track) => {');
+  assert.ok(start > -1, 'expected openPickerForTrack');
+  const picker = panel.slice(start, panel.indexOf('const removeSfxByIds', start));
+  const gate = picker.slice(0, picker.indexOf('trackFileRefs.current.get(track)?.click()'));
   assert.equal(/Ref\.current/.test(gate), false, 'the gate must not read a ref');
   assert.match(gate, /if \(!voiceInfo\) \{/);
 });
@@ -54,10 +53,16 @@ test('the three exact titles exist', () => {
   }
 });
 
-test('Remove logs the exact line and clears the music state', () => {
-  assert.ok(remove.includes("logEvent('Mixer music removed')"), 'expected the removed log');
-  assert.match(remove, /setMusicInfo\(null\)/);
-  assert.match(remove, /musicRef\.current = null/);
+test('removing the music removes the track-1 clip and commits', () => {
+  const resetAt = panel.indexOf('const resetMusicTrim = (music, file) => {');
+  assert.ok(resetAt > -1, 'expected resetMusicTrim');
+  const reset = panel.slice(resetAt, panel.indexOf('const applyMusicFile', resetAt));
+  assert.ok(reset.includes("removeClips(clips, ['music'])"), 'the removal removes the music clip');
+  assert.ok(reset.includes('commitClips(result.list)'), 'the removal commits the remaining clips');
+  assert.equal(reset.includes('musicFileRef'), false, 'there is no music file ref');
+  assert.equal(reset.includes('setMusicInfo(null)'), false, 'there is no separate music info');
+  assert.equal(panel.includes("logEvent('Mixer music removed')"), false, 'the old remove log is gone');
+  assert.ok(panel.includes("logEvent('Mixer ' + clipSelectedIds.length + ' clip(s) removed')"), 'the bulk remove logs its own line');
 });
 
 test('a stale music response is dropped', () => {

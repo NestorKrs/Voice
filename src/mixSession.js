@@ -2,19 +2,18 @@
 // snapshot lives in a ref and dies with the page. SESSION_FIELDS is exactly
 // the user work a Mixer session must keep across an open/close round trip:
 // the voice, the music file and buffer, the trim, the undo/redo history, the
-// effects and their audio buffers, the five music numbers, the range, the
-// loop, the folder panel, the zoom/pan view, the effect gains/duck and the
-// playhead. Playback itself is not stored: the panel starts stopped.
+// clips and their audio buffers, the track gains, the range, the loop, the
+// folder panel, the zoom/pan view, the video settings and the playhead.
+// Playback itself is not stored: the panel starts stopped.
 
 export const SESSION_FIELDS = [
   'scope',
   'voiceInfo',
-  'musicInfo',
-  'musicTrim',
   'params',
   'history',
-  'sfxClips',
-  'sfxBuffers',
+  'clips',
+  'buffers',
+  'tracks',
   'voice',
   'music',
   'musicFile',
@@ -22,8 +21,6 @@ export const SESSION_FIELDS = [
   'loopPlay',
   'browserOpen',
   'mixView',
-  'sfxMasterGain',
-  'sfxDuck',
   'videoFile',
   'videoName',
   'videoDuration',

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
-const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
+const gestures = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 
 test('both fade handles exist with their titles', () => {
   assert.ok(panel.includes('title="Fade in"'));
@@ -12,8 +12,8 @@ test('both fade handles exist with their titles', () => {
 });
 
 test('the fade commit writes the same two param keys', () => {
-  const at = gestures.indexOf('const onFadeHandleUp');
-  const body = gestures.slice(at, gestures.indexOf('const onFadeHandleCancel'));
+  const at = gestures.indexOf('const onSfxFadeUp');
+  const body = gestures.slice(at, gestures.indexOf('const onSfxFadeCancel'));
   assert.match(body, /fadeInSec: value/);
   assert.match(body, /fadeOutSec: value/);
 });
@@ -23,20 +23,21 @@ test('the typed fade inputs are gone', () => {
   assert.equal(panel.includes('aria-label="Fade out seconds"'), false);
 });
 
-test('Duck and Loop still exist', () => {
-  assert.ok(panel.includes('aria-label="Duck the music under the voice"'));
-  assert.ok(panel.includes('aria-label="Loop the music until the end of the voice"'));
+test('Duck and Loop still exist on the track header', () => {
+  assert.ok(panel.includes('aria-label={"Duck track " + track.track}'));
+  assert.ok(panel.includes('aria-label={"Loop track " + track.track}'));
+  assert.ok(panel.includes("'Mute track '"), 'the track header has the mute control');
 });
 
 test('the fade handles use pointer capture', () => {
-  const at = gestures.indexOf('const onFadeHandleDown');
-  const body = gestures.slice(at, gestures.indexOf('const onFadeHandleMove'));
+  const at = gestures.indexOf('const onSfxFadeDown');
+  const body = gestures.slice(at, gestures.indexOf('const onSfxFadeMove'));
   assert.match(body, /setPointerCapture/);
 });
 
 test('the clamp uses clipSec and otherFadeSec from snapshot', () => {
-  const at = gestures.indexOf('const onFadeHandleMove');
-  const body = gestures.slice(at, gestures.indexOf('const onFadeHandleUp'));
+  const at = gestures.indexOf('const onSfxFadeMove');
+  const body = gestures.slice(at, gestures.indexOf('const onSfxFadeUp'));
   assert.match(body, /clipSec:/);
   assert.match(body, /otherFadeSec:/);
   assert.match(body, /fadeDrag\(/);
@@ -56,8 +57,8 @@ test('the ramps are drawn via SVG overlay', () => {
 
 test('Mixer fade handles have their own classes (no clip-fade-handle)', () => {
   assert.equal(panel.includes('clip-fade-handle'), false, 'Mixer must not use clip-fade-handle class');
-  assert.match(panel, /className="mixer-fade-handle mixer-fade-in"/);
-  assert.match(panel, /className="mixer-fade-handle mixer-fade-out"/);
+  assert.match(panel, /className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle"/);
+  assert.match(panel, /className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle"/);
 });
 
 test('Mixer CSS has mixer-fade-handle rules with absolute positioning', () => {
@@ -79,12 +80,12 @@ test('Mixer markup contains SVG ramp overlay with pointer-events none', () => {
   assert.match(panel, /className="mixer-fade-svg"/);
   assert.match(css, /\.mixer-fade-svg \{[^}]*pointer-events: none/);
   assert.match(panel, /<polygon className="mixer-fade-fill"/);
-  assert.match(panel, /x2=\{fadeInHandlePct\}/);
-  assert.match(panel, /x1=\{fadeOutHandlePct\}/);
+  assert.match(panel, /x2=\{fadeInPct\}/);
+  assert.match(panel, /x1=\{100 - fadeOutPct\}/);
 });
 
 test('Fade handle pointerdown stores snapshot with fadeDrag params', () => {
-  assert.match(gestures, /fadeDragSnapshotRef\.current = \{/);
+  assert.match(gestures, /sfxDragRef\.current = \{/);
   assert.match(gestures, /fadeSec0:/);
   assert.match(gestures, /otherFadeSec:/);
   assert.match(gestures, /clipSec:/);
@@ -93,29 +94,29 @@ test('Fade handle pointerdown stores snapshot with fadeDrag params', () => {
 });
 
 test('Fade handle pointermove uses fadeDrag and has no committed-state setter', () => {
-  const moveAt = gestures.indexOf('const onFadeHandleMove');
-  const moveBody = gestures.slice(moveAt, gestures.indexOf('const onFadeHandleUp'));
+  const moveAt = gestures.indexOf('const onSfxFadeMove');
+  const moveBody = gestures.slice(moveAt, gestures.indexOf('const onSfxFadeUp'));
   assert.match(moveBody, /fadeDrag\(/);
-  assert.equal(moveBody.includes('commitMusicClip'), false, 'pointermove must not commit');
+  assert.equal(moveBody.includes('commitClipRecord'), false, 'pointermove must not commit');
   assert.equal(moveBody.includes('setParams'), false, 'pointermove must not set params');
   assert.equal(moveBody.includes('getBoundingClientRect'), false, 'pointermove must not call getBoundingClientRect');
 });
 
 test('Fade handle pointerup commits using preview offsetSec', () => {
-  const upAt = gestures.indexOf('const onFadeHandleUp');
-  const upBody = gestures.slice(upAt, gestures.indexOf('const onFadeHandleCancel'));
-  assert.match(upBody, /commitMusicClip\(/);
-  assert.match(upBody, /fadeDragSnapshotRef\.current = null/);
+  const upAt = gestures.indexOf('const onSfxFadeUp');
+  const upBody = gestures.slice(upAt, gestures.indexOf('const onSfxFadeCancel'));
+  assert.match(upBody, /commitClipRecord\(/);
+  assert.match(upBody, /sfxDragRef\.current = null/);
 });
 
 test('Fade handle pointercancel exists and drops preview', () => {
-  assert.match(gestures, /const onFadeHandleCancel = /);
-  assert.match(gestures, /fadeDragSnapshotRef\.current = null/);
-  assert.match(gestures, /setFadePreview\(null\)/);
+  assert.match(gestures, /const onSfxFadeCancel = /);
+  assert.match(gestures, /sfxDragRef\.current = null/);
+  assert.match(gestures, /setSfxPreview\(null\)/);
 });
 
 test('Mixer fade handles have onPointerCancel handlers', () => {
-  assert.match(panel, /onPointerCancel=\{onFadeHandleCancel\}/);
+  assert.match(panel, /onPointerCancel=\{onSfxFadeCancel\}/);
 });
 
 test('Mixer fade handle classes do not inherit clip editor fade lane rules', () => {

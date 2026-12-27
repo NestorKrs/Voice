@@ -1,3 +1,4 @@
+// retargeted 20261227-5: the lanes are a flex column and the lane count is 3 + video, not an equal-height grid.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,8 +15,6 @@ const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 // sizing declarations, both natural / non-definite.
 const laneSelectors = [
   '.mixer-lane {',
-  '.mixer-lane-music {',
-  '.mixer-sfx-lane {',
   '.mixer-lane-collapsed {',
   '.mixer-lane-empty {',
   '.mixer-track-row.mixer-track-muted .mixer-lane {',
@@ -25,23 +24,25 @@ const laneSelectors = [
 
 const ruleFor = (sel) => css.split('\n').find((l) => l.startsWith(sel)) || '';
 
-test('the lanes wrapper is an equal-height grid', () => {
+test('the lanes wrapper is a flex column of lanes with no scrolling', () => {
   const wrapper = ruleFor('.mixer-lanes {');
   assert.ok(wrapper, 'the .mixer-lanes wrapper rule must exist');
-  assert.ok(wrapper.includes('display: grid'), 'the wrapper must be display: grid');
+  assert.ok(wrapper.includes('display: flex'), 'the wrapper must be display: flex');
+  assert.ok(wrapper.includes('flex-direction: column'), 'the lanes stack vertically');
   assert.ok(
-    wrapper.includes('grid-template-rows: repeat(var(--mixer-lane-count), var(--mixer-lane-h))'),
-    'the wrapper must share the one lane-height variable');
+    wrapper.includes('gap: var(--mixer-lane-gap)'),
+    'the lanes share the one gap variable');
   assert.ok(wrapper.includes('flex: 1'), 'the wrapper must fill its parent');
   assert.ok(wrapper.includes('min-height: 0'), 'the wrapper must have min-height: 0');
-  assert.ok(wrapper.includes('overflow: hidden'), 'the wrapper must not scroll');
+  assert.ok(wrapper.includes('overflow: hidden'), 'the lane area must not scroll');
+  assert.equal(wrapper.includes('grid-template-rows'), false, 'the lanes are not a grid anymore');
 });
 
 test('--mixer-lane-count is set inline from the rendered lane count', () => {
   assert.ok(
     panel.includes("style={{'--mixer-lane-count': 3 + (videoUrl ? 1 : 0)}}"),
-    '--mixer-lane-count must be inline on the lanes wrapper, 3 without a video and 4 with one');
-  assert.ok(css.includes('var(--mixer-lane-count)'), 'the grid template must use --mixer-lane-count');
+    '--mixer-lane-count must be inline on the lanes wrapper: voice + the six tracks as one box + video');
+  assert.ok(css.includes('var(--mixer-lane-count)'), 'the lane height must use --mixer-lane-count');
 });
 
 test('no lane rule or inline style sets a fixed height, max-height, flex-basis or aspect-ratio', () => {
@@ -64,7 +65,7 @@ test('lane canvases are absolutely positioned and fill the lane', () => {
   const laneCanvas = ruleFor('.mixer-lane:not(.mixer-lane-video) .mixer-lane-canvas {');
   assert.ok(laneCanvas.includes('position: absolute'), 'the lane canvas must leave the lane flow');
   assert.ok(laneCanvas.includes('inset: 0'), 'the lane canvas must fill the lane');
-  assert.ok(panel.includes('ref={musicCanvasRef}'), 'the nested music lane canvas must be covered by the descendant rule');
+  assert.ok(panel.includes('sfxCanvasRefs.current.set(record.id, el)'), 'the clip canvas is the one canvas per clip');
   const videoCanvas = ruleFor('.mixer-video-canvas {');
   assert.ok(videoCanvas.includes('position: absolute'), 'the video lane canvas must leave the lane flow');
   assert.ok(videoCanvas.includes('inset: 0'), 'the video lane canvas must fill the lane');

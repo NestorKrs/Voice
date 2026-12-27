@@ -46,11 +46,11 @@ test('click handler calls the save dialog before the first await and renders fro
   assert.ok(saveAt >= 0 && awaitAt >= 0);
   assert.ok(saveAt < awaitAt, `save at ${saveAt}, await at ${awaitAt}`);
   assert.ok(body.includes('await new Promise((resolve) => setTimeout(resolve, 0))'));
-  assert.ok(body.includes('items: buildClipItems()'), 'the export passes the clip items');
-  assert.ok(body.includes('tracks: buildClipTracks()'), 'the export passes the clip tracks');
+  assert.ok(body.includes('items: engineItems()'), 'the export passes the clip items');
+  assert.ok(body.includes('tracks: engineTracks()'), 'the export passes the clip tracks');
   assert.ok(body.includes('videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null'), 'the export passes the video duck envelope');
   assert.ok(body.includes('video: mixVideo') && body.includes('totalSec,'), 'the export passes the video and the voice/range length');
-  assert.ok(mixer.indexOf('const buildClipItems') > -1 && mixer.indexOf('const onDownloadMix') > mixer.indexOf('const buildClipItems'), 'the clip builder is defined before the export');
+  assert.ok(mixer.indexOf('const engineItems') > -1 && mixer.indexOf('const onDownloadMix') > mixer.indexOf('const engineItems'), 'the engine item builder is defined before the export');
   const ensureStart = mixer.indexOf('const getVoiceDuckEnv =');
   const ensureEnd = mixer.indexOf('const mixFormat', ensureStart);
   assert.ok(mixer.slice(ensureStart, ensureEnd).includes('duckEnvRef.current'));

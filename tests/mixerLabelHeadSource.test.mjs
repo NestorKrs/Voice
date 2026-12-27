@@ -24,9 +24,9 @@ test('no mixer-head-name remains; the track titles live in the header column fai
   assert.ok(laneHeader.includes('mixer-track-head-name'), 'LaneHeader owns the voice title class');
   assert.ok(panel.includes('label="VOICE"'), 'the Mixer passes VOICE to the lane header');
   assert.equal((panel.match(/mixer-track-head-name">VOICE<\/span>/g) || []).length, 0, 'the voice title is not duplicated inline');
-  assert.ok(panel.includes('mixer-track-head-name">SFX</span>'), 'the SFX title is in the header');
-  assert.ok(panel.includes('mixer-track-head-name">MUSIC</span>'), 'the MUSIC title is in the header');
-  const accentRule = css.split('\n').find((l) => l.includes('.mixer-track-head-name {'));
+  assert.ok(panel.includes('label={String(track.track)}'), 'each track header gets its number from the track');
+  assert.ok(panel.includes('mixer-track-head-name'), 'the header renders the shared title class');
+  const accentRule = css.split('\n').find((l) => l.startsWith('.mixer-track-head-name {'));
   assert.ok(accentRule && accentRule.includes('color: var(--text-faint, #6a7078)'), 'the header title is faint');
 });
 
@@ -77,14 +77,12 @@ test('clip editor head rules unchanged', () => {
 test('the MUSIC header keeps its label and icons; the file name and length sit inside the clip', () => {
   assert.equal(panel.includes('mixer-head-name'), false, 'no head name may remain');
   assert.equal(panel.includes('mixer-music-title'), false, 'no head music title may remain');
-  assert.match(panel, /mixer-track-head-name">MUSIC<\/span>/);
+  assert.ok(panel.includes('label={String(track.track)}'), 'each track header gets its number from the track');
   assert.equal(panel.includes('mixer-music-name" title={musicInfo.name}'), false, 'the header file name is gone; the clip carries it');
   assert.equal(panel.includes('mixer-music-length" title="Music length"'), false, 'the header length is gone; the clip carries it');
-  const blockAt = panel.indexOf('mixer-music-block');
-  const nameAt = panel.indexOf('mixer-music-name');
-  const lenAt = panel.indexOf('mixer-music-length');
-  assert.ok(blockAt > -1 && blockAt < nameAt && nameAt < lenAt, 'the MUSIC name and length sit inside the clip');
-  assert.ok(panel.includes('formatTime(musicInfo.total, musicInfo.rate)'), 'the clip carries the length');
+  assert.ok(panel.includes('title={record.name}'), 'the clip carries the name as its title');
+  assert.ok(panel.includes('className="mixer-sfx-name"'), 'the clip name span is inside the clip');
+  assert.equal(panel.includes('mixer-music-block'), false, 'there is no separate music block');
   assert.equal(panel.includes('mixer-music-duration'), false, 'no duration span may remain in the top row');
   assert.equal(css.includes('.mixer-music-duration'), false, 'the old duration rule must be gone');
 });

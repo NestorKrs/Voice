@@ -1,3 +1,4 @@
+// retargeted 20261227-5: the lanes are a flex column; the 44px row floor is gone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -78,7 +79,9 @@ test('the app CSS has the strip rules, the 900/560 layout and the restyle gaps',
   assert.equal(css.includes('.video-rail'), false, 'App.css must not define the old rail');
   assert.ok(css.includes('gap: 4px; flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px;'), 'the panel padding and gap must restyle');
   assert.ok(css.includes('--mixer-lane-h: calc((100% - (var(--mixer-lane-count) - 1) * var(--mixer-lane-gap)) / var(--mixer-lane-count))'), 'lanes share the equal lane-height variable');
-  assert.ok(css.includes('grid-template-rows: repeat(var(--mixer-lane-count), var(--mixer-lane-h))'), 'the grid uses the lane-height variable');
-  assert.ok(css.includes('.mixer-track-row { display: grid; grid-template-columns: var(--lane-head-w) minmax(0, 1fr); gap: 0; align-items: stretch; }'), 'the track rows are lane-head grids');
+  assert.ok(css.includes('.mixer-lanes {') && css.includes('display: flex'), 'the lanes are a flex column');
+  assert.ok(css.includes('.mixer-track-box') && css.includes('border-bottom: 1px solid var(--line'), 'the six tracks are one box with thin dividers');
+  assert.ok(css.includes('.mixer-track-row { display: grid; grid-template-columns: var(--lane-head-w) minmax(0, 1fr); gap: 0; align-items: stretch;'), 'the track rows are lane-head grids with no fixed floor');
+  assert.ok(css.includes('.mixer-track-box > .mixer-track-row { flex: 1 1 0;'), 'inside the box each track takes an equal share');
   assert.ok(css.includes('.mixer-head-group { display: inline-flex; align-items: center; gap: 8px;'), 'the head group gap must be 8px');
 });

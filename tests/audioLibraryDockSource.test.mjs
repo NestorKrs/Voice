@@ -11,7 +11,7 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
 test('exact titles and roles exist', () => {
-  for (const text of ['Add as sound effect', 'Add as music', 'Change folder', 'Hide audio library', 'Show audio library', 'Audio library']) {
+  for (const text of ['Add to mix', 'Change folder', 'Hide audio library', 'Show audio library', 'Audio library']) {
     assert.ok(lib.includes(text) || panel.includes(text), text + ' exists');
   }
   assert.ok(lib.includes('role="listbox"'), 'listbox role');

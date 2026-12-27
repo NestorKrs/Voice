@@ -2,26 +2,25 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { preferredPart } from './scopeParts.js';
 import { sfxRowLayout } from './mixSfxRows.js';
-import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS, MAX_MUSIC_BYTES, MAX_MUSIC_SECONDS } from './mixLoad.js';
+import { loadMusicFile, musicFileRejection, MUSIC_EXTENSIONS } from './mixLoad.js';
 import { formatTime } from './clipCuts.js';
 import { buildPeaks } from './waveformPeaks.js';
 import { snapToQuiet } from './clipSnap.js';
 import { fullView, clampView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
-import { DEFAULT_PARAMS, normalizeParams, clampStartSec } from './mixPlan.js';
+import { DEFAULT_PARAMS, normalizeParams } from './mixPlan.js';
 import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono, gainAtSample } from './mixDuck.js';
 import { videoWidthPx as computeVideoWidthPx } from './mixVideoWidth.js';
+import { buildClipPlan } from './mixClipPlan.js';
 import { createMixEngine } from './mixEngine.js';
 import { clampTrim, MIN_TRIM_SECONDS } from './mixTrim.js';
 import { createHistory, push, redo, undo } from './mixHistory.js';
 import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
 import { clipLayout } from './mixLayout.js';
-import { drawVoiceLane, drawMusicLane, drawRuler, drawSfxLane } from './mixerDraw.js';
+import { drawVoiceLane, drawRuler, drawSfxLane } from './mixerDraw.js';
 import { renderMix } from './mixExport.js';
 import { markerOverlay } from './markerOverlay.js';
 import { mixSeconds, clipEndSec } from './mixTimeline.js';
-import { MAX_SFX_CLIP_SECONDS, MAX_SFX_CLIPS, packRows } from './mixSfx.js';
-import { sfxFromPresent, sfxToPresent } from './mixSfxState.js';
-import { MAX_SFX_RETAINED_SECONDS, checkEffectAdd, duplicateRecords, fitMove, groupMoveDelta, loadSfxFile, placeEffects, pruneRetained, round3, sfxFileRejection } from './mixSfxLane.js';
+import { MAX_TOTAL_SECONDS, addClip, updateClip, removeClips, moveClips, duplicateClips, validatePlacement, pruneSources } from './mixClips.js';
 import { edgeCropMove } from './mixEdgeCrop.js';
 import { encodeWav } from './chunkDownload.js';
 import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
@@ -42,7 +41,7 @@ import { alignTimeMap } from './alignMap.js';
 import { buildMixerCues, buildMixerSrt, srtUnavailableReason } from './srt.js';
 import { EDITOR_COLORS } from './editorColors.js';
 import { timeFromX } from './mixerTime.js';
-import { createPlayheadDrag, createTrimDrag, createFadeDrag, createBlockDrag } from './mixerGestures.js';
+import { createPlayheadDrag } from './mixerGestures.js';
 import { normalizeBox, boxExceeded, hitItems, mergeSelection, isInteractiveTarget, boxStyle } from './mixBoxSelect.js';
 import { readMixerPosition, restoreMixerPosition, writeMixerPosition } from './mixPositionStore.js';
 import { arrangeClips, arrangedSeconds, defaultLayout, MAX_ARRANGED_SECONDS } from './mixArrange.js';
@@ -53,7 +52,6 @@ import { fromSavedMix, toSavedMix } from './mixSaveModel.js';
 import { buildV2Record, prepareSave, restoreV2 } from './mixSaveV2.js';
 
 const DRAG_THRESHOLD_PX = 4;
-const DRAG_COMMIT_MS = 100;
 const POSITION_COMMIT_MS = 250;
 
 const signedOffsetText = (seconds) => {
@@ -61,8 +59,39 @@ const signedOffsetText = (seconds) => {
   return (seconds > 0 ? '+' : '') + seconds.toFixed(2) + ' s';
 };
 
-// SFX lane layout constants (shared between render and box-selection)
-const SFX_MAX_ROWS = 2;
+// SFX lane layout constants are gone: every effect is a clip on track 2 or 3
+// and its row is track - 2.
+const round3 = (value) => Math.round(value * 1000) / 1000;
+
+const MUTE_ICON = (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M23 9l-6 6M17 9l6 6" /></svg>
+);
+const UNMUTE_ICON = (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.54 8.46a5 5 0 010 7.07" /></svg>
+);
+
+// One lane header for the Mixer: label, a 24px mute button, the volume slider
+// and its percent, all on one line. The parent owns the value and the handlers;
+// pure presentational.
+function MixerHead({ label, muted = false, volume = 1, onToggleMute, onVolumeChange, volumeDisabled = false, volumeAriaLabel = 'Volume', muteLabel = 'Mute', unmuteLabel = 'Unmute', tools = null }) {
+  return (
+    <div className={'edit-lane-head mixer-lane-head-line'}>
+      <span className="mixer-track-head-name">{label}</span>
+      <button
+        type="button"
+        className={'icon-btn edit-tool mixer-head-mute' + (muted ? ' play-active' : '')}
+        aria-label={muted ? unmuteLabel : muteLabel}
+        aria-pressed={muted}
+        title={muted ? unmuteLabel : muteLabel}
+        onClick={onToggleMute}
+      >{muted ? MUTE_ICON : UNMUTE_ICON}</button>
+      {tools}
+      <div className={'pill-slider mixer-volume' + (muted ? ' mixer-volume-muted' : '')} style={{ '--val': volume / 1.5 }}>
+        <input type="range" min="0" max="1.5" step="0.01" value={volume} disabled={volumeDisabled} onChange={(event) => onVolumeChange && onVolumeChange(Number(event.target.value))} aria-label={volumeAriaLabel} />
+      </div>
+    </div>
+  );
+}
 
 export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlRef, onTransport, volume = 1, headSlot = null, saveFile = null, downloadFormat = 'mp3', sessionRef = null, chunkTexts = null, pushedClips = [], pushedClipsRate = null, projectId = null, pushedClipsScope = null, mixerFullscreenError = '', onToggleMixerFullscreen = null, onVideoAvailabilityChange = null, cutMarkers = { samples: [], rate: 1 }, scopeValue = null, onScopeChange = null }) {
   // A snapshot written by the previous mount's unmount cleanup is the initial
@@ -82,28 +111,19 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       indexes: restoredSnapshot.voice.indexes || null,
     }
     : null;
-  const restoredMusic = restoredSnapshot && restoredSnapshot.music
-    ? { channels: restoredSnapshot.music.channels, sampleRate: restoredSnapshot.music.sampleRate, name: restoredSnapshot.music.name, seconds: restoredSnapshot.music.seconds }
-    : null;
   const [localScope, setLocalScope] = useState(null);
   const scope = scopeValue ?? localScope ?? (restoredSnapshot && restoredSnapshot.scope !== 'all' && restoredSnapshot.scope !== 'ready' ? restoredSnapshot.scope : preferredPart(scopeOptions));
   const applyScope = (value) => { setLocalScope(value); if (onScopeChange) onScopeChange(value); };
   const [voiceText, setVoiceText] = useState(restoredSnapshot && restoredSnapshot.voiceInfo ? formatTime(restoredSnapshot.voiceInfo.total, restoredSnapshot.voiceInfo.rate) : '');
-  const [dragOffset, setDragOffset] = useState(null);
   const [blockOffsets, setBlockOffsets] = useState([]);
   const blockOffsetsRef = useRef([]);
   const clipsSourceRef = useRef(null);
   const clipsDefaultRef = useRef([]);
-  const [snapping, setSnapping] = useState(false);
   const [status, setStatus] = useState('');
   const [statusError, setStatusError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [voiceInfo, setVoiceInfo] = useState(restoredSnapshot ? restoredSnapshot.voiceInfo : null);
-  const [musicInfo, setMusicInfo] = useState(restoredSnapshot ? restoredSnapshot.musicInfo : null);
-  const [musicTrim, setMusicTrim] = useState(restoredSnapshot ? restoredSnapshot.musicTrim : null);
-  const [trimPreview, setTrimPreview] = useState(null);
-  const [fadePreview, setFadePreview] = useState(null);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [redraw, setRedraw] = useState(0);
   const [stageRowWidth, setStageRowWidth] = useState(0);
@@ -128,12 +148,18 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [position, setPosition] = useState(restoredSnapshot ? restoredSnapshot.position : 0);
   const [scrubShowsPlayhead, setScrubShowingPlayhead] = useState(false);
   const [dropActive, setDropActive] = useState(false);
-  const [sfxClips, setSfxClips] = useState(restoredSnapshot ? restoredSnapshot.sfxClips : []);
-  const [sfxSelectedIds, setSfxSelectedIds] = useState([]);
-  const [musicSelected, setMusicSelected] = useState(false);
+  const [clips, setClips] = useState(restoredSnapshot && Array.isArray(restoredSnapshot.clips) ? restoredSnapshot.clips : []);
+  const [tracks, setTracks] = useState(() => {
+    const restored = restoredSnapshot && Array.isArray(restoredSnapshot.tracks) ? restoredSnapshot.tracks : null;
+    if (restored) return restored.filter((entry) => entry && Number.isInteger(entry.track) && entry.track >= 1 && entry.track <= 6).slice(0, 6);
+    return Array.from({ length: 6 }, (_, index) => ({ track: index + 1, volume: 1, mute: false, loop: false, duck: false }));
+  });
+  const [clipSelectedIds, setClipSelectedIds] = useState([]);
+  const [lastClipId, setLastClipId] = useState(null);
   const plainClickRef = useRef(false);
+  const [musicSelected, setMusicSelected] = useState(false);
   const hasSelectionRef = useRef(false);
-  useEffect(() => { hasSelectionRef.current = sfxSelectedIds.length > 0 || musicSelected; }, [sfxSelectedIds, musicSelected]);
+  useEffect(() => { hasSelectionRef.current = clipSelectedIds.length > 0 || musicSelected; }, [clipSelectedIds, musicSelected]);
   const [libraryRendered, setLibraryRendered] = useState(true);
   // True only when the bar or its chevron opened the panel; F opens it without
   // moving focus into the filter, so the next F closes it instead of typing.
@@ -182,9 +208,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [playheadBottom, setPlayheadBottom] = useState(null);
   const [boxRect, setBoxRect] = useState(null);
   const [sfxDropActive, setSfxDropActive] = useState(false);
+  const [trackDropActive, setTrackDropActive] = useState([]);
+  // The track a single clip is being dragged onto while the pointer is down;
+  // null when the pointer is over the clip's own track or outside a lane.
+  const [dragOverTrack, setDragOverTrack] = useState(null);
   const [sfxPreview, setSfxPreview] = useState(null);
-  const [sfxMasterGain, setSfxMasterGain] = useState(restoredSnapshot ? restoredSnapshot.sfxMasterGain : 1);
-  const [sfxDuck, setSfxDuck] = useState(restoredSnapshot ? restoredSnapshot.sfxDuck : false);
   const [voiceOffsets, setVoiceOffsets] = useState(restoredSnapshot && restoredSnapshot.voice ? restoredSnapshot.voice.offsets || null : null);
   const [voiceIndexes, setVoiceIndexes] = useState(restoredSnapshot && restoredSnapshot.voice ? restoredSnapshot.voice.indexes || null : null);
   const [videoUrl, setVideoUrl] = useState(() => restoredSnapshot && restoredSnapshot.videoFile ? URL.createObjectURL(restoredSnapshot.videoFile) : null);
@@ -228,10 +256,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       }, 0);
     };
   }, []);
-  const sfxLastGainRef = useRef(1);
   const voiceLastGainRef = useRef(params.voiceGain || 1);
-  const musicLastGainRef = useRef(params.musicGain || 0.5);
-  const sfxDragRef = useRef(null);
   const boxGestureRef = useRef(null);
   const boxCancelRef = useRef(null);
   const suppressBlockClickRef = useRef(false);
@@ -240,10 +265,23 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const boxLogCountRef = useRef(0);
   const dragDepthRef = useRef(0);
   const sfxDragDepthRef = useRef(0);
-  const sfxBuffersRef = useRef(restoredSnapshot && restoredSnapshot.sfxBuffers ? new Map(restoredSnapshot.sfxBuffers) : new Map());
-  const sfxIdRef = useRef(0);
+  const buffersRef = useRef(restoredSnapshot && restoredSnapshot.buffers ? new Map(restoredSnapshot.buffers) : new Map());
+  const clipSeqRef = useRef(0);
+  const sourceSeqRef = useRef(0);
+  // The music is a track-1 clip like every other clip; its decoded buffer is
+  // keyed by the clip sourceId, and the trim/offset/fades/loop/duck live on
+  // the clip so history, save and restore all see one object.
+  const musicClip = clips.find((clip) => clip.id === 'music' && clip.track === 1) || null;
+  const musicEntry = musicClip ? buffersRef.current.get('music') : null;
+  const musicInfo = musicClip && musicEntry
+    ? { name: musicEntry.name, peaks: musicEntry.peaks, samples: musicEntry.channels[0], total: musicEntry.seconds, rate: musicEntry.rate }
+    : null;
+  const musicTrim = musicClip ? { startSec: musicClip.trimStartSec, endSec: musicClip.trimEndSec } : null;
   const sfxLaneRef = useRef(null);
   const sfxFileRef = useRef(null);
+  const sfxDragRef = useRef(null);
+  const trackLaneRefs = useRef(new Map());
+  const trackFileRefs = useRef(new Map());
   const sfxCanvasRefs = useRef(new Map());
   const voiceRef = useRef(restoredVoice);
   const duckEnvRef = useRef(null);
@@ -261,21 +299,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const videoDuckEnvRef = useRef(null);
   const videoMixAudioRef = useRef(null);
   const combinedDuckRef = useRef(null);
-  const musicRef = useRef(restoredMusic);
-  const musicFileRef = useRef(restoredSnapshot ? restoredSnapshot.musicFile : null);
-  const musicTrimRef = useRef(restoredSnapshot ? restoredSnapshot.musicTrim : null);
   const historyRef = useRef(restoredSnapshot && restoredSnapshot.history ? restoredSnapshot.history : createHistory(null));
   const fileRef = useRef(null);
   const rootRef = useRef(null);
   const voiceCanvasRef = useRef(null);
-  const musicCanvasRef = useRef(null);
   const rulerCanvasRef = useRef(null);
   const timelineRef = useRef(null);
-  const musicLaneRef = useRef(null);
   const dockRef = useRef(null);
   const portraitAppliedRef = useRef('');
   const lanesRef = useRef(null);
-  const autoScopeRef = useRef(null);
   const voiceRequestRef = useRef(0);
   const musicRequestRef = useRef(0);
   const lastGoodScopeRef = useRef('');
@@ -317,15 +349,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const zoomInRef = useRef(null);
   const zoomOutRef = useRef(null);
   // The range tint and its zoom button stop at the bottom edge of the last lane
-  // (VIDEO when a video exists, otherwise MUSIC), not under its controls
-  // row. Measured against the lanes wrap so a taller warning row or a
-  // resized panel cannot push the range lower.
+  // (VIDEO when a video exists, otherwise the last track lane), not under
+  // its controls row. Measured against the lanes wrap so a taller warning row
+  // or a resized panel cannot push the range lower.
   useLayoutEffect(() => {
     const measure = () => {
       const wrap = lanesWrapRef.current;
       const lanes = lanesRef.current;
       const laneTrack = videoUrl ? lanes.lastElementChild : null;
-      const laneEl = videoUrl ? (laneTrack && laneTrack.children[1]) : musicLaneRef.current;
+      const laneEl = videoUrl ? (laneTrack && laneTrack.children[1]) : (lanes.lastElementChild && lanes.lastElementChild.lastElementChild && lanes.lastElementChild.lastElementChild.children[1]);
       if (!wrap || !lanes || !laneEl) return;
       const wrapRect = wrap.getBoundingClientRect();
       const lanesRect = lanes.getBoundingClientRect();
@@ -344,12 +376,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       setDockOffset(timeline ? Math.max(0, Math.round(voiceRect.top - timeline.getBoundingClientRect().top)) : 0);
       if (!videoUrl) {
         setDockHeight(0);
-        const musicLaneEl = musicLaneRef.current;
-        if (timeline && musicLaneEl) {
+        const lastLaneEl = lanes.lastElementChild && lanes.lastElementChild.lastElementChild && lanes.lastElementChild.lastElementChild.children[1];
+        if (timeline && lastLaneEl) {
           const timelineRect = timeline.getBoundingClientRect();
-          const musicRect = musicLaneEl.getBoundingClientRect();
+          const lastRect = lastLaneEl.getBoundingClientRect();
           const stripTop = voiceRect.top - timelineRect.top;
-          const stripHeight = musicRect.bottom - voiceRect.top;
+          const stripHeight = lastRect.bottom - voiceRect.top;
           setVideoStripBox((prev) => (prev && prev.top === stripTop && prev.height === stripHeight ? prev : { top: stripTop, height: stripHeight }));
         }
         setPortraitPanelWidth((prev) => (prev === null ? prev : null));
@@ -418,15 +450,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   }, [videoUrl, onToggleMixerFullscreen]);
 
   const suppressSeekRef = useRef(false);
-  const trimDragSnapshotRef = useRef(null);
-  const fadeDragSnapshotRef = useRef(null);
 
   const statusTimerRef = useRef(null);
-  const clearSelection = () => { setSfxSelectedIds([]); setMusicSelected(false); };
+  const clearSelection = () => { setClipSelectedIds([]); setMusicSelected(false); };
 
-  // Box-select: client-pixel box on the lanes wrap, fresh DOM rects per move.
-  const MUSIC_SELECTION_ID = 'music';
-
+  // Box-select: client-pixel box on the lanes, fresh DOM rects per move.
   const boxItems = () => {
     const root = rootRef.current;
     if (!root) return [];
@@ -437,21 +465,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (!id || !rect || rect.width <= 0 || rect.height <= 0) continue;
       items.push({ id, kind: 'sfx', rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } });
     }
-    const music = root.querySelector('.mixer-music-block');
-    if (music) {
-      const rect = music.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) items.push({ id: MUSIC_SELECTION_ID, kind: 'music', rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } });
-    }
     return items;
   };
 
   const applyBoxHits = (hits, additive) => {
     if (additive) {
-      setSfxSelectedIds((current) => mergeSelection(current, hits.filter((id) => id !== MUSIC_SELECTION_ID), true));
-      setMusicSelected((current) => current || hits.includes(MUSIC_SELECTION_ID));
+      setClipSelectedIds((current) => mergeSelection(current, hits, true));
     } else {
-      setSfxSelectedIds(hits.filter((id) => id !== MUSIC_SELECTION_ID));
-      setMusicSelected(hits.includes(MUSIC_SELECTION_ID));
+      setClipSelectedIds(hits);
     }
   };
 
@@ -460,7 +481,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (target.closest('[data-no-box]')) return true;
     if (target.closest('.statusbar, .drawer, .playerbar')) return true;
     if (target.closest('[draggable="true"]')) return true;
-    if (target.closest('.mixer-sfx-block, .mixer-music-block, .mixer-trim-handle, .mixer-fade-handle, .mixer-fade-strip, .mixer-ruler, .mixer-volume')) return true;
+    if (target.closest('.mixer-sfx-block, .mixer-trim-handle, .mixer-fade-handle, .mixer-fade-strip, .mixer-ruler, .mixer-volume')) return true;
     return isInteractiveTarget(target.tagName, target.getAttribute('role'), {
       contentEditable: target.isContentEditable,
       noBox: Boolean(target.closest('[data-no-box]')),
@@ -507,8 +528,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (boxGestureRef.current || dragRef.current || sfxDragRef.current || panRef.current || midPanRef.current || rangeDragRef.current || rangeHandleDragRef.current) return 'active-drag';
     if (event.shiftKey && target instanceof Element && target.closest('.mixer-lane') && !target.closest('.mixer-ruler')) return 'shift-scrub';
     if (!(target instanceof Element)) return 'other';
-    if (target.closest('.mixer-sfx-block, .mixer-music-block')) return 'block';
-    if (!target.closest('.mixer-sfx-lane')) return 'not-sfx';
+    if (target.closest('.mixer-sfx-block')) return 'block';
+    if (!target.closest('.mixer-lane')) return 'not-sfx';
     if (target.closest('.mixer-trim-handle, .mixer-fade-handle')) return 'handle';
     if (target.closest('.mixer-ruler')) return 'ruler';
     if (target.closest('.mixer-fade-strip, .mixer-volume, .statusbar, .drawer, .playerbar')) return 'panel';
@@ -550,11 +571,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       window.addEventListener('pointercancel', onWindowPointerCancel, true);
     };
 
-    // Clamp the box to the SFX lane: the press was checked there, but the
-    // pointer can leave the lane while the box grows, and a box must never
-    // paint or hit the music lane, the voice lane or the ruler.
-    const clampBoxToSfxLane = (box) => {
-      const lane = sfxLaneRef.current;
+    // Clamp the box to the lanes: the press was checked there, but the
+    // pointer can leave a lane while the box grows, and a box must never
+    // paint or hit outside the lane rows.
+    const clampBoxToLanes = (box) => {
+      const lane = lanesRef.current;
       if (!lane || !box) return box;
       const rect = lane.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return box;
@@ -577,7 +598,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         window.getSelection()?.removeAllRanges();
         boxLog('box: start');
       }
-      const box = clampBoxToSfxLane(normalizeBox({ x0: gesture.startX, y0: gesture.startY, x1: event.clientX, y1: event.clientY }));
+      const box = clampBoxToLanes(normalizeBox({ x0: gesture.startX, y0: gesture.startY, x1: event.clientX, y1: event.clientX }));
       if (!box) return;
       setBoxRect(box);
       applyBoxHits(hitItems(box, boxItems()), gesture.additive);
@@ -593,11 +614,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       document.body.classList.remove('mixer-box-dragging');
       if (gesture.moved) {
         if (commit) {
-          const box = clampBoxToSfxLane(normalizeBox({ x0: gesture.startX, y0: gesture.startY, x1: event.clientX, y1: event.clientY }));
+          const box = clampBoxToLanes(normalizeBox({ x0: gesture.startX, y0: gesture.startY, x1: event.clientX, y1: event.clientY }));
           const hits = box ? hitItems(box, boxItems()) : [];
           if (box) applyBoxHits(hits, gesture.additive);
           if (logEnd) {
-            boxLog(`box: end hits=${hits.length} sfx=${hits.filter((id) => id !== MUSIC_SELECTION_ID).length} music=${hits.includes(MUSIC_SELECTION_ID) ? 1 : 0}`);
+            boxLog(`box: end hits=${hits.length} clips=${hits.length}`);
           }
         }
         suppressNextClick();
@@ -605,9 +626,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         const target = gesture.target;
         if (target && !isIgnoredTarget(target) && hasSelectionRef.current) {
           clearSelection();
-          if (target.closest && target.closest('.mixer-sfx-lane')) plainClickRef.current = true;
+          if (target.closest && target.closest('.mixer-lane')) plainClickRef.current = true;
         }
-        if (logEnd) boxLog('box: end hits=0 sfx=0 music=0');
+        if (logEnd) boxLog('box: end hits=0 clips=0');
       }
       setBoxRect(null);
     };
@@ -662,18 +683,18 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // Selection follows the data: drop ids whose clips are gone, drop music when it is gone, and clear everything when the voice scope changes.
   const lastScopeRef = useRef(scope);
   useEffect(() => {
-    setSfxSelectedIds((current) => {
+    setClipSelectedIds((current) => {
       if (current.length === 0) return current;
-      const kept = current.filter((id) => sfxClips.some((record) => record.id === id));
+      const kept = current.filter((id) => clips.some((clip) => clip.id === id));
       return kept.length === current.length ? current : kept;
     });
     setMusicSelected((current) => (current && musicInfo ? current : false));
     if (lastScopeRef.current !== scope) {
       lastScopeRef.current = scope;
-      setSfxSelectedIds([]);
+      setClipSelectedIds([]);
       setMusicSelected(false);
     }
-  }, [sfxClips, musicInfo, scope]);
+  }, [clips, musicInfo, scope]);
 
   const showStatus = (message, isError) => {
     setStatus(message);
@@ -685,87 +706,50 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
   };
 
-  // The music clip is the full decoded buffer trimmed to [startSec, endSec] and
-  // placed at params.musicStartSec. The engine and the offline render get the
-  // sliced copy; the panel keeps the full buffer in musicRef.
-  const fullMusicSeconds = () => (musicRef.current ? musicRef.current.seconds : 0);
+  // The music is one track-1 clip. Its buffer is the full decoded file; the
+  // clip carries offset, trim, fades, loop and duck, so history, save and
+  // restore all see the same object as every other clip.
   const durationSec = voiceInfo ? voiceInfo.total / voiceInfo.rate : 0;
-  // One bounds pair for every offset clamp: the same numbers clampStartSec uses.
-  const offsetBounds = () => ({ min: -fullMusicSeconds(), max: durationSec });
-  const clampMusicOffset = (seconds) => {
-    const bounds = offsetBounds();
-    return clampStartSec(seconds, bounds.max, -bounds.min);
+  const musicClipNow = () => clips.find((clip) => clip.id === 'music' && clip.track === 1) || null;
+
+  // The history present is just the clips and tracks; the music has no
+  // separate numbers any more. Every history write goes through here so
+  // loading/removing music keeps the other clips.
+  const mixerPresent = (items = clips, trackList = tracks, rangeValue = rangeRef.current) => ({
+    items,
+    tracks: trackList,
+    range: rangeValue ? { inSec: rangeValue.inSec, outSec: rangeValue.outSec } : null,
+  });
+
+  const restoreClips = (records) => {
+    setClips(Array.isArray(records) ? records.map((clip) => ({ ...clip })) : []);
   };
 
-  // The music clip is five numbers: offset, trim start, trim end, fade in, fade
-  // out. Every committed gesture pushes one of these onto the history; drags
-  // only touch the local preview state.
-  const trimStartOf = (trim) => (trim ? trim.startSec : 0);
-
-  const musicClipState = (patch = {}) => {
-    const trim = musicTrimRef.current;
-    return {
-      musicStartSec: patch.musicStartSec !== undefined ? patch.musicStartSec : params.musicStartSec,
-      trimStartSec: patch.trimStartSec !== undefined ? patch.trimStartSec : trimStartOf(trim),
-      trimEndSec: patch.trimEndSec !== undefined
-        ? patch.trimEndSec
-        : (trim ? trim.endSec : fullMusicSeconds()),
-      fadeInSec: patch.fadeInSec !== undefined ? patch.fadeInSec : params.fadeInSec,
-      fadeOutSec: patch.fadeOutSec !== undefined ? patch.fadeOutSec : params.fadeOutSec,
-    };
-  };
-
-  // The history present also carries the effects lane records (plain
-  // numbers only; buffers live in sfxBuffersRef by id). Every history
-  // write goes through here so loading/removing music keeps the effects.
-  const mixerPresent = (clip = musicClipState(), records = sfxClips, rangeValue = rangeRef.current) => ({ ...clip, sfx: sfxToPresent(records), range: rangeValue ? { inSec: rangeValue.inSec, outSec: rangeValue.outSec } : null });
-
-  const restoreSfxClips = (records) => {
-    const restored = sfxFromPresent(records, sfxBuffersRef.current).map((clip) => { const record = { ...clip }; delete record.buffer; return record; });
-    setSfxClips(restored);
-  };
-
-  const pruneSfxBuffers = (records) => {
-    const retained = Array.from(sfxBuffersRef.current.entries()).map(([id, entry]) => ({ id, seconds: entry.seconds }));
-    const dropIds = pruneRetained(retained, records.map((record) => record.id), MAX_SFX_RETAINED_SECONDS);
-    for (const id of dropIds) {
-      sfxBuffersRef.current.delete(id);
+  // Every id in the current and undoable clips keeps its decoded buffer, so
+  // undo/redo never loses audio; the oldest unused source goes first only
+  // past the 900 s decoded budget.
+  const liveClipIds = () => {
+    const ids = new Set(clips.map((clip) => clip.sourceId || clip.id));
+    const history = historyRef.current;
+    if (history) {
+      for (const snapshot of [history.present, ...history.past, ...history.future]) {
+        if (snapshot && Array.isArray(snapshot.items)) snapshot.items.forEach((clip) => ids.add(clip.sourceId || clip.id));
+      }
     }
+    return ids;
   };
 
-  // The params state holds the three gain/offset/fade numbers; the trim lives in
-  // musicTrim. Together they are the five numbers the history stores.
-  const setMusicClip = (clip) => {
-    const trim = clampTrim({
-      startSec: clip.trimStartSec,
-      endSec: clip.trimEndSec,
-      totalSec: fullMusicSeconds(),
-    });
-    musicTrimRef.current = trim;
-    setMusicTrim(trim);
-    setParams(normalizeParams({
-      ...params,
-      musicStartSec: clip.musicStartSec,
-      fadeInSec: clip.fadeInSec,
-      fadeOutSec: clip.fadeOutSec,
-    }));
+  const pruneBuffers = () => {
+    const retained = Array.from(buffersRef.current.entries()).map(([sourceId, entry]) => ({ id: sourceId, seconds: entry.seconds }));
+    const dropIds = pruneSources(retained, liveClipIds(), MAX_TOTAL_SECONDS);
+    for (const id of dropIds) buffersRef.current.delete(id);
   };
 
-  const commitMusicClip = (patch) => {
-    const next = musicClipState(patch);
-    historyRef.current = push(historyRef.current, mixerPresent(next));
-    setHistoryVersion((n) => n + 1);
-    setMusicClip(next);
-  };
-
-  const applyMusicClip = (clip) => {
-    const current = musicTrimRef.current;
-    const trimChanged = !current
-      || current.startSec !== clip.trimStartSec
-      || current.endSec !== clip.trimEndSec;
-    setMusicClip(clip);
-    setHistoryVersion((n) => n + 1);
-    if (trimChanged) reloadMusicEngine();
+  // Undo/redo replace both the clips and the tracks from the present.
+  const applyPresent = (present) => {
+    if (!present) return;
+    if (Array.isArray(present.items)) setClips(present.items.map((clip) => ({ ...clip })));
+    if (Array.isArray(present.tracks)) setTracks(present.tracks.map((entry) => ({ ...entry })));
   };
 
   // Range edits join the same history: the new present is the current
@@ -802,8 +786,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const next = undo(historyRef.current);
     if (next === historyRef.current) return;
     historyRef.current = next;
-    if (next.present && typeof next.present === 'object') applyMusicClip(next.present);
-    restoreSfxClips(next.present && Array.isArray(next.present.sfx) ? next.present.sfx : []);
+    if (next.present) applyPresent(next.present);
     applyRangeFromPresent(next.present);
   };
 
@@ -811,8 +794,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const next = redo(historyRef.current);
     if (next === historyRef.current) return;
     historyRef.current = next;
-    if (next.present && typeof next.present === 'object') applyMusicClip(next.present);
-    restoreSfxClips(next.present && Array.isArray(next.present.sfx) ? next.present.sfx : []);
+    if (next.present) applyPresent(next.present);
     applyRangeFromPresent(next.present);
   };
 
@@ -890,58 +872,32 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return env;
   };
 
-  // Temporary adapter (stage 3 removes it): the current music/sfx state
-  // becomes the six-clip shape the engine and export consume. The music is one
-  // track-1 clip; effects keep their trims, gains, fades, loops and duck and
-  // spread over tracks 2-6. Track volumes carry the old musicGain and
-  // sfxMasterGain, so the rendered output is unchanged.
-  const buildClipItems = () => {
+  // The engine and the offline render consume clips with their decoded
+  // buffers attached. The clip data stays plain (id/sourceId/track/offset/
+  // trim/fades/loop/duck); this is the only place the buffer map is joined
+  // in, and it never synthesizes a music entry.
+  const engineItems = () => {
     if (!voiceInfo) return [];
-    const items = [];
-    const music = musicRef.current;
-    if (music && musicInfo) {
-      const trim = musicTrim || { startSec: 0, endSec: music.seconds };
-      items.push({
-        id: 'music', name: 'Music', sourceId: 'music', track: 1,
-        offsetSec: params.musicStartSec,
-        fullSec: music.seconds,
-        trimStartSec: trim.startSec, trimEndSec: trim.endSec,
-        gain: 1,
-        fadeInSec: params.fadeInSec, fadeOutSec: params.fadeOutSec,
-        loop: params.loop, duck: params.duck,
-        channels: music.channels, rate: musicInfo.rate,
-        duckEnv: params.duck ? getCombinedDuckEnv() : null,
-      });
-    }
-    const fxDuck = sfxDuck ? getCombinedDuckEnv() : null;
-    sfxClips.forEach((record, index) => {
-      const entry = sfxBuffersRef.current.get(record.id);
-      if (!entry) return;
-      const duck = Boolean(sfxDuck || record.duck);
-      items.push({
-        id: record.id, name: record.name, sourceId: record.sourceId || record.id,
-        track: 2 + (index % 5),
-        offsetSec: record.offsetSec,
+    const combinedDuck = getCombinedDuckEnv();
+    return clips.map((clip) => {
+      const entry = buffersRef.current.get(clip.sourceId || clip.id);
+      if (!entry) return null;
+      return {
+        id: clip.id, name: clip.name, sourceId: clip.sourceId || clip.id,
+        track: clip.track,
+        offsetSec: clip.offsetSec,
         fullSec: entry.seconds,
-        trimStartSec: record.trimStartSec, trimEndSec: record.trimEndSec,
-        gain: record.gain,
-        fadeInSec: record.fadeInSec, fadeOutSec: record.fadeOutSec,
-        loop: record.loop, duck,
+        trimStartSec: clip.trimStartSec, trimEndSec: clip.trimEndSec,
+        gain: clip.gain,
+        fadeInSec: clip.fadeInSec, fadeOutSec: clip.fadeOutSec,
+        loop: clip.loop, duck: clip.duck,
         channels: entry.channels, rate: entry.rate,
-        duckEnv: duck ? fxDuck : null,
-      });
-    });
-    return items;
+        duckEnv: clip.duck ? combinedDuck : null,
+      };
+    }).filter(Boolean);
   };
 
-  const buildClipTracks = () => [
-    { track: 1, volume: params.musicGain, mute: false },
-    { track: 2, volume: sfxMasterGain, mute: false },
-    { track: 3, volume: sfxMasterGain, mute: false },
-    { track: 4, volume: sfxMasterGain, mute: false },
-    { track: 5, volume: sfxMasterGain, mute: false },
-    { track: 6, volume: sfxMasterGain, mute: false },
-  ];
+  const engineTracks = () => tracks;
 
   // The video element's audio is routed through its own context so the video
   // duck can follow the engine clock without recreating the graph on music
@@ -1026,8 +982,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
     const format = mixFormat;
     const mime = format === 'wav' ? 'audio/wav' : 'audio/mpeg';
-    const music = musicRef.current;
-    const musicBase = music ? String(music.name || '').replace(/\.[^.]*$/, '') : 'voice';
+    const musicClip = clips.find((clip) => clip.id === 'music' && clip.track === 1) || null;
+    const musicBase = musicClip ? String(musicClip.name || '').replace(/\.[^.]*$/, '') : 'voice';
     const activeRange = range ? normalizeRange(range, mixSec) : null;
     const fileName = uniqueNames([musicBase])[0] + '-mix' + rangeSuffix(activeRange) + '.' + format;
     const voiceSec = voice.samples.length / voiceInfo.rate;
@@ -1052,8 +1008,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         const totalSec = activeRange ? Math.max(voiceSec, activeRange.outSec) : voiceSec;
         const rendered = renderMix({
           voice: voice.samples,
-          items: buildClipItems(),
-          tracks: buildClipTracks(),
+          items: engineItems(),
+          tracks: engineTracks(),
           rate: voiceInfo.rate,
           params,
           videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null,
@@ -1090,13 +1046,45 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
 
   // Called for every new music buffer: loaded, replaced, re-decoded or removed.
-  const resetMusicTrim = (music) => {
-    const full = music ? { startSec: 0, endSec: music.seconds } : null;
-    musicTrimRef.current = full;
-    setMusicTrim(full);
-    setTrimPreview(null);
-    historyRef.current = createHistory(full ? mixerPresent() : null);
-    setHistoryVersion((n) => n + 1);
+  // The music is the track-1 clip; this stores its buffer and resets the clip
+  // to the new full length, keeping the old offset/fades/loop/duck when there
+  // was a music clip before.
+  const resetMusicTrim = (music, file) => {
+    if (!music) {
+      const result = removeClips(clips, ['music']);
+      if (result.list.length !== clips.length) {
+        buffersRef.current.delete('music');
+        commitClips(result.list);
+      }
+      return;
+    }
+    const existing = musicClipNow();
+    const base = existing || {
+      id: 'music', name: music.name, sourceId: 'music', track: 1,
+      offsetSec: 0, fullSec: music.seconds, trimStartSec: 0, trimEndSec: music.seconds,
+      gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false,
+    };
+    const clip = {
+      ...base,
+      id: 'music', name: music.name, sourceId: 'music', track: 1,
+      offsetSec: base.offsetSec || 0,
+      fullSec: music.seconds,
+      trimStartSec: 0, trimEndSec: music.seconds,
+      fadeInSec: base.fadeInSec || 0, fadeOutSec: base.fadeOutSec || 0,
+      loop: Boolean(base.loop), duck: Boolean(base.duck),
+    };
+    buffersRef.current.set('music', {
+      name: music.name, file,
+      channels: music.channels, rate: music.sampleRate,
+      seconds: music.seconds, peaks: buildPeaks(music.channels[0]),
+    });
+    const result = existing ? updateClip(clips, 'music', clip, durationSec) : addClip(clips, clip, durationSec, file ? file.size : 0);
+    if (result.error) {
+      showStatus(result.error, true);
+      logEvent('Mixer music rejected: ' + result.error);
+      return;
+    }
+    commitClips(result.list);
   };
 
   // Rebuilds the engine with the current slice, pausing first when playing.
@@ -1123,51 +1111,32 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       lastGoodScopeRef.current = scopeId;
       setVoiceOffsets(v.offsets || null);
       setVoiceIndexes(v.indexes || null);
-      let music = musicRef.current;
-      if (music && music.sampleRate !== v.rate && musicFileRef.current) {
-        try {
-          const file = musicFileRef.current;
-          const reason = musicFileRejection(file.name, file.size);
-          if (reason) throw new Error(reason);
-          music = await loadMusicFile({
-            name: file.name,
-            size: file.size,
-            readBytes: async () => file.arrayBuffer(),
-            decode: decodeAudio,
-            rate: v.rate,
-          });
-          if (request !== voiceRequestRef.current) return;
-          musicRef.current = music;
-          resetMusicTrim(music);
-        } catch (e) {
-          if (request !== voiceRequestRef.current) return;
-          music = null;
-          musicRef.current = null;
-          resetMusicTrim(null);
-          showStatus('Music could not be used with this voice: ' + e.message, true);
-          logEvent('Mixer music failed: ' + e.message);
-        }
-      }
-      if (previousRate !== null && previousRate !== v.rate && sfxClips.length > 0) {
+      if (previousRate !== null && previousRate !== v.rate && clips.length > 0) {
         const failures = [];
         const kept = [];
-        for (const record of sfxClips) {
-          const entry = sfxBuffersRef.current.get(record.id);
-          if (!entry || !entry.file) { kept.push(record); continue; }
+        for (const clip of clips) {
+          const entry = buffersRef.current.get(clip.sourceId || clip.id);
+          if (!entry || !entry.file) { kept.push(clip); continue; }
           try {
-            const loaded = await loadSfxFile(entry.file, v.rate, { readBytes: async () => entry.file.arrayBuffer(), decode: decodeAudio });
+            const loaded = await loadMusicFile({
+              name: entry.name,
+              size: entry.file.size,
+              readBytes: async () => entry.file.arrayBuffer(),
+              decode: decodeAudio,
+              rate: v.rate,
+            });
             if (request !== voiceRequestRef.current) return;
-            sfxBuffersRef.current.set(record.id, { name: loaded.name, file: entry.file, channels: loaded.channels, rate: loaded.sampleRate, seconds: loaded.seconds, peaks: buildPeaks(loaded.channels[0]) });
-            kept.push(record);
+            buffersRef.current.set(clip.sourceId || clip.id, { name: loaded.name, file: entry.file, channels: loaded.channels, rate: loaded.sampleRate, seconds: loaded.seconds, peaks: buildPeaks(loaded.channels[0]) });
+            kept.push(clip);
           } catch (e) {
             if (request !== voiceRequestRef.current) return;
-            const reason = 'Effect "' + record.name + '" could not be decoded at the new sample rate: ' + e.message;
+            const reason = 'Clip "' + clip.name + '" could not be decoded at the new sample rate: ' + e.message;
             failures.push(reason);
             logEvent('Mixer effect failed: ' + reason);
           }
         }
         if (failures.length > 0) {
-          setSfxClips(kept);
+          setClips(kept);
           showStatus(failures.join('\n'), true);
         }
       }
@@ -1226,17 +1195,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         rate: voiceRef.current.rate,
       });
       if (request !== musicRequestRef.current) return;
-      musicRef.current = music;
-      musicFileRef.current = file;
-      resetMusicTrim(music);
+      resetMusicTrim(music, file);
       pendingSeekRef.current = wasPlaying ? position : 0;
-      setMusicInfo({
-        name: music.name,
-        peaks: buildPeaks(music.channels[0]),
-        samples: music.channels[0],
-        total: music.channels[0].length,
-        rate: music.sampleRate,
-      });
       showStatus('', false);
       logEvent('Mixer music loaded: ' + music.name);
     } catch (e) {
@@ -1246,21 +1206,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     } finally {
       if (request === musicRequestRef.current) setBusy(false);
     }
-  };
-
-  const removeMusic = () => {
-    musicRequestRef.current += 1;
-    const wasPlaying = playing;
-    if (wasPlaying && engineRef.current) engineRef.current.pause();
-    setPlaying(false);
-    musicRef.current = null;
-    musicFileRef.current = null;
-    resetMusicTrim(null);
-    pendingSeekRef.current = wasPlaying ? position : 0;
-    setMusicInfo(null);
-    setParams((prev) => normalizeParams({ ...prev, musicStartSec: 0 }));
-    showStatus('', false);
-    logEvent('Mixer music removed');
   };
 
   const onMusicChosen = (file) => {
@@ -1505,18 +1450,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
   const resetVideoOffset = () => setVideoOffset(0);
 
-  // Clicking the empty music lane opens the OS file picker. Without a voice
-  // the picker never opens and the exact reason is shown instead.
-  const openMusicPicker = () => {
-    if (!voiceInfo) {
-      const wait = busy ? 'Loading voice...' : 'Load a voice first.';
-      showStatus(wait, true);
-      logEvent('Mixer music rejected: ' + wait);
-      return;
-    }
-    fileRef.current?.click();
-  };
-
   const isFileDrag = (event) => Array.from(event.dataTransfer.types || []).includes('Files');
 
   // The dock is the replace target: one video file replaces the video through
@@ -1607,70 +1540,154 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
   };
 
-  // Effects lane add path: files load one by one; a failure shows its exact
+  // Effects add path: files load one by one; a failure shows its exact
   // reason and the other files still load. One history push after the loop.
-  // Multiple files are placed end-to-end via placeEffects (multi-drop).
-  const applyEffectFiles = async (files) => {
+  // Multiple files are placed end-to-end on tracks 2 and 3 by mixClips.addClip,
+  // which is the only place the limits and placement rules live.
+  const placeEffectFiles = (list, incoming, startSec, voiceLength) => {
+    let cursor = Math.max(0, startSec);
+    let placed = list;
+    const added = [];
+    for (const item of incoming) {
+      let hit = null;
+      for (const track of [2, 3]) {
+        let candidate = cursor;
+        for (let attempt = 0; attempt < 500; attempt += 1) {
+          const result = addClip(placed, {
+            name: item.name, sourceId: '', track, offsetSec: candidate,
+            fullSec: item.seconds, trimStartSec: 0, trimEndSec: item.seconds,
+            gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false,
+          }, voiceLength, item.size);
+          if (!result.error) { hit = result; break; }
+          const blockers = placed.filter((clip) => clip.track === track
+            && clip.offsetSec < candidate + item.seconds
+            && candidate < clip.offsetSec + (clip.loop ? 0 : clip.trimEndSec - clip.trimStartSec));
+          if (blockers.length === 0) break;
+          const next = Math.max(...blockers.map((clip) => clip.offsetSec + (clip.loop ? 0 : clip.trimEndSec - clip.trimStartSec)));
+          if (next <= candidate) break;
+          candidate = next;
+        }
+        if (hit) break;
+      }
+      if (!hit) return { error: 'No room for "' + item.name + '" on tracks 2 and 3.' };
+      placed = hit.list;
+      const clip = placed[placed.length - 1];
+      added.push(clip);
+      cursor = clip.offsetSec + Math.max(clip.trimEndSec - clip.trimStartSec, 0);
+    }
+    return { list: placed, added };
+  };
+
+  // Add any audio file to one track at one offset. This is the only place
+  // new clips are created from a drop/library, so every placement rule and
+  // limit is the clip module's.
+  const addFilesToTrack = async (track, files, atSec = position) => {
     const fileList = files || [];
     if (fileList.length === 0) return;
     if (!voiceRef.current) {
       const wait = busy ? 'Loading voice...' : 'Load a voice first.';
       showStatus(wait, true);
-      logEvent('Mixer effect rejected: ' + wait);
+      logEvent('Mixer clip rejected: ' + wait);
       return;
     }
     const failures = [];
-    const fail = (reason) => {
-      failures.push(reason);
-      logEvent('Mixer effect rejected: ' + reason);
-    };
-    let current = sfxClips.slice();
-    const clipsToPlace = [];
-    let added = 0;
+    const incoming = [];
     for (const file of fileList) {
-      const rejection = sfxFileRejection(file);
-      if (rejection) { fail(rejection); continue; }
-      let loaded;
+      const reason = musicFileRejection(file.name, file.size);
+      if (reason) { failures.push(reason); continue; }
       try {
-        loaded = await loadSfxFile(file, voiceRef.current.rate, { readBytes: async () => file.arrayBuffer(), decode: decodeAudio });
-      } catch (e) { fail(e.message); continue; }
-      const reason = checkEffectAdd({ records: current, name: file.name, seconds: loaded.seconds });
-      if (reason) { fail(reason); continue; }
-      sfxIdRef.current += 1;
-      const id = 'sfx-' + sfxIdRef.current;
-      sfxBuffersRef.current.set(id, { name: loaded.name, file, channels: loaded.channels, rate: loaded.sampleRate, seconds: loaded.seconds, peaks: buildPeaks(loaded.channels[0]) });
-      clipsToPlace.push({ id, name: loaded.name, seconds: loaded.seconds });
-      current = [...current, { id, name: loaded.name, seconds: loaded.seconds, offsetSec: 0, trimStartSec: 0, trimEndSec: loaded.seconds, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false }];
-      added += 1;
+        const loaded = await loadMusicFile({
+          name: file.name,
+          size: file.size,
+          readBytes: async () => file.arrayBuffer(),
+          decode: decodeAudio,
+          rate: voiceRef.current.rate,
+        });
+        incoming.push({ name: loaded.name, size: file.size, seconds: loaded.seconds, channels: loaded.channels, rate: loaded.sampleRate, file });
+      } catch (e) { failures.push(e.message); }
     }
-    if (clipsToPlace.length > 0) {
-      const offsets = placeEffects({ records: sfxClips, clips: clipsToPlace.map(c => ({ seconds: c.seconds, loop: false })), startSec: position, durationSec: mixSec });
-      clipsToPlace.forEach((clip, i) => {
-        const idx = current.findIndex(r => r.id === clip.id);
-        if (idx >= 0) current[idx].offsetSec = offsets[i];
+    if (incoming.length === 0) {
+      if (failures.length > 0) showStatus(failures.join('\n'), true);
+      return;
+    }
+    let list = clips;
+    let last = null;
+    for (const item of incoming) {
+      clipSeqRef.current += 1;
+      sourceSeqRef.current += 1;
+      const result = addClip(list, {
+        id: '', name: item.name, sourceId: 'src-' + sourceSeqRef.current,
+        track, offsetSec: atSec, fullSec: item.seconds,
+        trimStartSec: 0, trimEndSec: item.seconds,
+        gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false,
+      }, durationSec, item.file.size);
+      if (result.error) { failures.push(result.error); continue; }
+      list = result.list;
+      last = result.list[result.list.length - 1];
+      buffersRef.current.set(last.sourceId, {
+        name: item.name, file: item.file, channels: item.channels,
+        rate: item.rate, seconds: item.seconds, peaks: buildPeaks(item.channels[0]),
       });
-      setSfxSelectedIds([clipsToPlace[clipsToPlace.length - 1].id]);
-      setMusicSelected(false);
     }
-    if (failures.length > 0) {
-      showStatus(failures.join('\n'), true);
+    if (!last) {
+      if (failures.length > 0) showStatus(failures.join('\n'), true);
+      return;
     }
-    if (added > 0) {
-      setSfxClips(current);
-      historyRef.current = push(historyRef.current, mixerPresent(undefined, current));
-      setHistoryVersion((n) => n + 1);
-      pruneSfxBuffers(current);
+    setClips(list);
+    setClipSelectedIds([last.id]);
+    setMusicSelected(false);
+    historyRef.current = push(historyRef.current, mixerPresent(list, tracks, rangeRef.current));
+    setHistoryVersion((n) => n + 1);
+    pruneBuffers();
+    if (failures.length > 0) showStatus(failures.join('\n'), true);
+  };
+
+  const applyEffectFiles = (files) => addFilesToTrack(2, files, position);
+
+  const firstTrackWithRoom = () => {
+    for (const track of tracks) {
+      const at = position;
+      const free = clips.every((clip) => clip.track !== track.track
+        || !(clip.offsetSec < at && at < clip.offsetSec + Math.max(clip.trimEndSec - clip.trimStartSec, 0)));
+      if (free) return track.track;
     }
+    return tracks[0].track;
+  };
+
+  const onTrackDrop = (track, event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const files = Array.from(event.dataTransfer?.files || []);
+    if (files.length > 0) addFilesToTrack(track, files, position);
+  };
+
+  const onTrackDragEnter = (event) => {
+    event.preventDefault();
+    setTrackDropActive((current) => current.includes(event.currentTarget.dataset.track) ? current : [...current, Number(event.currentTarget.dataset.track)]);
+  };
+
+  const onTrackDragLeave = (event) => {
+    setTrackDropActive((current) => current.filter((n) => n !== Number(event.currentTarget.dataset.track)));
+  };
+
+  const openPickerForTrack = (track) => {
+    if (!voiceInfo) {
+      const wait = busy ? 'Loading voice...' : 'Load a voice first.';
+      showStatus(wait, true);
+      return;
+    }
+    trackFileRefs.current.get(track)?.click();
   };
 
   const removeSfxByIds = (ids) => {
     if (!ids || ids.length === 0) return;
-    const next = sfxClips.filter((record) => !ids.includes(record.id));
-    if (next.length === sfxClips.length) return;
-    setSfxClips(next);
-    setSfxSelectedIds((current) => current.filter((id) => !ids.includes(id)));
-    historyRef.current = push(historyRef.current, mixerPresent(undefined, next));
+    const result = removeClips(clips, ids);
+    if (result.list.length === clips.length) return;
+    setClips(result.list);
+    setClipSelectedIds((current) => current.filter((id) => !ids.includes(id)));
+    historyRef.current = push(historyRef.current, mixerPresent(result.list, tracks, rangeRef.current));
     setHistoryVersion((n) => n + 1);
+    pruneBuffers();
   };
 
   // Clicking the empty effects lane opens the OS picker, exactly like the
@@ -1686,27 +1703,27 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     sfxFileRef.current?.click();
   };
 
-  const removeAllSfx = () => {
-    if (sfxClips.length === 0) return;
-    setSfxClips([]);
-    setSfxSelectedIds([]);
-    historyRef.current = push(historyRef.current, mixerPresent(undefined, []));
-    setHistoryVersion((n) => n + 1);
-    logEvent('Mixer effects removed');
-  };
-
   // Per-clip editing. Drags live in sfxPreview (never in sfxClips, so the
   // engine effect cannot fire mid-drag) and commit once on pointerup.
-  const sfxRecordNow = (record) => (sfxPreview && sfxPreview.id === record.id ? { ...record, ...sfxPreview } : record);
+  const sfxRecordNow = (clip) => (sfxPreview && sfxPreview.id === clip.id ? { ...clip, ...sfxPreview } : clip);
 
-  const commitSfx = (nextRecords) => {
-    const records = sfxToPresent(nextRecords);
-    setSfxClips(records);
-    historyRef.current = push(historyRef.current, mixerPresent(undefined, records));
+  const commitClips = (nextClips) => {
+    setClips(nextClips);
+    historyRef.current = push(historyRef.current, mixerPresent(nextClips, tracks, rangeRef.current));
     setHistoryVersion((n) => n + 1);
   };
 
-  const commitSfxRecord = (id, patch) => commitSfx(sfxClips.map((record) => (record.id === id ? { ...record, ...patch } : record)));
+  const commitClipRecord = (id, patch) => {
+    const result = updateClip(clips, id, patch, durationSec);
+    if (result.error) {
+      showStatus(result.error, true);
+      logEvent('Mixer clip rejected: ' + result.error);
+      return false;
+    }
+    commitClips(result.list);
+    pruneBuffers();
+    return true;
+  };
 
   const sfxLanePxPerSec = () => {
     const lane = sfxLaneRef.current;
@@ -1729,37 +1746,50 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return () => observer.disconnect();
   }, []);
 
-  const onSfxBlockDown = (event, record) => {
+  const groupDelta = (ids, deltaSec) => {
+    const offsets = ids.map((id) => { const found = clips.find((clip) => clip.id === id); return found ? found.offsetSec : 0; });
+    if (offsets.length === 0) return 0;
+    return round3(Math.max(deltaSec, -Math.min(...offsets)));
+  };
+
+  const candidateIsValid = (candidate, ids) => ids.every((id) => {
+    const clip = candidate.find((entry) => entry.id === id);
+    return Boolean(clip) && validatePlacement(candidate, clip, durationSec).ok;
+  });
+
+  const lanePxPerSec = (lane) => (lane ? lane.clientWidth / viewSec().spanSec : sfxLanePxPerSec());
+
+  const onSfxBlockDown = (event, clip, lane) => {
     if (event.button !== 0) return;
     if (sfxDragRef.current) return;
-    const lanePps = sfxLanePxPerSec();
+    const lanePps = lanePxPerSec(lane);
     if (lanePps <= 0) return;
-    const inSelection = sfxSelectedIds.includes(record.id);
+    const inSelection = clipSelectedIds.includes(clip.id);
     if (event.altKey) {
-      if (!inSelection) setSfxSelectedIds([record.id]);
+      if (!inSelection) setClipSelectedIds([clip.id]);
       event.currentTarget.setPointerCapture(event.pointerId);
       sfxDragRef.current = {
-        kind: 'dup', id: record.id, pointerId: event.pointerId, startX: event.clientX,
-        pxPerSec0: lanePps, offsetSec0: record.offsetSec,
-        ids: inSelection ? sfxSelectedIds : [record.id], altKey: true, moved: false,
+        kind: 'dup', id: clip.id, pointerId: event.pointerId, startX: event.clientX,
+        pxPerSec0: lanePps, offsetSec0: clip.offsetSec,
+        ids: inSelection ? clipSelectedIds : [clip.id], altKey: true, moved: false, lane,
       };
       return;
     }
-    if (inSelection && sfxSelectedIds.length > 1) {
-      const offsets = Object.fromEntries(sfxSelectedIds.map((id) => {
-        const found = sfxClips.find((r) => r.id === id);
+    if (inSelection && clipSelectedIds.length > 1) {
+      const offsets = Object.fromEntries(clipSelectedIds.map((id) => {
+        const found = clips.find((clip) => clip.id === id);
         return [id, found ? found.offsetSec : 0];
       }));
       event.currentTarget.setPointerCapture(event.pointerId);
       sfxDragRef.current = {
-        kind: 'block', id: record.id, pointerId: event.pointerId, startX: event.clientX,
-        pxPerSec0: lanePps, offsetSec0: record.offsetSec,
-        ids: sfxSelectedIds, offsets, moved: false,
+        kind: 'block', id: clip.id, pointerId: event.pointerId, startX: event.clientX,
+        pxPerSec0: lanePps, offsetSec0: clip.offsetSec,
+        ids: clipSelectedIds, offsets, moved: false, lane,
       };
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
-    sfxDragRef.current = { kind: 'block', id: record.id, pointerId: event.pointerId, startX: event.clientX, pxPerSec0: lanePps, offsetSec0: record.offsetSec, clipSec: Math.max(record.trimEndSec - record.trimStartSec, 0), moved: false };
+    sfxDragRef.current = { kind: 'block', id: clip.id, pointerId: event.pointerId, startX: event.clientX, pxPerSec0: lanePps, offsetSec0: clip.offsetSec, clipSec: Math.max(clip.trimEndSec - clip.trimStartSec, 0), moved: false, lane, targetTrack: clip.track };
   };
 
   const onSfxBlockMove = (event) => {
@@ -1775,22 +1805,38 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       return;
     }
     if (drag.kind !== 'block') return;
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    const laneEl = under && under.closest ? under.closest('[data-track]') : null;
+    const target = laneEl ? Number(laneEl.dataset.track) : null;
+    let dragOver = null;
+    if (Number.isInteger(target) && target >= 1 && target <= 6) {
+      drag.targetTrack = target;
+      dragOver = target;
+    }
     if (drag.ids && drag.ids.length > 1) {
-      const delta = groupMoveDelta({ records: sfxClips, ids: drag.ids, deltaSec: raw - drag.offsetSec0 });
+      const delta = groupDelta(drag.ids, raw - drag.offsetSec0);
       const deltas = {};
       for (const id of drag.ids) deltas[id] = delta * drag.pxPerSec0;
-      setSfxPreview({ kind: 'block', deltas });
+      const candidate = clips.map((clip) => drag.ids.includes(clip.id)
+        ? { ...clip, offsetSec: Math.max(0, round3((drag.offsets[clip.id] ?? clip.offsetSec) + delta)) }
+        : clip);
+      setSfxPreview({ kind: 'block', deltas, danger: !candidateIsValid(candidate, drag.ids) });
       return;
     }
-    // Use edgeCropMove for drag-out crop (left edge)
-    const record = sfxClips.find((r) => r.id === drag.id);
+    // Use edgeCropMove for drag-out crop (left edge). The placement check runs
+    // against the target track so the danger flag matches where the clip lands.
+    const record = clips.find((clip) => clip.id === drag.id);
+    setDragOverTrack(dragOver === record.track ? null : dragOver);
     const crop = edgeCropMove({ offset0: drag.offsetSec0, trimStart0: record?.trimStartSec || 0, trimEnd0: record?.trimEndSec || 0, dSec: raw - drag.offsetSec0, minTrim: MIN_TRIM_SECONDS });
-    const croppedOffset = crop.offsetSec;
-    // Check if the move would exceed 2 rows using fitMove
-    const fit = fitMove({ records: sfxClips, id: drag.id, offsetSec: croppedOffset, durationSec: mixSec });
-    const previewOffset = fit.ok ? croppedOffset : drag.offsetSec0;
-    const showDanger = !fit.ok;
-    setSfxPreview({ id: drag.id, offsetSec: previewOffset, danger: showDanger });
+    const placed = { ...record, offsetSec: crop.offsetSec, trimStartSec: crop.trimStartSec, track: drag.targetTrack };
+    const candidate = clips.map((clip) => clip.id === drag.id ? placed : clip);
+    const check = validatePlacement(candidate, placed, mixSec);
+    setSfxPreview({
+      id: drag.id,
+      offsetSec: check.ok ? crop.offsetSec : drag.offsetSec0,
+      trimStartSec: check.ok ? crop.trimStartSec : record?.trimStartSec,
+      danger: !check.ok,
+    });
   };
 
   const onSfxBlockUp = (event) => {
@@ -1798,6 +1844,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (!drag || drag.pointerId !== event.pointerId) return;
     sfxDragRef.current = null;
     setSfxPreview(null);
+    setDragOverTrack(null);
     const box = event.currentTarget;
     if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
     if (drag.moved) suppressBlockClickRef.current = true;
@@ -1806,61 +1853,52 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       const raw = drag.offsetSec0 + pxToSec(event.clientX - drag.startX, drag.pxPerSec0);
       if (!Number.isFinite(raw)) return;
       const delta = Math.max(0, round3(raw - drag.offsetSec0));
-      const newIds = drag.ids.map(() => {
-        sfxIdRef.current += 1;
-        return 'sfx-' + sfxIdRef.current;
-      });
-      const copies = duplicateRecords({ records: sfxClips, ids: drag.ids, deltaSec: delta, newIds });
-      const candidate = [...sfxClips, ...copies];
-      const limitReason = 'Effects limit reached (' + MAX_SFX_CLIPS + ').';
-      if (candidate.length > MAX_SFX_CLIPS) {
-        showStatus(limitReason, true);
+      const result = duplicateClips(clips, drag.ids, delta, durationSec);
+      if (result.error) {
+        showStatus(result.error, true);
+        logEvent('Mixer duplicate rejected: ' + result.error);
         return;
       }
-      const { rowCount } = packRows(candidate);
-      if (rowCount > SFX_MAX_ROWS) {
-        showStatus('Only 2 effect rows fit. Move it to a free place.', true);
-        return;
-      }
-      const reason = checkEffectAdd({ records: candidate, name: copies[0]?.name, seconds: 0 });
-      if (reason) {
-        showStatus(reason, true);
-        return;
-      }
-      for (let index = 0; index < drag.ids.length; index += 1) {
-        const entry = sfxBuffersRef.current.get(drag.ids[index]);
-        if (entry) sfxBuffersRef.current.set(copies[index].id, entry);
-      }
-      commitSfx(candidate);
-      setSfxSelectedIds(copies.map((copy) => copy.id));
+      const added = result.list.filter((clip) => !clips.some((old) => old.id === clip.id));
+      setClips(result.list);
+      setClipSelectedIds(added.map((clip) => clip.id));
       setMusicSelected(false);
-      pruneSfxBuffers(candidate);
+      historyRef.current = push(historyRef.current, mixerPresent(result.list, tracks, rangeRef.current));
+      setHistoryVersion((n) => n + 1);
+      pruneBuffers();
       return;
     }
     if (drag.kind !== 'block') return;
     if (drag.ids && drag.ids.length > 1) {
       const raw = drag.offsetSec0 + pxToSec(event.clientX - drag.startX, drag.pxPerSec0);
       if (!Number.isFinite(raw)) return;
-      const delta = groupMoveDelta({ records: sfxClips, ids: drag.ids, deltaSec: raw - drag.offsetSec0 });
-      const candidate = sfxClips.map((record) => drag.ids.includes(record.id)
-        ? { ...record, offsetSec: Math.max(0, round3((drag.offsets[record.id] ?? record.offsetSec) + delta)) }
-        : record);
-      const { rowCount } = packRows(candidate);
-      if (rowCount > SFX_MAX_ROWS) {
-        showStatus('Only 2 effect rows fit. Move it to a free place.', true);
+      const delta = groupDelta(drag.ids, raw - drag.offsetSec0);
+      const result = moveClips(clips, drag.ids, delta, durationSec);
+      if (result.error) {
+        showStatus(result.error, true);
+        logEvent('Mixer move rejected: ' + result.error);
         return;
       }
-      commitSfx(candidate);
+      setClips(result.list);
+      historyRef.current = push(historyRef.current, mixerPresent(result.list, tracks, rangeRef.current));
+      setHistoryVersion((n) => n + 1);
+      pruneBuffers();
       return;
     }
     const raw = drag.offsetSec0 + pxToSec(event.clientX - drag.startX, drag.pxPerSec0);
     if (!Number.isFinite(raw)) return;
-    const record = sfxClips.find((r) => r.id === drag.id);
+    const record = clips.find((clip) => clip.id === drag.id);
     const crop = edgeCropMove({ offset0: drag.offsetSec0, trimStart0: record?.trimStartSec || 0, trimEnd0: record?.trimEndSec || 0, dSec: raw - drag.offsetSec0, minTrim: MIN_TRIM_SECONDS });
-    const croppedOffset = crop.offsetSec;
-    const fit = fitMove({ records: sfxClips, id: drag.id, offsetSec: croppedOffset, durationSec: mixSec });
-    if (!fit.ok) return;
-    commitSfxRecord(drag.id, { offsetSec: fit.offsetSec, trimStartSec: crop.trimStartSec });
+    const candidate = clips.map((clip) => clip.id === drag.id
+      ? { ...clip, offsetSec: crop.offsetSec, trimStartSec: crop.trimStartSec }
+      : clip);
+    const check = validatePlacement(candidate, candidate.find((clip) => clip.id === drag.id), mixSec);
+    if (!check.ok) {
+      showStatus(check.reason, true);
+      logEvent('Mixer move rejected: ' + check.reason);
+      return;
+    }
+    commitClipRecord(drag.id, { offsetSec: crop.offsetSec, trimStartSec: crop.trimStartSec, track: drag.targetTrack || record?.track });
   };
 
   const onSfxBlockCancel = (event) => {
@@ -1868,21 +1906,22 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (!drag || (drag.kind !== 'block' && drag.kind !== 'dup') || drag.pointerId !== event.pointerId) return;
     sfxDragRef.current = null;
     setSfxPreview(null);
+    setDragOverTrack(null);
     const box = event.currentTarget;
     if (box.hasPointerCapture(event.pointerId)) box.releasePointerCapture(event.pointerId);
   };
 
-  const onSfxTrimDown = (side, id) => (event) => {
+  const onSfxTrimDown = (side, id, lane) => (event) => {
     if (event.button !== 0) return;
     event.stopPropagation();
     event.preventDefault();
-    const record = sfxClips.find((r) => r.id === id);
+    const record = clips.find((clip) => clip.id === id);
     if (!record) return;
-    const lanePps = sfxLanePxPerSec();
+    const lanePps = lanePxPerSec(lane);
     if (lanePps <= 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    const entry = sfxBuffersRef.current.get(id);
-    sfxDragRef.current = { kind: side === 'left' ? 'trim-start' : 'trim-end', side, id, pointerId: event.pointerId, startX: event.clientX, pxPerSec0: lanePps, startSec0: record.trimStartSec, endSec0: record.trimEndSec, offsetSec0: record.offsetSec, fullSec: entry ? entry.seconds : record.trimEndSec, clipSec: Math.max(record.trimEndSec - record.trimStartSec, 0), moved: false };
+    const entry = buffersRef.current.get(record.sourceId);
+    sfxDragRef.current = { kind: side === 'left' ? 'trim-start' : 'trim-end', side, id, pointerId: event.pointerId, startX: event.clientX, pxPerSec0: lanePps, lane, startSec0: record.trimStartSec, endSec0: record.trimEndSec, offsetSec0: record.offsetSec, fullSec: entry ? entry.seconds : record.trimEndSec, clipSec: Math.max(record.trimEndSec - record.trimStartSec, 0), moved: false };
   };
 
   const sfxTrimPreviewFor = (drag, dSec) => (drag.side === 'left'
@@ -1910,10 +1949,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (!drag.moved) return;
     const preview = sfxTrimPreviewFor(drag, pxToSec(event.clientX - drag.startX, drag.pxPerSec0));
     const nextTrim = clampTrim({ startSec: preview.startSec, endSec: preview.endSec, totalSec: drag.fullSec });
-    const record = sfxClips.find((r) => r.id === drag.id);
+    const record = clips.find((clip) => clip.id === drag.id);
     if (!record) return;
     if (nextTrim.startSec === record.trimStartSec && nextTrim.endSec === record.trimEndSec && preview.offsetSec === record.offsetSec) return;
-    commitSfxRecord(drag.id, drag.side === 'left'
+    commitClipRecord(drag.id, drag.side === 'left'
       ? { trimStartSec: nextTrim.startSec, trimEndSec: nextTrim.endSec, offsetSec: preview.offsetSec }
       : { trimStartSec: nextTrim.startSec, trimEndSec: nextTrim.endSec });
   };
@@ -1930,27 +1969,27 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const onSfxTrimDoubleClick = (side, id) => (event) => {
     event.stopPropagation();
     event.preventDefault();
-    const record = sfxClips.find((r) => r.id === id);
+    const record = clips.find((clip) => clip.id === id);
     if (!record) return;
-    const entry = sfxBuffersRef.current.get(id);
+    const entry = buffersRef.current.get(record.sourceId);
     const fullSec = entry ? entry.seconds : record.trimEndSec;
     const next = side === 'left'
       ? clampTrim({ startSec: 0, endSec: record.trimEndSec, totalSec: fullSec })
       : clampTrim({ startSec: record.trimStartSec, endSec: fullSec, totalSec: fullSec });
     if (next.startSec === record.trimStartSec && next.endSec === record.trimEndSec) return;
-    commitSfxRecord(id, { trimStartSec: next.startSec, trimEndSec: next.endSec });
+    commitClipRecord(id, { trimStartSec: next.startSec, trimEndSec: next.endSec });
   };
 
-  const onSfxFadeDown = (side, id) => (event) => {
+  const onSfxFadeDown = (side, id, lane) => (event) => {
     if (event.button !== 0) return;
     event.stopPropagation();
     event.preventDefault();
-    const record = sfxClips.find((r) => r.id === id);
+    const record = clips.find((clip) => clip.id === id);
     if (!record) return;
-    const lanePps = sfxLanePxPerSec();
+    const lanePps = lanePxPerSec(lane);
     if (lanePps <= 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    sfxDragRef.current = { kind: side === 'in' ? 'fade-in' : 'fade-out', edge: side, id, pointerId: event.pointerId, startX: event.clientX, pxPerSec0: lanePps, fadeSec0: side === 'in' ? record.fadeInSec : record.fadeOutSec, otherFadeSec: side === 'in' ? record.fadeOutSec : record.fadeInSec, clipSec: Math.max(record.trimEndSec - record.trimStartSec, 0), moved: false };
+    sfxDragRef.current = { kind: side === 'in' ? 'fade-in' : 'fade-out', edge: side, id, pointerId: event.pointerId, startX: event.clientX, pxPerSec0: lanePps, lane, fadeSec0: side === 'in' ? record.fadeInSec : record.fadeOutSec, otherFadeSec: side === 'in' ? record.fadeOutSec : record.fadeInSec, clipSec: Math.max(record.trimEndSec - record.trimStartSec, 0), moved: false };
   };
 
   const onSfxFadeMove = (event) => {
@@ -1973,10 +2012,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (drag.moved) suppressBlockClickRef.current = true;
     if (!drag.moved) return;
     const value = fadeDrag({ edge: drag.edge, fadeSec0: drag.fadeSec0, dSec: pxToSec(event.clientX - drag.startX, drag.pxPerSec0), clipSec: drag.clipSec, otherFadeSec: drag.otherFadeSec });
-    const record = sfxClips.find((r) => r.id === drag.id);
+    const record = clips.find((clip) => clip.id === drag.id);
     if (!record) return;
-    if (drag.edge === 'in' && value !== record.fadeInSec) commitSfxRecord(drag.id, { fadeInSec: value });
-    if (drag.edge === 'out' && value !== record.fadeOutSec) commitSfxRecord(drag.id, { fadeOutSec: value });
+    if (drag.edge === 'in' && value !== record.fadeInSec) commitClipRecord(drag.id, { fadeInSec: value });
+    if (drag.edge === 'out' && value !== record.fadeOutSec) commitClipRecord(drag.id, { fadeOutSec: value });
   };
 
   const onSfxFadeCancel = (event) => {
@@ -1991,10 +2030,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const onSfxFadeDoubleClick = (side, id) => (event) => {
     event.stopPropagation();
     event.preventDefault();
-    const record = sfxClips.find((r) => r.id === id);
+    const record = clips.find((clip) => clip.id === id);
     if (!record) return;
-    if (side === 'in' && record.fadeInSec !== 0) commitSfxRecord(id, { fadeInSec: 0 });
-    if (side === 'out' && record.fadeOutSec !== 0) commitSfxRecord(id, { fadeOutSec: 0 });
+    if (side === 'in' && record.fadeInSec !== 0) commitClipRecord(id, { fadeInSec: 0 });
+    if (side === 'out' && record.fadeOutSec !== 0) commitClipRecord(id, { fadeOutSec: 0 });
   };
 
   const onSfxDragEnter = (event) => {
@@ -2073,32 +2112,36 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       // Delete / Backspace / X: every selected effect in one push, then the music through the existing Remove music handler (which resets history).
       if (event.key !== 'Delete' && event.key !== 'Backspace' && event.key !== 'x' && event.key !== 'X') return;
       event.preventDefault();
-      if (sfxSelectedIds.length > 0) {
-        removeSfxByIds(sfxSelectedIds);
-        logEvent('Mixer ' + sfxSelectedIds.length + ' sound effect(s) removed');
-      }
-      if (musicSelected) {
-        setMusicSelected(false);
-        removeMusic();
+      if (clipSelectedIds.length > 0) {
+        removeSfxByIds(clipSelectedIds);
+        logEvent('Mixer ' + clipSelectedIds.length + ' clip(s) removed');
       }
     };
     window.addEventListener('keydown', onMixerKeyDown);
     return () => window.removeEventListener('keydown', onMixerKeyDown);
-  }, [sfxClips, sfxSelectedIds, musicSelected, voiceInfo]);
+  }, [clips, clipSelectedIds, musicSelected, voiceInfo]);
 
-  // Open: select the first scope and load it, once. scopeOptions can be empty on
-  // the first render (no chunk ready yet), so re-check on every change until it fills.
+  // Open: select the first ready scope and load it. The latch remembers the
+  // ready set it last tried, not a permanent flag: when the voice is not ready
+  // yet (or a restored snapshot has no voice) the load retries as soon as that
+  // set changes, instead of staying silent for the rest of the session.
+  const readySig = scopeOptions
+    .filter((option) => option.state === 'ready' || option.value === 'clips')
+    .map((option) => option.value)
+    .join('|');
+  const attemptedScopeRef = useRef(null);
   useEffect(() => {
-    if (restoredSnapshot) return undefined;
-    if (autoScopeRef.current !== null) return undefined;
-    const valid = scope && scope !== 'all' && scope !== 'ready' && scopeOptions.some((option) => option.value === scope);
-    const first = valid ? scope : preferredPart(scopeOptions);
+    if (restoredSnapshot && restoredSnapshot.voiceInfo) return undefined;
+    if (!readySig) return undefined;
+    if (attemptedScopeRef.current === readySig) return undefined;
+    const onScope = scopeOptions.find((option) => option.value === scope && (option.state === 'ready' || option.value === 'clips'));
+    const first = onScope ? scope : preferredPart(scopeOptions);
     if (!first) return undefined;
-    autoScopeRef.current = first;
-    applyScope(first);
+    attemptedScopeRef.current = readySig;
+    if (scope !== first) applyScope(first);
     loadVoiceInto(first);
     return undefined;
-  }, [scopeOptions]);
+  }, [readySig, scope, scopeOptions, restoredSnapshot, voiceInfo]);
 
   // If the selected scope disappears from scopeOptions, unload the voice.
   useEffect(() => {
@@ -2238,12 +2281,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const engine = engineRef.current;
     if (!engine || !voiceInfo) return;
     try {
-      engine.setClips(buildClipItems(), buildClipTracks());
+      engine.setClips(engineItems(), engineTracks());
     } catch (e) {
       showStatus(e.message, true);
       logEvent('Mixer clips failed: ' + e.message);
     }
-  }, [sfxClips, voiceInfo, musicInfo, redraw, params, sfxMasterGain, sfxDuck]);
+  }, [clips, tracks, voiceInfo, redraw]);
 
   // Playhead and readout follow getPosition on a requestAnimationFrame loop.
   // The DOM is painted every frame through refs (the playhead-drag painting);
@@ -2352,19 +2395,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   // Mixer timeline length = longest lane (voice, music, sfx), capped at 660s.
   // Computed from committed values only (not drag preview), so timeline doesn't jump while dragging.
-  const musicEndSec = musicInfo && params.musicStartSec >= 0 && !params.loop
-    ? clipEndSec({ offsetSec: params.musicStartSec, trimmedSec: musicInfo.total / musicInfo.rate, loop: false })
-    : 0;
-  const sfxEndsSec = sfxClips.map((record) => {
-    const eff = sfxRecordNow(record);
-    if (eff.loop) return 0;
-    return clipEndSec({ offsetSec: eff.offsetSec, trimmedSec: eff.trimEndSec - eff.trimStartSec, loop: false });
-  });
+  const clipEndsSec = clips.map((clip) => clip.loop
+    ? 0
+    : clipEndSec({ offsetSec: clip.offsetSec, trimmedSec: clip.trimEndSec - clip.trimStartSec, loop: false }));
   const videoEndSec = videoUrl && videoDuration > 0 ? videoOffset + videoDuration : 0;
   // The video is another timeline lane: mixSeconds only needs the lane ends,
   // so the video end joins the same list. The export below uses this same mixSec.
-  const laneEndsSec = videoEndSec > 0 ? [...sfxEndsSec, videoEndSec] : sfxEndsSec;
-  const mixSec = mixSeconds({ voiceSec: durationSec, musicEndSec, sfxEndsSec: laneEndsSec });
+  const laneEndsSec = videoEndSec > 0 ? [...clipEndsSec, videoEndSec] : clipEndsSec;
+  const mixSec = mixSeconds({ voiceSec: durationSec, musicEndSec: 0, sfxEndsSec: laneEndsSec });
   const videoPxPerSec = () => {
     const lane = videoLaneRef.current;
     const rect = lane ? lane.getBoundingClientRect() : null;
@@ -2505,14 +2543,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // liveRef is reassigned every render, so it holds the last committed state.
   const liveRef = useRef(null);
   const liveVoice = voiceRef.current ? { samples: voiceRef.current.samples, rate: voiceRef.current.rate, offsets: voiceOffsets, indexes: voiceIndexes } : null;
-  const liveMusic = musicRef.current ? { channels: musicRef.current.channels, sampleRate: musicRef.current.sampleRate, name: musicRef.current.name, seconds: musicRef.current.seconds } : null;
   liveRef.current = {
-    scope, voiceInfo, musicInfo, musicTrim, params, history: historyRef.current,
-    sfxClips, sfxBuffers: sfxBuffersRef.current,
+    scope, voiceInfo, params, history: historyRef.current,
+    clips, buffers: buffersRef.current,
+    tracks,
     voice: liveVoice,
-    music: liveMusic,
-    musicFile: musicFileRef.current, range, loopPlay, mixView,
-    sfxMasterGain, sfxDuck,
+    range, loopPlay, mixView,
     videoFile: videoFileRef.current, videoName, videoDuration, videoOffset, videoMuted, videoVolume, videoAudioRemoved,
     position,
     blockOffsets,
@@ -2602,16 +2638,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return () => cancelAnimationFrame(raf);
   }, [playing, voiceInfo, mixSec]);
 
-  // The trim and offset the strip shows: preview while a handle drags, else the
-  // committed clip. A left-trim preview moves the offset with its start; a
-  // strip drag previews through dragOffset (an absolute offset).
-  const musicTrimNow = () => trimPreview || musicTrim || { startSec: 0, endSec: fullMusicSeconds() };
-  const musicOffsetNow = () => {
-    if (trimPreview && musicTrim) return params.musicStartSec + (trimPreview.startSec - musicTrim.startSec);
-    if (dragOffset !== null) return dragOffset;
-    return params.musicStartSec;
-  };
-
   // Draw both lanes like ClipEditor draws its waveform canvas.
   useEffect(() => {
     const root = rootRef.current;
@@ -2635,18 +2661,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (ctx) drawVoiceLane(ctx, { deviceWidth, deviceHeight, info: voiceInfo, viewStart: view.start, viewSpan: view.span, accent, line, panel });
     }
 
-    // Music: only the cropped clip's peaks, inside its block on the timeline.
-    const musicCanvas = musicCanvasRef.current;
-    if (musicCanvas) {
-      const css = musicCanvas.getBoundingClientRect();
-      const deviceWidth = Math.max(1, Math.round(css.width * dpr));
-      const deviceHeight = Math.max(1, Math.round(css.height * dpr));
-      musicCanvas.width = deviceWidth;
-      musicCanvas.height = deviceHeight;
-      const ctx = musicCanvas.getContext('2d');
-      if (ctx) drawMusicLane(ctx, { deviceWidth, deviceHeight, info: musicInfo, trim: musicTrimNow(), offsetSec: musicOffsetNow() - viewSec().startSec, viewStartSec: viewSec().startSec, viewSpanSec: viewSec().spanSec, accent, line, panel });
-    }
-
     // Ruler: ticks and m:ss labels across the lane width, like the editor ruler.
     const ruler = rulerCanvasRef.current;
     if (ruler && voiceInfo && mixSec > 0) {
@@ -2658,7 +2672,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       const ctx = ruler.getContext('2d');
       if (ctx) drawRuler(ctx, { deviceWidth, deviceHeight, viewStartSec: viewSec().startSec, viewSpanSec: viewSec().spanSec, line, muted });
     }
-  }, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);
+  }, [voiceInfo, musicClip, redraw, mixSec, mixSamples, mixView]);
 
   // Draw each effects block's own canvas from its committed trim peaks.
   useEffect(() => {
@@ -2668,10 +2682,10 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const line = EDITOR_COLORS.frame;
     const panel = EDITOR_COLORS.surface;
     const dpr = window.devicePixelRatio || 1;
-    for (const record of sfxClips) {
+    for (const record of clips) {
       const canvas = sfxCanvasRefs.current.get(record.id);
       if (!canvas) continue;
-      const entry = sfxBuffersRef.current.get(record.id);
+      const entry = buffersRef.current.get(record.sourceId || record.id);
       const deviceWidth = Math.max(1, Math.round(canvas.clientWidth * dpr));
       const deviceHeight = Math.max(1, Math.round(canvas.clientHeight * dpr));
       canvas.width = deviceWidth;
@@ -2680,34 +2694,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       if (!ctx) continue;
       drawSfxLane(ctx, { deviceWidth, deviceHeight, entry, record, accent, line, panel });
     }
-  }, [sfxClips, voiceInfo, mixView, mixSamples, redraw]);
-
-  const applyOffset = (seconds) => {
-    commitMusicClip({ musicStartSec: clampMusicOffset(seconds) });
-  };
-
-  // The drawn music block: the cropped clip placed at its offset on the
-  // timeline box, via clipLayout (left edge is the offset, never the trim start).
-  const musicBlock = () => {
-    const total = fullMusicSeconds();
-    if (!musicInfo || total <= 0) return null;
-    const trim = musicTrimNow();
-    const layout = clipLayout({
-      offsetSec: musicOffsetNow() - viewSec().startSec,
-      startSec: trim.startSec,
-      endSec: trim.endSec,
-      durationSec: viewSec().spanSec,
-    });
-    const fadeIn = fadePreview ? fadePreview.fadeInSec : params.fadeInSec;
-    const fadeOut = fadePreview ? fadePreview.fadeOutSec : params.fadeOutSec;
-    if (layout.widthPct <= 0 || layout.leftPct >= 100 || layout.leftPct + layout.widthPct <= 0) return null;
-    return {
-      left: layout.leftPct,
-      width: layout.widthPct,
-      fadeIn: layout.lengthSec > 0 ? Math.min(fadeIn / layout.lengthSec, 1) * 100 : 0,
-      fadeOut: layout.lengthSec > 0 ? Math.min(fadeOut / layout.lengthSec, 1) * 100 : 0,
-    };
-  };
+  }, [clips, voiceInfo, mixView, mixSamples, redraw]);
 
   // Pure function to compute SFX block geometry for box selection.
   // Uses committed values only (not drag preview).
@@ -2721,58 +2708,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return { left: layout.leftPct, width: layout.widthPct, clipSec: Math.max(record.trimEndSec - record.trimStartSec, 0) };
   };
 
-  // Music fade drag lives in src/mixerGestures.js so it can be tested
-  // without the component; the double-click reset below stays here.
-  const { onFadeHandleDown, onFadeHandleMove, onFadeHandleUp, onFadeHandleCancel } = createFadeDrag({
-    fadeDragSnapshotRef, dragRef, musicLaneRef, musicInfo, musicTrim, params,
-    fullMusicSeconds, pxPerSec, setFadePreview, setDragOffset, setSnapping,
-    commitMusicClip,
-  });
+  
 
-  const onFadeHandleDoubleClick = (side) => (event) => {
-    if (!musicInfo) return;
-    event.stopPropagation();
-    event.preventDefault();
-    setFadePreview(null);
-    commitMusicClip(side === 'in' ? { fadeInSec: 0 } : { fadeOutSec: 0 });
-  };
-
-  // Music trim drag lives in src/mixerGestures.js so it can be tested
-  // without the component; the double-click reset below stays here.
-  const { onTrimHandleDown, onTrimHandleMove, onTrimHandleUp, onTrimHandleCancel } = createTrimDrag({
-    trimDragSnapshotRef, dragRef, musicLaneRef, musicInfo, musicTrim, params,
-    durationSec, fullMusicSeconds, offsetBounds, pxPerSec, setTrimPreview,
-    setDragOffset, setSnapping, commitMusicClip, reloadMusicEngine,
-  });
-
-  const onTrimHandleDoubleClick = (side) => (event) => {
-    if (!musicInfo) return;
-    event.stopPropagation();
-    event.preventDefault();
-    const total = fullMusicSeconds();
-    const base = musicTrim || { startSec: 0, endSec: total };
-    const next = side === 'left'
-      ? clampTrim({ startSec: 0, endSec: base.endSec, totalSec: total })
-      : clampTrim({ startSec: base.startSec, endSec: total, totalSec: total });
-    setTrimPreview(null);
-    commitMusicClip({ trimStartSec: next.startSec, trimEndSec: next.endSec });
-    reloadMusicEngine();
-  };
-
-  const onMusicSeek = (event) => {
-    const rect = laneBox();
-    if (!rect) return;
-    const at = timeFromX(event.clientX, rect.left, rect.width, viewSec().startSec, viewSec().spanSec);
-    try {
-      engineRef.current?.seek(at);
-      setPosition(at);
-    } catch (e) {
-      showStatus(e.message, true);
-      logEvent('Mixer seek failed: ' + e.message);
-    }
-  };
-
-  const onPanDown = (event, fromMusic = false) => {
+  const onPanDown = (event) => {
     if (event.button !== 0 || !voiceInfo || dragRef.current || panRef.current) return;
     const box = event.currentTarget;
     const rect = box.getBoundingClientRect();
@@ -2784,7 +2722,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       width: rect.width,
       view: mixViewRef.current || fullView(mixSamples),
       moved: false,
-      fromMusic: Boolean(fromMusic),
     };
   };
 
@@ -2807,10 +2744,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       box.releasePointerCapture(event.pointerId);
     }
     if (pan.moved) {
-      if (!pan.fromMusic) suppressSeekRef.current = true;
+      suppressSeekRef.current = true;
       return;
     }
-    if (pan.fromMusic && musicInfo) onMusicSeek(event);
   };
 
   const onPanCancel = (event) => {
@@ -3100,7 +3036,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const isScrubTarget = (target) => {
     if (!(target instanceof Element)) return false;
     if (target.closest('.mixer-ruler')) return false;
-    if (target.closest('.mixer-track-controls, .mixer-range-handle, .mixer-trim-handle, .mixer-fade-handle, .mixer-fade-strip, .mixer-sfx-block, .mixer-music-block, button, input, select, textarea, [role="slider"]')) return false;
+    if (target.closest('.mixer-track-controls, .mixer-range-handle, .mixer-trim-handle, .mixer-fade-handle, .mixer-fade-strip, .mixer-sfx-block, button, input, select, textarea, [role="slider"]')) return false;
     return true;
   };
 
@@ -3199,27 +3135,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (voiceInfo) setMixView(fullView(mixSamples));
   };
 
-  // Music block drag lives in src/mixerGestures.js so it can be tested
-  // without the component; the double-click reset below stays here.
-  const { onMusicPointerDown, onMusicPointerMove, onMusicPointerUp, onMusicPointerCancel } = createBlockDrag({
-    dragRef, musicInfo, params, musicBlock, musicTrimNow, pxPerSec,
-    setDragOffset, setSnapping, setTrimPreview, commitMusicClip, onMusicSeek,
-    DRAG_THRESHOLD_PX, DRAG_COMMIT_MS,
-  });
-
-  const onMusicDoubleClick = (event) => {
-    if (dragRef.current) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const blockNow = musicInfo ? musicBlock() : null;
-    const fx = rect.width > 0 ? ((event.clientX - rect.left) / rect.width) * 100 : -1;
-    const insideBlock = Boolean(blockNow) && fx >= blockNow.left && fx <= blockNow.left + blockNow.width;
-    if (insideBlock) {
-      applyOffset(0);
-      return;
-    }
-    showFullView();
-  };
-
   const seekAt = (event) => {
     if (playheadDragRef.current && playheadDragRef.current.settled) {
       playheadDragRef.current = null;
@@ -3281,12 +3196,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }
   };
 
-  const pct = (value) => Math.round(value * 100) + '%';
-  const musicHint = 'Click or drop a music file (' + MUSIC_EXTENSIONS.join(', ')
-    + '; up to ' + Math.round(MAX_MUSIC_BYTES / (1024 * 1024)) + ' MB and '
-    + formatTime(MAX_MUSIC_SECONDS * 1000, 1000).slice(0, -4) + ')';
-  const sfxHint = 'Click or drop sound effects here (' + MUSIC_EXTENSIONS.join(' ')
-    + ', up to ' + MAX_SFX_CLIP_SECONDS + ' s each, ' + MAX_SFX_CLIPS + ' clips)';
   const viewNow = viewSec();
   const playheadVisible = Boolean(voiceInfo) && (scrubShowsPlayhead || (position >= viewNow.startSec && position <= viewNow.startSec + viewNow.spanSec));
   const playheadLeft = secToX(position, 100) + '%';
@@ -3306,16 +3215,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
   zoomInRef.current = onZoomInClick;
   zoomOutRef.current = onZoomOutClick;
-  const musicBlockNow = musicBlock();
-  // Music fade handles are block-relative, not lane-relative, so they stay on
-  // the clip when it is narrower than the lane. The left clamp keeps the 12px
-  // square inside the clip: the clip clips its overflow, and the handle is
-  // centred on the fade edge with a -6px margin.
-  const fadeInHandlePct = musicBlockNow ? (musicBlockNow.width * musicBlockNow.fadeIn) / 100 : 0;
-  const fadeOutHandlePct = musicBlockNow ? musicBlockNow.width - (musicBlockNow.width * musicBlockNow.fadeOut) / 100 : 0;
-  const fadeDragSide = fadePreview && dragRef.current && dragRef.current.kind === 'fade' ? dragRef.current.side : null;
-  const fadeInLabelMs = fadePreview ? Math.round(fadePreview.fadeInSec * 10000) / 10 : 0;
-  const fadeOutLabelMs = fadePreview ? Math.round(fadePreview.fadeOutSec * 10000) / 10 : 0;
 
   blockOffsetsRef.current = blockOffsets;
 
@@ -3355,14 +3254,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
 
   const buildSavedRecord = () => {
     const files = {};
-    if (musicFileRef.current) files.music = musicFileRef.current;
-    for (const item of buildClipItems()) {
-      if (item.id === 'music') continue;
-      const entry = sfxBuffersRef.current.get(item.id);
-      if (entry && entry.file) files[item.sourceId || item.id] = entry.file;
+    for (const clip of clips) {
+      const sourceId = clip.sourceId || clip.id;
+      const entry = buffersRef.current.get(sourceId);
+      if (entry && entry.file) files[sourceId] = entry.file;
     }
     return buildV2Record(
-      { ...takeSnapshot(liveRef.current), items: buildClipItems(), tracks: buildClipTracks() },
+      { ...takeSnapshot(liveRef.current), items: clips, tracks },
       files,
     );
   };
@@ -3410,8 +3308,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       saveMixNow();
     }, 800);
     return undefined;
-  }, [scope, voiceInfo, musicInfo, musicTrim, params, sfxClips, range, loopPlay,
-    mixView, sfxMasterGain, sfxDuck, videoName, videoDuration, videoOffset, videoMuted,
+  }, [scope, voiceInfo, musicInfo, musicTrim, params, clips, range, loopPlay,
+    mixView, videoName, videoDuration, videoOffset, videoMuted,
     videoVolume, videoAudioRemoved, position, blockOffsets, historyVersion, projectId]);
 
   useEffect(() => () => {
@@ -3527,45 +3425,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       setBlockOffsets(values.blockOffsets.filter((n) => typeof n === 'number' && Number.isFinite(n)).slice(0, count));
     }
     setLoopPlay(Boolean(values.loopPlay));
-    setSfxMasterGain(Number.isFinite(values.sfxMasterGain) ? values.sfxMasterGain : 1);
-    setSfxDuck(Boolean(values.sfxDuck));
-    if (saved.musicFile && saved.musicFile.size > 0) {
-      try {
-        const music = await loadMusicFile({
-          name: saved.musicFile.name || 'saved music',
-          size: saved.musicFile.size,
-          readBytes: async () => saved.musicFile.arrayBuffer(),
-          decode: decodeAudio,
-          rate,
-        });
-        musicRef.current = music;
-        musicFileRef.current = saved.musicFile;
-        resetMusicTrim(music);
-        if (values.musicTrim && Number.isFinite(values.musicTrim.startSec) && Number.isFinite(values.musicTrim.endSec)) {
-          const trim = {
-            startSec: Math.min(Math.max(0, values.musicTrim.startSec), music.seconds),
-            endSec: Math.min(Math.max(0, values.musicTrim.endSec), music.seconds),
-          };
-          if (trim.endSec > trim.startSec) {
-            musicTrimRef.current = trim;
-            setMusicTrim(trim);
-          }
-        }
-        setMusicInfo({ name: music.name, peaks: buildPeaks(music.channels[0]), samples: music.channels[0], total: music.channels[0].length, rate: music.sampleRate });
-        logEvent('Mixer restored music: ' + music.name);
-      } catch (e) {
-        const msg = e && e.message ? e.message : 'error';
-        showStatus(msg, true);
-        logEvent('Mixer restore music failed: ' + msg);
-      }
-    }
+    setTracks(Array.isArray(values.tracks) ? values.tracks.map((entry) => ({ ...entry })) : []);
+    const items = Array.isArray(values.items) ? values.items : [];
+    const restoredClips = [];
+    let missing = 0;
     if (saved.files && Object.keys(saved.files).length > 0) {
-      const items = Array.isArray(values.items) ? values.items : [];
-      const restoredEffects = [];
       for (const item of items) {
-        if (item.id === 'music') continue;
-        const file = saved.files[item.sourceId || item.id];
-        if (!file) continue;
+        const sourceId = item.sourceId || item.id;
+        const file = saved.files[sourceId];
+        if (!file) { missing += 1; continue; }
         try {
           const loaded = await loadMusicFile({
             name: file.name || 'sound effect',
@@ -3574,28 +3442,31 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             decode: decodeAudio,
             rate,
           });
-          sfxBuffersRef.current.set(item.id, {
+          buffersRef.current.set(sourceId, {
             name: loaded.name, file,
             channels: loaded.channels, rate: loaded.sampleRate,
             seconds: loaded.seconds, peaks: buildPeaks(loaded.channels[0]),
           });
-          restoredEffects.push({
-            id: item.id, name: item.name || 'Sound effect',
-            sourceId: item.sourceId || item.id,
-            offsetSec: item.offsetSec,
+          restoredClips.push({
+            id: item.id, name: item.name || 'Sound effect', sourceId,
+            track: item.track, offsetSec: item.offsetSec,
             trimStartSec: item.trimStartSec, trimEndSec: item.trimEndSec,
             gain: item.gain, fadeInSec: item.fadeInSec, fadeOutSec: item.fadeOutSec,
             loop: item.loop, duck: item.duck,
           });
         } catch (e) {
-          logEvent('Mixer restore effect failed: ' + (e && e.message ? e.message : 'error'));
+          missing += 1;
+          logEvent('Mixer restore clip failed: ' + (e && e.message ? e.message : 'error'));
         }
       }
-      if (restoredEffects.length > 0) setSfxClips(restoredEffects);
     }
-    if ((saved.hadVideo || saved.hadEffects) && !videoFileRef.current && sfxClips.length === 0) {
-      showStatus('Video and sound effects were not saved. Choose them again.', false);
-      logEvent('Mixer: video and sound effects were not saved');
+    setClips(restoredClips);
+    if (missing > 0) {
+      const reason = saved.format === 1
+        ? 'Video and sound effects were not saved. Choose them again.'
+        : 'The audio for these clips is not available. Choose the files again.';
+      showStatus(reason, true);
+      logEvent('Mixer restore missing: ' + missing);
     }
     return true;
   };
@@ -3621,7 +3492,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const samples = arrangeClips({ samples: clipsSourceRef.current, rate: pushedClipsRate || (voiceRef.current ? voiceRef.current.rate : 1), clips: layout, totalSec: seconds });
     voiceRef.current = { samples, rate: pushedClipsRate || (voiceRef.current ? voiceRef.current.rate : 1), offsets: null, indexes: null };
     setVoiceInfo({ peaks: buildPeaks(samples), samples, total: samples.length, rate: pushedClipsRate || (voiceRef.current ? voiceRef.current.rate : 1) });
-    historyRef.current = push(historyRef.current, { ...mixerPresent(musicClipState(), sfxClips, rangeRef.current), blockOffsets: next });
+    historyRef.current = push(historyRef.current, mixerPresent(clips, tracks, rangeRef.current));
     setHistoryVersion((n) => n + 1);
   };
 
@@ -3643,6 +3514,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       };
     });
   }, [pushedClips, blockOffsets, mixSec]);
+
+  const toolbarClip = clips.find((clip) => clip.id === lastClipId) || null;
+  const toolbarPlan = toolbarClip ? buildClipPlan({ items: clips, tracks, voiceLength: durationSec, mixDurationSec: mixSec }) : null;
 
   return (
     <div className="mixer-panel-shell">
@@ -3679,22 +3553,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                     </div>
                     <div className="mixer-lanes" ref={lanesRef} style={{'--mixer-lane-count': 3 + (videoUrl ? 1 : 0)}}>
                       <div className={'mixer-track-row' + (params.voiceGain === 0 ? ' mixer-track-muted' : '')}>
-                        <LaneHeader
+                        <MixerHead
                           label="VOICE"
-                          length={voiceText}
                           muted={params.voiceGain === 0}
-                          onToggleMute={() => { if (params.voiceGain === 0) setParams((prev) => normalizeParams({ ...prev, voiceGain: voiceLastGainRef.current })); else { voiceLastGainRef.current = params.voiceGain; setParams((prev) => normalizeParams({ ...prev, voiceGain: 0 })); } }}
-                          muteLabel="Mute voice"
-                          unmuteLabel="Unmute voice"
-                          muteIcon={<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>}
-                          unmuteIcon={<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}
                           volume={params.voiceGain === 0 ? voiceLastGainRef.current : params.voiceGain}
+                          onToggleMute={() => { if (params.voiceGain === 0) setParams((prev) => normalizeParams({ ...prev, voiceGain: voiceLastGainRef.current })); else { voiceLastGainRef.current = params.voiceGain; setParams((prev) => normalizeParams({ ...prev, voiceGain: 0 })); } }}
                           onVolumeChange={(value) => { if (value > 0) voiceLastGainRef.current = value; setParams((prev) => normalizeParams({ ...prev, voiceGain: value })); }}
-                          volumeMin={0}
-                          volumeMax={1.5}
                           volumeDisabled={params.voiceGain === 0}
                           volumeAriaLabel="Voice volume"
-                          volumePercent={pct}
+                          muteLabel="Mute voice"
+                          unmuteLabel="Unmute voice"
                         />
                         <div className="mixer-lane" onClick={seekAt} onDoubleClick={showFullView}>
                           <canvas className="mixer-lane-canvas" ref={voiceCanvasRef} />
@@ -3710,265 +3578,145 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                           {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
                         </div>
                       </div>
-                      <div className={'mixer-track-row mixer-sfx-track' + (sfxMasterGain === 0 ? ' mixer-track-muted' : '')}>
-                        <div className={'mixer-track-head edit-lane-head' + (sfxClips.length === 0 ? ' is-short' : '')}>
-                          <span className="mixer-track-head-name">SFX</span>
-                          <div className="mixer-head-row">
-                            <button
-                              type="button"
-                              className={'icon-btn edit-tool' + (sfxMasterGain === 0 ? ' play-active' : '')}
-                              aria-label={sfxMasterGain === 0 ? 'Unmute SFX' : 'Mute SFX'}
-                              aria-pressed={sfxMasterGain === 0}
-                              title={sfxMasterGain === 0 ? 'Unmute SFX' : 'Mute SFX'}
-                              onClick={() => { if (sfxMasterGain === 0) setSfxMasterGain(sfxLastGainRef.current || 1); else { sfxLastGainRef.current = sfxMasterGain; setSfxMasterGain(0); } }}
-                            >{sfxMasterGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-                            <div className={'pill-slider mixer-volume' + (sfxMasterGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain) / 1.5 }}>
-                              <input type="range" min="0" max="1.5" step="0.01" value={sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain} disabled={sfxMasterGain === 0} onChange={(e) => { const v = Number(e.target.value); if (v > 0) sfxLastGainRef.current = v; setSfxMasterGain(v); }} aria-label="SFX volume" />
-                              <span className="slider-bubble">{pct(sfxMasterGain === 0 ? sfxLastGainRef.current : sfxMasterGain)}</span>
-                            </div>
-                          </div>
-                          <div className="mixer-lane-buttons">
-                            <button type="button" className="icon-btn edit-tool mixer-remove mixer-sfx-remove" aria-label="Remove effects" title={sfxClips.length > 0 ? 'Remove effects' : 'No effects loaded.'} disabled={sfxClips.length === 0} onClick={removeAllSfx}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-                            <button
-                              type="button"
-                              className={'icon-btn edit-tool' + (sfxDuck ? ' play-active' : '')}
-                              aria-label="Duck the effects under the voice"
-                              aria-pressed={Boolean(sfxDuck)}
-                              title="Duck"
-                              onClick={() => setSfxDuck(!sfxDuck)}
-                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg></button>
-                          </div>
-                        </div>
-                        <div ref={sfxLaneRef} className={'mixer-lane mixer-sfx-lane mixer-lane-choose' + (sfxDropActive ? ' mixer-drop-active' : '') + (sfxClips.length === 0 ? ' mixer-lane-collapsed' : '')} onDragEnter={onSfxDragEnter} onDragOver={onSfxDragOver} onDragLeave={onSfxDragLeave} onDrop={onSfxDrop} onClick={openSfxPicker}>
-                          <div className="mixer-sfx-content">
-                            {sfxClips.map((record, index) => {
-                              const eff = sfxRecordNow(record);
-                              const block = getSfxBlock(eff);
-                              if (!block) return null;
-                              const selected = sfxSelectedIds.includes(record.id);
-                              const fadeInPct = block.clipSec > 0 ? (eff.fadeInSec / block.clipSec) * 100 : 0;
-                              const fadeOutPct = block.clipSec > 0 ? (eff.fadeOutSec / block.clipSec) * 100 : 0;
-                              const sfxDragKind = sfxDragRef.current && sfxDragRef.current.id === record.id ? sfxDragRef.current.kind : null;
-                              const blockWidthPx = block.width / 100 * (sfxLaneRef.current?.clientWidth || 0);
-                              const showTrimHandles = blockWidthPx > 24;
-                              const isPreview = sfxPreview && sfxPreview.id === record.id;
-                              const previewDelta = sfxPreview && sfxPreview.kind === 'block' ? sfxPreview.deltas?.[record.id] : 0;
-                              const danger = isPreview && sfxPreview.danger;
-                              return (
-                                <div key={record.id} data-id={record.id} className={'mixer-sfx-block' + (selected ? ' mixer-sfx-block-selected' : '') + (eff.loop ? ' mixer-sfx-block-loop' : '') + (danger ? ' mixer-sfx-block-danger' : '')} style={{ left: block.left + '%', width: block.width + '%', top: sfxRow.tops[Math.min(index, 1)] + 'px', height: sfxRow.blockHeight + 'px', transform: previewDelta ? `translateX(${previewDelta}px)` : undefined }} title={record.name} onClick={(event) => { event.stopPropagation(); if (suppressBlockClickRef.current) { suppressBlockClickRef.current = false; return; } if (event.target.closest('.mixer-trim-handle, .mixer-fade-handle')) return; setSfxSelectedIds((current) => current.length === 1 && current[0] === record.id ? [] : [record.id]); setMusicSelected(false); }} onPointerDown={(event) => onSfxBlockDown(event, record)} onPointerMove={onSfxBlockMove} onPointerUp={onSfxBlockUp} onPointerCancel={onSfxBlockCancel} onLostPointerCapture={onSfxBlockCancel}>
-                                  <canvas className="mixer-sfx-canvas" ref={(el) => { if (el) sfxCanvasRefs.current.set(record.id, el); else sfxCanvasRefs.current.delete(record.id); }} />
-                                  <span className="mixer-sfx-name">{record.name}</span>
-                                  <svg className="mixer-fade-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-                                    {eff.fadeInSec > 0 && block.clipSec > 0 ? (
-                                      <>
-                                        <polygon className="mixer-fade-fill" points={'0,0 ' + fadeInPct + ',0 0,100'} />
-                                        <line className="mixer-fade-line" x1="0" y1="100" x2={fadeInPct} y2="0" />
-                                      </>
-                                    ) : null}
-                                    {eff.fadeOutSec > 0 && block.clipSec > 0 ? (
-                                      <>
-                                        <polygon className="mixer-fade-fill" points={(100 - fadeOutPct) + ',0 100,0 100,100'} />
-                                        <line className="mixer-fade-line" x1={100 - fadeOutPct} y1="0" x2="100" y2="100" />
-                                      </>
-                                    ) : null}
-                                  </svg>
-                                  {showTrimHandles ? (
-                                    <>
-                                      <span className="mixer-trim-handle mixer-trim-start mixer-sfx-trim-handle" title="Crop" onPointerDown={onSfxTrimDown('left', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('left', record.id)} />
-                                      <span className="mixer-trim-handle mixer-trim-end mixer-sfx-trim-handle" title="Crop" onPointerDown={onSfxTrimDown('right', record.id)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('right', record.id)} />
-                                    </>
-                                  ) : null}
-                                  <span className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle" style={{ left: 'clamp(5px, ' + fadeInPct + '%, calc(100% - 5px))' }} title="Fade in" onPointerDown={onSfxFadeDown('in', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('in', record.id)} />
-                                  <span className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle" style={{ left: 'clamp(5px, ' + (100 - fadeOutPct) + '%, calc(100% - 5px))' }} title="Fade out" onPointerDown={onSfxFadeDown('out', record.id)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('out', record.id)} />
-                                  {sfxDragKind === 'fade-in' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + fadeInPct + '% + 14px)' }}>{'in ' + Math.round(eff.fadeInSec * 10000) / 10 + ' ms'}</span> : null}
-                                  {sfxDragKind === 'fade-out' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + (100 - fadeOutPct) + '% + 14px)' }}>{'out ' + Math.round(eff.fadeOutSec * 10000) / 10 + ' ms'}</span> : null}
-                                  {sfxDragKind === 'block' ? <span className="mixer-offset-readout mixer-sfx-offset-readout">{signedOffsetText(eff.offsetSec)}</span> : null}
+                      <div className="mixer-track-box" style={{'--mixer-track-count': tracks.length}}>
+                      {tracks.map((track) => {
+                        const laneEl = trackLaneRefs.current.get(track.track);
+                        const laneClips = clips.filter((clip) => clip.track === track.track);
+                        return (
+                          <div className={'mixer-track-row mixer-track-' + track.track + (track.mute ? ' mixer-track-muted' : '')} data-track={track.track} key={track.track}>
+                            <MixerHead
+                              label={String(track.track)}
+                              muted={track.mute}
+                              volume={track.mute ? track.volume : track.volume || 1}
+                              onToggleMute={() => setTracks((prev) => prev.map((entry) => entry.track === track.track ? { ...entry, mute: !entry.mute, volume: entry.mute ? (entry.volume || 1) : entry.volume } : entry))}
+                              onVolumeChange={(value) => setTracks((prev) => prev.map((entry) => entry.track === track.track ? { ...entry, volume: value, mute: false } : entry))}
+                              volumeDisabled={track.mute}
+                              volumeAriaLabel={'Track ' + track.track + ' volume'}
+                              muteLabel={'Mute track ' + track.track}
+                              unmuteLabel={'Unmute track ' + track.track}
+                              tools={
+                                <div className="mixer-lane-buttons">
+                                  <button
+                                    type="button"
+                                    className={'icon-btn edit-tool' + (track.duck ? ' play-active' : '')}
+                                    aria-label={"Duck track " + track.track}
+                                    aria-pressed={track.duck}
+                                    title="Duck"
+                                    onClick={() => {
+                                      setTracks((prev) => prev.map((entry) => entry.track === track.track ? { ...entry, duck: !entry.duck } : entry));
+                                      setClips((prev) => prev.map((clip) => clip.track === track.track ? { ...clip, duck: !track.duck } : clip));
+                                    }}
+                                  ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg></button>
+                                  <button
+                                    type="button"
+                                    className={'icon-btn edit-tool' + (track.loop ? ' play-active' : '')}
+                                    aria-label={"Loop track " + track.track}
+                                    aria-pressed={track.loop}
+                                    title="Loop"
+                                    onClick={() => {
+                                      setTracks((prev) => prev.map((entry) => entry.track === track.track ? { ...entry, loop: !entry.loop } : entry));
+                                      setClips((prev) => prev.map((clip) => clip.track === track.track ? { ...clip, loop: !track.loop } : clip));
+                                    }}
+                                  ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 014-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 01-4 4H3" /></svg></button>
                                 </div>
-                              );
-                            })}
-                            {sfxDragRef.current && sfxDragRef.current.kind === 'dup' && sfxPreview ? sfxDragRef.current.ids.map((id) => {
-                              const source = sfxClips.find((record) => record.id === id);
-                              if (!source) return null;
-                              const ghostRecord = { ...source, offsetSec: Math.max(0, sfxPreview.offsetSec) };
-                              const ghostBlock = getSfxBlock(ghostRecord);
-                              if (!ghostBlock) return null;
-                              const rowIndex = sfxClips.findIndex((record) => record.id === id);
-                              return <div key={id} className="mixer-sfx-block-dup-preview" style={{ left: ghostBlock.left + '%', width: ghostBlock.width + '%', top: sfxRow.tops[Math.min(rowIndex, 1)] + 'px', height: sfxRow.blockHeight + 'px' }} />;
-                            }) : null}
-                            {sfxClips.length === 0 ? <div className="mixer-lane-empty">{sfxHint}</div> : null}
-                          </div>
-                        </div>
-                      </div>
-                      <div className={'mixer-track-row' + (params.musicGain === 0 ? ' mixer-track-muted' : '')}>
-                        <div className={'mixer-track-head edit-lane-head' + (musicInfo ? '' : ' is-short')}>
-                          <span className="mixer-track-head-name">MUSIC</span>
-                          <div className="mixer-head-row">
-                            <button
-                              type="button"
-                              className={'icon-btn edit-tool' + (params.musicGain === 0 ? ' play-active' : '')}
-                              aria-label={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
-                              aria-pressed={params.musicGain === 0}
-                              title={params.musicGain === 0 ? 'Unmute music' : 'Mute music'}
-                              onClick={() => { if (params.musicGain === 0) setParams((prev) => normalizeParams({ ...prev, musicGain: musicLastGainRef.current })); else { musicLastGainRef.current = params.musicGain; setParams((prev) => normalizeParams({ ...prev, musicGain: 0 })); } }}
-                            >{params.musicGain === 0 ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-                            <div className={'pill-slider mixer-volume' + (params.musicGain === 0 ? ' mixer-volume-muted' : '')} style={{ '--val': (params.musicGain === 0 ? musicLastGainRef.current : params.musicGain) / 1.5 }}>
-                              <input type="range" min="0" max="1.5" step="0.01" value={params.musicGain === 0 ? musicLastGainRef.current : params.musicGain} disabled={params.musicGain === 0} onChange={(e) => { const value = Number(e.target.value); if (value > 0) musicLastGainRef.current = value; setParams((prev) => normalizeParams({ ...prev, musicGain: value })); }} aria-label="Music volume" />
-                              <span className="slider-bubble">{pct(params.musicGain === 0 ? musicLastGainRef.current : params.musicGain)}</span>
-                            </div>
-                          </div>
-                          <div className="mixer-lane-buttons">
-                            <button type="button" className="icon-btn edit-tool mixer-remove" aria-label="Remove music" title={musicInfo ? 'Remove music' : 'No music loaded.'} disabled={!musicInfo} onClick={removeMusic}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-                            <button
-                              type="button"
-                              className={'icon-btn edit-tool' + (params.duck ? ' play-active' : '')}
-                              aria-label="Duck the music under the voice"
-                              aria-pressed={Boolean(params.duck)}
-                              title="Duck"
-                              onClick={() => setParams((prev) => normalizeParams({ ...prev, duck: !prev.duck }))}
-                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg></button>
-                            <button
-                              type="button"
-                              className={'icon-btn edit-tool' + (params.loop ? ' play-active' : '')}
-                              aria-label="Loop the music until the end of the voice"
-                              aria-pressed={Boolean(params.loop)}
-                              title="Loop"
-                              onClick={() => setParams((prev) => normalizeParams({ ...prev, loop: !prev.loop }))}
-                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 014-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 01-4 4H3" /></svg></button>
-                          </div>
-                        </div>
-                        <div
-                          ref={musicLaneRef}
-                          className={'mixer-lane mixer-lane-music' + (dropActive && !sfxDropActive ? ' mixer-drop-active' : '') + (musicInfo ? ' mixer-lane-draggable' : ' mixer-lane-choose') + (dragOffset !== null ? ' mixer-lane-dragging' : '') + (snapping ? ' mixer-snapping' : '') + (!musicInfo ? ' mixer-lane-collapsed' : '')}
-                          title="Move music"
-                          onClick={musicInfo ? undefined : openMusicPicker}
-                          onDoubleClick={onMusicDoubleClick}
-                          onPointerDown={(event) => onMusicPointerDown(event)}
-                          onPointerMove={(event) => onMusicPointerMove(event)}
-                          onPointerUp={(event) => onMusicPointerUp(event)}
-                          onPointerCancel={(event) => onMusicPointerCancel(event)}
-                          onLostPointerCapture={(event) => onMusicPointerCancel(event)}
-                        >
-                          <canvas className="mixer-lane-canvas" ref={musicCanvasRef} />
-                          {musicInfo ? null : <div className="mixer-lane-empty">{musicHint}</div>}
-                          {musicBlockNow ? (
+                              }
+                            />
                             <div
-                              className={'mixer-music-block' + (musicSelected ? ' mixer-music-block-selected' : '')}
-                              style={{ left: musicBlockNow.left + '%', width: musicBlockNow.width + '%' }}
-                              title="Move music"
+                              ref={(el) => { if (el) trackLaneRefs.current.set(track.track, el); else trackLaneRefs.current.delete(track.track); }}
+                              className={'mixer-lane mixer-track-lane' + (trackDropActive.includes(track.track) ? ' mixer-drop-active' : '') + (dragOverTrack === track.track ? ' mixer-track-drag-over' : '') + (laneClips.length === 0 ? ' mixer-lane-collapsed' : '')}
+                              data-track={track.track}
+                              onDragEnter={onTrackDragEnter} onDragOver={onTrackDragEnter} onDragLeave={onTrackDragLeave} onDrop={(event) => onTrackDrop(track.track, event)}
+                              onClick={laneClips.length === 0 ? () => openPickerForTrack(track.track) : undefined}
                             >
-                              <span className="mixer-music-name" title={musicInfo ? musicInfo.name : ''}>{musicInfo ? musicInfo.name : ''}</span>
-                              <span className="mixer-music-length">{musicInfo ? formatTime(musicInfo.total, musicInfo.rate) : ''}</span>
-                              <span
-                                className="mixer-trim-handle mixer-trim-start"
-                                title="Crop"
-                                onPointerDown={onTrimHandleDown('left')}
-                                onPointerMove={onTrimHandleMove}
-                                onPointerUp={onTrimHandleUp}
-                                onPointerCancel={onTrimHandleCancel}
-                                onLostPointerCapture={onTrimHandleCancel}
-                                onDoubleClick={onTrimHandleDoubleClick('left')}
-                              />
-                              <span
-                                className="mixer-trim-handle mixer-trim-end"
-                                title="Crop"
-                                onPointerDown={onTrimHandleDown('right')}
-                                onPointerMove={onTrimHandleMove}
-                                onPointerUp={onTrimHandleUp}
-                                onPointerCancel={onTrimHandleCancel}
-                                onLostPointerCapture={onTrimHandleCancel}
-                                onDoubleClick={onTrimHandleDoubleClick('right')}
-                              />
-                              <svg className="mixer-fade-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-                                {musicBlockNow.fadeIn > 0 ? (
-                                  <>
-                                    <polygon className="mixer-fade-fill" points={musicBlockNow.left + ',0 ' + fadeInHandlePct + ',0 ' + musicBlockNow.left + ',100'} />
-                                    <line className="mixer-fade-line" x1={musicBlockNow.left} y1="100" x2={fadeInHandlePct} y2="0" />
-                                  </>
-                                ) : null}
-                                {musicBlockNow.fadeOut > 0 ? (
-                                  <>
-                                    <polygon className="mixer-fade-fill" points={fadeOutHandlePct + ',0 ' + (musicBlockNow.left + musicBlockNow.width) + ',0 ' + (musicBlockNow.left + musicBlockNow.width) + ',100'} />
-                                    <line className="mixer-fade-line" x1={fadeOutHandlePct} y1="0" x2={musicBlockNow.left + musicBlockNow.width} y2="100" />
-                                  </>
-                                ) : null}
-                              </svg>
-                              {fadeInHandlePct >= 0 && fadeInHandlePct <= 100 ? (
-                                <span
-                                  className="mixer-fade-handle mixer-fade-in"
-                                  style={{ left: 'clamp(6px, ' + fadeInHandlePct + '%, calc(100% - 6px))' }}
-                                  title="Fade in"
-                                  onPointerDown={onFadeHandleDown('in')}
-                                  onPointerMove={onFadeHandleMove}
-                                  onPointerUp={onFadeHandleUp}
-                                  onPointerCancel={onFadeHandleCancel}
-                                  onLostPointerCapture={onFadeHandleCancel}
-                                  onDoubleClick={onFadeHandleDoubleClick('in')}
-                                />
-                              ) : null}
-                              {fadeDragSide === 'in' && fadePreview ? <span className="mixer-fade-label" style={{ left: 'calc(' + fadeInHandlePct + '% + 14px)' }}>{'in ' + fadeInLabelMs + ' ms'}</span> : null}
-                              {fadeOutHandlePct >= 0 && fadeOutHandlePct <= 100 ? (
-                                <span
-                                  className="mixer-fade-handle mixer-fade-out"
-                                  style={{ left: 'clamp(6px, ' + fadeOutHandlePct + '%, calc(100% - 6px))' }}
-                                  title="Fade out"
-                                  onPointerDown={onFadeHandleDown('out')}
-                                  onPointerMove={onFadeHandleMove}
-                                  onPointerUp={onFadeHandleUp}
-                                  onPointerCancel={onFadeHandleCancel}
-                                  onLostPointerCapture={onFadeHandleCancel}
-                                  onDoubleClick={onFadeHandleDoubleClick('out')}
-                                />
-                              ) : null}
-                              {fadeDragSide === 'out' && fadePreview ? <span className="mixer-fade-label" style={{ left: 'calc(' + fadeOutHandlePct + '% + 14px)' }}>{'out ' + fadeOutLabelMs + ' ms'}</span> : null}
-                              {dragOffset !== null ? <span className="mixer-offset-readout">{signedOffsetText(dragOffset)}</span> : null}
+                              {laneClips.map((record) => {
+                                const eff = sfxRecordNow(record);
+                                const block = getSfxBlock(eff);
+                                if (!block) return null;
+                                const selected = clipSelectedIds.includes(record.id);
+                                const fadeInPct = block.clipSec > 0 ? (eff.fadeInSec / block.clipSec) * 100 : 0;
+                                const fadeOutPct = block.clipSec > 0 ? (eff.fadeOutSec / block.clipSec) * 100 : 0;
+                                const sfxDragKind = sfxDragRef.current && sfxDragRef.current.id === record.id ? sfxDragRef.current.kind : null;
+                                const blockWidthPx = block.width / 100 * (laneEl?.clientWidth || 0);
+                                const showTrimHandles = blockWidthPx >= 48;
+                                const isPreview = sfxPreview && sfxPreview.id === record.id;
+                                const previewDelta = sfxPreview && sfxPreview.kind === 'block' ? sfxPreview.deltas?.[record.id] : 0;
+                                const danger = isPreview && sfxPreview.danger;
+                                return (
+                                  <div key={record.id} data-id={record.id} className={'mixer-sfx-block' + (selected ? ' mixer-sfx-block-selected' : '') + (eff.loop ? ' mixer-sfx-block-loop' : '') + (danger ? ' mixer-sfx-block-danger' : '')} style={{ left: block.left + '%', width: block.width + '%', top: 0, height: '100%', transform: previewDelta ? `translateX(${previewDelta}px)` : undefined }} title={record.name} onClick={(event) => { event.stopPropagation(); if (suppressBlockClickRef.current) { suppressBlockClickRef.current = false; return; } if (event.target.closest('.mixer-trim-handle, .mixer-fade-handle')) return; setClipSelectedIds((current) => current.length === 1 && current[0] === record.id ? [] : [record.id]); setLastClipId(record.id); setMusicSelected(false); }} onPointerDown={(event) => onSfxBlockDown(event, record, laneEl)} onPointerMove={onSfxBlockMove} onPointerUp={onSfxBlockUp} onPointerCancel={onSfxBlockCancel} onLostPointerCapture={onSfxBlockCancel}>
+                                    <canvas className="mixer-sfx-canvas" ref={(el) => { if (el) sfxCanvasRefs.current.set(record.id, el); else sfxCanvasRefs.current.delete(record.id); }} />
+                                    <span className="mixer-sfx-name">{record.name}</span>
+                                    <svg className="mixer-fade-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                                      {eff.fadeInSec > 0 && block.clipSec > 0 ? (
+                                        <>
+                                          <polygon className="mixer-fade-fill" points={'0,0 ' + fadeInPct + ',0 0,100'} />
+                                          <line className="mixer-fade-line" x1="0" y1="100" x2={fadeInPct} y2="0" />
+                                        </>
+                                      ) : null}
+                                      {eff.fadeOutSec > 0 && block.clipSec > 0 ? (
+                                        <>
+                                          <polygon className="mixer-fade-fill" points={(100 - fadeOutPct) + ',0 100,0 100,100'} />
+                                          <line className="mixer-fade-line" x1={100 - fadeOutPct} y1="0" x2="100" y2="100" />
+                                        </>
+                                      ) : null}
+                                    </svg>
+                                    {showTrimHandles ? (
+                                      <>
+                                        <span className="mixer-trim-handle mixer-trim-start mixer-sfx-trim-handle" title="Crop" onPointerDown={onSfxTrimDown('left', record.id, laneEl)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('left', record.id)} />
+                                        <span className="mixer-trim-handle mixer-trim-end mixer-sfx-trim-handle" title="Crop" onPointerDown={onSfxTrimDown('right', record.id, laneEl)} onPointerMove={onSfxTrimMove} onPointerUp={onSfxTrimUp} onPointerCancel={onSfxTrimCancel} onLostPointerCapture={onSfxTrimCancel} onDoubleClick={onSfxTrimDoubleClick('right', record.id)} />
+                                      </>
+                                    ) : null}
+                                    <span className="mixer-fade-handle mixer-fade-in mixer-sfx-fade-handle" style={{ left: 'clamp(5px, ' + fadeInPct + '%, calc(100% - 5px))' }} title="Fade in" onPointerDown={onSfxFadeDown('in', record.id, laneEl)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('in', record.id)} />
+                                    <span className="mixer-fade-handle mixer-fade-out mixer-sfx-fade-handle" style={{ left: 'clamp(5px, ' + (100 - fadeOutPct) + '%, calc(100% - 5px))' }} title="Fade out" onPointerDown={onSfxFadeDown('out', record.id, laneEl)} onPointerMove={onSfxFadeMove} onPointerUp={onSfxFadeUp} onPointerCancel={onSfxFadeCancel} onLostPointerCapture={onSfxFadeCancel} onDoubleClick={onSfxFadeDoubleClick('out', record.id)} />
+                                    {sfxDragKind === 'fade-in' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + fadeInPct + '% + 14px)' }}>{'in ' + Math.round(eff.fadeInSec * 10000) / 10 + ' ms'}</span> : null}
+                                    {sfxDragKind === 'fade-out' ? <span className="mixer-fade-label mixer-sfx-fade-label" style={{ left: 'calc(' + (100 - fadeOutPct) + '% + 14px)' }}>{'out ' + Math.round(eff.fadeOutSec * 10000) / 10 + ' ms'}</span> : null}
+                                    {sfxDragKind === 'block' ? <span className="mixer-offset-readout mixer-sfx-offset-readout">{signedOffsetText(eff.offsetSec)}</span> : null}
+                                  </div>
+                                );
+                              })}
                             </div>
-                          ) : null}
-                        </div>
+                            <input ref={(el) => { if (el) trackFileRefs.current.set(track.track, el); else trackFileRefs.current.delete(track.track); }} type="file" multiple accept={MUSIC_EXTENSIONS.join(',')} style={{ display: 'none' }} onChange={(e) => { addFilesToTrack(track.track, e.target.files, position); e.target.value = ''; }} />
+                          </div>
+                        );
+                      })}
+                      {tracks.length > 0 && tracks.every((track) => clips.filter((clip) => clip.track === track.track).length === 0) ? (
+                        <div className="mixer-track-empty">Drop audio on any track</div>
+                      ) : null}
                       </div>
                       {videoUrl ? (
                         <div className={'mixer-track-row mixer-video-track' + (videoMuted ? ' mixer-track-muted' : '')}>
-                          <div className="mixer-track-head edit-lane-head">
-                            <span className="mixer-track-head-name">VIDEO</span>
-                            <div className="mixer-head-row">
-                              <button
-                                type="button"
-                                className={'icon-btn edit-tool' + (videoMuted ? ' play-active' : '')}
-                                aria-label={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
-                                aria-pressed={videoMuted}
-                                title={videoMuted ? 'Unmute video audio' : 'Mute video audio'}
-                                onClick={toggleVideoMute}
-                              >{videoMuted ? <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg> : <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 010 7.07"/></svg>}</button>
-                              <div className={'pill-slider mixer-volume' + (videoMuted ? ' mixer-volume-muted' : '')} style={{ '--val': videoVolume / 1.5 }}>
-                                <input type="range" min="0" max="1.5" step="0.01" value={videoVolume} disabled={videoMuted} onChange={(e) => setVideoAudioVolume(Number(e.target.value))} aria-label="Video volume" />
-                                <span className="slider-bubble">{pct(videoVolume)}</span>
-                              </div>
-                            </div>
-                            <div className="mixer-lane-buttons">
-                              <button type="button" className="icon-btn edit-tool mixer-remove" aria-label="Remove video" title="Remove video" onClick={handleRemoveVideo}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-                              <button
-                                type="button"
-                                className={'icon-btn edit-tool' + (params.videoDuck ? ' play-active' : '')}
-                                aria-label="Duck the video audio under the voice"
-                                aria-pressed={params.videoDuck}
-                                title={!videoAudioInfo || videoAudioRemoved
-                                  ? (videoAudioRemoved ? 'Remove the video audio to duck it.' : 'This video has no audio to duck from.')
-                                  : (params.videoDuck ? 'Turn off the video duck' : 'Duck the video audio under the voice')}
-                                disabled={!videoAudioInfo || videoAudioRemoved}
-                                onClick={() => setParams((prev) => normalizeParams({ ...prev, videoDuck: !prev.videoDuck }))}
-                              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg>
-                              </button>
-                              <button
-                                type="button"
-                                className={'icon-btn edit-tool' + (videoLoop ? ' play-active' : '')}
-                                aria-label="Loop the video until the end of the mix"
-                                aria-pressed={videoLoop}
-                                title={videoLoop ? 'Stop loop' : 'Loop video'}
-                                onClick={() => setVideoLoop(!videoLoop)}
-                              ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 014-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 01-4 4H3" /></svg></button>
-                              <button type="button" className="icon-btn edit-tool" aria-label="Replace video" title="Replace video" onClick={openVideoDockPicker}>
-                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></svg>
-                              </button>
-                            </div>
+                          <MixerHead
+                          label="VIDEO"
+                          muted={videoMuted}
+                          volume={videoVolume}
+                          onToggleMute={toggleVideoMute}
+                          onVolumeChange={(value) => setVideoAudioVolume(value)}
+                          volumeDisabled={videoMuted}
+                          volumeAriaLabel="Video volume"
+                          muteLabel="Mute video audio"
+                          unmuteLabel="Unmute video audio"
+                        />
+                          <div className="mixer-lane-buttons">
+                            <button type="button" className="icon-btn edit-tool mixer-remove" aria-label="Remove video" title="Remove video" onClick={handleRemoveVideo}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+                            <button
+                              type="button"
+                              className={'icon-btn edit-tool' + (params.videoDuck ? ' play-active' : '')}
+                              aria-label="Duck video"
+                              aria-pressed={params.videoDuck}
+                              title={!videoAudioInfo || videoAudioRemoved ? 'No video audio' : (params.videoDuck ? 'Stop duck' : 'Duck video')}
+                              disabled={!videoAudioInfo || videoAudioRemoved}
+                              onClick={() => setParams((prev) => normalizeParams({ ...prev, videoDuck: !prev.videoDuck }))}
+                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg></button>
+                            <button
+                              type="button"
+                              className={'icon-btn edit-tool' + (videoLoop ? ' play-active' : '')}
+                              aria-label="Loop video"
+                              aria-pressed={videoLoop}
+                              title={videoLoop ? 'Stop loop' : 'Loop video'}
+                              onClick={() => setVideoLoop(!videoLoop)}
+                            ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 1l4 4-4 4" /><path d="M3 11V9a4 4 0 014-4h14" /><path d="M7 23l-4-4 4-4" /><path d="M21 13v2a4 4 0 01-4 4H3" /></svg></button>
+                            <button type="button" className="icon-btn edit-tool" aria-label="Replace video" title="Replace video" onClick={openVideoDockPicker}>
+                              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></svg>
+                            </button>
                           </div>
                           <VideoAudioLane
                             peaks={videoAudioRemoved ? null : (videoAudioInfo ? videoAudioInfo.peaks : null)}
@@ -4117,7 +3865,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     </div>
     {libraryRendered && (
       <div className={'mixer-library' + (libraryOpen ? ' is-open' : '')} ref={libraryHostRef}>
-        <AudioLibrary ref={audioLibraryRef} api={{ addSfx: (file) => applyEffectFiles([file]), addMusic: (file) => applyMusicFile(file) }} open={libraryOpen} onOpenChange={setLibraryOpen} logEvent={logEvent} />
+        <AudioLibrary ref={audioLibraryRef} api={{ addAudio: (file) => addFilesToTrack(firstTrackWithRoom(), [file], position) }} open={libraryOpen} onOpenChange={setLibraryOpen} logEvent={logEvent} />
       </div>
     )}
   </div>

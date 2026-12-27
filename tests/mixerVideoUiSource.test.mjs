@@ -37,17 +37,14 @@ test('the old app-root full screen path is gone from the button', () => {
   assert.ok(!panel.includes('mixer-fullscreen'), 'the panel carries no old pseudo-full-screen class');
 });
 
-test('Remove video is the same X as the SFX remove and Replace video is the refresh arrow', () => {
-  const sfxRemove = panel.indexOf('aria-label="Remove effects"');
-  assert.ok(sfxRemove > -1, 'the SFX remove exists');
-  const sfxPath = panel.slice(sfxRemove, sfxRemove + 900).match(/<path d="([^"]+)"/);
-  assert.ok(sfxPath, 'the SFX remove has a path');
+test('Remove video is the app X and Replace video is the refresh arrow', () => {
   const videoRemove = panel.indexOf('aria-label="Remove video"');
   assert.ok(videoRemove > -1, 'the video remove exists');
   const videoPath = panel.slice(videoRemove, videoRemove + 900).match(/<path d="([^"]+)"/);
   assert.ok(videoPath, 'the video remove has a path');
-  assert.equal(videoPath[1], sfxPath[1], 'both remove buttons use the same X path');
-  assert.ok(panel.slice(videoRemove, videoRemove + 900).includes('width="18"'), 'the video remove is the same size');
+  assert.equal(videoPath[1], 'M6 6l12 12M18 6L6 18', 'the video remove is the app X');
+  assert.ok(panel.slice(videoRemove, videoRemove + 900).includes('width="18"'), 'the video remove is the larger icon');
+  assert.equal(panel.includes('aria-label="Remove effects"'), false, 'the old SFX remove is gone');
 
   const replaceAt = panel.indexOf('aria-label="Replace video"');
   assert.ok(replaceAt > -1, 'the replace button exists');

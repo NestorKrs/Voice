@@ -18,7 +18,6 @@ const SORT_MODES = ['name', 'newest', 'duration'];
 const folderIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>);
 const playIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>);
 const stopIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="6" width="12" height="12" /></svg>);
-const noteIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>);
 const plusIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>);
 const clockIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>);
 const chevronDownIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>);
@@ -58,7 +57,7 @@ function drawWave(canvas, peaks, progress) {
   if (progress != null) draw(EDITOR_COLORS.wave, progress);
 }
 
-function Row({ entry, selected, progress, used, queue, onSelect, onTogglePreview, onAddSfx, onAddMusic, onDuration, onPeakError }) {
+function Row({ entry, selected, progress, used, queue, onSelect, onTogglePreview, onAdd, onDuration, onPeakError }) {
   const ref = useRef(null);
   const canvasRef = useRef(null);
   const [peaks, setPeaks] = useState(null);
@@ -87,8 +86,7 @@ function Row({ entry, selected, progress, used, queue, onSelect, onTogglePreview
       <span className="lib-name" title={entry.path}>{entry.name}</span>
       <span className="lib-dur">{formatDuration(entry.durationSec)}</span>
       <span className="lib-actions">
-        <button type="button" className="icon-btn lib-add" title="Add SFX" aria-label="Add as sound effect" onClick={(event) => { event.stopPropagation(); onAddSfx(); }}>{plusIcon}</button>
-        <button type="button" className="icon-btn lib-add" title="Add as music" aria-label="Add as music" onClick={(event) => { event.stopPropagation(); onAddMusic(); }}>{noteIcon}</button>
+        <button type="button" className="icon-btn lib-add" title="Add to mix" aria-label="Add to mix" onClick={(event) => { event.stopPropagation(); onAdd(); }}>{plusIcon}</button>
       </span>
     </div>
   );
@@ -246,8 +244,7 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
     setMessage('');
     event.target.value = '';
   };
-  const addSfxEntry = async (entry) => { const file = await entryFile(entry); if (file) api.addSfx(file); };
-  const addMusicEntry = async (entry) => { const file = await entryFile(entry); if (file) api.addMusic(file); };
+  const addEntry = async (entry) => { const file = await entryFile(entry); if (file) api.addAudio(file); };
   const onDuration = useCallback((id, durationSec) => setEntries((prev) => prev.map((entry) => entry.id === id && !Number.isFinite(entry.durationSec) ? withDuration(entry, durationSec) : entry)), []);
   const onPeakError = useCallback((text) => setMessage(text), []);
   const startPreview = async (entry) => {
@@ -374,7 +371,7 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
               ))}
             </div>
           ) : null}
-          <div ref={listRef} className="lib-list" id="lib-list" role="listbox" aria-label="Audio files" inert={open ? undefined : ''} aria-hidden={!open} style={{ height: view.rows.length ? undefined : 'auto' }} onKeyDown={onListKeyDown}>
+          <div ref={listRef} className="lib-list" id="lib-list" role="listbox" aria-label="Audio files" inert={!open} aria-hidden={!open} style={{ height: view.rows.length ? undefined : 'auto' }} onKeyDown={onListKeyDown}>
             {scanning ? <div className="lib-empty">Scanning... <button type="button" className="lib-stop" onClick={() => { if (scanRef.current) scanRef.current.abort(); setScanning(false); }}>Stop</button></div> : null}
             {!scanning && !folderName && !remembered ? <div className="lib-empty lib-dashed"><span>Choose a folder with your sounds and music</span><button type="button" className="lib-primary" onClick={pickFolder}>Choose folder</button></div> : null}
             {!scanning && remembered ? <div className="lib-empty"><span>Allow access to {remembered.name}</span><button type="button" className="lib-primary" onClick={allowRemembered}>Allow</button></div> : null}
@@ -388,7 +385,7 @@ export const AudioLibrary = forwardRef(function AudioLibrary({ api, open, onOpen
                   if (previewIdRef.current === live.id) stopPreview();
                   else startPreview(live);
                 }}
-                onAddSfx={() => addSfxEntry(lookupEntry(entry.id) || entry)} onAddMusic={() => addMusicEntry(lookupEntry(entry.id) || entry)}
+                onAdd={() => addEntry(lookupEntry(entry.id) || entry)}
                 onDuration={onDuration} onPeakError={onPeakError} used={usedTitles(entry)} />
             ))}
           </div>
