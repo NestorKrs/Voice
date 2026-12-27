@@ -6,14 +6,19 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('MixerPanel imports the trim helpers and mixDrag', () => {
-  assert.match(panel, /import \{ clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS \} from '\.\/mixTrim\.js'/);
+test('MixerPanel imports the trim helpers it uses and mixDrag', () => {
+  assert.match(panel, /import \{ clampTrim, MIN_TRIM_SECONDS \} from '\.\/mixTrim\.js'/);
   assert.match(panel, /import \{ pxToSec, trimDragLeft, trimDragRight, fadeDrag \} from '\.\/mixDrag\.js'/);
+  assert.equal(panel.includes('sliceTrim('), false, 'sliceTrim is not used by the panel');
+  assert.equal(panel.includes('trimmedSeconds('), false, 'trimmedSeconds is not used by the panel');
 });
 
-test('getMixMusic is defined once and feeds the engine load', () => {
-  assert.equal((panel.match(/const getMixMusic = /g) || []).length, 1, 'getMixMusic must be defined once');
-  assert.match(panel, /music: getMixMusic\(\)/);
+test('getMixMusic is gone; the music is a track-1 clip built from the loaded buffer', () => {
+  assert.equal((panel.match(/const getMixMusic = /g) || []).length, 0, 'getMixMusic must be gone');
+  assert.ok(panel.includes('buildClipItems()'), 'buildClipItems builds the clips');
+  assert.ok(panel.includes('fullSec: music.seconds'), 'the music clip carries the loaded buffer length');
+  assert.ok(panel.includes('trimStartSec: trim.startSec'), 'the music clip carries the trim');
+  assert.match(panel, /engine\.load\(\{\s*voice:/, 'the engine loads the voice only');
 });
 
 test('the full music buffer is never handed to the engine', () => {

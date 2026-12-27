@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMixEngine } from '../src/mixEngine.js';
-import { buildMixPlan } from '../src/mixPlan.js';
+
+// Retargeted to the clip engine: the music is a track-1 clip, the plan
+// parameters live on that clip, and setClips diffs so unchanged clips keep
+// playing. The old setPlan/setSfx API is gone.
 
 const RATE = 1000;
 const VOICE_LEN = 10000; // 10 s
@@ -11,20 +14,10 @@ function makeParam() {
   return {
     value: 0,
     events: [],
-    setValueAtTime(v, t) {
-      this.value = v;
-      this.events.push({ type: 'set', v, t });
-    },
-    linearRampToValueAtTime(v, t) {
-      this.value = v;
-      this.events.push({ type: 'ramp', v, t });
-    },
-    setValueCurveAtTime(curve, t, d) {
-      this.events.push({ type: 'curve', curve, t, d });
-    },
-    cancelScheduledValues(t) {
-      this.events.push({ type: 'cancel', t });
-    },
+    setValueAtTime(v, t) { this.value = v; this.events.push({ type: 'set', v, t }); },
+    linearRampToValueAtTime(v, t) { this.value = v; this.events.push({ type: 'ramp', v, t }); },
+    setValueCurveAtTime(curve, t, d) { this.events.push({ type: 'curve', curve, t, d }); },
+    cancelScheduledValues(t) { this.events.push({ type: 'cancel', t }); },
   };
 }
 
@@ -35,76 +28,74 @@ function makeFakeContext() {
     state: 'running',
     destination: { id: 'destination' },
     outputLatency: 0,
-    get currentTime() {
-      return currentTime;
-    },
-    set currentTime(v) {
-      currentTime = v;
-    },
-    resume() {
-      calls.resumed += 1;
-    },
-    close() {
-      calls.closed += 1;
-    },
+    get currentTime() { return currentTime; },
+    set currentTime(v) { currentTime = v; },
+    resume() { calls.resumed += 1; },
+    close() { calls.closed += 1; },
     createGain() {
-      const node = { kind: 'gain', gain: makeParam(), connectedTo: null, connect(target) { node.connectedTo = target; } };
+      const node = { kind: 'gain', gain: makeParam(), connectedTo: null, disconnects: 0, connect(target) { node.connectedTo = target; }, disconnect() { node.disconnects += 1; node.connectedTo = null; } };
       calls.gains.push(node);
       return node;
     },
     createBuffer(channels, length, sampleRate) {
-      const buf = {
-        channels,
-        length,
-        sampleRate,
-        copies: [],
-        copyToChannel(array, index) {
-          buf.copies.push({ index, length: array.length });
-        },
-      };
+      const buf = { channels, length, sampleRate, copies: [], data: [] };
+      buf.copyToChannel = (array, index) => { buf.copies.push({ index, length: array.length }); buf.data[index] = array.slice(0); };
+      buf.getChannelData = (index) => buf.data[index] || new Float32Array(length);
       calls.buffers.push(buf);
       return buf;
     },
     createBufferSource() {
       const src = {
-        kind: 'source',
-        buffer: null,
-        loop: false,
-        loopStart: 0,
-        loopEnd: 0,
-        onended: null,
-        connects: [],
-        starts: [],
-        stops: 0,
-        connect(target) {
-          src.connects.push(target);
-        },
-        start(...args) {
-          src.starts.push(args);
-        },
-        stop() {
-          src.stops += 1;
-        },
+        kind: 'source', buffer: null, loop: false, loopStart: 0, loopEnd: 0, onended: null,
+        connects: [], starts: [], stops: 0, disconnects: 0,
+        connect(target) { src.connects.push(target); },
+        start(...args) { src.starts.push(args); },
+        stop() { src.stops += 1; },
+        disconnect() { src.disconnects += 1; },
       };
       calls.sources.push(src);
       return src;
     },
     createDynamicsCompressor() {
-      const node = { kind: 'compressor', threshold: makeParam(), knee: makeParam(), ratio: makeParam(), attack: makeParam(), release: makeParam(), connectedTo: null, connect(target) { node.connectedTo = target; }, disconnect() { node.connectedTo = null; } };
-      return node;
+      return { kind: 'compressor', threshold: makeParam(), knee: makeParam(), ratio: makeParam(), attack: makeParam(), release: makeParam(), connectedTo: null, connect(target) { this.connectedTo = target; }, disconnect() { this.connectedTo = null; } };
     },
   };
   return { ctx, calls, setTime(v) { currentTime = v; } };
 }
 
-function planFor(params, extra = {}) {
-  return buildMixPlan({
-    voiceLength: VOICE_LEN,
-    musicLength: MUSIC_LEN,
-    rate: RATE,
-    params,
-    ...extra,
-  });
+function tracks(musicGain = 1) {
+  return [
+    { track: 1, volume: musicGain, mute: false },
+    ...Array.from({ length: 5 }, (_, i) => ({ track: i + 2, volume: 1, mute: false })),
+  ];
+}
+
+function setup(opts = {}) {
+  const {
+    musicStartSec = 0, trimStartSec = 0, trimEndSec = MUSIC_LEN / RATE,
+    fadeInSec = 0, fadeOutSec = 0, loop = false, duck = false, duckEnv = null,
+    musicGain = 1, voiceLen = VOICE_LEN, musicLen = MUSIC_LEN, musicChannels = null,
+  } = opts;
+  const fake = makeFakeContext();
+  const engine = createMixEngine({ createContext: () => fake.ctx });
+  engine.load({ voice: new Float32Array(voiceLen), rate: RATE });
+  const music = {
+    id: 'music', track: 1, offsetSec: musicStartSec,
+    fullSec: musicLen / RATE, trimStartSec, trimEndSec,
+    gain: 1, fadeInSec, fadeOutSec, loop, duck,
+    channels: musicChannels || [new Float32Array(musicLen)],
+    rate: RATE, duckEnv,
+  };
+  engine.setClips([music], tracks(musicGain));
+  return { engine, ...fake, music, tracks: () => tracks(musicGain) };
+}
+
+function musicSource(calls) {
+  return calls.sources.find((s) => s.buffer && s.buffer.length === MUSIC_LEN) || calls.sources[1];
+}
+
+function musicGain(calls) {
+  return musicSource(calls).connects[0];
 }
 
 function eventsOfType(node, type) {
@@ -112,13 +103,7 @@ function eventsOfType(node, type) {
 }
 
 test('load builds a mono voice buffer and a two-channel music buffer', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({
-    voice: new Float32Array(VOICE_LEN),
-    music: { channels: [new Float32Array(MUSIC_LEN), new Float32Array(MUSIC_LEN)] },
-    rate: RATE,
-  });
+  const { engine, calls } = setup({ musicChannels: [new Float32Array(MUSIC_LEN), new Float32Array(MUSIC_LEN)] });
   assert.equal(calls.buffers.length, 2);
   assert.equal(calls.buffers[0].channels, 1);
   assert.equal(calls.buffers[0].length, VOICE_LEN);
@@ -129,31 +114,22 @@ test('load builds a mono voice buffer and a two-channel music buffer', () => {
 });
 
 test('play starts the voice at 0 and the music with a delayed whenSec and offset 0', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({ musicStartSec: 3 }));
+  const { engine, calls } = setup({ musicStartSec: 3 });
   engine.play();
-  const voice = calls.sources[0];
-  const music = calls.sources[1];
-  assert.deepEqual(voice.starts[0], [0, 0]);
-  assert.deepEqual(music.starts[0], [3, 0]);
+  assert.deepEqual(calls.sources[0].starts[0], [0, 0]);
+  assert.deepEqual(calls.sources[1].starts[0], [3, 0]);
 });
 
-test('play with a negative start offsets into the music', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({ musicStartSec: -2 }));
+test('play with a trim start offsets into the music buffer', () => {
+  const { engine, calls } = setup({ trimStartSec: 2, trimEndSec: 8 });
   engine.play();
-  assert.deepEqual(calls.sources[1].starts[0], [0, 2]);
+  const music = calls.sources[1];
+  assert.deepEqual(music.starts[0], [0, 0]);
+  assert.equal(music.buffer.length, MUSIC_LEN - 2000, 'the trimmed buffer starts at the trim');
 });
 
 test('position advances with currentTime and stops at durationSec', () => {
-  const { ctx, setTime } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: null, rate: RATE });
-  engine.setPlan(planFor({}));
+  const { engine, setTime } = setup();
   engine.play();
   setTime(5);
   assert.equal(engine.getPosition(), 5);
@@ -162,10 +138,7 @@ test('position advances with currentTime and stops at durationSec', () => {
 });
 
 test('pause freezes the position and stops both sources', () => {
-  const { ctx, calls, setTime } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({}));
+  const { engine, calls, setTime } = setup();
   engine.play();
   setTime(5);
   engine.pause();
@@ -178,10 +151,7 @@ test('pause freezes the position and stops both sources', () => {
 });
 
 test('resuming starts both sources again at the paused position', () => {
-  const { ctx, calls, setTime } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({}));
+  const { engine, calls, setTime } = setup();
   engine.play();
   setTime(5);
   engine.pause();
@@ -193,10 +163,7 @@ test('resuming starts both sources again at the paused position', () => {
 });
 
 test('seek while playing restarts both sources at the new position', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({}));
+  const { engine, calls } = setup();
   engine.play();
   const before = calls.sources.length;
   engine.seek(4);
@@ -206,10 +173,7 @@ test('seek while playing restarts both sources at the new position', () => {
 });
 
 test('a looping music source has loop true and loopEnd equal to the music seconds', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({ loop: true }));
+  const { engine, calls } = setup({ loop: true });
   engine.play();
   const music = calls.sources[1];
   assert.equal(music.loop, true);
@@ -218,12 +182,9 @@ test('a looping music source has loop true and loopEnd equal to the music second
 });
 
 test('the fade list is applied with setValueAtTime then linearRampToValueAtTime in order', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({ fadeInSec: 2, fadeOutSec: 2 }));
+  const { engine, calls } = setup({ fadeInSec: 2, fadeOutSec: 2 });
   engine.play();
-  const fadeNode = calls.gains[2];
+  const fadeNode = musicGain(calls);
   const events = fadeNode.gain.events.filter((e) => e.type !== 'cancel');
   assert.deepEqual(events.map((e) => e.type), ['set', 'ramp', 'ramp', 'ramp']);
   assert.deepEqual(events.map((e) => e.v), [0, 1, 1, 0]);
@@ -231,66 +192,50 @@ test('the fade list is applied with setValueAtTime then linearRampToValueAtTime 
 });
 
 test('the duck curve is applied with setValueCurveAtTime and the right duration', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  const duck = { frames: new Float32Array(1000).fill(0.5), frameSize: 10 };
-  engine.setPlan(planFor({ duck: true }, { duck }));
+  const { engine, calls } = setup({ duck: true, duckEnv: { frames: new Float32Array(1000).fill(0.5), frameSize: 10 } });
   engine.play();
-  const duckNode = calls.gains[3];
+  const duckNode = calls.gains.find((g) => g.gain.events.some((e) => e.type === 'curve'));
+  assert.ok(duckNode, 'a duck node exists');
   const curves = eventsOfType(duckNode, 'curve');
   assert.equal(curves.length, 1);
-  assert.equal(curves[0].curve.length, 1000);
-  assert.equal(curves[0].d, 9.99);
+  assert.equal(curves[0].curve.length, 800);
+  assert.equal(curves[0].d, 7.99);
 });
 
-test('a plan without duck sets the duck gain to 1', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({}));
+test('a clip without duck has unity gain and no duck curve', () => {
+  const { engine, calls } = setup();
   engine.play();
-  const duckNode = calls.gains[3];
-  const sets = eventsOfType(duckNode, 'set');
-  assert.equal(sets[sets.length - 1].v, 1);
+  const clipGain = musicGain(calls);
+  assert.equal(clipGain.gain.events.filter((e) => e.type === 'curve').length, 0);
+  assert.equal(clipGain.gain.value, 1);
 });
 
-test('setPlan with only a gain change while playing creates no new source and sets the gains', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({}));
+test('setClips with only a gain change while playing creates no new source and updates the gain', () => {
+  const { engine, calls, music } = setup();
   engine.play();
   const countAfterPlay = calls.sources.length;
-  const voiceGainNode = calls.gains[0];
-  const musicGainNode = calls.gains[1];
-  engine.setPlan(planFor({ voiceGain: 1.5, musicGain: 0.25 }));
-  assert.equal(calls.sources.length, countAfterPlay);
-  const voiceSets = eventsOfType(voiceGainNode, 'set');
-  const musicSets = eventsOfType(musicGainNode, 'set');
-  assert.equal(voiceSets[voiceSets.length - 1].v, 1.5);
-  assert.equal(musicSets[musicSets.length - 1].v, 0.25);
+  const voiceSource = calls.sources[0];
+  const clipGain = musicGain(calls);
+  engine.setClips([{ ...music, offsetSec: 0, trimStartSec: 0, trimEndSec: MUSIC_LEN / RATE, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false }], tracks(0.25));
+  assert.equal(calls.sources.length, countAfterPlay, 'no new source for a gain change');
+  assert.equal(calls.sources[0], voiceSource, 'the voice keeps playing');
+  const sets = eventsOfType(clipGain, 'set');
+  assert.equal(sets[sets.length - 1].v, 0.25);
 });
 
-test('setPlan with a changed offset while playing restarts only the music', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({}));
+test('setClips with a changed offset while playing restarts only the music', () => {
+  const { engine, calls, music } = setup();
   engine.play();
   const voiceSource = calls.sources[0];
   const before = calls.sources.length;
-  engine.setPlan(planFor({ musicStartSec: 2 }));
+  engine.setClips([{ ...music, offsetSec: 2 }], tracks());
   assert.equal(calls.sources.length, before + 1);
   assert.equal(calls.sources[0], voiceSource);
   assert.equal(voiceSource.starts.length, 1);
 });
 
 test('natural end of the voice calls onEnd once and sets status idle', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({}));
+  const { engine, calls } = setup();
   let ended = 0;
   engine.setOnEnd(() => { ended += 1; });
   engine.play();
@@ -301,10 +246,7 @@ test('natural end of the voice calls onEnd once and sets status idle', () => {
 });
 
 test('a stale source onended after a seek does nothing', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: { channels: [new Float32Array(MUSIC_LEN)] }, rate: RATE });
-  engine.setPlan(planFor({}));
+  const { engine, calls } = setup();
   let ended = 0;
   engine.setOnEnd(() => { ended += 1; });
   engine.play();
@@ -316,82 +258,83 @@ test('a stale source onended after a seek does nothing', () => {
 });
 
 test('play before load returns false', () => {
-  const { ctx } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
+  const fake = makeFakeContext();
+  const engine = createMixEngine({ createContext: () => fake.ctx });
   assert.equal(engine.play(), false);
 });
 
 test('no music plays the voice only', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: null, rate: RATE });
-  engine.setPlan(planFor({}));
-  engine.play();
-  assert.equal(calls.sources.length, 1);
-  assert.equal(engine.getState().hasMusic, false);
+  const fake = makeFakeContext();
+  const e = createMixEngine({ createContext: () => fake.ctx });
+  e.load({ voice: new Float32Array(VOICE_LEN), rate: RATE });
+  e.setClips([], tracks());
+  e.play();
+  assert.equal(fake.calls.sources.length, 1);
+  assert.equal(e.getState().hasMusic, false);
 });
 
 test('close calls ctx.close and resets the state', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: null, rate: RATE });
-  engine.close();
-  assert.equal(calls.closed, 1);
-  assert.equal(engine.getState().status, 'idle');
-  assert.equal(engine.getState().durationSec, 0);
+  const fake = makeFakeContext();
+  const e = createMixEngine({ createContext: () => fake.ctx });
+  e.load({ voice: new Float32Array(VOICE_LEN), rate: RATE });
+  e.setClips([], tracks());
+  e.close();
+  assert.equal(fake.calls.closed, 1);
+  assert.equal(e.getState().status, 'idle');
+  assert.equal(e.getState().durationSec, 0);
 });
 
 test('latency is subtracted from the position', () => {
-  const { ctx, setTime } = makeFakeContext();
-  ctx.outputLatency = 0.5;
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), music: null, rate: RATE });
-  engine.setPlan(planFor({}));
+  const fake = makeFakeContext();
+  fake.ctx.outputLatency = 0.5;
+  const engine = createMixEngine({ createContext: () => fake.ctx });
+  engine.load({ voice: new Float32Array(VOICE_LEN), rate: RATE });
+  engine.setClips([], tracks());
   engine.play();
-  setTime(5);
+  fake.setTime(5);
   assert.equal(engine.getPosition(), 4.5);
 });
 
 test('inputs are not modified', () => {
-  const { ctx } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
+  const fake = makeFakeContext();
+  const e = createMixEngine({ createContext: () => fake.ctx });
   const voice = new Float32Array(VOICE_LEN).fill(0.1);
   const channel = new Float32Array(MUSIC_LEN).fill(0.2);
   const voiceCopy = voice.slice();
   const channelCopy = channel.slice();
-  engine.load({ voice, music: { channels: [channel] }, rate: RATE });
+  e.load({ voice, rate: RATE });
+  e.setClips([{ id: 'music', track: 1, offsetSec: 0, fullSec: MUSIC_LEN / RATE, trimStartSec: 0, trimEndSec: MUSIC_LEN / RATE, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false, channels: [channel], rate: RATE }], tracks());
   assert.deepEqual(Array.from(voice), Array.from(voiceCopy));
   assert.deepEqual(Array.from(channel), Array.from(channelCopy));
 });
 
 test('setVolume clamps to 0..1 and sets master.gain.value at currentTime', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), rate: RATE });
-  ctx.currentTime = 12.5;
-  engine.setVolume(0.7);
-  // master is the 5th gain created (voiceGain, musicGain, fadeNode, duckNode, master)
-  const master = calls.gains[4];
+  const fake = makeFakeContext();
+  const e = createMixEngine({ createContext: () => fake.ctx });
+  e.load({ voice: new Float32Array(VOICE_LEN), rate: RATE });
+  fake.ctx.currentTime = 12.5;
+  e.setVolume(0.7);
+  const master = fake.calls.gains[1];
   assert.ok(master, 'master gain must exist');
   assert.equal(master.gain.value, 0.7);
-  assert.ok(master.gain.events.some((e) => e.type === 'set' && e.v === 0.7 && e.t === 12.5), 'event must be recorded at currentTime');
+  assert.ok(master.gain.events.some((ev) => ev.type === 'set' && ev.v === 0.7 && ev.t === 12.5));
 });
 
 test('setVolume clamps below 0 to 0 and above 1 to 1', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(VOICE_LEN), rate: RATE });
-  engine.setVolume(-0.5);
-  const master = calls.gains[4];
+  const fake = makeFakeContext();
+  const e = createMixEngine({ createContext: () => fake.ctx });
+  e.load({ voice: new Float32Array(VOICE_LEN), rate: RATE });
+  e.setVolume(-0.5);
+  const master = fake.calls.gains[1];
   assert.equal(master.gain.value, 0);
-  ctx.currentTime = 1;
-  engine.setVolume(1.5);
+  fake.ctx.currentTime = 1;
+  e.setVolume(1.5);
   assert.equal(master.gain.value, 1);
 });
 
 test('setVolume is a no-op before load (no master)', () => {
-  const { ctx, calls } = makeFakeContext();
-  const engine = createMixEngine({ createContext: () => ctx });
-  engine.setVolume(0.5);
-  assert.equal(calls.gains.length, 0);
+  const fake = makeFakeContext();
+  const e = createMixEngine({ createContext: () => fake.ctx });
+  e.setVolume(0.5);
+  assert.equal(fake.calls.gains.length, 0);
 });

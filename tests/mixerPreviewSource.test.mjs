@@ -6,18 +6,21 @@ const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const gestures = readFileSync(new URL('../src/mixerGestures.js', import.meta.url), 'utf8');
 
-test('MixerPanel imports createMixEngine, buildMixPlan, normalizeParams and clampStartSec', () => {
-  assert.match(panel, /import \{ DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan \} from '\.\/mixPlan\.js'/);
+test('MixerPanel imports createMixEngine, normalizeParams and clampStartSec and builds clips', () => {
+  assert.match(panel, /import \{ DEFAULT_PARAMS, normalizeParams, clampStartSec \} from '\.\/mixPlan\.js'/);
   assert.match(panel, /import \{ createMixEngine \} from '\.\/mixEngine\.js'/);
   assert.ok(panel.includes('createMixEngine('), 'createMixEngine must be called');
-  assert.ok(panel.includes('buildMixPlan('), 'buildMixPlan must be called');
+  assert.equal(panel.includes('buildMixPlan('), false, 'buildMixPlan is gone');
+  assert.ok(panel.includes('buildClipItems()'), 'buildClipItems must be called');
+  assert.ok(panel.includes('buildClipTracks()'), 'buildClipTracks must be called');
   assert.ok(panel.includes('normalizeParams('), 'normalizeParams must be called');
   assert.ok(panel.includes('clampStartSec('), 'clampStartSec must be called');
 });
 
-test('setPlan is called on every params change', () => {
-  const effect = panel.slice(panel.indexOf('One params state drives the plan'));
-  assert.ok(effect.includes('engine.setPlan(plan)'), 'setPlan must be called');
+test('the clips are pushed into the engine on every params change', () => {
+  const effect = panel.slice(panel.indexOf('Push the committed clips and tracks into the engine'));
+  assert.ok(effect.includes('engine.setClips(buildClipItems(), buildClipTracks())'), 'setClips must be called');
+  assert.ok(effect.includes('[sfxClips, voiceInfo, musicInfo, redraw, params, sfxMasterGain, sfxDuck]'), 'the effect must rerun on params and lane changes');
 });
 
 test('close() is called inside an effect cleanup', () => {

@@ -27,9 +27,15 @@ export function mixDown({ voice, music, rate, options }) {
 
   const sfxLeft = opts.sfx ? opts.sfx.left : null;
   const sfxRight = opts.sfx ? opts.sfx.right : null;
+  const clipsLeft = opts.clips ? opts.clips.left : null;
+  const clipsRight = opts.clips ? opts.clips.right : null;
   const hasSfx = Boolean(opts.sfx && ((sfxLeft && sfxLeft.length > 0) || (sfxRight && sfxRight.length > 0)));
+  const hasClips = Boolean(opts.clips && ((clipsLeft && clipsLeft.length > 0) || (clipsRight && clipsRight.length > 0)));
   if (hasSfx && (!sfxLeft || !sfxRight || sfxLeft.length !== n || sfxRight.length !== n)) {
     throw new Error('Effects bus length does not match the voice.');
+  }
+  if (hasClips && (!clipsLeft || !clipsRight || clipsLeft.length !== n || clipsRight.length !== n)) {
+    throw new Error('Clips bus length does not match the voice.');
   }
 
   const musicChannels = music && music.channels ? music.channels : null;
@@ -102,8 +108,8 @@ export function mixDown({ voice, music, rate, options }) {
         videoSample = videoChannels[i - start] * videoGain * videoDuckGain;
       }
     }
-    const l = voiceSample + musicLeftSample + (hasSfx ? sfxLeft[i] : 0) + videoSample;
-    const r = voiceSample + musicRightSample + (hasSfx ? sfxRight[i] : 0) + videoSample;
+    const l = voiceSample + musicLeftSample + (hasClips ? clipsLeft[i] : 0) + (hasSfx ? sfxLeft[i] : 0) + videoSample;
+    const r = voiceSample + musicRightSample + (hasClips ? clipsRight[i] : 0) + (hasSfx ? sfxRight[i] : 0) + videoSample;
     left[i] = l;
     right[i] = r;
     const absL = Math.abs(l);

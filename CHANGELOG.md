@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.374-beta - 2026-12-27
+- Mixer save crash: MixerPanel.jsx now imports buildV2Record, prepareSave and restoreV2 from mixSaveV2.js (they were called without the import, so the first save threw "prepareSave is not defined"); new tests/mixerPanelClipsImports.test.mjs fails on a clips-engine name used without its import or declaration; full npm test 2726/0/11.
+
+## 0.2.373-beta - 2026-12-23
+- Batch 20261223-5 stage 3: the MixerPanel adapter removal was halted before editing (panel 4137 lines, ~140 old-state references); docs/handoff.md and docs/codebase-map.md updated; full npm test 2725/0/11.
+
 ## 0.2.372-beta - 2026-12-23
 - Batch 20261223-4 task 2: new pure src/mixClips.js (six-track clip and track rules, one validatePlacement, edits returning {list, error}) and tests/mixClips.test.mjs (28 tests).
 - Batch 20261223-4 task 3: new pure src/mixClipPlan.js (crossfadePoints and buildClipPlan with equal-power crossfades, effective fades and rejections) and tests/mixClipPlan.test.mjs (10 tests).

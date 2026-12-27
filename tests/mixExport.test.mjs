@@ -6,7 +6,7 @@ const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
 
 test('renderMix voice only: left and right equal the voice times the default voice gain', () => {
   const voice = new Float32Array([0.5, -0.5, 0.25, 0]);
-  const { left, right, rate } = renderMix({ voice, music: null, rate: 1000, params: {} });
+  const { left, right, rate } = renderMix({ voice, rate: 1000, items: [], params: {} });
   assert.equal(rate, 1000);
   assert.equal(left.length, 4);
   assert.equal(right.length, 4);

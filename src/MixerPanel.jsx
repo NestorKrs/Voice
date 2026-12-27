@@ -7,11 +7,11 @@ import { formatTime } from './clipCuts.js';
 import { buildPeaks } from './waveformPeaks.js';
 import { snapToQuiet } from './clipSnap.js';
 import { fullView, clampView, zoomAt, wheelFactor, panByPixels, ensureVisible, MIN_SPAN, isFullView } from './clipView.js';
-import { DEFAULT_PARAMS, normalizeParams, clampStartSec, buildMixPlan } from './mixPlan.js';
+import { DEFAULT_PARAMS, normalizeParams, clampStartSec } from './mixPlan.js';
 import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono, gainAtSample } from './mixDuck.js';
 import { videoWidthPx as computeVideoWidthPx } from './mixVideoWidth.js';
 import { createMixEngine } from './mixEngine.js';
-import { clampTrim, sliceTrim, trimmedSeconds, MIN_TRIM_SECONDS } from './mixTrim.js';
+import { clampTrim, MIN_TRIM_SECONDS } from './mixTrim.js';
 import { createHistory, push, redo, undo } from './mixHistory.js';
 import { pxToSec, trimDragLeft, trimDragRight, fadeDrag } from './mixDrag.js';
 import { clipLayout } from './mixLayout.js';
@@ -50,6 +50,7 @@ import MixerBlocks from './MixerBlocks.jsx';
 import { readSnapshot, takeSnapshot } from './mixSession.js';
 import { createMixStore } from './mixStore.js';
 import { fromSavedMix, toSavedMix } from './mixSaveModel.js';
+import { buildV2Record, prepareSave, restoreV2 } from './mixSaveV2.js';
 
 const DRAG_THRESHOLD_PX = 4;
 const DRAG_COMMIT_MS = 100;
@@ -241,7 +242,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const sfxDragDepthRef = useRef(0);
   const sfxBuffersRef = useRef(restoredSnapshot && restoredSnapshot.sfxBuffers ? new Map(restoredSnapshot.sfxBuffers) : new Map());
   const sfxIdRef = useRef(0);
-  const sfxSlicedRef = useRef(new Map());
   const sfxLaneRef = useRef(null);
   const sfxFileRef = useRef(null);
   const sfxCanvasRefs = useRef(new Map());
@@ -730,7 +730,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const dropIds = pruneRetained(retained, records.map((record) => record.id), MAX_SFX_RETAINED_SECONDS);
     for (const id of dropIds) {
       sfxBuffersRef.current.delete(id);
-      for (const key of sfxSlicedRef.current.keys()) if (key.startsWith(id + ':')) sfxSlicedRef.current.delete(key);
     }
   };
 
@@ -817,20 +816,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     applyRangeFromPresent(next.present);
   };
 
-  const getMixMusic = () => {
-    const music = musicRef.current;
-    if (!music) return null;
-    const trim = musicTrimRef.current;
-    const start = trim ? trim.startSec : 0;
-    const end = trim ? trim.endSec : music.seconds;
-    return {
-      name: music.name,
-      channels: music.channels.map((channel) => sliceTrim(channel, music.sampleRate, start, end)),
-      sampleRate: music.sampleRate,
-      seconds: trimmedSeconds(start, end),
-    };
-  };
-
   // The voice duck envelope, cached with the voice samples/rate. It is the
   // envelope the music combines with the video envelope (see
   // getCombinedDuckEnv) and the one the live and exported video duck uses.
@@ -904,6 +889,59 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     combinedDuckRef.current = { key, env };
     return env;
   };
+
+  // Temporary adapter (stage 3 removes it): the current music/sfx state
+  // becomes the six-clip shape the engine and export consume. The music is one
+  // track-1 clip; effects keep their trims, gains, fades, loops and duck and
+  // spread over tracks 2-6. Track volumes carry the old musicGain and
+  // sfxMasterGain, so the rendered output is unchanged.
+  const buildClipItems = () => {
+    if (!voiceInfo) return [];
+    const items = [];
+    const music = musicRef.current;
+    if (music && musicInfo) {
+      const trim = musicTrim || { startSec: 0, endSec: music.seconds };
+      items.push({
+        id: 'music', name: 'Music', sourceId: 'music', track: 1,
+        offsetSec: params.musicStartSec,
+        fullSec: music.seconds,
+        trimStartSec: trim.startSec, trimEndSec: trim.endSec,
+        gain: 1,
+        fadeInSec: params.fadeInSec, fadeOutSec: params.fadeOutSec,
+        loop: params.loop, duck: params.duck,
+        channels: music.channels, rate: musicInfo.rate,
+        duckEnv: params.duck ? getCombinedDuckEnv() : null,
+      });
+    }
+    const fxDuck = sfxDuck ? getCombinedDuckEnv() : null;
+    sfxClips.forEach((record, index) => {
+      const entry = sfxBuffersRef.current.get(record.id);
+      if (!entry) return;
+      const duck = Boolean(sfxDuck || record.duck);
+      items.push({
+        id: record.id, name: record.name, sourceId: record.sourceId || record.id,
+        track: 2 + (index % 5),
+        offsetSec: record.offsetSec,
+        fullSec: entry.seconds,
+        trimStartSec: record.trimStartSec, trimEndSec: record.trimEndSec,
+        gain: record.gain,
+        fadeInSec: record.fadeInSec, fadeOutSec: record.fadeOutSec,
+        loop: record.loop, duck,
+        channels: entry.channels, rate: entry.rate,
+        duckEnv: duck ? fxDuck : null,
+      });
+    });
+    return items;
+  };
+
+  const buildClipTracks = () => [
+    { track: 1, volume: params.musicGain, mute: false },
+    { track: 2, volume: sfxMasterGain, mute: false },
+    { track: 3, volume: sfxMasterGain, mute: false },
+    { track: 4, volume: sfxMasterGain, mute: false },
+    { track: 5, volume: sfxMasterGain, mute: false },
+    { track: 6, volume: sfxMasterGain, mute: false },
+  ];
 
   // The video element's audio is routed through its own context so the video
   // duck can follow the engine clock without recreating the graph on music
@@ -1011,17 +1049,17 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             gain: videoMuted ? 0 : Math.min(1, videoVolume),
           };
         })();
-        const sfx = [];
-        for (const record of sfxClips) {
-          const entry = sfxBuffersRef.current.get(record.id);
-          if (!entry || entry.rate !== voiceInfo.rate) continue;
-          sfx.push({ buffer: entry.channels, offsetSec: record.offsetSec, trimStartSec: record.trimStartSec, trimEndSec: record.trimEndSec, gain: record.gain * sfxMasterGain, fadeInSec: record.fadeInSec, fadeOutSec: record.fadeOutSec, loop: record.loop });
-        }
-        const fxDuckEnv = sfxDuck ? duckEnvelope(voice.samples, voiceInfo.rate) : null;
         const totalSec = activeRange ? Math.max(voiceSec, activeRange.outSec) : voiceSec;
-        const rendered = sfx.length > 0
-          ? renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, sfx, sfxDuckEnv: fxDuckEnv, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec })
-          : renderMix({ voice: voice.samples, music: getMixMusic(), rate: voiceInfo.rate, params, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec });
+        const rendered = renderMix({
+          voice: voice.samples,
+          items: buildClipItems(),
+          tracks: buildClipTracks(),
+          rate: voiceInfo.rate,
+          params,
+          videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null,
+          video: mixVideo,
+          totalSec,
+        });
         if (activeRange) {
           const sliced = sliceRange(rendered.left, rendered.right, rendered.rate, activeRange);
           exportSeconds = sliced.left.length / rendered.rate;
@@ -1128,7 +1166,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             logEvent('Mixer effect failed: ' + reason);
           }
         }
-        sfxSlicedRef.current.clear();
         if (failures.length > 0) {
           setSfxClips(kept);
           showStatus(failures.join('\n'), true);
@@ -2174,7 +2211,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     try {
       engine.load({
         voice: voiceRef.current ? voiceRef.current.samples : new Float32Array(0),
-        music: getMixMusic(),
         rate: voiceInfo.rate,
       });
       const resumeAt = Math.min(mixSecRef.current || 0, pendingSeekRef.current);
@@ -2194,59 +2230,20 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     };
   }, [voiceInfo, musicInfo]);
 
-  // Push the committed effects into the engine. Sliced channels are cached
-  // by id+trim so a gain or fade change keeps channel identity and the
-  // engine does not rebuild buffers. Declared after the engine effect so
-  // it runs after the engine exists and again when the engine is recreated.
+  // Push the committed clips and tracks into the engine. One effect drives
+  // both, so a music, trim, gain, fade, loop or duck change reschedules the
+  // same way. Declared after the engine effect so it runs after the engine
+  // exists and again when the engine is recreated.
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine || !voiceInfo) return;
-    let fxDuckEnv = null;
-    if (sfxDuck && voiceRef.current && voiceRef.current.samples) {
-      const cachedFx = duckEnvRef.current;
-      if (cachedFx && cachedFx.samples === voiceRef.current.samples && cachedFx.rate === voiceInfo.rate) fxDuckEnv = cachedFx.env;
-      else { fxDuckEnv = duckEnvelope(voiceRef.current.samples, voiceInfo.rate); duckEnvRef.current = { samples: voiceRef.current.samples, rate: voiceInfo.rate, env: fxDuckEnv }; }
-    }
-    const list = [];
-    for (const record of sfxClips) {
-      const entry = sfxBuffersRef.current.get(record.id);
-      if (!entry || entry.rate !== voiceInfo.rate) continue;
-      const key = record.id + ':' + record.trimStartSec + ':' + record.trimEndSec;
-      let cached = sfxSlicedRef.current.get(key);
-      if (!cached) { cached = { channels: entry.channels.map((channel) => sliceTrim(channel, entry.rate, record.trimStartSec, record.trimEndSec)) }; sfxSlicedRef.current.set(key, cached); }
-      list.push({ id: record.id, channels: cached.channels, rate: entry.rate, offsetSec: record.offsetSec, gain: record.gain * sfxMasterGain, fadeInSec: record.fadeInSec, fadeOutSec: record.fadeOutSec, loop: record.loop, duckEnv: fxDuckEnv });
-    }
     try {
-      engine.setSfx(list);
+      engine.setClips(buildClipItems(), buildClipTracks());
     } catch (e) {
       showStatus(e.message, true);
-      logEvent('Mixer effects failed: ' + e.message);
+      logEvent('Mixer clips failed: ' + e.message);
     }
-  }, [sfxClips, voiceInfo, musicInfo, redraw, sfxMasterGain, sfxDuck]);
-
-  // One params state drives the plan on every change.
-  useEffect(() => {
-    const engine = engineRef.current;
-    if (!engine || !voiceInfo) return;
-    const mixMusic = getMixMusic();
-    // The duck envelope is the combined voice+video envelope; getCombinedDuckEnv
-    // caches it by input identity so unrelated param changes keep the same plan
-    // shape and the engine does not reschedule the music.
-    const duck = getCombinedDuckEnv();
-    const plan = buildMixPlan({
-      voiceLength: voiceInfo.total,
-      musicLength: mixMusic && mixMusic.channels.length > 0 ? mixMusic.channels[0].length : 0,
-      rate: voiceInfo.rate,
-      params,
-      duck,
-    });
-    try {
-      engine.setPlan(plan);
-    } catch (e) {
-      showStatus(e.message, true);
-      logEvent('Mixer plan failed: ' + e.message);
-    }
-  }, [params, voiceInfo, musicInfo, videoOffset, videoAudioInfo]);
+  }, [sfxClips, voiceInfo, musicInfo, redraw, params, sfxMasterGain, sfxDuck]);
 
   // Playhead and readout follow getPosition on a requestAnimationFrame loop.
   // The DOM is painted every frame through refs (the playhead-drag painting);
@@ -3356,15 +3353,19 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return mixStoreRef.current;
   };
 
-  const buildSavedRecord = () => ({
-    ...toSavedMix(takeSnapshot(liveRef.current)),
-    musicFile: musicFileRef.current || null,
-    hadVideo: Boolean(videoFileRef.current),
-    hadEffects: sfxClips.length > 0,
-    pushedClips: pushedClips && pushedClips.length > 0
-      ? { scopeValue: pushedClipsScope, rate: pushedClipsRate, clips: pushedClips }
-      : null,
-  });
+  const buildSavedRecord = () => {
+    const files = {};
+    if (musicFileRef.current) files.music = musicFileRef.current;
+    for (const item of buildClipItems()) {
+      if (item.id === 'music') continue;
+      const entry = sfxBuffersRef.current.get(item.id);
+      if (entry && entry.file) files[item.sourceId || item.id] = entry.file;
+    }
+    return buildV2Record(
+      { ...takeSnapshot(liveRef.current), items: buildClipItems(), tracks: buildClipTracks() },
+      files,
+    );
+  };
 
   // The mix content without the playback position and the view: those live in
   // the mix position store, so dragging the playhead never rewrites the blob.
@@ -3382,7 +3383,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const content = mixContentKey();
     if (content === lastSavedContentRef.current) return false;
     try {
-      await getMixStore().put(id, buildSavedRecord());
+      const prepared = await prepareSave(getMixStore(), id, buildSavedRecord());
+      if (!prepared.ok) {
+        showStatus(prepared.reason, true);
+        logEvent('Mixer save failed: ' + prepared.reason);
+        return false;
+      }
       lastSavedContentRef.current = content;
       logEvent('Mixer saved');
       return true;
@@ -3435,13 +3441,28 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     if (voiceInfoRef.current && projectIdRef.current !== initialProjectRef.current) return undefined;
     restoreProjectRef.current = projectIdRef.current;
     let cancelled = false;
-    getMixStore().get(projectIdRef.current).then((raw) => {
+    const loadSaved = async () => {
+      const raw = await getMixStore().get(projectIdRef.current);
       if (cancelled || !raw) return;
-      const values = fromSavedMix(raw);
-      if (!values) return;
+      let values = null;
+      let files = {};
+      if (raw.version === 2) {
+        const restored = await restoreV2(getMixStore(), projectIdRef.current);
+        if (!restored.ok) {
+          showStatus(restored.reason, true);
+          logEvent('Mixer restore failed: ' + restored.reason);
+          return;
+        }
+        values = restored.values;
+        files = restored.files || {};
+      } else {
+        values = fromSavedMix(raw);
+        if (!values) return;
+      }
       const saved = {
         values,
-        musicFile: raw.musicFile || null,
+        files,
+        musicFile: files.music || raw.musicFile || null,
         hadVideo: Boolean(raw.hadVideo),
         hadEffects: Boolean(raw.hadEffects),
         pushedClips: raw.pushedClips || null,
@@ -3458,7 +3479,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         pendingSavedRef.current = null;
         if (!applySavedMix(current)) pendingSavedRef.current = current;
       }
-    }).catch((e) => {
+    };
+    loadSaved().catch((e) => {
       if (cancelled) return;
       const msg = e && e.message ? e.message : 'error';
       showStatus(msg, true);
@@ -3536,6 +3558,40 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         showStatus(msg, true);
         logEvent('Mixer restore music failed: ' + msg);
       }
+    }
+    if (saved.files && Object.keys(saved.files).length > 0) {
+      const items = Array.isArray(values.items) ? values.items : [];
+      const restoredEffects = [];
+      for (const item of items) {
+        if (item.id === 'music') continue;
+        const file = saved.files[item.sourceId || item.id];
+        if (!file) continue;
+        try {
+          const loaded = await loadMusicFile({
+            name: file.name || 'sound effect',
+            size: file.size,
+            readBytes: async () => file.arrayBuffer(),
+            decode: decodeAudio,
+            rate,
+          });
+          sfxBuffersRef.current.set(item.id, {
+            name: loaded.name, file,
+            channels: loaded.channels, rate: loaded.sampleRate,
+            seconds: loaded.seconds, peaks: buildPeaks(loaded.channels[0]),
+          });
+          restoredEffects.push({
+            id: item.id, name: item.name || 'Sound effect',
+            sourceId: item.sourceId || item.id,
+            offsetSec: item.offsetSec,
+            trimStartSec: item.trimStartSec, trimEndSec: item.trimEndSec,
+            gain: item.gain, fadeInSec: item.fadeInSec, fadeOutSec: item.fadeOutSec,
+            loop: item.loop, duck: item.duck,
+          });
+        } catch (e) {
+          logEvent('Mixer restore effect failed: ' + (e && e.message ? e.message : 'error'));
+        }
+      }
+      if (restoredEffects.length > 0) setSfxClips(restoredEffects);
     }
     if ((saved.hadVideo || saved.hadEffects) && !videoFileRef.current && sfxClips.length === 0) {
       showStatus('Video and sound effects were not saved. Choose them again.', false);

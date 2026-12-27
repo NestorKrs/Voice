@@ -124,7 +124,7 @@ test('the mixer debounces a save 800 ms after a change and flushes on unmount', 
   assert.match(mixer, /setTimeout\(\(\) => \{[\s\S]*?saveMixNow\(\);[\s\S]*?\}, 800\)/);
   assert.match(mixer, /clearTimeout\(mixSaveTimerRef.current\)/);
   assert.match(mixer, /const saveMixNow = async \(\) => \{/);
-  assert.match(mixer, /await getMixStore\(\)\.put\(id, buildSavedRecord\(\)\)/);
+  assert.match(mixer, /prepareSave\(getMixStore\(\), id, buildSavedRecord\(\)\)/);
   assert.match(mixer, /logEvent\('Mixer saved'\)/);
   assert.match(mixer, /showStatus\(msg, true\)/);
   assert.match(mixer, /if \(voiceRef\.current\) saveMixNow\(\);/);
@@ -133,11 +133,13 @@ test('the mixer debounces a save 800 ms after a change and flushes on unmount', 
 test('the mixer restores only with an empty session and applies the saved record', () => {
   const mixer = source('src/MixerPanel.jsx');
   assert.match(mixer, /if \(restoredSnapshot \|\| !projectIdRef\.current\) return undefined;/);
-  assert.match(mixer, /const values = fromSavedMix\(raw\);/);
-  assert.match(mixer, /const saved = \{[\s\S]*?values,[\s\S]*?musicFile: raw\.musicFile \|\| null,/);
+  assert.match(mixer, /restoreV2\(getMixStore\(\), projectIdRef\.current\)/);
+  assert.match(mixer, /fromSavedMix\(raw\)/);
+  assert.match(mixer, /musicFile: files\.music \|\| raw\.musicFile \|\| null/);
   assert.match(mixer, /Video and sound effects were not saved\. Choose them again\./);
   assert.match(mixer, /The audio for these clips is not available\. Generate it again\./);
-  assert.match(mixer, /hadEffects: sfxClips\.length > 0/);
+  assert.match(mixer, /buildV2Record\(/);
+  assert.match(mixer, /files\[item\.sourceId \|\| item\.id\] = entry\.file/);
 });
 
 test('the app forgets the matching mixes and passes the project and clip scope down', () => {

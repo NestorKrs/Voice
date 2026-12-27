@@ -93,6 +93,33 @@ function start(plan, { sfx = null } = {}) {
   return { engine, ctx, calls, setTime };
 }
 
+const TRACKS = [
+  { track: 1, volume: 1, mute: false },
+  { track: 2, volume: 1, mute: false }, { track: 3, volume: 1, mute: false },
+  { track: 4, volume: 1, mute: false }, { track: 5, volume: 1, mute: false },
+  { track: 6, volume: 1, mute: false },
+];
+
+function clip(id, track, duck, duckEnv, gain = 1) {
+  return {
+    id, track, offsetSec: 0, fullSec: DUR, trimStartSec: 0, trimEndSec: DUR,
+    gain, fadeInSec: 0, fadeOutSec: 0, loop: false, duck, duckEnv,
+    channels: [new Float32Array(LEN).fill(0.2)], rate: RATE,
+  };
+}
+
+function startNew(musicItem, sfxItems = []) {
+  const { ctx, calls, setTime } = makeFakeContext();
+  const engine = createMixEngine({ createContext: () => ctx });
+  engine.load({ voice: voiceWithBurst(), rate: RATE });
+  engine.setClips([musicItem, ...sfxItems], TRACKS);
+  engine.play();
+  return { engine, ctx, calls, setTime };
+}
+
+const curveGains = (calls) => calls.gains.filter((g) => g.gain.events.some((e) => e.type === 'curve'));
+const onlyCurveGain = (calls) => curveGains(calls)[0];
+
 // Value of a setValueCurveAtTime event at an absolute context time.
 function valueAt(curve, absTime) {
   const k = ((absTime - curve.t) / curve.d) * (curve.curve.length - 1);
@@ -115,15 +142,13 @@ function frameAt(env, sec) {
 }
 
 test('music Duck on from 0: the curve maps mix time m to ctxStart + (m - position)', () => {
-  const voice = voiceWithBurst();
-  const env = envFor(voice);
-  const { calls } = start(planFor(voice, { duck: true, musicGain: 0.5 }, env));
-  const curve = lastCurve(duckNode(calls));
+  const env = envFor(voiceWithBurst());
+  const { calls } = startNew(clip('music', 1, true, env));
+  const curve = lastCurve(onlyCurveGain(calls));
   assert.ok(curve, 'the duck node receives a setValueCurveAtTime');
   assert.ok(Math.abs(curve.t) < 1e-9, 'from position 0 the curve starts at ctxStart 0');
   assert.deepEqual(curve.curve, Array.from(env.frames), 'from 0 the curve is the whole envelope');
   const at = (m) => curve.curve[Math.floor(m / (env.frameSize / RATE))];
-  // inside the burst is below the release point, and the curve stays in [0, 1]
   assert.ok(at(2.5) < at(4.0), '2.5 s is ducked below 4.0 s');
   let min = Infinity;
   let max = -Infinity;
@@ -133,53 +158,41 @@ test('music Duck on from 0: the curve maps mix time m to ctxStart + (m - positio
 });
 
 test('music Duck on from 5.0: the curve starts at the playhead and covers only mix >= 5.0', () => {
-  const voice = voiceWithBurst();
-  const env = envFor(voice);
-  const { engine, calls, setTime } = start(planFor(voice, { duck: true, musicGain: 0.5 }, env));
+  const env = envFor(voiceWithBurst());
+  const { engine, calls, setTime } = startNew(clip('music', 1, true, env));
   setTime(5.0);
   engine.seek(5.0);
-  const curve = lastCurve(duckNode(calls));
+  const duck = curveGains(calls).slice(-1)[0];
+  const curve = lastCurve(duck);
   assert.ok(curve, 'the duck node receives a new curve after the seek');
   assert.ok(Math.abs(curve.t - 5.0) < 1e-9, 'the curve starts at ctxStart 5.0, not 0');
   assert.deepEqual(curve.curve, Array.from(env.frames.subarray(500)), 'from 5.0 the curve is the envelope sliced at mix 5.0');
   assert.ok(curve.curve.length < env.frames.length, 'the curve is sliced, not the full 8 s envelope');
-  // the old burst (2.0-3.0) is behind the playhead: the curve has no burst frame
   assert.ok(Math.min(...curve.curve) >= frameAt(env, 5.0) - 1e-6, 'nothing below the envelope at the playhead');
 });
 
 test('music Duck off schedules no duck automation', () => {
-  const voice = voiceWithBurst();
-  const env = envFor(voice);
-  const { calls } = start(planFor(voice, { duck: false, musicGain: 0.5 }, env));
-  const duck = duckNode(calls);
-  assert.ok(!lastCurve(duck), 'no curve on the duck node when Duck is off');
-  assert.ok(duck.gain.events.every((e) => e.type !== 'curve'), 'no curve anywhere on the duck param');
+  const { calls } = startNew(clip('music', 1, false, null));
+  assert.equal(curveGains(calls).length, 0, 'no curve anywhere when Duck is off');
 });
 
 test('no non-duck automation lands on the duck node', () => {
-  const voice = voiceWithBurst();
-  const env = envFor(voice);
-  const { calls } = start(planFor(voice, { duck: true, musicGain: 0.5 }, env));
-  const duck = duckNode(calls);
+  const env = envFor(voiceWithBurst());
+  const { calls } = startNew(clip('music', 1, true, env));
+  const duck = onlyCurveGain(calls);
   const kinds = duck.gain.events.map((e) => e.type);
   assert.ok(kinds.includes('curve'), 'the duck node carries the curve');
   assert.ok(!duck.gain.events.some((e) => e.type === 'ramp'), 'no ramp on the duck node');
-  assert.ok(duck.gain.events.every((e) => e.type === 'cancel' || e.type === 'curve'), 'only cancel + curve, got ' + kinds.join(','));
+  assert.ok(duck.gain.events.every((e) => e.type === 'curve'), 'only curve on the duck param, got ' + kinds.join(','));
 });
 
 test('music and SFX get the same envelope values for the same plan', () => {
-  const voice = voiceWithBurst();
-  const env = envFor(voice);
-  const sfx = [{
-    id: 'sfx1', channels: [new Float32Array(2000).fill(0.1)], rate: RATE,
-    offsetSec: 0, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duckEnv: env,
-  }];
-  const { calls } = start(planFor(voice, { duck: true, musicGain: 0.5 }, env), { sfx });
-  const music = lastCurve(duckNode(calls));
-  const busCurves = calls.gains.map((g, i) => ({ i, curve: lastCurve(g) })).filter((x) => x.curve && x.i !== 3);
-  assert.ok(music, 'the music lane receives a curve');
-  assert.ok(busCurves.length > 0, 'the SFX lane receives a curve');
-  assert.deepEqual(busCurves[0].curve.curve, music.curve, 'the SFX bus curve equals the music duck curve');
+  const env = envFor(voiceWithBurst());
+  const sfx = [clip('sfx1', 2, true, env)];
+  const { calls } = startNew(clip('music', 1, true, env), sfx);
+  const curves = curveGains(calls).map((g) => lastCurve(g));
+  assert.equal(curves.length, 2, 'the music and the SFX each carry their own duck curve');
+  for (const curve of curves) assert.deepEqual(curve.curve, Array.from(env.frames), 'the curve equals the envelope');
 });
 
 test('export: ducking never raises the music and is strictly smaller inside the burst', () => {

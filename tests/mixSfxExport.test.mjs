@@ -73,25 +73,27 @@ test('export 4: the limiter sees voice+music+sfx and scales the peak to 0.99', (
   assert.equal(result.scaled, true);
 });
 
-test('export 5: renderMix renders an sfx clip; undefined and [] give the old output exactly', () => {
+test('export 5: renderMix renders an sfx clip; empty and undefined items give the same output', () => {
   const voice = filled(0);
-  const clip = { buffer: new Float32Array([1, 1, 1, 1, 1]), offsetSec: 0.2, gain: 0.5 };
-  const rendered = renderMix({ voice, music: null, rate: RATE, params: {}, sfx: [clip] });
+  const clip = { id: 'e', track: 2, offsetSec: 0.2, fullSec: 0.5, trimStartSec: 0, trimEndSec: 0.5, gain: 0.5, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false, channels: [new Float32Array([1, 1, 1, 1, 1])], rate: RATE };
+  const tracks = [{ track: 1, volume: 1, mute: false }, { track: 2, volume: 1, mute: false }, { track: 3, volume: 1, mute: false }, { track: 4, volume: 1, mute: false }, { track: 5, volume: 1, mute: false }, { track: 6, volume: 1, mute: false }];
+  const rendered = renderMix({ voice, items: [clip], tracks, rate: RATE, params: {} });
   const expected = [0, 0, 0.5, 0.5, 0.5, 0.5, 0.5, 0, 0, 0];
   closeAll(rendered.left, expected, 'rendered left');
   closeAll(rendered.right, expected, 'rendered right');
   assert.equal(rendered.rate, RATE);
 
-  const old = renderMix({ voice, music: null, rate: RATE, params: {} });
-  assert.deepEqual(renderMix({ voice, music: null, rate: RATE, params: {}, sfx: undefined }), old);
-  assert.deepEqual(renderMix({ voice, music: null, rate: RATE, params: {}, sfx: [] }), old);
-  assert.deepEqual(renderMix({ voice, music: null, rate: RATE, params: {}, sfx: null }), old);
+  const empty = renderMix({ voice, items: [], tracks, rate: RATE, params: {} });
+  assert.deepEqual(renderMix({ voice, items: undefined, tracks, rate: RATE, params: {} }), empty);
+  assert.deepEqual(renderMix({ voice, items: null, tracks, rate: RATE, params: {} }), empty);
 });
 
 test('export 6: an effect running past the voice end is cut at the voice length', () => {
+  const tracks = [{ track: 1, volume: 1, mute: false }, { track: 2, volume: 1, mute: false }, { track: 3, volume: 1, mute: false }, { track: 4, volume: 1, mute: false }, { track: 5, volume: 1, mute: false }, { track: 6, volume: 1, mute: false }];
   const rendered = renderMix({
-    voice: filled(0), music: null, rate: RATE, params: {},
-    sfx: [{ buffer: new Float32Array([1, 1, 1, 1, 1]), offsetSec: 0.8, gain: 0.7 }],
+    voice: filled(0),
+    items: [{ id: 'e', track: 2, offsetSec: 0.8, fullSec: 0.5, trimStartSec: 0, trimEndSec: 0.5, gain: 0.7, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false, channels: [new Float32Array([1, 1, 1, 1, 1])], rate: RATE }],
+    tracks, rate: RATE, params: {},
   });
   assert.equal(rendered.left.length, 10);
   closeAll(rendered.left, [0, 0, 0, 0, 0, 0, 0, 0, 0.7, 0.7], 'cut left');

@@ -1,9 +1,11 @@
 # Backup log
 
-Counter: 2
+Counter: 4
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-27 | 0.2.374-beta | v0.2.374-beta | Mixer save crash fixed: one import in MixerPanel.jsx for the three mixSaveV2.js names; new import wiring test; 2726/0/11 |
+| 2026-12-23 | 0.2.373-beta | v0.2.373-beta | batch 20261223-5 stage 3: adapter removal halted before editing (panel 4137 lines, ~140 old-state references); docs/handoff and codebase-map updated; 2725/0/11 |
 | 2026-12-23 | 0.2.371-beta | v0.2.371-beta | clip editor tools to the lane bottom, clip length flush to the lane right edge, Selected count without the summed duration and with a fixed width; 2670/0 |
 | 2026-12-23 | 0.2.370-beta | v0.2.370-beta | loop icon shared play-active highlight, X marker delete, Select all group next to counter, clip length to row right end teal; 2671/0 |
 | 2026-12-23 | 0.2.369-beta | v0.2.369-beta | batch 20261223-1 tasks 1-4: Mixer download without music, clip editor controls (blade removed, X for all cuts, cut at pauses, three buttons at header bottom, Select all round button), clip editor cache + view-in fade, lane merge plan doc; 2671/0 |

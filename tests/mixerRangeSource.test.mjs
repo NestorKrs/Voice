@@ -161,11 +161,14 @@ test('range work adds no speech request', () => {
 test('pure fixture: renderMix sliced to the range holds 5 samples at 0.1', () => {
   const voice = new Float32Array(10);
   const music = { channels: [Float32Array.from([0.1, 0.1])] };
-  const rendered = renderMix({
-    voice, music, rate: 10,
-    params: { voiceGain: 0, musicGain: 1, loop: true, musicStartSec: 0 },
-    totalSec: 2,
-  });
+  const tracks = [
+    { track: 1, volume: 1, mute: false },
+    { track: 2, volume: 1, mute: false }, { track: 3, volume: 1, mute: false },
+    { track: 4, volume: 1, mute: false }, { track: 5, volume: 1, mute: false },
+    { track: 6, volume: 1, mute: false },
+  ];
+  const musicClip = { id: 'music', track: 1, offsetSec: 0, fullSec: 0.2, trimStartSec: 0, trimEndSec: 0.2, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: true, duck: false, channels: [Float32Array.from([0.1, 0.1])], rate: 10 };
+  const rendered = renderMix({ voice, items: [musicClip], tracks, rate: 10, params: {}, totalSec: 2 });
   const sliced = sliceRange(rendered.left, rendered.right, rendered.rate, { inSec: 0.5, outSec: 1.0 });
   assert.equal(sliced.left.length, 5);
   assert.equal(sliced.right.length, 5);

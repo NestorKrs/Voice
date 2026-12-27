@@ -13,8 +13,8 @@ const fade = gestures.slice(fadeAt, gestures.indexOf('return { onFadeHandleDown'
 
 test('Loop writes its param key and the plan is rebuilt on change', () => {
   assert.match(loop, /loop: !prev\.loop/);
-  const effect = panel.slice(panel.indexOf('One params state drives the plan'));
-  assert.ok(effect.includes('engine.setPlan(plan)'), 'setPlan must run on params change');
+  const effect = panel.slice(panel.indexOf('Push the committed clips and tracks into the engine'));
+  assert.ok(effect.includes('engine.setClips(buildClipItems(), buildClipTracks())'), 'setClips must run on params change');
 });
 
 test('the fade handles write their param keys', () => {

@@ -110,6 +110,15 @@ function makeFakeContext() {
   return { ctx, calls, setTime(v) { currentTime = v; } };
 }
 
+function tracks() {
+  return [
+    { track: 1, volume: 1, mute: false },
+    { track: 2, volume: 1, mute: false }, { track: 3, volume: 1, mute: false },
+    { track: 4, volume: 1, mute: false }, { track: 5, volume: 1, mute: false },
+    { track: 6, volume: 1, mute: false },
+  ];
+}
+
 function planFor(params, extra = {}) {
   return buildMixPlan({ voiceLength: 10000, musicLength: 8000, rate: 1000, params, ...extra });
 }
@@ -117,32 +126,30 @@ function planFor(params, extra = {}) {
 test('cause B characterization: setPlan with an equal plan during playback adds no duck/fade automation or sources', () => {
   const { ctx, calls } = makeFakeContext();
   const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(10000), music: { channels: [new Float32Array(8000)] }, rate: 1000 });
+  engine.load({ voice: new Float32Array(10000), rate: 1000 });
   const env = { frames: new Float32Array(1000).fill(0.5), frameSize: 10 };
-  engine.setPlan(planFor({ duck: true }, { duck: env }));
+  const music = (duck, duckEnv) => ({ id: 'music', track: 1, offsetSec: 0, fullSec: 8, trimStartSec: 0, trimEndSec: 8, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck, duckEnv, channels: [new Float32Array(8000)], rate: 1000 });
+  engine.setClips([music(true, env)], tracks());
   engine.play();
-  const fadeNode = calls.gains[2];
-  const duckNode = calls.gains[3];
-  const counts = [fadeNode.gain.events.length, duckNode.gain.events.length, calls.sources.length];
-  engine.setPlan(planFor({ duck: true }, { duck: env }));
-  assert.deepEqual(
-    [fadeNode.gain.events.length, duckNode.gain.events.length, calls.sources.length],
-    counts,
-  );
+  const counts = [calls.gains.length, calls.sources.length];
+  engine.setClips([music(true, env)], tracks());
+  assert.deepEqual([calls.gains.length, calls.sources.length], counts);
 });
 
 test('cause B characterization: a rebuild during playback starts the duck curve at the current envelope frame', () => {
   const { ctx, calls, setTime } = makeFakeContext();
   const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(10000), music: { channels: [new Float32Array(8000)] }, rate: 1000 });
-  engine.setPlan(planFor({}));
-  engine.play();
+  engine.load({ voice: new Float32Array(10000), rate: 1000 });
   const frames = new Float32Array(1000);
   for (let i = 0; i < 1000; i += 1) frames[i] = i / 1000;
   const env = { frames, frameSize: 10 };
+  const music = (loop, duck, duckEnv) => ({ id: 'music', track: 1, offsetSec: 0, fullSec: 8, trimStartSec: 0, trimEndSec: 8, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop, duck, duckEnv, channels: [new Float32Array(8000)], rate: 1000 });
+  engine.setClips([music(false, false, null)], tracks());
+  engine.play();
   setTime(5);
-  engine.setPlan(planFor({ loop: true, duck: true }, { duck: env }));
-  const duckNode = calls.gains[3];
+  engine.setClips([music(true, true, env)], tracks());
+  const duckNode = calls.gains.find((g) => g.gain.events.some((e) => e.type === 'curve'));
+  assert.ok(duckNode, 'expected a duck curve after the rebuild');
   const curves = duckNode.gain.events.filter((e) => e.type === 'curve');
   assert.ok(curves.length >= 1, 'expected a duck curve after the rebuild');
   // Position 5 s at 10 ms frames -> k = 500, frames[500] = 0.5 (never from 1).

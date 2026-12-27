@@ -33,11 +33,13 @@ test('the draw effect depends on the trim preview and the drag offset', () => {
   assert.ok(panel.includes('}, [voiceInfo, musicInfo, redraw, params.musicStartSec, mixSec, mixSamples, trimPreview, dragOffset, mixView]);'), 'the draw deps must include trimPreview and dragOffset');
 });
 
-test('the plan musicLength comes from getMixMusic', () => {
-  const plan = panel.slice(panel.indexOf('One params state drives the plan'), panel.indexOf('engine.setPlan(plan)'));
-  assert.ok(plan.includes('const mixMusic = getMixMusic();'), 'the plan must read the cropped buffer from getMixMusic');
-  assert.ok(plan.includes('musicLength: mixMusic && mixMusic.channels.length > 0 ? mixMusic.channels[0].length : 0'), 'musicLength must be the cropped channel length, 0 with no music');
-  assert.equal(plan.includes('musicInfo.total'), false, 'the plan must not use the full music length');
+test('the music clip length and trim come from the loaded buffer and trim, not the plan', () => {
+  assert.equal(panel.includes('const getMixMusic ='), false, 'getMixMusic is gone');
+  const build = panel.slice(panel.indexOf('const buildClipItems ='), panel.indexOf('const buildClipTracks ='));
+  assert.ok(build.includes('fullSec: music.seconds'), 'the music clip carries the buffer length');
+  assert.ok(build.includes('trimStartSec: trim.startSec'), 'the music clip carries the trim start');
+  assert.ok(build.includes('trimEndSec: trim.endSec'), 'the music clip carries the trim end');
+  assert.equal(build.includes('musicInfo.total'), false, 'the full music length is not used');
 });
 
 test('offsetBounds is defined once and used for the commit clamp and trimDragLeft; edgeCropMove handles left-edge clamp', () => {

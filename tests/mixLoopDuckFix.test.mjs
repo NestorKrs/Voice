@@ -21,12 +21,12 @@ function assertApproxArray(actual, expected) {
   }
 }
 
-test('regression: the plan effect computes the combined voice+video duck envelope', () => {
+test('regression: the clips carry the combined voice+video duck envelope', () => {
   assert.ok(panel.includes("import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono, gainAtSample } from './mixDuck.js';"), 'expected the mixDuck helpers');
-  assert.ok(panel.includes('const duck = getCombinedDuckEnv();'), 'expected the plan effect to use the combined envelope');
-  assert.ok(panel.includes('buildMixPlan({'), 'the plan must be built');
-  assert.ok(panel.includes('duck,'), 'the plan must receive the combined envelope');
-  assert.ok(!panel.includes('duck: null'), 'the hardcoded duck: null argument is gone');
+  assert.ok(panel.includes('getCombinedDuckEnv()'), 'expected the combined envelope to be built');
+  assert.ok(panel.includes('buildClipItems()'), 'the clips must be built for the engine/export');
+  assert.ok(!panel.includes('buildMixPlan('), 'the old plan builder is gone');
+  assert.ok(!panel.includes('engine.setPlan('), 'the old setPlan is gone');
 });
 
 test('regression: the Duck button is not disabled when on and the old title is gone', () => {
@@ -116,7 +116,7 @@ function makeFakeContext() {
     resume() {},
     close() {},
     createGain() {
-      const node = { gain: makeParam(), connect() {} };
+      const node = { gain: makeParam(), disconnects: 0, connect() {}, disconnect() { node.disconnects += 1; } };
       calls.gains.push(node);
       return node;
     },
@@ -135,6 +135,15 @@ function makeFakeContext() {
   return { ctx, calls, setTime(v) { currentTime = v; } };
 }
 
+function tracks() {
+  return [
+    { track: 1, volume: 1, mute: false },
+    { track: 2, volume: 1, mute: false }, { track: 3, volume: 1, mute: false },
+    { track: 4, volume: 1, mute: false }, { track: 5, volume: 1, mute: false },
+    { track: 6, volume: 1, mute: false },
+  ];
+}
+
 function planFor(params, extra = {}) {
   return buildMixPlan({ voiceLength: 10000, musicLength: 8000, rate: 1000, params, ...extra });
 }
@@ -142,38 +151,41 @@ function planFor(params, extra = {}) {
 test('characterization: toggling loop while playing rebuilds the music source at the modulo offset', () => {
   const { ctx, calls, setTime } = makeFakeContext();
   const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(10000), music: { channels: [new Float32Array(8000)] }, rate: 1000 });
-  engine.setPlan(planFor({ loop: false }));
+  engine.load({ voice: new Float32Array(10000), rate: 1000 });
+  const music = (loop) => ({ id: 'music', track: 1, offsetSec: 0, fullSec: 8, trimStartSec: 0, trimEndSec: 8, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop, duck: false, channels: [new Float32Array(8000)], rate: 1000 });
+  engine.setClips([music(false)], tracks());
   engine.play();
   assert.equal(calls.sources.length, 2);
   assert.equal(calls.sources[1].loop, false);
   setTime(9);
-  engine.setPlan(planFor({ loop: true }));
+  engine.setClips([music(true)], tracks());
   assert.equal(calls.sources.length, 3, 'a new music source must be built');
-  const music = calls.sources[2];
-  assert.equal(music.loop, true);
-  assert.equal(music.loopStart, 0);
-  assert.equal(music.loopEnd, 8);
+  const musicSource = calls.sources[2];
+  assert.equal(musicSource.loop, true);
+  assert.equal(musicSource.loopStart, 0);
+  assert.equal(musicSource.loopEnd, 8);
   // Position 9 into an 8 s clip wraps to offset 1, starting now (t=9).
-  assert.deepEqual(music.starts[0], [9, 1]);
+  assert.deepEqual(musicSource.starts[0], [9, 1]);
 });
 
 test('characterization: toggling duck while playing applies the curve, then off restores gain 1', () => {
   const { ctx, calls } = makeFakeContext();
   const engine = createMixEngine({ createContext: () => ctx });
-  engine.load({ voice: new Float32Array(10000), music: { channels: [new Float32Array(8000)] }, rate: 1000 });
-  engine.setPlan(planFor({ duck: false }));
-  engine.play();
-  const duckNode = calls.gains[3];
+  engine.load({ voice: new Float32Array(10000), rate: 1000 });
   const env = { frames: new Float32Array(1000).fill(0.5), frameSize: 10 };
-  engine.setPlan(planFor({ duck: true }, { duck: env }));
+  const music = (duck, duckEnv) => ({ id: 'music', track: 1, offsetSec: 0, fullSec: 8, trimStartSec: 0, trimEndSec: 8, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck, duckEnv, channels: [new Float32Array(8000)], rate: 1000 });
+  engine.setClips([music(false, null)], tracks());
+  engine.play();
+  engine.setClips([music(true, env)], tracks());
+  const duckNode = calls.gains.find((g) => g.gain.events.some((e) => e.type === 'curve'));
+  assert.ok(duckNode, 'a duck node exists');
   const curves = duckNode.gain.events.filter((e) => e.type === 'curve');
   assert.equal(curves.length, 1);
   // duckSchedule hands over a subarray view of the frames from frame 0.
-  assert.equal(curves[0].curve.length, 1000);
+  assert.equal(curves[0].curve.length, 800);
   assert.equal(curves[0].curve[0], 0.5);
-  assert.equal(curves[0].d, 9.99);
-  engine.setPlan(planFor({ duck: false }));
-  const sets = duckNode.gain.events.filter((e) => e.type === 'set');
-  assert.equal(sets[sets.length - 1].v, 1);
+  assert.equal(curves[0].d, 7.99);
+  engine.setClips([music(false, null)], tracks());
+  assert.equal(calls.sources.length, 4, 'the music restarts for duck on and off');
+  assert.equal(duckNode.disconnects, 1, 'the old duck node is disconnected');
 });

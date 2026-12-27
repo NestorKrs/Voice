@@ -16,10 +16,12 @@ test('musicFileRef is assigned where music is loaded', () => {
   assert.ok(apply.includes('musicFileRef.current = file'), 'applyMusicFile must keep the original File');
 });
 
-test('the scope-load success path passes the sliced music buffer to the engine load', () => {
+test('the scope-load success path keeps the music for the clip and loads the voice only', () => {
   const effect = panel.slice(panel.indexOf('engine.load({'));
-  assert.match(effect, /music: getMixMusic\(\)/);
-  assert.ok(load.indexOf('musicRef.current = music') > -1, 'the re-decoded music must be stored');
+  assert.equal(/music:\s*getMixMusic\(\)/.test(effect), false, 'the engine no longer takes a music buffer');
+  assert.match(effect, /engine\.load\(\{\s*voice:/, 'the engine load takes the voice only');
+  assert.ok(load.indexOf('musicRef.current = music') > -1, 'the re-decoded music is stored for buildClipItems');
+  assert.ok(panel.includes('fullSec: music.seconds'), 'buildClipItems uses the stored buffer length');
 });
 
 test('a sample-rate comparison with a re-decode through the shared load path exists', () => {

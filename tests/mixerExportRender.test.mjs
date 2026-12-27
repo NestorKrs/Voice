@@ -11,13 +11,14 @@ const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol;
 // (mono-to-stereo rule in mixCore feeds the single music channel to both sides).
 test('renderMix loop fixture: voice 0.2, music [0.1,0.1] from 0.2 s looping', () => {
   const voice = new Float32Array(10).fill(0.2);
-  const music = { channels: [new Float32Array([0.1, 0.1])] };
-  const { left, right, rate } = renderMix({
-    voice,
-    music,
-    rate: 10,
-    params: { voiceGain: 1, musicGain: 1, loop: true, musicStartSec: 0.2, duck: false, fadeInSec: 0, fadeOutSec: 0 },
-  });
+  const tracks = [
+    { track: 1, volume: 1, mute: false },
+    { track: 2, volume: 1, mute: false }, { track: 3, volume: 1, mute: false },
+    { track: 4, volume: 1, mute: false }, { track: 5, volume: 1, mute: false },
+    { track: 6, volume: 1, mute: false },
+  ];
+  const music = { id: 'music', track: 1, offsetSec: 0.2, fullSec: 0.2, trimStartSec: 0, trimEndSec: 0.2, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: true, duck: false, channels: [new Float32Array([0.1, 0.1])], rate: 10 };
+  const { left, right, rate } = renderMix({ voice, items: [music], tracks, rate: 10, params: {} });
   assert.equal(rate, 10);
   assert.equal(left.length, 10);
   assert.equal(right.length, 10);

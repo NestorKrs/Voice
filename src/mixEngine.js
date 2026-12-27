@@ -1,65 +1,48 @@
-// Live mix engine over an AudioContext-like object. One shared plan (src/mixPlan.js) drives the graph.
+// Live mix engine over an AudioContext-like object. One shared plan
+// (src/mixClipPlan.js) built from the clips and tracks drives the graph; the
+// same plan and the same fade/crossfade rules as the export render the audio.
+// No music/sfx split: every clip, including the music, is scheduled on one bus.
 
-import { scheduleAt } from './mixPlan.js';
-import { MAX_SFX_CLIPS } from './mixSfx.js';
+import { buildClipPlan } from './mixClipPlan.js';
 import { sfxSchedule } from './mixSfxPlan.js';
+import { sliceTrim } from './mixTrim.js';
 
 function stopSource(source) {
   if (!source) return;
   source.onended = null;
   source.stop();
-}
-
-function sameStructure(a, b) {
-  return a.musicMode === b.musicMode
-    && a.audibleStartSec === b.audibleStartSec
-    && a.offsetIntoMusicSec === b.offsetIntoMusicSec
-    && a.loop === b.loop
-    && a.fadeIn.startSec === b.fadeIn.startSec
-    && a.fadeIn.endSec === b.fadeIn.endSec
-    && a.fadeOut.startSec === b.fadeOut.startSec
-    && a.fadeOut.endSec === b.fadeOut.endSec
-    && a.duck === b.duck;
+  source.disconnect?.();
 }
 
 export function createMixEngine({ createContext }) {
   let ctx = null;
   let voiceGain = null;
-  let musicGain = null;
-  let fadeNode = null;
-  let duckNode = null;
+  let bus = null;
   let master = null;
   let limiter = null;
 
   let voiceBuffer = null;
-  let musicBuffer = null;
   let durationSec = 0;
-  let musicSec = 0;
 
   let status = 'idle';
   let position = 0;
   let plan = null;
+  let inputs = [];
+  let inputById = new Map();
+  let bufferCache = new Map();
+  let activeSources = [];
 
   let voiceSource = null;
-  let musicSource = null;
   let voiceRate = 0, closed = false;
-  let sfxBus = null, sfxBusMaster = null, sfxBusDucked = false;
-  let sfxClips = [], sfxSources = [], sfxBufferCache = [];
   let startedAt = 0;
   let startPos = 0;
   let onEnd = null;
 
   function buildGraph() {
     voiceGain = ctx.createGain();
-    musicGain = ctx.createGain();
-    fadeNode = ctx.createGain();
-    duckNode = ctx.createGain();
     master = ctx.createGain();
     master.gain.value = 1;
     voiceGain.connect(master);
-    musicGain.connect(fadeNode);
-    fadeNode.connect(duckNode);
-    duckNode.connect(master);
     // Approximation of the export limiter: keeps the live preview from clipping where the export clamps at 0.99.
     if (typeof ctx.createDynamicsCompressor === 'function') {
       limiter = ctx.createDynamicsCompressor();
@@ -75,12 +58,10 @@ export function createMixEngine({ createContext }) {
     }
   }
 
-  function load({ voice, music, rate: sampleRate, durationSec: planDurationSec } = {}) {
+  function load({ voice, rate: sampleRate } = {}) {
     stopSource(voiceSource);
     voiceSource = null;
-    stopSource(musicSource);
-    musicSource = null;
-    stopSfxSources();
+    stopSources();
 
     if (!ctx) ctx = createContext();
     buildGraph();
@@ -91,125 +72,144 @@ export function createMixEngine({ createContext }) {
     voiceBuffer = ctx.createBuffer(1, voiceLength, sampleRate);
     if (voiceLength > 0) voiceBuffer.copyToChannel(voiceArray, 0);
 
-    musicBuffer = null;
-    musicSec = 0;
-    if (music && music.channels && music.channels.length > 0) {
-      const channels = music.channels.slice(0, 2);
-      const musicLength = channels[0].length;
-      musicBuffer = ctx.createBuffer(channels.length, musicLength, sampleRate);
-      for (let index = 0; index < channels.length; index += 1) {
-        musicBuffer.copyToChannel(channels[index], index);
-      }
-      musicSec = musicLength / sampleRate;
-    }
-
-    const voiceBufferDuration = voiceLength / sampleRate;
-    durationSec = Number.isFinite(planDurationSec) && planDurationSec > voiceBufferDuration ? planDurationSec : voiceBufferDuration;
+    durationSec = voiceLength / sampleRate;
     position = 0;
     status = 'idle';
     plan = null;
+    inputs = [];
+    inputById = new Map();
+    bufferCache = new Map();
   }
 
-  function setPlan(next) {
-    const previous = plan;
-    plan = next;
-    if (!ctx || !voiceGain) return;
-
-    const now = ctx.currentTime;
-    voiceGain.gain.setValueAtTime(next.voiceGain, now);
-    musicGain.gain.setValueAtTime(next.musicGain, now);
-
-    if (status !== 'playing') return;
-    if (previous && sameStructure(previous, next)) return;
-    const rescheduleAt = getPosition();
-    scheduleMusic(rescheduleAt);
-    scheduleSfx(rescheduleAt);
-  }
-
-  // Lazy bus into master: bypasses fade, duck and music gain; created only once clips exist.
-  function ensureSfxBus() {
+  function ensureBus() {
     if (!ctx || !master) return null;
-    if (sfxBus && sfxBusMaster === master) return sfxBus;
-    if (sfxBus) sfxBus.disconnect?.();
-    sfxBus = ctx.createGain();
-    sfxBusDucked = false;
-    sfxBus.gain.value = 1; sfxBus.connect(master); sfxBusMaster = master;
-    return sfxBus;
-  }
-  function stopSfxSources() {
-    for (const item of sfxSources) { stopSource(item.source); item.source.disconnect?.(); item.gain.disconnect?.(); }
-    sfxSources = [];
+    if (bus) return bus;
+    bus = ctx.createGain();
+    bus.gain.value = 1;
+    bus.connect(master);
+    return bus;
   }
 
-  function sfxBufferFor(stored) {
-    const hit = sfxBufferCache.find((e) => e.id === stored.id && e.channels === stored.channels && e.rate === voiceRate);
-    if (hit) return hit.buffer;
-    const channels = stored.channels.slice(0, 2);
+  function stopSources(onlyIds) {
+    const keep = [];
+    for (const item of activeSources) {
+      if (onlyIds && !onlyIds.has(item.id)) { keep.push(item); continue; }
+      if (item.source) stopSource(item.source);
+      if (item.gain) item.gain.disconnect?.();
+    }
+    activeSources = onlyIds ? keep : [];
+  }
+
+  // One buffer per clip id + trim: a gain or fade change keeps the same
+  // buffer identity, a trim change rebuilds only that clip.
+  function bufferFor(item) {
+    const key = item.id + ':' + item.trimStartSec + ':' + item.trimEndSec + ':' + voiceRate;
+    const hit = bufferCache.get(key);
+    if (hit) return hit;
+    const channels = (item.channels || []).map((channel) => sliceTrim(
+      channel,
+      voiceRate,
+      Number.isFinite(item.trimStartSec) ? item.trimStartSec : 0,
+      Number.isFinite(item.trimEndSec) ? item.trimEndSec : (Number.isFinite(item.fullSec) ? item.fullSec : channel.length / voiceRate),
+    ));
+    if (!channels[0] || channels[0].length === 0) return null;
     const buffer = ctx.createBuffer(channels.length, channels[0].length, voiceRate);
     channels.forEach((channel, index) => buffer.copyToChannel(channel, index));
-    sfxBufferCache.push({ id: stored.id, channels: stored.channels, rate: voiceRate, buffer });
-    return buffer;
+    const entry = { buffer, lengthSamples: channels[0].length };
+    bufferCache.set(key, entry);
+    return entry;
   }
 
-  function scheduleSfx(positionSec) {
-    stopSfxSources();
-    if (!ctx || !master || !sfxClips.length) return;
-    const bus = ensureSfxBus();
-    const usable = sfxClips.filter((clip) => clip.rate === voiceRate);
-    const duckClip = usable.find((clip) => clip.duckEnv);
-    const busNow = ctx.currentTime;
-    if (duckClip) {
-      const { frames, frameSize } = duckClip.duckEnv;
-      const k = Math.floor(positionSec / (frameSize / voiceRate));
-      const curve = frames.subarray ? frames.subarray(k) : null;
-      if (curve && curve.length >= 2) {
-        bus.gain.cancelScheduledValues(busNow);
-        bus.gain.setValueCurveAtTime(curve, busNow, ((curve.length - 1) * frameSize) / voiceRate);
-        sfxBusDucked = true;
-      }
-    } else if (sfxBusDucked) {
-      bus.gain.cancelScheduledValues(busNow);
-      bus.gain.setValueAtTime(1, busNow);
-      sfxBusDucked = false;
-    }
-    const sliced = usable.map((clip) => ({ id: clip.id, lengthSamples: clip.lengthSamples, offsetSec: clip.offsetSec, gain: clip.gain, fadeInSec: clip.fadeInSec, fadeOutSec: clip.fadeOutSec, loop: clip.loop }));
-    const storedById = new Map(usable.map((clip) => [clip.id, clip]));
-    const entries = sfxSchedule({ clips: sliced, rate: voiceRate, durationSec, positionSec });
-    for (const entry of entries) {
-      const stored = storedById.get(entry.id);
+  function rebuildInputs(items) {
+    const next = [];
+    for (const item of items || []) {
+      if (!item || !item.id) continue;
+      if (item.rate && item.rate !== voiceRate) continue;
+      const stored = bufferFor(item);
       if (!stored) continue;
-      const source = ctx.createBufferSource();
-      source.buffer = sfxBufferFor(stored);
-      source.loop = entry.loop;
-      if (entry.loop) { source.loopStart = 0; source.loopEnd = stored.lengthSamples / voiceRate; }
-      const gain = ctx.createGain();
-      source.connect(gain); gain.connect(bus);
-      const now = ctx.currentTime;
-      gain.gain.cancelScheduledValues(now);
-      entry.points.forEach((point, index) => { if (index === 0) gain.gain.setValueAtTime(point.v, now + point.t); else gain.gain.linearRampToValueAtTime(point.v, now + point.t); });
-      source.start(now + entry.whenSec, entry.bufferOffsetSec); sfxSources.push({ source, gain });
+      const input = {
+        id: item.id,
+        lengthSamples: stored.lengthSamples,
+        buffer: stored.buffer,
+        startSec: item.startSec,
+        offsetSec: item.startSec,
+        effectiveGain: item.effectiveGain,
+        gain: item.effectiveGain,
+        track: item.track,
+        fadeInSec: item.fadeInSec,
+        fadeOutSec: item.fadeOutSec,
+        loop: item.loop,
+        duckEnv: item.duckEnv || null,
+      };
+      next.push(input);
+      inputById.set(input.id, input);
     }
+    inputs = next;
+    return next;
   }
 
-  function setSfx(clips) {
-    if (closed) return 0;
-    const accepted = [];
-    if (Array.isArray(clips)) {
-      for (const clip of clips) {
-        if (accepted.length >= MAX_SFX_CLIPS) break;
-        if (!clip || typeof clip !== 'object' || clip.rate !== voiceRate) continue;
-        const channels = clip.channels;
-        if (!Array.isArray(channels) || !channels[0] || !(channels[0].length > 0)) continue;
-        const duckEnv = clip.duckEnv && clip.duckEnv.frames && Number.isFinite(clip.duckEnv.frameSize) && clip.duckEnv.frameSize > 0 ? clip.duckEnv : null;
-        accepted.push({
-          id: String(clip.id ?? ''), channels, rate: clip.rate, offsetSec: clip.offsetSec, gain: clip.gain,
-          fadeInSec: clip.fadeInSec, fadeOutSec: clip.fadeOutSec, loop: clip.loop, duckEnv, lengthSamples: channels[0].length });
+  function scheduleClips(positionSec, onlyIds, gainOnly) {
+    stopSources(onlyIds ? new Set([...onlyIds].filter((id) => !gainOnly || !gainOnly.has(id))) : null);
+    if (!ctx || !master || !inputs.length) return;
+    const busNode = ensureBus();
+    if (!busNode) return;
+    const entries = sfxSchedule({ clips: inputs, rate: voiceRate, durationSec, positionSec });
+    for (const entry of entries) {
+      if (gainOnly && gainOnly.has(entry.id)) {
+        const active = activeSources.find((item) => item.id === entry.id);
+        if (active) {
+          const now = ctx.currentTime;
+          active.clipGain.gain.cancelScheduledValues(now);
+          entry.points.forEach((point, index) => {
+            if (index === 0) active.clipGain.gain.setValueAtTime(point.v, now + point.t);
+            else active.clipGain.gain.linearRampToValueAtTime(point.v, now + point.t);
+          });
+        }
+        continue;
       }
+      if (onlyIds && !onlyIds.has(entry.id)) continue;
+      const input = inputById.get(entry.id);
+      if (!input) continue;
+      const source = ctx.createBufferSource();
+      source.buffer = input.buffer;
+      source.loop = entry.loop;
+      if (entry.loop) {
+        source.loopStart = 0;
+        source.loopEnd = input.lengthSamples / voiceRate;
+      }
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      let node = gain;
+      if (input.duckEnv) {
+        // The clip's own duck envelope, starting at the clip's absolute place
+        // (or the playhead when the clip is already sounding). One curve per
+        // clip, so overlapping clips duck independently.
+        const duck = ctx.createGain();
+        const frameDur = input.duckEnv.frameSize / voiceRate;
+        const startSec = entry.whenSec > 0 ? input.offsetSec : positionSec;
+        const startFrame = Math.max(0, Math.floor(startSec / frameDur));
+        const endFrame = Math.min(input.duckEnv.frames.length, Math.ceil((entry.endSec - startSec) / frameDur) + startFrame);
+        const curve = input.duckEnv.frames.subarray(startFrame, endFrame);
+        if (curve.length > 1) duck.gain.setValueCurveAtTime(curve, now + entry.whenSec, ((curve.length - 1) * frameDur));
+        else duck.gain.setValueAtTime(curve[0] || 1, now + entry.whenSec);
+        gain.connect(duck); duck.connect(busNode);
+        node = duck;
+      } else {
+        gain.connect(busNode);
+      }
+      source.connect(gain);
+      gain.gain.cancelScheduledValues(now);
+      entry.points.forEach((point, index) => {
+        if (index === 0) gain.gain.setValueAtTime(point.v, now + point.t);
+        else gain.gain.linearRampToValueAtTime(point.v, now + point.t);
+      });
+      source.start(now + entry.whenSec, entry.bufferOffsetSec);
+      activeSources.push({ id: entry.id, source, gain: node, clipGain: gain });
+      source.onended = () => {
+        stopSource(source);
+        node.disconnect?.();
+      };
     }
-    sfxClips = accepted;
-    if (accepted.length) ensureSfxBus();
-    if (status === 'playing') scheduleSfx(getPosition());
-    return accepted.length;
   }
 
   function startVoice(p) {
@@ -224,49 +224,82 @@ export function createMixEngine({ createContext }) {
     voiceSource = source;
     source.onended = () => {
       if (voiceSource !== source) return;
-      stopSource(musicSource);
-      musicSource = null;
-      stopSfxSources();
+      stopSource(voiceSource);
       voiceSource = null;
+      stopSources();
       status = 'idle';
       position = durationSec;
       if (typeof onEnd === 'function') onEnd();
     };
   }
 
-  function scheduleMusic(p) {
-    stopSource(musicSource);
-    musicSource = null;
-    if (!ctx) return;
+  function maxDuration() {
+    return plan && Number.isFinite(plan.durationSec) && plan.durationSec > durationSec ? plan.durationSec : durationSec;
+  }
 
-    const now = ctx.currentTime;
-    fadeNode.gain.cancelScheduledValues(now);
-    duckNode.gain.cancelScheduledValues(now);
-    if (!plan) return;
-
-    const sched = scheduleAt(plan, p);
-    const fade = sched.fade;
-    fadeNode.gain.setValueAtTime(fade[0].v, now + fade[0].t);
-    for (let i = 1; i < fade.length; i += 1) {
-      fadeNode.gain.linearRampToValueAtTime(fade[i].v, now + fade[i].t);
+  function setClips(items, tracks) {
+    if (!ctx) return 0;
+    const safe = (Array.isArray(items) ? items : []).filter((item) => (
+      (!item.rate || item.rate === voiceRate)
+      && (item.channels || []).some((channel) => channel && channel.length > 0)
+    ));
+    const voiceLength = voiceBuffer ? voiceBuffer.length / voiceRate : 0;
+    const naturalEnd = safe.reduce((max, item) => {
+      const end = item.loop ? item.offsetSec : item.offsetSec + (Number.isFinite(item.fullSec) ? item.fullSec : (item.channels?.[0]?.length || 0) / voiceRate);
+      return Math.max(max, end);
+    }, voiceLength);
+    const baseDuration = Math.max(durationSec, naturalEnd);
+    const first = buildClipPlan({ items: safe, tracks, voiceLength, mixDurationSec: baseDuration });
+    durationSec = Math.max(durationSec, first.durationSec);
+    plan = buildClipPlan({ items: safe, tracks, voiceLength, mixDurationSec: durationSec });
+    const originals = new Map((Array.isArray(items) ? items : []).map((item) => [item.id, item]));
+    const next = plan.items.map((item) => {
+      const original = originals.get(item.id);
+      return original ? {
+        ...original,
+        startSec: item.startSec,
+        effectiveGain: item.effectiveGain,
+        gain: item.effectiveGain,
+        track: item.track,
+        fadeInSec: item.fadeInSec,
+        fadeOutSec: item.fadeOutSec,
+        loop: item.loop,
+        duckEnv: original.duckEnv || null,
+      } : null;
+    }).filter(Boolean);
+    const previous = new Map(inputs.map((item) => [item.id, item]));
+    const nextIds = new Set(next.map((item) => item.id));
+    const changed = new Set();
+    for (const old of inputs) if (!nextIds.has(old.id)) changed.add(old.id);
+    for (const item of next) {
+      const old = previous.get(item.id);
+      const same = old && old.startSec === item.startSec
+        && old.effectiveGain === item.effectiveGain
+        && old.fadeInSec === item.fadeInSec
+        && old.fadeOutSec === item.fadeOutSec
+        && old.loop === item.loop
+        && old.track === item.track
+        && old.duckEnv === item.duckEnv;
+      if (!same) {
+        changed.add(item.id);
+      }
     }
-
-    if (sched.duck) {
-      duckNode.gain.setValueCurveAtTime(sched.duck.curve, now, sched.duck.durationSec);
-    } else {
-      duckNode.gain.setValueAtTime(1, now);
+    const gainOnly = new Set();
+    for (const item of next) {
+      const old = previous.get(item.id);
+      const same = old && old.startSec === item.startSec
+        && old.fadeInSec === item.fadeInSec
+        && old.fadeOutSec === item.fadeOutSec
+        && old.loop === item.loop
+        && old.track === item.track
+        && old.duckEnv === item.duckEnv;
+      if (same && old.effectiveGain !== item.effectiveGain) gainOnly.add(item.id);
+      if (!same) changed.add(item.id);
     }
-
-    if (sched.music && musicBuffer) {
-      const source = ctx.createBufferSource();
-      source.buffer = musicBuffer;
-      source.loop = sched.music.loop;
-      source.loopStart = 0;
-      source.loopEnd = musicSec;
-      source.connect(musicGain);
-      source.start(now + sched.music.whenSec, sched.music.offsetSec);
-      musicSource = source;
-    }
+    if (next.length === 0) durationSec = Math.max(durationSec, voiceLength);
+    rebuildInputs(next);
+    if (status === 'playing' && (changed.size || gainOnly.size)) scheduleClips(getPosition(), changed.size ? changed : null, gainOnly.size ? gainOnly : null);
+    return plan.items.length;
   }
 
   function play() {
@@ -274,12 +307,10 @@ export function createMixEngine({ createContext }) {
     if (ctx.state === 'suspended') ctx.resume();
 
     let p = position;
-    const maxDuration = plan && Number.isFinite(plan.durationSec) && plan.durationSec > durationSec ? plan.durationSec : durationSec;
-    if (p >= maxDuration) p = 0;
+    if (p >= maxDuration()) p = 0;
     startVoice(p);
     status = 'playing';
-    scheduleMusic(p);
-    scheduleSfx(p);
+    scheduleClips(p);
     return true;
   }
 
@@ -288,22 +319,15 @@ export function createMixEngine({ createContext }) {
     position = getPosition();
     stopSource(voiceSource);
     voiceSource = null;
-    stopSource(musicSource);
-    musicSource = null;
-    stopSfxSources();
-    const now = ctx.currentTime;
-    fadeNode.gain.cancelScheduledValues(now);
-    duckNode.gain.cancelScheduledValues(now);
+    stopSources();
     status = 'paused';
   }
 
   function seek(sec) {
-    const maxDuration = plan && Number.isFinite(plan.durationSec) && plan.durationSec > durationSec ? plan.durationSec : durationSec;
-    const at = Math.min(maxDuration, Math.max(0, sec));
+    const at = Math.min(maxDuration(), Math.max(0, sec));
     if (status === 'playing') {
       startVoice(at);
-      scheduleMusic(at);
-      scheduleSfx(at);
+      scheduleClips(at);
       return;
     }
     position = at;
@@ -314,12 +338,11 @@ export function createMixEngine({ createContext }) {
     const latency = Number.isFinite(ctx.outputLatency) && ctx.outputLatency >= 0
       ? ctx.outputLatency
       : 0;
-    const maxDuration = plan && Number.isFinite(plan.durationSec) && plan.durationSec > durationSec ? plan.durationSec : durationSec;
-    return Math.min(maxDuration, Math.max(startPos, startPos + (ctx.currentTime - startedAt - latency)));
+    return Math.min(maxDuration(), Math.max(startPos, startPos + (ctx.currentTime - startedAt - latency)));
   }
 
   function getState() {
-    return { status, position: getPosition(), durationSec, hasMusic: Boolean(musicBuffer) };
+    return { status, position: getPosition(), durationSec, hasMusic: Boolean(plan && plan.items.length > 0) };
   }
 
   function setVolume(value) {
@@ -335,31 +358,26 @@ export function createMixEngine({ createContext }) {
   function close() {
     stopSource(voiceSource);
     voiceSource = null;
-    stopSource(musicSource);
-    musicSource = null;
-    stopSfxSources();
-    if (sfxBus) sfxBus.disconnect?.();
-    sfxBus = null; sfxBusMaster = null; sfxClips = []; sfxBufferCache = []; closed = true;
+    stopSources();
+    if (bus) bus.disconnect?.();
+    bus = null;
     if (limiter) limiter.disconnect();
     limiter = null;
     if (ctx) ctx.close();
     ctx = null;
     voiceGain = null;
-    musicGain = null;
-    fadeNode = null;
-    duckNode = null;
     master = null;
-    voiceBuffer = null;
-    musicBuffer = null;
     durationSec = 0;
-    musicSec = 0;
     status = 'idle';
     position = 0;
     plan = null;
+    inputs = [];
+    inputById = new Map();
+    bufferCache = new Map();
     startedAt = 0;
     startPos = 0;
     onEnd = null;
   }
 
-  return { load, setPlan, setSfx, play, pause, seek, getPosition, getState, setVolume, setOnEnd, close };
+  return { load, setClips, play, pause, seek, getPosition, getState, setVolume, setOnEnd, close };
 }

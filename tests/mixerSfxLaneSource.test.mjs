@@ -67,15 +67,17 @@ test('lane onDrop stops propagation and resets the panel drop; music tint reads 
   assert.ok(panel.includes('dropActive && !sfxDropActive'));
 });
 
-test('engine setSfx effect sits below the engine effect and reuses sliced channels', () => {
-  const setAt = panel.indexOf('engine.setSfx(list)');
-  assert.ok(setAt > -1, 'setSfx call exists');
-  assert.ok(setAt > panel.indexOf('}, [voiceInfo, musicInfo]);'), 'setSfx effect must follow the engine effect');
+test('one setClips effect sits below the engine effect and builds the clips in full', () => {
+  const setAt = panel.indexOf('engine.setClips(buildClipItems(), buildClipTracks())');
+  assert.ok(setAt > -1, 'setClips call exists');
+  assert.ok(setAt > panel.indexOf('}, [voiceInfo, musicInfo]);'), 'the clips effect must follow the engine effect');
   const effectStart = panel.lastIndexOf('useEffect(() => {', setAt);
-  const effect = panel.slice(effectStart, panel.indexOf('}, [sfxClips, voiceInfo, musicInfo, redraw, sfxMasterGain, sfxDuck]);', setAt));
-  assert.ok(effect.includes('sfxSlicedRef'));
-  assert.ok(effect.includes('sliceTrim('));
-  assert.ok(effect.includes('entry.rate !== voiceInfo.rate'));
+  const effect = panel.slice(effectStart, panel.indexOf('}, [sfxClips, voiceInfo, musicInfo, redraw, params, sfxMasterGain, sfxDuck]);', setAt));
+  assert.ok(effect.includes('buildClipItems()'));
+  assert.equal(effect.includes('sfxSlicedRef'), false, 'no sliced-effect ref: the engine slices the clip buffers');
+  assert.equal(effect.includes('sliceTrim('), false, 'no sliceTrim: the engine slices the clip buffers');
+  assert.equal(panel.includes('engine.setSfx('), false, 'the old setSfx is gone');
+  assert.equal(panel.includes('sfxSlicedRef'), false, 'the sliced-effect ref is gone');
 });
 
 test('clicking the empty lane opens the picker, with the exact voice reasons and no picker without a voice', () => {
@@ -178,14 +180,15 @@ test('Undo, Redo and Zoom are on the controlRef handle, not in the row under all
   assert.ok(panel.includes('zoomIn:') && panel.includes('zoomOut:'));
 });
 
-test('lane Duck is wired through master gain and the duck envelope; the SFX loop button is gone', () => {
+test('lane Duck is wired through the track gain and the per-clip duck envelope; the SFX loop button is gone', () => {
   assert.ok(panel.includes('title="Duck"'));
   assert.equal(panel.includes('title="Loop the effects until the end of the voice"'), false, 'the SFX loop button must be gone');
-  assert.ok(panel.includes('gain: record.gain * sfxMasterGain'));
+  assert.ok(panel.includes('volume: sfxMasterGain'), 'the SFX track volume carries the lane gain');
+  assert.ok(panel.includes('gain: record.gain'), 'each effect clip keeps its own gain');
   assert.ok(panel.includes('loop: record.loop'));
   assert.equal(panel.includes('loop: record.loop || sfxLoopAll'), false, 'the lane loop OR must be gone');
-  assert.ok(panel.includes('duckEnv: fxDuckEnv'));
-  assert.ok(panel.includes('sfxDuckEnv: fxDuckEnv'));
+  assert.ok(panel.includes('duckEnv: duck ? fxDuck : null'), 'each effect clip carries the lane duck envelope');
+  assert.equal(panel.includes('sfxDuckEnv: fxDuckEnv'), false, 'the export no longer takes a separate sfx duck envelope');
   assert.ok(panel.includes("(sfxDuck ? ' play-active' : '')"));
   assert.equal(panel.includes("(sfxLoopAll ? ' play-active' : '')"), false, 'the lane loop play-active class must be gone');
   assert.ok(panel.includes("(params.duck ? ' play-active' : '')"));

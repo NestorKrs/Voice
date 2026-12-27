@@ -96,11 +96,19 @@ test('mixDown uses the supplied envelope instead of recomputing the voice duck',
 
 test('renderMix uses the supplied envelope for the music duck', () => {
   const env = { frames: new Float32Array(10).fill(0.5), frameSize: 10 };
+  const music = { id: 'music', track: 1, offsetSec: 0, fullSec: 0.1, trimStartSec: 0, trimEndSec: 0.1, gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: true, channels: [new Float32Array(100).fill(1)], rate: 1000 };
+  const tracks = [
+    { track: 1, volume: 1, mute: false },
+    { track: 2, volume: 1, mute: false }, { track: 3, volume: 1, mute: false },
+    { track: 4, volume: 1, mute: false }, { track: 5, volume: 1, mute: false },
+    { track: 6, volume: 1, mute: false },
+  ];
   const out = renderMix({
     voice: new Float32Array(100),
-    music: { channels: [new Float32Array(100).fill(1)] },
+    items: [music],
+    tracks,
     rate: 1000,
-    params: { voiceGain: 0, musicGain: 1, duck: false, videoDuck: true, fadeInSec: 0, fadeOutSec: 0 },
+    params: {},
     duckEnv: env,
     totalSec: 0.1,
   });
@@ -113,18 +121,20 @@ test('the panel wires the combined duck into the plan/export and exposes the but
   const exp = readFileSync(new URL('../src/mixExport.js', import.meta.url), 'utf8');
   const plan = readFileSync(new URL('../src/mixPlan.js', import.meta.url), 'utf8');
   assert.ok(panel.includes("import { duckEnvelope, combineDuck, alignDuckToMix, resampleMono, gainAtSample } from './mixDuck.js';"), 'the panel must import the helpers');
-  assert.ok(panel.includes('const duck = getCombinedDuckEnv();'), 'the plan effect must use the combined envelope');
+  assert.ok(panel.includes('const duck = getCombinedDuckEnv();') || panel.includes('getCombinedDuckEnv()'), 'the panel must use the combined envelope');
+  assert.ok(panel.includes('buildClipItems()'), 'the clips must be built with the duck envelope');
   assert.ok(panel.includes('videoAudioRef.current = { channels, sampleRate: decoded.sampleRate, seconds };'), 'the split must keep the PCM for the duck');
   assert.ok(panel.includes('videoAudioRef.current = null;'), 'remove must clear the PCM');
   assert.ok(panel.includes('videoDuck: !prev.videoDuck'), 'the button must toggle videoDuck');
   assert.ok(panel.includes('aria-pressed={params.videoDuck}'), 'the button must reflect the state');
   assert.ok(panel.includes('disabled={!videoAudioInfo || videoAudioRemoved}'), 'the button must be disabled only without audio');
   assert.ok(panel.includes('videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null'), 'the export must pass the voice envelope for the video duck');
-  assert.ok(panel.includes('video: mixVideo, totalSec: totalSec') || panel.includes('video: mixVideo, totalSec }'), 'the export must pass the video and the voice/range length');
-  assert.ok(core.includes('opts.duckEnv'), 'mixDown must accept the envelope');
-  assert.ok(core.includes('duckEnv && hasMusic ? duckEnv'), 'mixDown must prefer the envelope over recomputing');
-  assert.ok(exp.includes('duck: duckEnv ? true : Boolean(p.duck)'), 'export must use the envelope when supplied');
-  assert.ok(exp.includes('duckEnv: duckEnv || undefined'), 'export must forward the envelope');
+  assert.ok(panel.includes('buildClipItems(), buildClipTracks()') || panel.includes('items: buildClipItems()'), 'the export must render the clips');
+  assert.ok(panel.includes('video: mixVideo'), 'the export must pass the video');
+  assert.ok(panel.includes('totalSec'), 'the export must pass the voice/range length');
+  assert.ok(core.includes('opts.clips'), 'mixDown must accept the clips bus');
+  assert.ok(core.includes('duckEnv'), 'mixDown must accept the envelope for the legacy path');
+  assert.ok(exp.includes('duckEnv'), 'the export must forward the envelope');
   assert.ok(plan.includes('(p.duck || p.videoDuck)'), 'the plan must duck for videoDuck');
   assert.ok(plan.includes('videoDuck: false'), 'the plan default must be false');
 });
