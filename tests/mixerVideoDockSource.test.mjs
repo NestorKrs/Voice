@@ -229,9 +229,9 @@ test('no rule inside the 768px block was edited', () => {
     }
   }
   assert.equal(block.includes('mixer-body { grid-template-columns'), false, 'the 768px block must not change the mixer body grid');
-  assert.ok(block.includes('.pill-slider { margin: 0; }'), 'the 768px block keeps the slim phone slider margin');
+  assert.ok(block.includes('.drawer .settings-row.stack > input'), 'the slim phone slider margin is replaced by the stack input rule');
   assert.ok(block.includes('.playerbar .slider-speed input[type="range"] { flex: 1 1 auto; width: auto; min-width: 0; }'), 'the phone speed slider leaves room for its label');
-  assert.ok(block.includes('.drawer .settings-row .pill-slider input[type="range"] { flex: 1 1 auto; width: auto; min-width: 0; }'), 'the settings slider leaves room for its label');
+  assert.ok(block.includes('.drawer .settings-row.stack > .pill-slider'), 'the settings slider leaves room for its label in a stack row');
   assert.equal(block.includes('--thumb: 20px'), false, 'the phone block no longer sets the old thumb size');
   assert.equal(block.includes('font-size: 10px; height: 20px'), false, 'the phone block no longer shrinks the label');
 });

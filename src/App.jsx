@@ -138,11 +138,35 @@ function downloadBlob(name, blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const SETTINGS_TABS = [
+  { id: 'reading', label: 'Reading' },
+  { id: 'audio', label: 'Audio' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'setup', label: 'Setup' },
+];
+
 export default function App() {
   const [text, setText] = useState(() => (storage ? loadText(storage) : ''));
   const [settings, setSettings] = useState(() => (storage ? loadSettings(storage) : { voice: '', chunkSize: 2000, lookahead: 2, dailyLimit: 50, highlightMode: 'words' }));
   const [keySet, setKeySet] = useState(() => (storage ? hasKey(storage) : false));
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState('reading');
+
+  // Escape closes Settings even when a view owns the keydown first; the
+  // capture listener runs before the view handlers and only touches the drawer.
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      const el = event.target instanceof HTMLElement ? event.target : null;
+      const field = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+      if (field) { if (el.closest('.drawer')) el.blur(); return; }
+      event.stopPropagation();
+      setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [drawerOpen]);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [modelsOpen, setModelsOpen] = useState(false);
@@ -784,6 +808,7 @@ export default function App() {
   // Space toggles play/pause in the general layout. The latest closure lives in
   // a ref assigned every render, so the window listener below keeps empty deps.
   spaceRef.current = (event, type) => {
+    if (event.target instanceof HTMLElement && event.target.closest('.drawer')) return;
     const isSpace = event.code === 'Space';
     if (!isSpace) return;
     if (event.repeat || event.isComposing) return;
@@ -835,6 +860,7 @@ export default function App() {
   // Left/Right nudge the playhead 5 s (Shift 10 s) in the general layout only.
   // Same guards as Space, plus: a focused range input keeps its native arrows.
   seekNudgeRef.current = (event) => {
+    if (event.target instanceof HTMLElement && event.target.closest('.drawer')) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     if (event.repeat || event.isComposing) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -2536,11 +2562,12 @@ export default function App() {
     if (mixerOpen) return;
     if (playerState.status === 'playing' || playerState.status === 'paused') handlePlayerStop();
     setLibraryOpen(false);
+    setDrawerOpen(false);
     setModelsOpen(true);
   };
 
   return (
-    <div ref={appRef} className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerFullscreen ? "mixer-fullscreen" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""} ${!mixerOpen && !editorOpen && !libraryOpen && !modelsOpen ? "reader-idle" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); if (drawerOpen && !e.target.closest('.drawer') && !e.target.closest('.settings-btn')) { handleSaveSettings(); setDrawerOpen(false); } }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && modelsOpen) { e.stopPropagation(); setModelsOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
+    <div ref={appRef} className={`app ${textFullscreen ? "text-fullscreen-mode" : ""} ${editorOpen ? "editor-mode" : ""} ${mixerOpen ? "mixer-mode" : ""} ${mixerFullscreen ? "mixer-fullscreen" : ""} ${editorOpen && studioTextOpen ? "text-drawer-open" : ""} ${!mixerOpen && !editorOpen && !libraryOpen && !modelsOpen && !drawerOpen ? "reader-idle" : ""}`} onClick={(e) => { if (projectConfirm && !e.target.closest('[data-project-confirm]')) cancelProjectConfirm(); }} onMouseDown={(e) => { if (shortcutsOpen && !e.target.closest('.shortcuts-panel, .shortcuts-btn')) setShortcutsOpen(false); if (selIcon && !e.target.closest('.sel-speaker')) setSelIcon(null); }} onKeyDown={(e) => { if (e.key === 'Escape' && shortcutsOpen) { e.stopPropagation(); setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); return; } if (e.key === 'Escape' && libraryOpen) { e.stopPropagation(); setLibraryOpen(false); return; } if (e.key === 'Escape' && modelsOpen) { e.stopPropagation(); setModelsOpen(false); return; } if (e.key === 'Escape' && drawerOpen) { const el = e.target instanceof HTMLElement ? e.target : null; const field = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable); if (field) { if (el.closest('.drawer')) el.blur(); return; } e.stopPropagation(); setDrawerOpen(false); return; } if (e.key === 'Escape' && mixerOpen) { const tag = e.target instanceof HTMLElement ? e.target.tagName : ''; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { e.target.blur(); return; } e.stopPropagation(); closeMixer(); return; } if (e.key === 'Escape' && projectConfirm) { cancelProjectConfirm(); return; } if (e.key === 'Escape') setSelIcon(null); }}>
       <header className="topbar">
         <span className="title">Voice</span>
         <span className="version">v{APP_VERSION}</span>
@@ -2582,7 +2609,7 @@ export default function App() {
         </span>
 
         <button className="icon-btn shortcuts-btn" aria-label="Shortcuts" aria-expanded={shortcutsOpen} title="Shortcuts" onClick={(e) => { e.stopPropagation(); const opened = !shortcutsOpen; if (opened) shortcutsOpenerRef.current = document.activeElement; setShortcutsOpen(opened); logEvent('Shortcuts panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
-        <button className="settings-btn" onClick={() => { if (!drawerOpen) drawerOpenerRef.current = document.activeElement; setDrawerOpen((o) => !o); }} title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.62 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.24l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.23.25.4.49.4h4c.24 0 .44-.17.49-.4l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.26.1.55 0 .69-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
+        <button className={'settings-btn' + (drawerOpen ? ' active' : '')} aria-pressed={drawerOpen} onClick={() => { if (!drawerOpen) { drawerOpenerRef.current = document.activeElement; setLibraryOpen(false); setModelsOpen(false); } setDrawerOpen((o) => !o); }} title={drawerOpen ? 'Close settings' : 'Settings'}><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.62 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.24l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.23.25.4.49.4h4c.24 0 .44-.17.49-.4l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.26.1.55 0 .69-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
       </header>
       {selIcon ? (() => {
         const st = selectionReadState(selIcon.text, settings.chunkSize);
@@ -2646,7 +2673,7 @@ export default function App() {
               </div>
             ) : null}
             <button type="button" className="icon-btn find-icon-btn text-head-find" aria-label="Find in text" title={text === '' ? 'Nothing to search.' : 'Find in text'} disabled={text === ''} onClick={toggleFind}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-            {!editorOpen ? (<button className="icon-btn library-btn text-head-tags" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close Mixer first' : libraryOpen ? 'Close tag library' : undefined} disabled={mixerOpen} onClick={(e) => { e.stopPropagation(); if (mixerOpen) return; const opened = !libraryOpen; if (opened) { setModelsOpen(false); } if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>) : null}
+            {!editorOpen ? (<button className="icon-btn library-btn text-head-tags" aria-label="Tag library" aria-pressed={libraryOpen} title={mixerOpen ? 'Close Mixer first' : libraryOpen ? 'Close tag library' : undefined} disabled={mixerOpen} onClick={(e) => { e.stopPropagation(); if (mixerOpen) return; const opened = !libraryOpen; if (opened) { setModelsOpen(false); setDrawerOpen(false); } if (opened && (playerState.status === 'playing' || playerState.status === 'paused')) handlePlayerStop(); setLibraryOpen(opened); logEvent('Tag library panel ' + (opened ? 'opened' : 'closed')); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16M4 12h16M4 19h10"/></svg></button>) : null}
             </div>
           {slash.active ? (
               <div className="slash-menu" role="listbox">
@@ -2718,7 +2745,7 @@ export default function App() {
             <button type="button" className={'icon-btn fullscreen-play' + (transportPlaying ? ' play-active' : '')} onClick={handlePlayerToggle} disabled={transportDisabled} title={transportDisabled ? 'No audio loaded' : (transportPlaying ? 'Pause' : 'Play')} aria-label={transportPlaying ? 'Pause' : 'Play'}><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">{transportPlaying ? <path d="M6 5h4v14H6zM14 5h4v14h-4z"/> : <path d="M8 5v14l11-7z"/>}</svg></button>
           ) : null}
         </section>
-        <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '') + (libraryOpen && !editorOpen ? ' library-open' : '') + (modelsOpen && !editorOpen ? ' models-open' : '') + (mixerOpen ? ' mixer-open' : '')} style={{ gridColumn: mixerOpen ? '1 / -1' : order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
+        <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '') + (libraryOpen && !editorOpen ? ' library-open' : '') + (modelsOpen && !editorOpen ? ' models-open' : '') + (mixerOpen ? ' mixer-open' : '') + (drawerOpen && !editorOpen && !mixerOpen ? ' settings-open' : '')} style={{ gridColumn: mixerOpen ? '1 / -1' : order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
                   <div className="panel-head studio-head">
                     <div className="studio-head-left">
                       <span className="grip" role="button" tabIndex={0} draggable="true" title="Move panel" aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
@@ -2752,7 +2779,7 @@ export default function App() {
                     <MixerErrorBoundary onClose={closeMixer} onError={(error) => logEvent('Mixer error: ' + (error && error.message ? error.message : String(error)))}>
                       <MixerPanel scopeOptions={mixerVoiceOptions} scopeValue={mixerScope} onScopeChange={setMixerScope} cutMarkers={mixerCutMarkers} loadVoice={loadMixerVoiceEntry} selectedVoice={pushedVoiceId} logEvent={logEvent} controlRef={mixerCtlRef} onTransport={setPanelTransport} volume={playerState.volume} headSlot={headSlot} saveFile={saveClipFile} downloadFormat={settings.downloadFormat === 'wav' ? 'wav' : 'mp3'} sessionRef={mixerSessionRef} chunkTexts={chunks} pushedClips={pushedClips ? pushedClips.clips : []} pushedClipsRate={pushedClips ? pushedClips.rate : null} projectId={projectId(cleanText(text))} pushedClipsScope={pushedClips ? pushedClips.scopeValue : null} mixerFullscreen={mixerFullscreen} mixerFullscreenError={mixerFullscreenError} onToggleMixerFullscreen={toggleMixerFullscreen} onVideoAvailabilityChange={setMixerHasVideo} />
                     </MixerErrorBoundary>
-                  ) : modelsOpen && !editorOpen ? (
+                  ) : drawerOpen && !editorOpen && !mixerOpen ? null : modelsOpen && !editorOpen ? (
                     <ModelsPanel providers={providers} providerId={provider.id} voice={settings.voice} kokoroVoices={kokoroVoices} isBusy={playerState.status === 'playing'} onPick={handleProviderChange} onClose={() => { setModelsOpen(false); }} />
                   ) : ! (libraryOpen && !editorOpen) ? (
                     editorOpen ? (<ClipEditor audio={editorAudio} loading={editorLoading} error={editorError} scopeValue={editorScope} scopeParts={editorParts} partTotal={editorPartTotal} onScopeChange={(v) => { setEditorScope(v); setClipView(null); loadEditor(v); }} chunkTexts={chunks} audioKey={editorAudioKey} clipExportDeps={clipExportDeps} headSlot={headSlot} onClipView={setClipView} speed={playerState.rate} volume={playerState.volume} onVolumeChange={handleVolumeChange} transportRef={editorActionsRef} onTransportState={setPanelTransport} onPushClip={pushClipToMixer} />) : null
@@ -2760,6 +2787,133 @@ export default function App() {
                     <LibraryPanel base={import.meta.env.BASE_URL} rootOverride={libraryRootOverride} onClose={() => setLibraryOpen(false)} onInsert={insertSlashItem} reading={reading} onLog={logEvent} onStopSelection={stopSelectionAudio} mainActive={playerState.status === 'playing'} selectionActive={selBusy} />
                   )}
 
+                  <aside className={drawerOpen ? 'drawer open' : 'drawer'}>
+                    <div className="settings-head">
+                      <span className="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.62 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.24l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.23.25.4.49.4h4c.24 0 .44-.17.49-.4l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.26.1.55 0 .69-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></span>
+                      <span className="settings-title">Settings</span>
+                      <button type="button" className="close-editor-btn" onClick={() => { setDrawerOpen(false); focusIfConnected(drawerOpenerRef.current); }} aria-label="Close settings">Close</button>
+                    </div>
+                    <div className="settings-tabs slash-tabs library-tabs" role="tablist" aria-label="Settings section">
+                      {SETTINGS_TABS.map((t) => (
+                        <button key={t.id} type="button" role="tab" aria-selected={settingsTab === t.id} className={settingsTab === t.id ? 'active' : ''} onClick={() => setSettingsTab(t.id)}>{t.label}</button>
+                      ))}
+                    </div>
+                    <div className="settings-body">
+                      <div className="settings-tab-panel" role="tabpanel" hidden={settingsTab !== 'reading'}>
+                        <div className="library-row settings-row stack">
+                          <div className="row-text"><span className="row-label">Font weight</span></div>
+                          <FontWeightControl initial={settings.fontWeight} onCommit={handleFontWeightCommit} />
+                        </div>
+                        <div className="library-row settings-row stack">
+                          <div className="row-text"><span className="row-label">Font leading</span></div>
+                          <LeadingControl initial={settings.leading} onCommit={handleLeadingCommit} />
+                        </div>
+                        <div className="library-row settings-row">
+                          <div className="row-text"><span className="row-label">Highlight</span></div>
+                          <div className="segmented-text-picker">
+                            <TextToggle
+                              onClick={() => handleHighlightModeChange('none')}
+                              selected={highlightInput === 'none'}
+                              title="No highlight"
+                              ariaLabel="No highlight"
+                            >
+                              None
+                            </TextToggle>
+                            <TextToggle
+                              onClick={() => handleHighlightModeChange('words')}
+                              selected={highlightInput === 'words'}
+                              title="Highlight words"
+                              ariaLabel="Highlight words"
+                            >
+                              Words
+                            </TextToggle>
+                            <TextToggle
+                              onClick={() => handleHighlightModeChange('sentences')}
+                              selected={highlightInput === 'sentences'}
+                              title="Highlight sentences"
+                              ariaLabel="Highlight sentences"
+                            >
+                              Sentences
+                            </TextToggle>
+                          </div>
+                        </div>
+                        <div className="library-row settings-row">
+                          <div className="row-text"><span className="row-label">Spell check</span></div>
+                          <div className="check-row spell-control">
+                            <label className="switch">
+                              <input type="checkbox" checked={spellCheckInput} onChange={(e) => handleSpellCheckChange(e.target.checked)} aria-label="Spell check" />
+                              <span className="slider" />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="settings-tab-panel" role="tabpanel" hidden={settingsTab !== 'audio'}>
+                        <ChunkSizeCard chunkInput={chunkInput} setChunkInput={setChunkInput} lookInput={lookInput} setLookInput={setLookInput} />
+                        <DownloadFormatCard downloadFormatInput={downloadFormatInput} handleDownloadFormatChange={handleDownloadFormatChange} />
+                      </div>
+                      <div className="settings-tab-panel" role="tabpanel" hidden={settingsTab !== 'projects'}>
+                        <ProjectsCard
+                          projectList={projectList}
+                          projectCacheCounts={projectCacheCounts}
+                          providers={providers}
+                          getProvider={getProvider}
+                          recallReason={recallReason}
+                          formatDate={formatDate}
+                          recallProject={recallProject}
+                          forgetProject={forgetProject}
+                          cacheSize={cacheSize}
+                          startProjectConfirm={startProjectConfirm}
+                          forgetAllProjects={forgetAllProjects}
+                          handleClearCache={handleClearCache}
+                          projectConfirm={projectConfirm}
+                          cancelProjectConfirm={cancelProjectConfirm}
+                          newProjectReason={newProjectReason}
+                          newProject={newProject}
+                        />
+                      </div>
+                      <div className="settings-tab-panel" role="tabpanel" hidden={settingsTab !== 'setup'}>
+                        <ApiKeyCard keyInput={keyInput} setKeyInput={setKeyInput} handleSaveKey={handleSaveKey} handleClearKey={handleClearKey} />
+                        <div className="library-row settings-row">
+                          <div className="row-text"><span className="row-label">Daily limit</span></div>
+                          <div className="segmented-text-picker">
+                            <TextToggle
+                              onClick={() => setDailyInput(50)}
+                              selected={dailyInput === 50}
+                              ariaLabel="50 requests per day"
+                            >
+                              50
+                            </TextToggle>
+                            <TextToggle
+                              onClick={() => setDailyInput(1000)}
+                              selected={dailyInput === 1000}
+                              ariaLabel="1000 requests per day"
+                            >
+                              1000
+                            </TextToggle>
+                          </div>
+                        </div>
+                        <div className="footnote">1000 needs $10 of lifetime credit purchases on OpenRouter. The app cannot check this.</div>
+                        <div className="library-row settings-row">
+                          <div className="row-text"><span className="row-label">Tag library</span></div>
+                        </div>
+                        <div className="library-row settings-row stack">
+                          <input className="short-input api-key-input" type="text" value={libraryRootInput} onChange={(e) => setLibraryRootInput(e.target.value)} placeholder={'Default: ' + defaultLibraryRoot} aria-label="Samples location" />
+                        </div>
+                        <div className="library-row settings-row buttons-row">
+                          <div className="row">
+                            <button className="btn-secondary" onClick={handleLibraryRootSave}>Save</button>
+                            <button className="btn-secondary" disabled={!libraryRootOverride} title={!libraryRootOverride ? 'Already default' : undefined} onClick={handleLibraryRootReset}>Reset</button>
+                          </div>
+                        </div>
+                        {libraryRootError ? <div className="err">{libraryRootError}</div> : null}
+                      </div>
+                    </div>
+                    {settingsTab === 'audio' || settingsTab === 'setup' ? (
+                      <div className="settings-footer">
+                        <button className="btn-primary footer-save" onClick={() => { handleSaveSettings(); setDrawerOpen(false); focusIfConnected(drawerOpenerRef.current); }}>Save settings</button>
+                      </div>
+                    ) : null}
+                  </aside>
                 </section>
                 <div className="col-handle" role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Resize the two panels" title="Resize panels" style={{ gridColumn: 2, gridRow: 1 }} onPointerDown={onHandlePointerDown(0)} onPointerMove={onHandlePointerMove} onPointerUp={onHandlePointerUp} onPointerCancel={onHandlePointerUp} onKeyDown={onHandleKeyDown(0)} />
       </div>
@@ -2782,104 +2936,7 @@ export default function App() {
         editorOpen={editorOpen}
         panelTransport={panelTransport}
       />
-        <aside className={drawerOpen ? 'drawer open' : 'drawer'}>
-          <div className="drawer-header">
-            <h3>Settings</h3>
-            <span className="req-pill mobile-only" title={services ? new Date(services.counter.resetAt()).toLocaleString() : ''}>
-              Requests: {usedToday} / {settings.dailyLimit}
-            </span>
-            <button className="close-btn" onClick={() => { setDrawerOpen(false); focusIfConnected(drawerOpenerRef.current); }} aria-label="Close settings">×</button>
-          </div>
-          <ApiKeyCard keyInput={keyInput} setKeyInput={setKeyInput} handleSaveKey={handleSaveKey} handleClearKey={handleClearKey} />
-          <ChunkSizeCard chunkInput={chunkInput} setChunkInput={setChunkInput} lookInput={lookInput} setLookInput={setLookInput} dailyInput={dailyInput} setDailyInput={setDailyInput} />
-          <section className="settings-card">
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">Font weight</span></div>
-              <FontWeightControl initial={settings.fontWeight} onCommit={handleFontWeightCommit} />
-            </div>
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">Font leading</span></div>
-              <LeadingControl initial={settings.leading} onCommit={handleLeadingCommit} />
-            </div>
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">Highlight</span></div>
-              <div className="segmented-text-picker wide-lg">
-                <TextToggle
-                  onClick={() => handleHighlightModeChange('none')}
-                  selected={highlightInput === 'none'}
-                  title="No highlight"
-                  ariaLabel="No highlight"
-                >
-                  None
-                </TextToggle>
-                <TextToggle
-                  onClick={() => handleHighlightModeChange('words')}
-                  selected={highlightInput === 'words'}
-                  title="Highlight words"
-                  ariaLabel="Highlight words"
-                >
-                  Words
-                </TextToggle>
-                <TextToggle
-                  onClick={() => handleHighlightModeChange('sentences')}
-                  selected={highlightInput === 'sentences'}
-                  title="Highlight sentences"
-                  ariaLabel="Highlight sentences"
-                >
-                  Sentences
-                </TextToggle>
-              </div>
-            </div>
-            <div className="settings-row mobile-hide">
-              <div className="row-text"><span className="row-label">Spell check</span></div>
-              <div className="check-row spell-control">
-                <label className="switch">
-                  <input type="checkbox" checked={spellCheckInput} onChange={(e) => handleSpellCheckChange(e.target.checked)} aria-label="Spell check" />
-                  <span className="slider" />
-                </label>
-              </div>
-            </div>
-          </section>
-          <DownloadFormatCard downloadFormatInput={downloadFormatInput} handleDownloadFormatChange={handleDownloadFormatChange} />
-          <ProjectsCard
-            projectList={projectList}
-            projectCacheCounts={projectCacheCounts}
-            getProvider={getProvider}
-            providers={providers}
-            recallReason={recallReason}
-            formatDate={formatDate}
-            providerLabel={providerLabel}
-            recallProject={recallProject}
-            forgetProject={forgetProject}
-            cacheSize={cacheSize}
-            startProjectConfirm={startProjectConfirm}
-            forgetAllProjects={forgetAllProjects}
-            handleClearCache={handleClearCache}
-            projectConfirm={projectConfirm}
-            cancelProjectConfirm={cancelProjectConfirm}
-            newProjectReason={newProjectReason}
-            newProject={newProject}
-          />
-          <section className="settings-card">
-            <div className="settings-row">
-              <div className="row-text"><span className="row-label">Tag library</span></div>
-            </div>
-            <div className="settings-row">
-              <input className="short-input api-key-input" type="text" value={libraryRootInput} onChange={(e) => setLibraryRootInput(e.target.value)} placeholder={'Default: ' + defaultLibraryRoot} aria-label="Samples location" />
-            </div>
-            <div className="settings-row buttons-row">
-              <div className="row">
-                <button className="btn-primary" onClick={handleLibraryRootSave}>Save</button>
-                <button className="btn-secondary" disabled={!libraryRootOverride} title={!libraryRootOverride ? 'Already default' : undefined} onClick={handleLibraryRootReset}>Reset</button>
-              </div>
-            </div>
-            {libraryRootError ? <div className="err">{libraryRootError}</div> : null}
-          </section>
-          <div className="settings-footer">
-            <button className="btn-primary footer-save" onClick={() => { handleSaveSettings(); setDrawerOpen(false); focusIfConnected(drawerOpenerRef.current); }}>Save settings</button>
-          </div>
-        </aside>
-      <StatusBar statusIsError={statusIsError} events={events} selectedChars={selectedChars} showEvents={showEvents} setShowEvents={setShowEvents} />
+        <StatusBar statusIsError={statusIsError} events={events} selectedChars={selectedChars} showEvents={showEvents} setShowEvents={setShowEvents} />
       {shortcutsOpen ? <ShortcutsPanel view={editorOpen ? 'editor' : (mixerOpen ? 'mixer' : (textFullscreen ? 'text' : 'general'))} onClose={() => { setShortcutsOpen(false); focusIfConnected(shortcutsOpenerRef.current); }} /> : null}
     </div>
   );

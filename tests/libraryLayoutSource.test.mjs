@@ -21,8 +21,8 @@ function ruleBody(selector) {
 }
 
 test('library-open rule gives Text the rest and Reader 340px, with swapped-order variant and no phone override', () => {
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open(?:, \.reader-panel\.models-open)?\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+12px\s+336px/.test(css), 'library-open should give Text the rest (1fr) and Reader 336px');
-  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\](?:, \.reader-panel\.models-open\[style\*="grid-column: 1"\])?\)\s*\{[^}]*grid-template-columns:\s*336px\s+12px\s+minmax\(0,\s*1fr\)/.test(css), 'swapped-order variant for library-open');
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open(?:, \.reader-panel\.models-open, \.reader-panel\.settings-open)?\)\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+12px\s+336px/.test(css), 'library-open should give Text the rest (1fr) and Reader 336px');
+  assert.ok(/\.columns:has\(\.reader-panel\.library-open\[style\*="grid-column: 1"\](?:, \.reader-panel\.models-open\[style\*="grid-column: 1"\], \.reader-panel\.settings-open\[style\*="grid-column: 1"\])?\)\s*\{[^}]*grid-template-columns:\s*336px\s+12px\s+minmax\(0,\s*1fr\)/.test(css), 'swapped-order variant for library-open');
   const phoneBlock = css.slice(css.indexOf('@media (max-width: 768px)'));
   assert.ok(!/\.library-open/.test(phoneBlock), 'Phone block must not have library-open width override');
 });
@@ -100,17 +100,17 @@ test('library rules add no colour literal', () => {
   }
 });
 
-test('Settings has a Tag library card after Projects and before the sticky footer', () => {
+test('Settings has the Tag library rows after Projects and before the sticky footer', () => {
   const cardAt = app.indexOf('Tag library</span>');
   const footerAt = app.indexOf('className="settings-footer"');
+  const projectsEl = app.indexOf('<ProjectsCard');
+  assert.ok(projectsEl > 0, 'ProjectsCard renders');
+  assert.ok(cardAt > projectsEl, 'the Tag library comes after the Projects panel');
+  assert.ok(footerAt > cardAt, 'the Tag library comes before the sticky footer');
   const tagLibraryCard = app.slice(cardAt, footerAt);
-  const projectsAt = card.indexOf('settings-card projects-card');
-  assert.ok(projectsAt > 0, 'Projects card exists');
-  assert.ok(cardAt > projectsAt, 'Tag library card comes after the Projects card');
-  assert.ok(footerAt > cardAt, 'Tag library card comes before the sticky footer');
   assert.ok(tagLibraryCard.includes('aria-label="Samples location"'), 'the input is labelled Samples location');
   assert.ok(!tagLibraryCard.includes('library-root-value'), 'the read-only root row is gone');
-  assert.equal((tagLibraryCard.match(/settings-row/g) || []).length, 2, 'only the input row and the buttons row after the title');
+  assert.equal((tagLibraryCard.match(/settings-row/g) || []).length, 2, 'input and buttons rows after the title');
   assert.ok(tagLibraryCard.includes('>Save</button>'), 'card has Save');
   assert.ok(tagLibraryCard.includes('>Reset</button>'), 'card has Reset');
   assert.ok(tagLibraryCard.includes('Already default'), 'Reset carries the exact disabled title');

@@ -21,16 +21,16 @@ const card = readFileSync(new URL('../src/ProjectsCard.jsx', import.meta.url), '
 const rootStart = src.indexOf('<div ref={appRef} className={`app ');
 const rootLine = src.slice(rootStart, src.indexOf('      <header className="topbar">'));
 
-test('the projects card reuses the settings-card markup with one text-button family', () => {
-  assert.ok(card.includes('<section className="settings-card projects-card">'));
-  assert.ok(card.includes('className="settings-row project-row"'));
+test('the projects rows use the library row markup and one quiet button family', () => {
+  assert.ok(card.includes('className="library-row settings-row project-row"'));
   assert.ok(card.includes('className="row-text"'));
   assert.ok(card.includes('className="project-list"'));
   assert.ok(card.includes('className="project-foot-row"'));
-  assert.ok(card.includes('className="btn-primary project-btn"'));
-  assert.equal((card.match(/project-btn/g) || []).length >= 3, true);
+  assert.ok(card.includes('className="btn-secondary project-btn"'));
+  assert.equal((card.match(/project-btn/g) || []).length >= 2, true);
   assert.equal(card.includes('segmented-text-button'), false);
-  assert.equal(card.includes('<svg'), false);
+  assert.ok(card.includes('aria-label="Forget project"'), 'the trash button has its accessible name');
+  assert.ok(card.includes('<svg'), 'the trash icon is present');
   assert.equal(/section-title|row-divider|bordered-picker/.test(card), false);
 });
 
@@ -57,20 +57,17 @@ test('the card footer row is two 50/50 buttons with the drawer danger states', (
 test('the note text is the new sentence, once, and the old sentence is gone', () => {
   assert.equal((card.match(/Stored in this browser only\./g) || []).length, 1);
   assert.equal(src.includes('Saved projects keep your text in this browser only.'), false);
-  const sectionOpen = card.indexOf('<section className="settings-card projects-card">');
-  const sectionClose = card.indexOf('</section>', sectionOpen);
-  assert.ok(sectionOpen > 0, 'ProjectsCard opens the settings-card projects-card section');
-  assert.ok(sectionClose > sectionOpen, 'ProjectsCard closes the section element');
-  assert.equal(card.lastIndexOf('</section>'), sectionClose, 'the ProjectsCard close is the last section close');
-  assert.ok(card.slice(sectionClose).match(/<\/section>\s*\)\s*;/), 'the section close is followed by the component return close');
+  assert.ok(card.includes('<div className="footnote projects-note" data-project-confirm="">'));
+  assert.ok(card.includes('Forget all ') && card.includes('projects? Audio stays in the cache.'), 'the Forget all confirm copy is intact');
 });
 
-test('each row shows the title, date, characters, provider label and voice', () => {
+test('each row shows the title, date, characters, voice and cached count', () => {
   assert.ok(card.includes('{record.title}'));
   assert.ok(card.includes('formatDate(record.savedAt)'));
   assert.ok(card.includes('{record.chars} characters'));
-  assert.ok(card.includes('providerLabel(source)'));
   assert.ok(card.includes("record.voice || 'default voice'"));
+  assert.ok(card.includes('audio cached ${cached.hit}/${cached.total}'));
+  assert.equal(card.includes('providerLabel(source)'), false, 'the provider is not part of the meta line');
 });
 
 test('the cached count is lazy, sequential, cancellable and keyed by project', () => {
@@ -94,19 +91,19 @@ test('cache results are kept per id, checked while open and cleared when the cac
   assert.ok(countBody.includes('cacheSizeSeenRef.current !== cacheSize'));
   assert.ok(countBody.includes('setProjectCacheCounts({})'));
   assert.ok(countBody.includes('[record.id]: { hit, total: list.length }'));
-  assert.ok(card.includes("'audio cached ' + cached.hit + '/' + cached.total"));
-  assert.ok(card.includes("'checking...'"));
+  assert.ok(card.includes('audio cached ${cached.hit}/${cached.total}'));
+  assert.ok(card.includes('· checking...'));
 });
 
 test('a cache check failure shows its exact reason, never a guess', () => {
   assert.ok(countBody.includes('[record.id]: { error: m }'));
   assert.ok(countBody.includes("e && e.message ? e.message : 'error'"));
-  assert.ok(card.includes('cached.error ? cached.error'));
+  assert.ok(card.includes("cached.error ? ' · ' + cached.error"));
 });
 
 test('a missing provider disables Recall with the exact reason in the row', () => {
   assert.ok(src.includes("if (getProvider(providers, record.provider).id !== record.provider) return 'provider not available';"));
-  assert.ok(card.includes("unavailable ? 'provider not available'"));
+  assert.ok(card.includes("unavailable ? ' · provider not available'"));
   assert.ok(card.includes('disabled={!!reason}'));
   assert.ok(card.includes('title={reason ||'));
   assert.ok(card.includes('{reason ? <span className="helper project-reason">'));
@@ -216,7 +213,7 @@ test('Forget removes only its record and Forget all has an empty-list reason', (
 });
 
 test('the phone rules wrap rows and keep 44px tap targets', () => {
-  assert.ok(css.includes('.drawer .settings-row.project-row { align-items: flex-start; gap: 8px 12px; flex-wrap: wrap;'));
+  assert.ok(css.includes('.drawer .project-row { flex-wrap: wrap; align-items: flex-start; }'));
   assert.ok(css.includes('.drawer .project-row .helper { overflow-wrap: anywhere; min-width: 0; }'));
   assert.ok(css.includes('.drawer .project-btn { flex: 0 0 auto; width: auto; min-width: 64px; min-height: 32px; padding: 8px 12px; }'));
   assert.ok(css.includes('.drawer .project-btn { min-height: 44px; min-width: 64px; padding: 10px 12px; }'));
@@ -235,7 +232,7 @@ test('every new name has a definition and a use', () => {
 
 const newProjectBody = between('  const newProject = () => {', '  const panelClass = (id, extra) =>');
 const clearBody = between('  const handleClearText = () => {', '  const handleDropFile = (e) => {');
-const newProjectButtonStart = card.indexOf('<button type="button" className="btn-primary project-btn"');
+const newProjectButtonStart = card.indexOf('<button type="button" className="btn-secondary project-btn"');
 const newProjectButton = card.slice(newProjectButtonStart, card.indexOf('</button>', newProjectButtonStart) + '</button>'.length);
 
 test('the Text panel has exactly one New project button and it calls newProject', () => {
@@ -285,9 +282,8 @@ test('the one New project button is disabled with the exact reason in its title'
 });
 
 test('the New project button keeps the drawer button states and never moves', () => {
-  assert.ok(newProjectButton.includes('className="btn-primary project-btn"'));
-  assert.ok(css.includes('.drawer .project-btn { flex: 0 0 auto; width: auto;'));
-  assert.ok(css.includes('.drawer .btn-primary { color: #0b0d0f; background: var(--accent);'));
+  assert.ok(newProjectButton.includes('className="btn-secondary project-btn"'));
+  assert.ok(css.includes('.drawer .btn-secondary { color: var(--muted); background: var(--panel); border-color: var(--line); }'));
   assert.ok(css.includes('.drawer button:hover:not(:disabled)'));
   assert.ok(!css.includes('.drawer .segmented-text-button:focus-visible'), 'the segmented button has no focus ring');
   assert.ok(css.includes('*:focus, *:focus-visible { outline: none !important; }'), 'the safety rule removes every ring');
@@ -295,12 +291,10 @@ test('the New project button keeps the drawer button states and never moves', ()
 
 test('the note text is the last line inside the Projects card', () => {
   assert.ok(card.includes('<div className="footnote projects-note" data-project-confirm="">'));
-  const sectionOpen = card.indexOf('<section className="settings-card projects-card">');
-  const sectionClose = card.indexOf('</section>', sectionOpen);
-  assert.ok(sectionOpen > 0, 'ProjectsCard opens the settings-card projects-card section');
-  assert.ok(sectionClose > sectionOpen, 'ProjectsCard closes the section element');
-  assert.equal(card.lastIndexOf('</section>'), sectionClose, 'the ProjectsCard close is the last section close');
-  assert.ok(card.slice(sectionClose).match(/<\/section>\s*\)\s*;/), 'the section close is followed by the component return close');
+  const foot = card.indexOf('<div className="project-foot"');
+  const note = card.indexOf('<div className="footnote projects-note"');
+  assert.ok(foot > -1 && note > foot, 'the note sits inside the project foot, the last block');
+  assert.equal(card.slice(note).indexOf('<div className="footnote projects-note"'), 0, 'the note is the last element');
   assert.ok(css.includes('.drawer .projects-card .projects-note { margin: 0; }'));
 });
 

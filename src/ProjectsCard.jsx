@@ -1,11 +1,10 @@
 export default function ProjectsCard({
   projectList,
   projectCacheCounts,
-  getProvider,
   providers,
+  getProvider,
   recallReason,
   formatDate,
-  providerLabel,
   recallProject,
   forgetProject,
   cacheSize,
@@ -18,10 +17,10 @@ export default function ProjectsCard({
   newProject,
 }) {
   return (
-    <section className="settings-card projects-card">
-      <div className="settings-row">
+    <>
+      <div className="library-row settings-row">
         <div className="row-text"><span className="row-label">Projects</span></div>
-        <button type="button" className="btn-primary project-btn" disabled={!!newProjectReason} title={newProjectReason || undefined} onClick={newProject}>New project</button>
+        <button type="button" className="btn-secondary project-btn" disabled={!!newProjectReason} title={newProjectReason || undefined} onClick={newProject}>New project</button>
       </div>
       {projectList.length === 0 ? (
         <div className="footnote">No saved projects yet. A project is saved when you press Narrate.</div>
@@ -33,16 +32,20 @@ export default function ProjectsCard({
             const unavailable = source.id !== record.provider;
             const reason = recallReason(record);
             return (
-              <div className="settings-row project-row" key={record.id}>
+              <div className="library-row settings-row project-row" key={record.id}>
                 <div className="row-text">
-                  <span className="row-label">{record.title}</span>
-                  <span className="helper">{formatDate(record.savedAt)} · {record.chars} characters · {providerLabel(source)} · {record.voice || 'default voice'}</span>
-                  <span className="helper">{unavailable ? 'provider not available' : (cached ? (cached.error ? cached.error : 'audio cached ' + cached.hit + '/' + cached.total) : 'checking...')}</span>
+                  <span className="library-tag-name project-title">{record.title}</span>
+                  <span className="helper project-meta">
+                    {formatDate(record.savedAt)} · {record.chars} characters · {record.voice || 'default voice'}
+                    {unavailable ? ' · provider not available' : cached ? (cached.error ? ' · ' + cached.error : ` · audio cached ${cached.hit}/${cached.total}`) : ' · checking...'}
+                  </span>
                   {reason ? <span className="helper project-reason">{reason}</span> : null}
                 </div>
                 <div className="project-actions">
-                  <button type="button" className="btn-secondary project-btn" disabled={!!reason} title={reason || undefined} onClick={() => recallProject(record)}>Recall</button>
-                  <button type="button" className="btn-danger project-btn" onClick={() => forgetProject(record)}>Forget</button>
+                  <button type="button" className="library-row-button" disabled={!!reason} title={reason || undefined} onClick={() => recallProject(record)}>Recall</button>
+                  <button type="button" className="btn-danger project-forget" aria-label="Forget project" title="Forget project" onClick={() => forgetProject(record)}>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+                  </button>
                 </div>
               </div>
             );
@@ -65,6 +68,6 @@ export default function ProjectsCard({
           ) : 'Stored in this browser only.'}
         </div>
       </div>
-    </section>
+    </>
   );
 }

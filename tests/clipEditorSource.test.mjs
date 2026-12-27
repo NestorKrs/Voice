@@ -117,7 +117,9 @@ test('App.css has the editor width override and centred transport', () => {
   assert.ok(!css.includes('.clip-hint'));
   assert.ok(css.includes('.clip-transport { display: flex; align-items: center; gap: 8px; padding: 4px 0; }'));
   assert.ok(!css.includes('--editor-control-width'));
-  assert.ok(css.includes('.drawer .close-btn') && !css.includes('.reader-close-editor'));
+  assert.ok(!css.includes('.drawer .close-btn'), 'the round close button is gone; the settings header uses close-editor-btn');
+  assert.ok(css.includes('.drawer .close-editor-btn'), 'the settings header Close uses close-editor-btn');
+  assert.ok(!css.includes('.reader-close-editor'));
   assert.ok(css.includes('.clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto;'));
   assert.ok(!css.includes('max-height: 430px'));
 });
@@ -542,7 +544,7 @@ test('Settings font weight and leading use the shared pill slider without changi
     assert.ok(block.includes('style.setProperty('), 'the reading styles still follow local state');
   }
   assert.ok(css.includes('.drawer .pill-slider { flex: 1; min-width: 144px; }'), 'the drawer wrapper keeps the old control width');
-  assert.ok(css.includes('.drawer .pill-slider { flex: 0 1 55%; width: 55%; min-width: 0; margin: 0; }'), 'the 768px block keeps the 55% control contract');
+  assert.ok(css.includes('.drawer .settings-row.stack > .pill-slider'), 'the 768px block gives stack sliders full width');
 });
 
 test('Refresh is gone while restore-on-open and autosave stay', () => {

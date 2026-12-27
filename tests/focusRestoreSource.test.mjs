@@ -45,12 +45,12 @@ test('focusIfConnected is called at least three times', () => {
   assert.ok(calls >= 3, `expected at least 3 calls, found ${calls}`);
 });
 
-test('the click-away handlers do not restore focus', () => {
+test('clicking outside does not close Settings and does not restore focus', () => {
   const rootStart = src.indexOf('<div ref={appRef} className={`app ');
   assert.notEqual(rootStart, -1, 'app root div not found');
   const rootOpen = src.slice(rootStart, src.indexOf('<header', rootStart));
   const clickAway = rootOpen.slice(rootOpen.indexOf('onClick='), rootOpen.indexOf('onMouseDown='));
-  assert.ok(clickAway.includes('setDrawerOpen(false)'), 'the drawer click-away must be in the root onClick');
+  assert.ok(!clickAway.includes('setDrawerOpen(false)'), 'clicking outside must not close Settings');
   assert.ok(!clickAway.includes('focusIfConnected'), 'the drawer click-away must not restore focus');
   const mouseDown = rootOpen.slice(rootOpen.indexOf('onMouseDown='), rootOpen.indexOf('onKeyDown='));
   assert.ok(mouseDown.includes('setShortcutsOpen(false)'), 'the shortcuts click-away must be in the root onMouseDown');

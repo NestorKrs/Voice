@@ -1,3 +1,6 @@
+## 0.2.380-beta - 2026-12-27
+- Settings: Reading/Audio/Projects/Setup tabs with Tag-library rows, a fixed Save settings footer on Audio and Setup, project rows with one meta line, Recall and a Forget trash icon, and a full-width phone panel. Gear opens/closes in all views and closes the Tag library/Models; Escape closes only Settings; clicks outside do not. Save settings handler, storage keys, defaults, ranges and apply timing unchanged.
+
 ## 0.2.379-beta - 2026-12-27
 - Mixer: clips on the six SFX/music track lanes can now be dragged onto another track. The target lane highlights while dragging, the drag preview's danger flag validates placement on the target track, and the drop commits the clip to the target track. mixClips.validatePlacement now checks a track change against the target track instead of the clip's current track, so dropping onto an occupied track is refused with an exact reason.
 ## 0.2.378-beta - 2026-12-27

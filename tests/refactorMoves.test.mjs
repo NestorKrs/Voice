@@ -31,7 +31,7 @@ test('ProjectsCard is defined only in src/ProjectsCard.jsx and App.jsx imports a
   assert.ok(app.includes("import ProjectsCard from './ProjectsCard.jsx';"), 'App.jsx imports ProjectsCard');
   assert.ok(app.includes('<ProjectsCard'), 'App.jsx renders ProjectsCard');
   assert.equal(app.includes('className="settings-card projects-card"'), false, 'the projects card JSX is gone from App.jsx');
-  assert.ok(projectsCard.includes('className="settings-card projects-card"'), 'the projects card lives in ProjectsCard.jsx');
+  assert.ok(projectsCard.includes('className="library-row settings-row project-row"'), 'the projects rows live in ProjectsCard.jsx');
 });
 
 test('DownloadFormatCard is defined only in src/DownloadFormatCard.jsx and App.jsx imports and renders it once', () => {
