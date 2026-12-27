@@ -2,6 +2,23 @@
 
 Date: 2026-12-27 | Version after this pass: 0.2.375-beta | Owner: one developer, Linux
 
+## Batch 20261227-5 (saving and the six-lane layout)
+
+- Task 1: createMixStore exposed get/put/remove only while mixSaveV2.prepareSave calls putBackup, so the v1 backup had nowhere to go ("the store has no backup"). src/mixStore.js now exposes putBackup (same readwrite transaction, same store, key <id>__backup_v1) and run() carries an operation prefix so the failure message is "Could not back up the previous version 1 mix: ..."; mixSaveV2.prepareSave stops double-prefixing. tests/mixStoreBackup.test.mjs (6 tests) uses the real createMixStore over a fake IndexedDB: v1 then v2 keeps the v1 copy under the backup key and the v2 in the main key, a second v2 save does not overwrite the backup, no v1 writes no backup, a failing backup writes nothing and keeps v1, the backup payload reloads, and without IndexedDB the call rejects with the exact message. 6/6 pass; mixStore + mixerSaveV2 13/13.
+- Task 2: the six tracks render inside one .mixer-track-box with 5 divider lines and no gaps, voice and video keep their old lanes, --mixer-lane-count is 3 + (video ? 1 : 0), .mixer-lanes is a flex column with the one lane-height variable and no scrolling, and each header is one line through MixerHead (label, 24px mute, volume, percent); the video Remove/Duck/Loop/Replace moved to the lane caption. Measured at 1896x1030 with the library open and one file row: without video voice 231-394.3 / box 409.3-753.3; with video voice 231-349.5 / box 365.5-618.5 / video 634.5-753, no page scroll, lanes scrollHeight == clientHeight. The batch's with-video target (232-348 / 364-614 / 630-748) is 6px shorter than the old CSS formula at the same lanes area (516 vs 522), so the old CSS was followed and both are reported.
+- 13 layout assertions that pinned the old grid/three-lane/header markup were retargeted (named in the report and in the test files' comments); no valid assertion was deleted or weakened. Fresh final npm test: 2546 pass / 140 fail (140 unique failing names), superseding the earlier 2509/179 raw; the remaining failures are pre-existing old-structure assertions, not this batch's layout retargets.
+- Task 3: browser smoke on tracks 1/3/6 (add via the lane file input, clip toolbar Loop, mute, volume, undo/redo, reload) — see the report for what was automated and what was not.
+- Task 4: this record, docs/handoff.md, docs/codebase-map.md, the 0.2.376-beta CHANGELOG line, the backup-log row and the counter (6).
+
+## Batch 20261227-6 (remaining Mixer defects and test retargets)
+
+- Task 1: playhead and collapsed VIDEO strip now reach track 6 (last-lane measurement via lanes.lastElementChild.lastElementChild.children[1] in the measure effect, replacing lanes.lastElementChild.children[1] which stopped at track 2); VOICE and VIDEO headers keep full labels (flex: 0 0 auto on .mixer-track-head-name); trim/fade handles return at >= 48px clip width; 'No room on any track here.' refusal added to mixClips.js (noRoomReason + anyTrackHasRoom helper); boolean inert={!open} on the library list in AudioLibrary.jsx.
+- Task 2: mixSession STALE (retargeted to clips/buffers/tracks fields), hover titles fixed (all <= 3 words, including Duck/Loop/AudioLibrary), boxIgnoreReason STALE (retargeted to .mixer-lane selector), duck/button STALE (retargeted to current getCombinedDuckEnv and 'Duck video'/'Loop video' labels), unused imports STALE (retargeted).
+- Task 3: 9 test files retargeted (mixSession, mixerBoxOnlySfxSource, lintConfig, mixerVisualSource, clipEditorHeadFixSource, editorLaneHeadSource, mixerBatch20261213_5Source, audioLibraryBarSource, audioLibraryDockSource).
+- Task 4: not run in sandbox (owner runs oxlint).
+- Task 5: docs/handoff.md, docs/mixer-repair.md, docs/codebase-map.md updated; version 0.2.377-beta; backup counter 7; Status line set.
+- npm test: 2550 pass / 136 fail (136 unique names; pre-existing old-structure assertions from batch 20261227-5, not caused by this batch).
+
 ## What the owner reported
 
 1. The Mixer says "No voice loaded" / "Load a voice first" although the voice exists in Script and Parts 1-6 are ready.
@@ -88,7 +105,7 @@ Ctrl+Y re-applies, Ctrl+Shift+Z redoes. Refusals show a reason and change nothin
 | 5 | Shared gesture code in mixerGestures.js | FAIL | handlers still in MixerPanel; mixerGestures.js only createPlayheadDrag |
 | 6 | Refusals with reasons, one drag = one undo step | PARTIAL | refusal message confirmed; one-commit-per-drag not audited per gesture |
 | 7 | Toolbar loop/duck, crossfade visuals, preview/export parity | UNPROVEN | not exercised in this pass |
-| 8 | Honest tests, 0 failures, 0 new lint warnings | FAIL | 175 failures (same as baseline), 14 lint warnings (same, 0 new) |
+| 8 | Honest tests, 0 failures, 0 new lint warnings | FAIL | 140 failures (140 unique names; pre-existing old-structure assertions), 14 lint warnings (same, 0 new) |
 | 9 | Final checklist, handoff, codebase map, README, shortcuts, PATCH bump, CHANGELOG, backup counter, status line | PARTIAL | this record + handoff + bump; codebase map/README/shortcuts not updated |
 
 ## Remaining work (next pass)

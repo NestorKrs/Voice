@@ -1,5 +1,5 @@
 # Codebase map
-Built from the code as of version 0.2.372-beta (2026-12-23). One line per src module: path, purpose, exports, the src files that import it, and the test file (ls tests). "tests only" means no src file imports it.
+Built from the code as of version 0.2.377-beta (2026-12-27). One line per src module: path, purpose, exports, the src files that import it, and the test file (ls tests). "tests only" means no src file imports it.
 
 ## src modules
 
@@ -20,7 +20,7 @@ Built from the code as of version 0.2.372-beta (2026-12-23). One line per src mo
 - src/MixerBlocks.jsx - lane of clip blocks over the Mixer voice strip; default export MixerBlocks; imported by MixerPanel.jsx; tests/mixerBlocksSource.test.mjs.
 - src/MixerBrowser.jsx - Mixer folder browser panel; default export MixerBrowser; imported by MixerPanel.jsx; tests/mixerBrowserSource.test.mjs, tests/mixerBrowserTreeSource.test.mjs, tests/mixerBrowserPreviewSource.test.mjs, tests/mixerBrowserRememberSource.test.mjs, tests/mixerBrowserErrorIconsSource.test.mjs, tests/mixerBrowserFiveIdeasSource.test.mjs.
 - src/MixerErrorBoundary.jsx - error boundary around the whole MixerPanel with a Close fallback; export MixerErrorBoundary; imported by App.jsx; no test file.
-- src/MixerPanel.jsx - the Mixer panel component; default export MixerPanel; imported by App.jsx; 119 test files read src/MixerPanel.jsx by name (grep -rl "src/MixerPanel.jsx" tests), including the new tests/mixerPanelClipsImports.test.mjs.
+- src/MixerPanel.jsx - the Mixer panel component; default export MixerPanel; holds the one-line MixerHead header (label, 24px mute, volume, percent) and renders the six tracks in one .mixer-track-box;  imported by App.jsx; 119 test files read src/MixerPanel.jsx by name (grep -rl "src/MixerPanel.jsx" tests), including the new tests/mixerPanelClipsImports.test.mjs.
 - src/MixerVideo.jsx - Mixer video reference and video audio lane; exports VIDEO_ERROR_TEXT, videoFormatError, MixerVideo, VideoAudioLane; imported by MixerPanel.jsx; 12 test files read src/MixerVideo.jsx by name.
 - src/VideoPanelBoundary.jsx - error boundary for the video dock only with a Remove video fallback; export VideoPanelBoundary; imported by MixerPanel.jsx; tests/mixerVideoSplitSource.test.mjs.
 - src/VideoRail.jsx - empty-video strip with picker, drag highlight and rejection title; export VideoStrip; imported by MixerPanel.jsx; tests/mixerVideoRailSource.test.mjs.
@@ -88,7 +88,7 @@ Built from the code as of version 0.2.372-beta (2026-12-23). One line per src mo
 - src/mixSfxRender.js - pure sound-effects bus renderer for the Mixer; exports renderSfxBus; imported by mixExport.js; tests/mixSfxRender.test.mjs.
 - src/mixSfxState.js - plain-number history records for Mixer effect clips; exports sfxToPresent, sfxFromPresent, sfxSameRecords; imported by mixSfxLane.js, MixerPanel.jsx; tests/mixSfxState.test.mjs.
 - src/mixSnap.js - pure snap maths for the Mixer; exports SNAP_PX, snapSeconds, snapClipOffset; imported by mixerGestures.js, MixerPanel.jsx; tests/mixSnap.test.mjs.
-- src/mixStore.js - the saved-mix store in its own IndexedDB database; exports MIX_DB, MIX_STORE, createMixStore (get/put/remove; a list excluding backup keys is stage 3); imported by MixerPanel.jsx, App.jsx; tests/mixStore.test.mjs.
+- src/mixStore.js - the saved-mix store in its own IndexedDB database; exports MIX_DB, MIX_STORE, createMixStore (get/put/putBackup/remove; putBackup writes the v1 copy under <id>__backup_v1 and is the only write prepareSave uses before a v2 save; a list excluding backup keys is stage 3); imported by MixerPanel.jsx, App.jsx; tests/mixStore.test.mjs, tests/mixStoreBackup.test.mjs.
 - src/mixTimeline.js - pure timeline maths for the Mixer; exports MAX_MIX_SECONDS, mixSeconds, clipEndSec, padToSeconds; imported by mixExport.js, MixerPanel.jsx; tests/mixTimeline.test.mjs.
 - src/mixTrim.js - pure trim maths for the Mixer's music clip; exports MIN_TRIM_SECONDS, clampTrim, trimmedSeconds, sliceTrim; imported by mixDrag.js, mixSfx.js, mixSfxRender.js, mixerGestures.js, MixerPanel.jsx; tests/mixTrim.test.mjs.
 - src/mixVideo.js - pure video rules for the Mixer; exports VIDEO_EXTENSIONS, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MAX_VIDEO_SPLIT_BYTES, MAX_VIDEO_SPLIT_SECONDS, isVideoName, videoRejection, videoSplitRejection, videoTargetSec, needsResync, videoRailWidth; imported by mixBrowse.js, MixerBrowser.jsx, VideoRail.jsx, MixerVideo.jsx, MixerPanel.jsx; tests/mixVideo.test.mjs.
