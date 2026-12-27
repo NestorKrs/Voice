@@ -1,6 +1,6 @@
 # Handoff
 
-Date: 2026-12-27 | Version: 0.2.379-beta (package.json and the CHANGELOG first entry match) | Backup counter: 9 (docs/backup-log.md)
+Date: 2026-12-27 | Version: 0.2.380-beta (package.json and the CHANGELOG first entry match) | Backup counter: 10 (docs/backup-log.md)
 
 ## What was done
 - Clips on the six SFX/music tracks are draggable across tracks: dragging a clip block over another track highlights that lane (`mixer-track-drag-over`), the drag preview's danger flag now validates placement on the target track, and the drop commits the clip to the target track through `updateClip`. `mixClips.validatePlacement` checks a track change against the clip's target track (it previously validated on the clip's current track, so a cross-track drop was never checked for overlap).
@@ -29,5 +29,11 @@ None.
 1. Owner runs npm run lint (oxlint) and the vship build.
 2. Owner runs vship/vdocs after code and docs are committed.
 
+## What was done (20261227-1, Tasks 2-3)
+- Settings shell moved into the reader column in Script (same slot as Tag library/Models, 307px wide) and as a fixed right-edge overlay in Clip editor/Mixer (top 55, bottom 28) without resizing the content underneath. The gear shows its active state, opens/closes in all views and closes the Tag library/Models; Escape closes only Settings (capture listener, so a view keydown cannot swallow it); clicking outside does not close; Space/arrows inside the drawer are inert.
+- Task 3: Reading/Audio/Projects/Setup tabs (in memory, reset on reload), Tag-library rows with sliders/text inputs on a second full-width line, segmented Highlight/Download format/Daily limit, projects rows with one meta line, Recall (library-row-button) and a Forget trash icon with aria-label "Forget project", Forget all keeps its confirm, and a fixed Save settings footer only on Audio/Setup. Only the area under the tabs scrolls; no horizontal scroll; the phone panel is full width. Old settings-card CSS and the round close button are gone.
+- Code: src/App.jsx (drawer shell, tabs, capture Escape, Space/arrow drawer guards), src/ProjectsCard.jsx, src/ApiKeyCard.jsx, src/ChunkSizeCard.jsx, src/DownloadFormatCard.jsx, src/App.css; tests: tests/settingsPanelContent.test.mjs (new) plus retargeted assertions in clipEditorSource, focusRestoreSource, libraryLayoutSource, libraryCompactSource, mixerVideoDockSource, projectsUiSource, refactorMoves.
+- Verified: npm test 2688 pass / 0 fail; Vite build clean; browser at 1896x1030 (Script drawer 307x872 matching the Tag library width 307, editor reader 1252px open vs closed, mixer canvas 1566px open vs closed, footer only on Audio/Setup, no horizontal overflow) and 390x844 (drawer 390 wide, no overflow). Escape closes only Settings in the Mixer.
+
 ## Files not yet committed
-- src/MixerPanel.jsx, src/mixClips.js, src/App.css, tests/mixClips.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md
+- src/App.jsx, src/App.css, src/ProjectsCard.jsx, src/ApiKeyCard.jsx, src/ChunkSizeCard.jsx, src/DownloadFormatCard.jsx, tests/settingsPanelContent.test.mjs, tests/projectsUiSource.test.mjs, tests/libraryLayoutSource.test.mjs, tests/libraryCompactSource.test.mjs, tests/mixerVideoDockSource.test.mjs, tests/clipEditorSource.test.mjs, tests/focusRestoreSource.test.mjs, tests/refactorMoves.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/refactor-handoff.md

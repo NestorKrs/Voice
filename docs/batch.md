@@ -1,45 +1,60 @@
-Batch ID: 20261227-7
+Batch ID: 20261227-1
 Status: READY
 
-Make the test suite green again without undoing the new Mixer work. Four tasks in order. Halt on the first failed step (Batch mode halt rule), with ONE exception: the tests that already fail when this batch starts are the expected baseline and are NOT a reason to halt. A test NAME that newly fails because of your edit is.
-Last known: 0.2.378-beta, 2686 tests, 2563 pass, 123 fail. Read package.json first; if the version is higher, use it and say so. Uncommitted work is in the tree: keep all of it.
-The six-track Mixer and its one-line headers (mute, Duck, Loop, volume) are intended. Never restore an old layout or an old control to satisfy an old test.
-Line numbers are stale: find code with grep. .jsx and .css cannot be compiled here. Sound, layout and drag cannot be proven here. No new dependency. Zero speech requests. Never delete a test or a test file, never skip or todo a test, never loosen an assertion so that it cannot fail. Leave m3.tmp.mjs, .syncthing*.tmp, docs/evidence/ and docs/reference/ alone.
-Every design decision is made below. Do not ask.
+Settings panel: make it look and behave like the Tag library and Models panels, in all three views (Script, Clip editor, Mixer). Four tasks in order. Every design decision is made below. Do not ask. Halt on the first failure (Batch mode halt rule).
 
-## Task 1: baseline and triage (docs only)
-Files: docs/test-triage.md (new). Change no code and no test.
-1. Run: npm test > /tmp/voice-test-before.txt 2>&1
-2. Paste the tests / pass / fail summary lines, then every unique failing test name with its test file. Keep the /tmp file until Task 3 ends.
-3. A test file that fails to load (for example a missing export such as drawMusicLane in src/mixerDraw.js) hides its tests. List it as one row and mark it LOAD.
-4. Give every failure exactly one class, with proof:
- STALE: the thing it checks was deliberately replaced. Proof is a written line (CHANGELOG, docs/mixer-repair.md, the six-track plan, docs/batch history, docs/handoff.md) AND the grep of the replacement in src.
- REGRESSION: the behaviour should still exist and is missing or broken. Proof is the failing assertion and the src code.
- UNCLEAR: no written proof either way, including any feature that simply disappeared (check at least: box select, the 4 pixel drag threshold, double-click offset reset, grab cursors, row button titles, combined voice+video duck).
-"The code no longer does it" is not proof of STALE.
-5. In docs/test-triage.md: one line per failure (name, file, class, proof), then totals per class. Group identical causes under one heading.
+Rules for the whole batch
+- Read package.json first. One PATCH bump at the end if a code task finished; one CHANGELOG line per finished code task; backup counter +1.
+- Project docs may be stale and line numbers drift. Trust the code; find everything with grep.
+- Look and layout only. No setting changes its storage key, default, range, validation or apply timing. No speech request. No new dependency. No change to Clip editor or Mixer logic.
+- Reuse the Tag library and Models classes and theme variables. No new colour values. Delete old Settings CSS only when grep proves nothing else uses it.
+- Existing tests that pin old Settings markup: retarget only the assertions that break, make each check the new state, and name every changed test.
+- Browser check: if Chromium in /opt/playwright is available, this batch allows a build and a local preview in the container. Temporary files go in /tmp and are deleted afterwards. Block all requests to openrouter.ai. Use no real key and never open .env. If there is no browser, write NOT RUN.
 
-## Task 2: retarget STALE tests
-Depends on: 1
-Files: only the tests/*.test.mjs files that hold a STALE row.
-1. You ARE allowed to edit existing tests here, for STALE rows only.
-2. Rewrite each broken assertion to check the NEW behaviour, and where an old element was removed also assert its absence. Each assertion must be able to fail.
-3. If the new behaviour cannot be found in src, the row is not STALE: move it to UNCLEAR and leave the test as it is.
-4. For a LOAD row that is STALE, keep every test in the file that still has a live target and retarget it; a test with no live target moves to UNCLEAR.
-5. Run npm test. Name every changed test. No newly failing test name is allowed; tests that become visible because a file now loads are listed separately and classed by the Task 1 rules.
+## Task 1: investigation (read-only)
+Only file created: docs/settings-panel-diagnosis.md (max 90 lines). One answer per question with file:line, or UNPROVEN.
+S1) Where are the Settings button, drawer markup, state, handlers and CSS? Is Settings its own component? Print the JSX.
+S2) The Tag library and Models panels: the shell component or classes (head, icon square, title, Close, tabs, rows, row button, "In use" mark, scroller), their width, and how one replaces the other.
+S3) For each view (Script, Clip editor, Mixer): which element holds the right column, is it mounted, and what happens today when Settings opens? Do Tag library and Models open there?
+S4) List every control in Settings: state, handler, applied at once or on Save settings, disabled reason.
+S5) What closes Settings (button, Escape, click outside, view switch)? Which global keys (Space, arrows, Escape, ?) act while it is open, in each view?
+S6) What re-measures on width change in Clip editor and Mixer (ResizeObserver, canvas, ruler)?
+S7) Which tests read the Settings markup or CSS?
+S8) Screenshot each view with Settings open and with Tag library open (1896x1030), and report both panels' x, y, width and height.
+End with "## Plan" (smallest change, files) and "## Stop conditions".
+Stop the batch if Settings cannot be shown in one of the three views without changing Clip editor or Mixer logic.
 
-## Task 3: fix REGRESSION rows
-Depends on: 1
-Files: only the files a REGRESSION row proves, from this list: src/MixerPanel.jsx, src/mixClips.js, src/mixEngine.js, src/mixSession.js, src/mixStore.js, src/mixSaveV2.js, src/mixerDraw.js, src/mixerGestures.js, src/AudioLibrary.jsx, src/App.css.
-1. Make the smallest fix per cause. Do not edit the test to fit the code.
-2. Halt if a fix needs more than 80 added lines in one file. A fix that needs a file outside the list is not done: move the row to UNCLEAR.
-3. Run node --check on changed .js files and npm test. No newly failing test name is allowed.
-4. Print 6 context lines before and after each .jsx and .css edit, and the grep wiring proof for every helper you add or reconnect.
+## Task 2: one side panel shell (Depends on: 1)
+Files: those named in the Plan, their tests, tests/settingsPanelShell.test.mjs (new).
+1. Settings uses the same shell as Models: icon square, uppercase title "SETTINGS", the same Close button, same background, left border, padding and width. Remove the round × and the old drawer header.
+2. Script view: Settings sits in the right column, in the same slot as Tag library and Models. One of the three is open at a time. Opening one closes the other two.
+3. Clip editor and Mixer views: the same panel lies over the right edge, from below the top bar to above the bottom bar (or to the window bottom if that view has none), same width. The content underneath does not resize, so waveforms, lanes and playheads do not move.
+4. The gear button opens and closes it and shows the active state while open. It works in all three views and is never blocked by the open view.
+5. Close and Escape close it. In a focused field, the first Escape only leaves the field. Escape with Settings open closes only Settings, not the Mixer or editor. Clicking outside does not close it, same as Tag library. Switching view keeps it open.
+6. Keys typed in Settings fields never start playback or move a playhead.
+Reuse the one Settings markup for all views. Do not make a second copy.
 
-## Task 4: handoff [ALWAYS] (docs only)
-Files: docs/test-triage.md, docs/handoff.md (max 80 lines), docs/clip-editor-handoff.md only if clip editor code changed.
-1. Update docs/test-triage.md: what was fixed, what still fails.
-2. End it with "## Questions for the owner": one plain-language question per UNCLEAR cause, saying what the user would see in the app and the choice "restore it" or "drop it". No test names in the question itself.
-3. In docs/handoff.md record the real test totals before and after. If anything still fails, write that vship will stop.
-4. Bookkeeping: one PATCH bump, CHANGELOG line and counter +1 only if Task 3 changed code; otherwise none.
-5. In the report, list the owner's live checks for every Task 3 fix, step by step, and repeat the owner questions in full.
+## Task 3: tabs and restyle (Depends on: 2)
+Files: the Settings markup, its CSS, tests/settingsPanelContent.test.mjs (new).
+1. A tab row identical to the Models tab row: Reading, Audio, Projects, Setup. Open on Reading; remember the last tab until reload only.
+   - Reading: Font weight, Font leading, Highlight, Spell check.
+   - Audio: Chunk size, Lookahead, Download format.
+   - Projects: New project, project list, cache size, Forget all, Clear cache.
+   - Setup: API key, Daily limit, Tag library location.
+2. No navy cards. Each setting is a row with the Tag library row background, border and radius: label left, control right. Sliders and text inputs sit on a second line at full width.
+3. Highlight, Download format and Daily limit use the same segmented style as the tabs.
+4. Buttons look like Insert and Close: quiet, outlined. Only Save settings keeps the solid teal fill. Forget all and Clear cache use the existing danger text colour, with a neutral border until hover.
+5. Projects rows look like Tag library rows: title in teal, one dim meta line (date, characters, voice, cached n/N), a Recall button like Insert, and a trash icon for Forget with the accessible name "Forget project". Recall and Forget stay one press; Forget all keeps its confirm.
+6. Save settings is a fixed footer shown on Audio and Setup only. Its handler is unchanged. Unsaved field values must survive a tab switch and closing the panel only if they do today.
+7. Only the area under the tabs scrolls. No horizontal scroll at the panel width. All current help text, disabled reasons and error messages stay, in the dim text style.
+8. The existing phone layout under 768px must stay usable: Settings fills the width there.
+
+## Task 4: verify and hand off [ALWAYS]
+1. npm test, node --check on changed .js and .mjs files, App.jsx duplicate check if touched.
+2. With the browser, for each view: screenshot every tab; confirm panel width equals the Tag library width (within 1px), no horizontal overflow, waveform and lane widths are the same with Settings open and closed, Escape closes only Settings. Report numbers. Fix only failures caused by tasks 2 and 3, then re-run.
+3. Update docs/handoff.md and docs/refactor-handoff.md in place, within their current line limits.
+4. Delete all temporary files and show that they are gone.
+
+Owner tests live: open Settings in all three views; change each setting and reload; Recall and Forget a project; Save settings; compare the look beside Tag library and Models.
+
+READY TO COMMIT lists every changed file, with a separate git add line for docs that vship does not stage. vship message: "Settings panel matches Tag library and Models in all views"
