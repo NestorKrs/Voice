@@ -1,3 +1,6 @@
+## 0.2.382-beta - 2026-12-28
+- Mixer: the live preview engine now receives the VOICE lane gain (new mixEngine setVoiceGain, wired from params.voiceGain), so the voice mute button and lane volume level the preview instead of only the UI; the video lane volume setter allows the slider maximum 1.5 instead of clamping at 1, and the export uses the same ceiling; SFX clip drops resolve the target lane by lane rectangle instead of elementFromPoint, which kept returning the dragged block's own lane and stopped the drop leaving its lane, and the drop pre-check now carries the target track.
+
 ## 0.2.381-beta - 2026-12-28
 - Mixer: per-track Duck now derives the voice envelope from existing clip/track flags; only flagged clips receive it in playback and export, while video Duck remains an independent optional envelope combined by minimum for ducked clips.
 - Mixer: restored videos re-split from the saved File unless video audio was removed; decode failures preserve their exact reason in the Mixer and status bar. Fresh-load null-audio root cause was not proven.

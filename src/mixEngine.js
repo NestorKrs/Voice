@@ -367,6 +367,15 @@ export function createMixEngine({ createContext }) {
     master.gain.setValueAtTime(v, ctx.currentTime);
   }
 
+  // The VOICE lane gain is separate from the master volume: the source feeds
+  // voiceGain, so without this the lane mute/volume changed the UI only.
+  function setVoiceGain(value) {
+    if (!voiceGain) return;
+    const v = Math.max(0, Math.min(1.5, Number.isFinite(value) ? value : 1));
+    if (ctx) voiceGain.gain.setTargetAtTime(v, ctx.currentTime, 0.01);
+    else voiceGain.gain.value = v;
+  }
+
   function setOnEnd(fn) {
     onEnd = fn;
   }
@@ -397,5 +406,5 @@ export function createMixEngine({ createContext }) {
     onEnd = null;
   }
 
-  return { load, setClips, play, pause, seek, getPosition, getState, setVolume, setOnEnd, close };
+  return { load, setClips, play, pause, seek, getPosition, getState, setVolume, setVoiceGain, setOnEnd, close };
 }

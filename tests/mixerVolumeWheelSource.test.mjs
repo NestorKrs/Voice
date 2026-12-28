@@ -11,11 +11,11 @@ const read = (p) => readFileSync(join(here, '..', 'src', p), 'utf8');
 //   IndexSizeError: volume 1.02 outside [0, 1]
 // These pin the two fixes so neither can come back silently.
 
-test('mixer video volume is clamped at the element and at the setter', () => {
+test('mixer video volume is clamped at the element and the slider max at the setter', () => {
   const video = read('MixerVideo.jsx');
   assert.match(video, /video\.volume = Math\.min\(1, Math\.max\(0, volume\)\)/);
   const panel = read('MixerPanel.jsx');
-  assert.match(panel, /const setVideoAudioVolume = \(value\) => setVideoVolume\(Math\.min\(1, Math\.max\(0, value\)\)\)/);
+  assert.match(panel, /const setVideoAudioVolume = \(value\) => setVideoVolume\(Math\.min\(1\.5, Math\.max\(0, value\)\)\)/);
 });
 
 test('reader and editor ctrl+wheel use native non-passive listeners', () => {

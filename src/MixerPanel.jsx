@@ -1006,7 +1006,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
             offsetSec: videoOffset,
             loop: videoLoop,
             seconds: audio.seconds,
-            gain: videoMuted ? 0 : Math.min(1, videoVolume),
+            gain: videoMuted ? 0 : Math.min(1.5, videoVolume),
           };
         })();
         const totalSec = activeRange ? Math.max(voiceSec, activeRange.outSec) : voiceSec;
@@ -1409,7 +1409,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   }, []);
 
   const toggleVideoMute = () => setVideoMuted((value) => !value);
-  const setVideoAudioVolume = (value) => setVideoVolume(Math.min(1, Math.max(0, value)));
+  const setVideoAudioVolume = (value) => setVideoVolume(Math.min(1.5, Math.max(0, value)));
 
   // Remove the split audio (the decoded peaks behind the VIDEO lane) while
   // keeping the picture and its URL. Remove video clears both together.
@@ -1810,9 +1810,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       return;
     }
     if (drag.kind !== 'block') return;
-    const under = document.elementFromPoint(event.clientX, event.clientY);
-    const laneEl = under && under.closest ? under.closest('[data-track]') : null;
-    const target = laneEl ? Number(laneEl.dataset.track) : null;
+    // Read the lane under the pointer by its own rectangle: the dragged block
+    // follows the pointer, so elementFromPoint would keep returning the source
+    // lane and the drop would never leave it.
+    const laneEl = Array.from(document.querySelectorAll('.mixer-track-row[data-track] .mixer-lane')).find((el) => {
+      const rect = el.getBoundingClientRect();
+      return event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    }) || null;
+    const target = laneEl ? Number(laneEl.closest('[data-track]').dataset.track) : null;
     let dragOver = null;
     if (Number.isInteger(target) && target >= 1 && target <= 6) {
       drag.targetTrack = target;
@@ -1895,7 +1900,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const record = clips.find((clip) => clip.id === drag.id);
     const crop = edgeCropMove({ offset0: drag.offsetSec0, trimStart0: record?.trimStartSec || 0, trimEnd0: record?.trimEndSec || 0, dSec: raw - drag.offsetSec0, minTrim: MIN_TRIM_SECONDS });
     const candidate = clips.map((clip) => clip.id === drag.id
-      ? { ...clip, offsetSec: crop.offsetSec, trimStartSec: crop.trimStartSec }
+      ? { ...clip, offsetSec: crop.offsetSec, trimStartSec: crop.trimStartSec, track: drag.targetTrack || record?.track }
       : clip);
     const check = validatePlacement(candidate, candidate.find((clip) => clip.id === drag.id), mixSec);
     if (!check.ok) {
@@ -2277,6 +2282,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       }
     };
   }, [voiceInfo, musicInfo]);
+
+  // The preview engine's source feeds its own voice gain, so the VOICE lane
+  // mute and volume have to reach it or the button changed the UI only.
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (engine && typeof engine.setVoiceGain === 'function') engine.setVoiceGain(params.voiceGain);
+  }, [params.voiceGain, voiceInfo]);
 
   // Push the committed clips and tracks into the engine. One effect drives
   // both, so a music, trim, gain, fade, loop or duck change reschedules the
