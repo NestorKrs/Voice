@@ -1,40 +1,35 @@
 # Handoff
 
-Date: 2026-12-28 | Version: 0.2.381-beta | Backup counter: 3 (BACKUP DUE)
+Date: 2026-12-28 | Version: 0.2.382-beta | Backup counter: 1
 
 ## What was done
-- Per-track Duck derives the voice gate from existing clip/track flags; playback and export apply the combined envelope only to clips whose own clip or track Duck is on. No second flag was added.
-- Video Duck remains an independent `params.videoDuck` state; when enabled, its envelope is combined with voice Duck by element-wise minimum for ducked clips. No video PCM or peaks are persisted.
-- Restored mixes re-split from the restored video File unless `videoAudioRemoved` is true. Decode exceptions propagate to `failVideoAudio`, which shows the exact reason in the Mixer and status bar.
-- Fresh video split requires a file URL, file ref, positive metadata duration, a not-yet-started split, and audio not removed. `applyVideoFile` clears the removed flag; metadata sets duration; the effect depends on URL, duration and removed state. No fresh-load cause for null audio was proven.
-- The Mixer grip is draggable and keyboard-movable. VOICE/VIDEO labels are above controls, sliders use the freed header width, and visible track numbers are hidden while numbered accessible labels/titles remain. The six-track layout, lane heights and looping are unchanged.
+- Voice lane mute/volume now reaches the live preview engine: mixEngine exposes setVoiceGain and MixerPanel calls it from an effect on params.voiceGain, so the mute button and slider level the preview (the engine's voiceGain node was created and never written; only export used params.voiceGain).
+- Video lane volume can reach the slider maximum: the setter clamped to 1 while the input max is 1.5; it now clamps to 1.5 and the export video gain uses the same 1.5 ceiling.
+- SFX clip drops can leave their lane: onSfxBlockMove found the target lane with document.elementFromPoint, which returned the dragged block itself (inside the source lane), so targetTrack was always the source; it now picks the lane whose rectangle contains the pointer. The drop pre-check in onSfxBlockUp now carries the target track, matching the commit.
 
 ## Change summary
-- Version: 0.2.380-beta -> 0.2.381-beta (one PATCH bump already present on disk).
-- Focused tests cover combined per-track gate, track-specific assignment, v2 restore state, ducked export not louder than duck-off, grip, headers and video restore/split.
-- `docs/test-triage.md` reopens ducking per the owner's direction.
+- Version: 0.2.381-beta -> 0.2.382-beta (one PATCH bump).
+- Files: src/mixEngine.js (setVoiceGain + API), src/MixerPanel.jsx (voice gain effect, video clamp 1.5, export ceiling 1.5, lane lookup, onUp track), tests/mixerVolumeWheelSource.test.mjs (one assertion retargeted from 1 to 1.5, renamed).
 
 ## Verified here
-- Final `npm test` after bookkeeping: 2703 pass, 0 fail, 11 suites (exit 0).
 - Build: `npx vite build --configLoader native --outDir /tmp/dist-check --emptyOutDir` passed (154 modules).
-- Browser measured at 1920x1080, 1600x900 and 1366x768: row heights [152,53x6,152], [107,38x6,107], [74,27x6,74]; lane heights [152,52x6,152], [107,37x6,107], [74,26x6,74]. VOICE/VIDEO titles are above 20px controls; slider width 172px; no page overflow; grip draggable, tabIndex 0, cursor grab. `pageErrors=[]`.
-- The browser used an invalid dummy MP4 for layout only; this does not test actual video decode.
+- Final `npm test` after bookkeeping: 2703 pass, 0 fail, 11 suites (exit 0).
+- One pre-existing source assertion pinned the old video clamp at 1; it encoded the bug, so it was retargeted to 1.5 and named in the report. No other assertion changed.
 
-## What the owner must test live
-- Toggle Duck on/off per track and confirm only its clips dip under voice; save/restore an enabled track and export a mix to compare playback parity.
-- Load an actual video with audio, confirm waveform/playback, restore it, and confirm removed audio stays removed; check exact decode failures in Mixer and status bar.
-- Confirm panel drag, stacked VOICE/VIDEO labels, hidden visible track numbers, unchanged lane heights, six tracks and looping.
+## Not verified here
+- Live audio: the preview was not played in the browser harness, so the voice mute effect on audible output is code-wired but not heard.
+- Browser drag: the harness could not open the Mixer panel (the Mixer button was not found after navigation on two attempts), so the cross-track drop was not driven end to end in a browser. The lane-rect lookup is the fix; the owner must drag a clip from track 2 to track 3 and confirm it lands there.
+- The video slider maximum was verified by the retargeted source assertion, not by moving the thumb with a video loaded.
 
 ## Known bugs
-- Fresh-load `videoAudioInfo` staying null has no proven root cause; do not infer one from source checks.
+- None new. Fresh-load videoAudioInfo null remains unproven (older note).
 
 ## Open decisions
 - None.
 
 ## Next steps in order
-- Owner runs the live checks above and ships from the P75.
+- Owner loads a voice and video, plays, mutes/unmutes VOICE, drags a clip across tracks, and sets the video slider to the far right; then ships from the P75.
 
 ## Files not yet committed
-- `package.json`, `CHANGELOG.md`, `docs/backup-log.md`, `docs/handoff.md`, `docs/test-triage.md`
-- `src/App.css`, `src/App.jsx`, `src/MixerPanel.jsx`
-- `tests/mixClipsSave.test.mjs`, `tests/mixExport.test.mjs`, `tests/mixLoopDuckFix.test.mjs`, `tests/mixerEffectsWiringSource.test.mjs`, `tests/mixerFxButtonsSource.test.mjs`, `tests/mixerGripSource.test.mjs`, `tests/mixerHeadSource.test.mjs`, `tests/mixerLabelHeadSource.test.mjs`, `tests/mixerPerTrackDuckSource.test.mjs`, `tests/mixerSfxLaneSource.test.mjs`, `tests/mixerTrackLayoutSource.test.mjs`, `tests/mixerVideoSplitSource.test.mjs`
+- package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md
+- src/MixerPanel.jsx, src/mixEngine.js, tests/mixerVolumeWheelSource.test.mjs
