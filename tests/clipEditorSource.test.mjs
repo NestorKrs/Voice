@@ -117,8 +117,8 @@ test('App.css has the editor width override and centred transport', () => {
   assert.ok(!css.includes('.clip-hint'));
   assert.ok(css.includes('.clip-transport { display: flex; align-items: center; gap: 8px; padding: 4px 0; }'));
   assert.ok(!css.includes('--editor-control-width'));
-  assert.ok(!css.includes('.drawer .close-btn'), 'the round close button is gone; the settings header uses close-editor-btn');
-  assert.ok(css.includes('.drawer .close-editor-btn'), 'the settings header Close uses close-editor-btn');
+  assert.ok(!css.includes('.drawer .close-btn'), 'the round close button is gone');
+  assert.ok(!css.includes('.drawer .close-editor-btn'), 'the settings header Close button is removed');
   assert.ok(!css.includes('.reader-close-editor'));
   assert.ok(css.includes('.clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto;'));
   assert.ok(!css.includes('max-height: 430px'));

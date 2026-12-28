@@ -2800,9 +2800,7 @@ export default function App() {
 
                   <aside className={drawerOpen ? 'drawer open' : 'drawer'}>
                     <div className="settings-head">
-                      <span className="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.62 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.24l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.23.25.4.49.4h4c.24 0 .44-.17.49-.4l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.26.1.55 0 .69-.24l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></span>
                       <span className="settings-title">Settings</span>
-                      <button type="button" className="close-editor-btn" onClick={() => { setDrawerOpen(false); focusIfConnected(drawerOpenerRef.current); }} aria-label="Close settings">Close</button>
                     </div>
                     <div className="settings-tabs slash-tabs library-tabs" role="tablist" aria-label="Settings section">
                       {SETTINGS_TABS.map((t) => (
@@ -2883,7 +2881,9 @@ export default function App() {
                         />
                       </div>
                       <div className="settings-tab-panel" role="tabpanel" hidden={settingsTab !== 'setup'}>
-                        <ApiKeyCard keyInput={keyInput} setKeyInput={setKeyInput} handleSaveKey={handleSaveKey} handleClearKey={handleClearKey} />
+                        <div className="settings-card">
+                          <ApiKeyCard keyInput={keyInput} setKeyInput={setKeyInput} handleSaveKey={handleSaveKey} handleClearKey={handleClearKey} />
+                        </div>
                         <div className="library-row settings-row">
                           <div className="row-text"><span className="row-label">Daily limit</span></div>
                           <div className="segmented-text-picker">
@@ -2904,19 +2904,21 @@ export default function App() {
                           </div>
                         </div>
                         <div className="footnote">1000 needs $10 of lifetime credit purchases on OpenRouter. The app cannot check this.</div>
-                        <div className="library-row settings-row">
-                          <div className="row-text"><span className="row-label">Tag library</span></div>
-                        </div>
-                        <div className="library-row settings-row stack">
-                          <input className="short-input api-key-input" type="text" value={libraryRootInput} onChange={(e) => setLibraryRootInput(e.target.value)} placeholder={'Default: ' + defaultLibraryRoot} aria-label="Samples location" />
-                        </div>
-                        <div className="library-row settings-row buttons-row">
-                          <div className="row">
-                            <button className="btn-secondary" onClick={handleLibraryRootSave}>Save</button>
-                            <button className="btn-secondary" disabled={!libraryRootOverride} title={!libraryRootOverride ? 'Already default' : undefined} onClick={handleLibraryRootReset}>Reset</button>
+                        <div className="settings-card">
+                          <div className="library-row settings-row">
+                            <div className="row-text"><span className="row-label">Tag library</span></div>
                           </div>
+                          <div className="library-row settings-row stack">
+                            <input className="short-input api-key-input" type="text" value={libraryRootInput} onChange={(e) => setLibraryRootInput(e.target.value)} placeholder={'Default: ' + defaultLibraryRoot} aria-label="Samples location" />
+                          </div>
+                          <div className="library-row settings-row buttons-row">
+                            <div className="row">
+                              <button className="btn-secondary" onClick={handleLibraryRootSave}>Save</button>
+                              <button className="btn-secondary" disabled={!libraryRootOverride} title={!libraryRootOverride ? 'Already default' : undefined} onClick={handleLibraryRootReset}>Reset</button>
+                            </div>
+                          </div>
+                          {libraryRootError ? <div className="err">{libraryRootError}</div> : null}
                         </div>
-                        {libraryRootError ? <div className="err">{libraryRootError}</div> : null}
                       </div>
                     </div>
                     {settingsTab === 'audio' || settingsTab === 'setup' ? (

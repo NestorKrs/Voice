@@ -33,8 +33,8 @@ test('the footer exists only for Audio and Setup and calls the unchanged handler
   assert.ok(app.includes("settingsTab === 'audio' || settingsTab === 'setup' ? ("), 'the footer is conditional');
 });
 
-test('settings are rows on the Tag library row background, not navy cards', () => {
-  assert.equal(app.includes('settings-card'), false, 'App.jsx has no settings card left');
+test('settings group setup sections into cards on the Tag library row background', () => {
+  assert.equal(app.includes('settings-card'), true, 'App.jsx groups setup sections in settings cards');
   assert.equal(card.includes('settings-card'), false, 'ProjectsCard has no settings card left');
   assert.ok(app.includes('className="library-row settings-row"'), 'rows use the library row class');
   assert.ok(css.includes('.drawer .settings-row { cursor: default; }'));
