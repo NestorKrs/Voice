@@ -76,18 +76,20 @@ const UNMUTE_ICON = (
 function MixerHead({ label, muted = false, volume = 1, onToggleMute, onVolumeChange, volumeDisabled = false, volumeAriaLabel = 'Volume', muteLabel = 'Mute', unmuteLabel = 'Unmute', tools = null }) {
   return (
     <div className={'edit-lane-head mixer-lane-head-line'}>
-      <span className="mixer-track-head-name">{label}</span>
-      <button
-        type="button"
-        className={'icon-btn edit-tool mixer-head-mute' + (muted ? ' play-active' : '')}
-        aria-label={muted ? unmuteLabel : muteLabel}
-        aria-pressed={muted}
-        title={muted ? unmuteLabel : muteLabel}
-        onClick={onToggleMute}
-      >{muted ? MUTE_ICON : UNMUTE_ICON}</button>
-      {tools}
-      <div className={'pill-slider mixer-volume' + (muted ? ' mixer-volume-muted' : '')} style={{ '--val': volume / 1.5 }}>
-        <input type="range" min="0" max="1.5" step="0.01" value={volume} disabled={volumeDisabled} onChange={(event) => onVolumeChange && onVolumeChange(Number(event.target.value))} aria-label={volumeAriaLabel} />
+      {label ? <span className="mixer-track-head-name">{label}</span> : null}
+      <div className="mixer-head-row">
+        <button
+          type="button"
+          className={'icon-btn edit-tool mixer-head-mute' + (muted ? ' play-active' : '')}
+          aria-label={muted ? unmuteLabel : muteLabel}
+          aria-pressed={muted}
+          title={muted ? unmuteLabel : muteLabel}
+          onClick={onToggleMute}
+        >{muted ? MUTE_ICON : UNMUTE_ICON}</button>
+        {tools}
+        <div className={'pill-slider mixer-volume' + (muted ? ' mixer-volume-muted' : '')} style={{ '--val': volume / 1.5 }}>
+          <input type="range" min="0" max="1.5" step="0.01" value={volume} disabled={volumeDisabled} onChange={(event) => onVolumeChange && onVolumeChange(Number(event.target.value))} aria-label={volumeAriaLabel} />
+        </div>
       </div>
     </div>
   );
@@ -233,7 +235,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // The split waits for the metadata duration, so the duration lives in a ref
   // next to the state. The request token ignores a split that started before
   // a replace or remove.
-  const videoDurationRef = useRef(0);
+  const videoDurationRef = useRef(restoredSnapshot ? restoredSnapshot.videoDuration || 0 : 0);
   const videoStageRef = useRef(null);
   const stageRowWidthRef = useRef(0);
   const stageRowRef = useRef(null);
@@ -852,6 +854,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const getCombinedDuckEnv = () => {
     const voice = voiceRef.current;
     if (!voice || !voice.samples || !voiceInfo) return null;
+    const voiceDuck = clips.some((clip) => clip.duck) || tracks.some((track) => track.duck);
     const key = [
       duckEnvVersionRef.current,
       videoAudioVersionRef.current,
@@ -859,14 +862,14 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       voiceInfo.rate,
       voice.samples.length,
       videoAudioRemoved ? 1 : 0,
-      params.duck ? 1 : 0,
+      voiceDuck ? 1 : 0,
       params.videoDuck ? 1 : 0,
     ].join('|');
     const cached = combinedDuckRef.current;
     if (cached && cached.key === key) return cached.env;
-    const voiceEnv = getVoiceDuckEnv();
+    const voiceEnv = voiceDuck ? getVoiceDuckEnv() : null;
     const videoEnv = params.videoDuck ? getVideoDuckEnv() : null;
-    if (!params.duck && !params.videoDuck) return null;
+    if (!voiceDuck && !params.videoDuck) return null;
     const env = combineDuck(voiceEnv, videoEnv);
     combinedDuckRef.current = { key, env };
     return env;
@@ -882,6 +885,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     return clips.map((clip) => {
       const entry = buffersRef.current.get(clip.sourceId || clip.id);
       if (!entry) return null;
+      const trackDuck = tracks.some((track) => track.track === clip.track && track.duck);
       return {
         id: clip.id, name: clip.name, sourceId: clip.sourceId || clip.id,
         track: clip.track,
@@ -892,7 +896,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         fadeInSec: clip.fadeInSec, fadeOutSec: clip.fadeOutSec,
         loop: clip.loop, duck: clip.duck,
         channels: entry.channels, rate: entry.rate,
-        duckEnv: clip.duck ? combinedDuck : null,
+        duckEnv: clip.duck || trackDuck ? combinedDuck : null,
       };
     }).filter(Boolean);
   };
@@ -1012,6 +1016,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           tracks: engineTracks(),
           rate: voiceInfo.rate,
           params,
+          duckEnv,
           videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null,
           video: mixVideo,
           totalSec,
@@ -1328,12 +1333,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // file is never decoded. The token ignores a replace/remove that landed
   // while the file was being read.
   useEffect(() => {
-    if (!videoUrl || !videoFileRef.current || videoSplitStartedRef.current) return;
+    if (!videoUrl || !videoFileRef.current || videoSplitStartedRef.current || videoAudioRemoved) return;
     if (!(videoDurationRef.current > 0)) return;
     const request = ++videoSplitRequestRef.current;
     videoSplitStartedRef.current = true;
     splitVideoAudio(videoFileRef.current, request);
-  }, [videoUrl, videoDuration]);
+  }, [videoUrl, videoDuration, videoAudioRemoved]);
 
   const removeVideo = () => {
     if (videoUrl) URL.revokeObjectURL(videoUrl);
@@ -3585,7 +3590,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                         return (
                           <div className={'mixer-track-row mixer-track-' + track.track + (track.mute ? ' mixer-track-muted' : '')} data-track={track.track} key={track.track}>
                             <MixerHead
-                              label={String(track.track)}
+                              label={null}
                               muted={track.mute}
                               volume={track.mute ? track.volume : track.volume || 1}
                               onToggleMute={() => setTracks((prev) => prev.map((entry) => entry.track === track.track ? { ...entry, mute: !entry.mute, volume: entry.mute ? (entry.volume || 1) : entry.volume } : entry))}
@@ -3601,10 +3606,9 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                                     className={'icon-btn edit-tool' + (track.duck ? ' play-active' : '')}
                                     aria-label={"Duck track " + track.track}
                                     aria-pressed={track.duck}
-                                    title="Duck"
+                                    title={'Duck track ' + track.track}
                                     onClick={() => {
                                       setTracks((prev) => prev.map((entry) => entry.track === track.track ? { ...entry, duck: !entry.duck } : entry));
-                                      setClips((prev) => prev.map((clip) => clip.track === track.track ? { ...clip, duck: !track.duck } : clip));
                                     }}
                                   ><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 15.5L19 19M19 15.5l-3.5 3.5" /></svg></button>
                                   <button
@@ -3612,7 +3616,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                                     className={'icon-btn edit-tool' + (track.loop ? ' play-active' : '')}
                                     aria-label={"Loop track " + track.track}
                                     aria-pressed={track.loop}
-                                    title="Loop"
+                                    title={'Loop track ' + track.track}
                                     onClick={() => {
                                       setTracks((prev) => prev.map((entry) => entry.track === track.track ? { ...entry, loop: !entry.loop } : entry));
                                       setClips((prev) => prev.map((clip) => clip.track === track.track ? { ...clip, loop: !track.loop } : clip));

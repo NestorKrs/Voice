@@ -1,3 +1,9 @@
+## 0.2.381-beta - 2026-12-28
+- Mixer: per-track Duck now derives the voice envelope from existing clip/track flags; only flagged clips receive it in playback and export, while video Duck remains an independent optional envelope combined by minimum for ducked clips.
+- Mixer: restored videos re-split from the saved File unless video audio was removed; decode failures preserve their exact reason in the Mixer and status bar. Fresh-load null-audio root cause was not proven.
+- Mixer UI: the grip remains draggable and keyboard-movable, VOICE/VIDEO labels sit above full-width slider rows, track numbers are visually hidden but retained in accessible labels/titles, and the six-track/lane-height/loop layout is unchanged.
+- Tests: per-track envelope wiring, restored track Duck state, export duck behavior, grip behavior, header layout and restored video split are covered; `npm test` baseline 2703 pass / 0 fail / 11 suites.
+
 ## 0.2.380-beta - 2026-12-27
 - Settings: Reading/Audio/Projects/Setup tabs with Tag-library rows, a fixed Save settings footer on Audio and Setup, project rows with one meta line, Recall and a Forget trash icon, and a full-width phone panel. Gear opens/closes in all views and closes the Tag library/Models; Escape closes only Settings; clicks outside do not. Save settings handler, storage keys, defaults, ranges and apply timing unchanged.
 

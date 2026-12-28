@@ -2748,7 +2748,17 @@ export default function App() {
         <section className={panelClass('reader', 'reader-panel') + (editorOpen ? ' editor-open' : '') + (libraryOpen && !editorOpen ? ' library-open' : '') + (modelsOpen && !editorOpen ? ' models-open' : '') + (mixerOpen ? ' mixer-open' : '') + (drawerOpen && !editorOpen && !mixerOpen ? ' settings-open' : '')} style={{ gridColumn: mixerOpen ? '1 / -1' : order.indexOf('reader') * 2 + 1, gridRow: 1 }} onDragOver={onPanelDragOver('reader')} onDragLeave={onPanelDragLeave} onDrop={onPanelDrop('reader')}>
                   <div className="panel-head studio-head">
                     <div className="studio-head-left">
-                      <span className="grip" role="button" tabIndex={0} draggable="true" title="Move panel" aria-label="Move the Reader panel" onDragStart={onGripDragStart('reader')} onDragEnd={onGripDragEnd} onKeyDown={onGripKeyDown('reader')} />
+                      <span
+                        className="grip"
+                        role="button"
+                        tabIndex={0}
+                        draggable
+                        title="Move panel"
+                        aria-label={mixerOpen ? 'Move the Mixer panel' : 'Move the Reader panel'}
+                        onDragStart={onGripDragStart('reader')}
+                        onDragEnd={onGripDragEnd}
+                        onKeyDown={onGripKeyDown('reader')}
+                      />
                       <div className="reader-head-titles">
                         {editorOpen || mixerOpen ? (
                           <span className="edit-title">{editorOpen ? 'Clip editor' : 'Mixer'}</span>

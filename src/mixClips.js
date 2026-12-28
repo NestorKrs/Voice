@@ -59,7 +59,7 @@ export function normalizeClip(raw) {
     duck: Boolean(src.duck),
   };
 }
-const defaultTracks = () => Array.from({ length: TRACK_COUNT }, (_, index) => ({ track: index + 1, volume: 1, mute: false }));
+const defaultTracks = () => Array.from({ length: TRACK_COUNT }, (_, index) => ({ track: index + 1, volume: 1, mute: false, duck: false, loop: false }));
 // Always six tracks 1-6; missing ones default, duplicates keep the first.
 export function normalizeTracks(raw) {
   if (!Array.isArray(raw) || raw.length === 0) return defaultTracks();
@@ -68,7 +68,7 @@ export function normalizeTracks(raw) {
     if (!entry || typeof entry !== 'object') continue;
     const track = clampTrack(entry.track);
     if (byTrack.has(track)) continue;
-    byTrack.set(track, { track, volume: clamp(finiteOr(entry.volume, 1), 0, 1.5), mute: Boolean(entry.mute) });
+    byTrack.set(track, { track, volume: clamp(finiteOr(entry.volume, 1), 0, 1.5), mute: Boolean(entry.mute), duck: Boolean(entry.duck), loop: Boolean(entry.loop) });
   }
   return Array.from({ length: TRACK_COUNT }, (_, index) => {
     const track = index + 1;

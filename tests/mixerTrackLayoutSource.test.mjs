@@ -10,14 +10,24 @@ const panel = readFileSync(join(root, 'src/MixerPanel.jsx'), 'utf8');
 const laneHeader = readFileSync(join(root, 'src/LaneHeader.jsx'), 'utf8');
 const css = readFileSync(join(root, 'src/App.css'), 'utf8');
 
-test('each track header is one MixerHead line and the old controls row is gone', () => {
+test('each track header hides visible numbers but keeps accessible track identifiers', () => {
   assert.equal((panel.match(/className="mixer-track-controls"/g) || []).length, 0, 'the under-lane controls row must be gone');
   assert.ok(panel.indexOf("className={'mixer-track-row' + (params.voiceGain") > -1, 'expected the VOICE track row');
   assert.equal(panel.includes('className="mixer-track-heads"'), false, 'the old header column is gone');
   assert.equal(panel.includes('<LaneHeader'), false, 'the Mixer renders its own one-line header, not LaneHeader');
   assert.ok(panel.includes('function MixerHead'), 'the one-line header component exists');
   assert.ok(panel.includes('label="VOICE"'), 'the voice label is passed to the header');
-  assert.ok(panel.includes('label={String(track.track)}'), 'each track passes its number as the header label');
+  assert.ok(panel.includes('label={null}'), 'track numbers are hidden from the visible header');
+  assert.ok(panel.includes("title={'Duck track ' + track.track}"), 'track title retains track number');
+  assert.ok(panel.includes('aria-label={"Duck track " + track.track}'), 'track number remains in the Duck accessible name');
+  assert.ok(panel.includes("title={'Loop track ' + track.track}"), 'Loop title retains track number');
+  assert.ok(panel.includes('aria-label={"Loop track " + track.track}'), 'track number remains in the Loop accessible name');
+  const header = css.split('\n').find((line) => line.startsWith('.mixer-lane-head-line {'));
+  assert.ok(header && header.includes('flex-direction: column'), 'the label sits above the controls');
+  const controls = css.split('\n').find((line) => line.startsWith('.mixer-lane-head-line > .mixer-head-row {'));
+  assert.ok(controls && controls.includes('width: 100%'), 'the controls use the full freed width');
+  const slider = css.split('\n').find((line) => line.startsWith('.mixer-lane-head-line > .mixer-head-row > .pill-slider {'));
+  assert.ok(slider && slider.includes('flex: 1 1 auto') && slider.includes('width: auto'), 'the slider takes the remaining width');
   assert.ok(panel.includes('label="VIDEO"'), 'the video label is passed to the header');
   assert.ok(panel.includes('volumeAriaLabel="Voice volume"'), 'voice volume in the header');
   assert.ok(panel.includes('volumeAriaLabel={\'Track \' + track.track + \' volume\'}'), 'track volume in the header');

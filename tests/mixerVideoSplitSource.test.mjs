@@ -13,6 +13,7 @@ const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
 const boundary = readFileSync(new URL('../src/VideoPanelBoundary.jsx', import.meta.url), 'utf8');
 const mixVideo = readFileSync(new URL('../src/mixVideo.js', import.meta.url), 'utf8');
+const mixSession = readFileSync(new URL('../src/mixSession.js', import.meta.url), 'utf8');
 
 test('videoSplitRejection allows exactly 200 MB and 660 s', () => {
   assert.equal(MAX_VIDEO_SPLIT_BYTES, 209715200);
@@ -99,6 +100,28 @@ test('the shortcut uses the app root and the Mixer button uses the stage; Escape
   assert.ok(app.includes('Full screen was refused by the browser'), 'a refused request must show its exact message');
 });
 
+test('restored videos are split again unless their audio was removed, and failures reach both notices', () => {
+  assert.ok(panel.includes('useRef(restoredSnapshot ? restoredSnapshot.videoDuration || 0 : 0)'), 'restored duration ref starts ready for the split effect');
+  const effectAt = panel.indexOf('useEffect(() => {', panel.indexOf('const splitVideoAudio ='));
+  const effectEnd = panel.indexOf('}, [videoUrl, videoDuration, videoAudioRemoved]);', effectAt);
+  assert.ok(effectAt > -1 && effectEnd > effectAt, 'split effect watches restored video and removal state');
+  const effect = panel.slice(effectAt, effectEnd);
+  assert.ok(effect.includes('!videoUrl || !videoFileRef.current || videoSplitStartedRef.current || videoAudioRemoved'), 'removal blocks a restore split');
+  assert.ok(effect.includes('splitVideoAudio(videoFileRef.current, request)'), 'restoration re-decodes the restored File');
+  const failure = panel.slice(panel.indexOf('const failVideoAudio ='), panel.indexOf('const splitVideoAudio ='));
+  assert.ok(failure.includes('showStatus(reason, true)'), 'the exact failure is shown in the status bar');
+  const splitAt = panel.indexOf('const splitVideoAudio =');
+  const removeAt = panel.indexOf('const removeVideo', splitAt);
+  const split = panel.slice(splitAt, removeAt);
+  assert.ok(split.includes('await decodeAudio(bytes)'), 'decode errors reach the split catch');
+  assert.ok(split.includes('failVideoAudio(message)'), 'the exact failure is routed to the Mixer notice');
+  assert.ok(panel.includes('showStatus(reason, true)'), 'the Mixer notice shows the exact reason in the status bar');
+  assert.ok(panel.includes('videoAudioInfoRef') || panel.includes('setVideoAudioInfo'), 'the decoded audio info is held in a ref/state, not a session field');
+  assert.ok(mixSession.includes("'videoFile'"), 'the source File is retained for restore');
+  assert.ok(mixSession.includes("'videoAudioRemoved'"), 'removed-video-audio state is retained');
+  assert.equal(mixSession.includes("'videoAudioInfo'"), false, 'decoded waveform data is not stored in the session');
+  assert.equal(mixSession.includes("'videoAudioPeaks'"), false, 'peaks are not stored in the session');
+});
 test('the video holds the last frame past the end and uses the 0.15 s resync', () => {
   assert.ok(video.includes('const pastEnd = durationSec > 0 && at - offsetSec >= durationSec'), 'past the end must be detected');
   assert.ok(video.includes('const hold = pastEnd ? durationSec : 0'), 'the last frame must be held');
@@ -123,5 +146,20 @@ test('every load/split step logs step name, size, duration and result through on
   assert.equal(panel.includes("logEvent('Mixer video metadata:"), false, 'the old metadata log must be gone');
   assert.equal(panel.includes("logEvent('Mixer video audio split done"), false, 'the old split-done log must be gone');
   assert.equal(panel.includes("logEvent('Mixer video audio not split"), false, 'the old split-failure log must be gone');
-  assert.equal(panel.includes("logEvent('Mixer video audio split failed"), false, 'the old split-failure log must be gone');
+  assert.equal(panel.includes("logEvent('Mixer video audio split failed')"), false, 'the old split-failure log must be gone');
+});
+
+test('a restored video starts its split from the saved duration', () => {
+  const refAt = panel.indexOf('const videoDurationRef = useRef');
+  assert.ok(refAt > -1, 'the duration ref exists');
+  const ref = panel.slice(refAt, panel.indexOf(');', refAt) + 2);
+  assert.ok(ref.includes('restoredSnapshot ? restoredSnapshot.videoDuration || 0 : 0'), 'the ref starts from the saved duration');
+  const splitAt = panel.indexOf('const splitVideoAudio = async');
+  assert.ok(splitAt > -1, 'splitVideoAudio exists');
+  const effectAt = panel.indexOf('useEffect(() => {', splitAt);
+  assert.ok(effectAt > splitAt, 'the split effect follows the splitter');
+  const effectEnd = panel.indexOf('const removeVideo', effectAt);
+  const effect = panel.slice(effectAt, effectEnd);
+  assert.ok(effect.includes('videoDurationRef.current > 0'), 'the split still waits for a duration');
+  assert.ok(effect.includes('videoAudioRemoved'), 'removed audio is not re-split');
 });

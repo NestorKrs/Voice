@@ -129,13 +129,15 @@ test('lane order top to bottom is voice, the six-track box, then video', () => {
   assert.ok(panel.includes('--mixer-track-count\': tracks.length'));
 });
 
-test('each track header is one line: number, mute, volume', () => {
-  const headAt = panel.indexOf('label={String(track.track)}');
-  assert.ok(headAt > -1, 'track headers exist');
+test('track headers hide their numbers and retain numbered controls', () => {
+  const headAt = panel.indexOf('label={null}');
+  assert.ok(headAt > -1, 'track headers hide their visible number');
   const head = panel.slice(headAt, panel.indexOf('</MixerHead>', headAt));
   for (const fragment of ['muted={track.mute}', 'volume={track.mute ? track.volume : track.volume || 1}', 'onToggleMute', 'onVolumeChange']) {
     assert.ok(head.includes(fragment), fragment + ' must be in the track header');
   }
+  assert.ok(head.includes("title={'Duck track ' + track.track}"), 'Duck title retains the track number');
+  assert.ok(head.includes("title={'Loop track ' + track.track}"), 'Loop title retains the track number');
   assert.equal(panel.includes('mixer-track-head-name">SFX'), false, 'the old SFX lane title is gone');
   assert.equal(head.includes('percent={pct}'), false, 'no percent bubble in the track header');
 });
@@ -151,7 +153,10 @@ test('Duck and Loop live per lane in mixer-lane-buttons, not in a global toolbar
   assert.ok(panel.includes('gain: clip.gain'), 'each clip keeps its own gain');
   assert.ok(panel.includes('loop: clip.loop'), 'each clip keeps its loop');
   assert.ok(panel.includes('duck: clip.duck'), 'each clip keeps its duck');
-  assert.ok(panel.includes('duckEnv: clip.duck ? combinedDuck : null'));
+  assert.ok(panel.includes('duckEnv: clip.duck || trackDuck ? combinedDuck : null'), 'the clip duck env follows its track as well as the clip');
+  const combined = panel.slice(panel.indexOf('const getCombinedDuckEnv ='), panel.indexOf('const engineItems ='));
+  assert.ok(combined.includes('clips.some((clip) => clip.duck) || tracks.some((track) => track.duck)'), 'voice duck is derived from saved clip/track state');
+  assert.equal(combined.includes('params.duck'), false, 'voice duck does not depend on a second params flag');
   assert.equal(panel.includes('sfxDuckEnv: fxDuckEnv'), false, 'the export no longer takes a separate sfx duck envelope');
 });
 

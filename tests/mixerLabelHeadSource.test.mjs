@@ -16,7 +16,7 @@ test('mixer-head-wrap and mixer-head-left rules are removed', () => {
   assert.ok(!css.includes('.mixer-head-left {'), '.mixer-head-left rule must be removed');
 });
 
-test('no mixer-head-name remains; the track titles live in the header column faint', () => {
+test('no mixer-head-name remains; each track header shows its number faint', () => {
   assert.equal(css.includes('.mixer-head-name'), false, 'head-name rules must be removed');
   assert.equal(css.includes('.mixer-music-title'), false, 'head music-title rule must be removed');
   assert.equal(panel.includes('mixer-head-name'), false, 'no head name span may remain');
@@ -24,7 +24,9 @@ test('no mixer-head-name remains; the track titles live in the header column fai
   assert.ok(laneHeader.includes('mixer-track-head-name'), 'LaneHeader owns the voice title class');
   assert.ok(panel.includes('label="VOICE"'), 'the Mixer passes VOICE to the lane header');
   assert.equal((panel.match(/mixer-track-head-name">VOICE<\/span>/g) || []).length, 0, 'the voice title is not duplicated inline');
-  assert.ok(panel.includes('label={String(track.track)}'), 'each track header gets its number from the track');
+  assert.ok(panel.includes('label={null}'), 'track numbers are hidden from the visible header');
+  assert.ok(panel.includes("title={'Duck track ' + track.track}"), 'track titles retain their number');
+  assert.ok(panel.includes("title={'Loop track ' + track.track}"), 'Loop titles retain their number');
   assert.ok(panel.includes('mixer-track-head-name'), 'the header renders the shared title class');
   const accentRule = css.split('\n').find((l) => l.startsWith('.mixer-track-head-name {'));
   assert.ok(accentRule && accentRule.includes('color: var(--text-faint, #6a7078)'), 'the header title is faint');
@@ -77,7 +79,9 @@ test('clip editor head rules unchanged', () => {
 test('the MUSIC header keeps its label and icons; the file name and length sit inside the clip', () => {
   assert.equal(panel.includes('mixer-head-name'), false, 'no head name may remain');
   assert.equal(panel.includes('mixer-music-title'), false, 'no head music title may remain');
-  assert.ok(panel.includes('label={String(track.track)}'), 'each track header gets its number from the track');
+  assert.ok(panel.includes('label={null}'), 'track numbers are hidden from the visible header');
+  assert.ok(panel.includes("title={'Duck track ' + track.track}"), 'track titles retain their number');
+  assert.ok(panel.includes("title={'Loop track ' + track.track}"), 'Loop titles retain their number');
   assert.equal(panel.includes('mixer-music-name" title={musicInfo.name}'), false, 'the header file name is gone; the clip carries it');
   assert.equal(panel.includes('mixer-music-length" title="Music length"'), false, 'the header length is gone; the clip carries it');
   assert.ok(panel.includes('title={record.name}'), 'the clip carries the name as its title');

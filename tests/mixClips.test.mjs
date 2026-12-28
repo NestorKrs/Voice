@@ -97,11 +97,11 @@ test('normalizeTracks always returns six tracks with defaults and clamps volume'
     { track: 3, volume: -1 },
   ]);
   assert.equal(tracks.length, 6);
-  assert.deepEqual(tracks[0], { track: 1, volume: 1.5, mute: true });
-  assert.deepEqual(tracks[1], { track: 2, volume: 1, mute: false });
-  assert.deepEqual(tracks[2], { track: 3, volume: 0, mute: false });
-  assert.deepEqual(tracks[5], { track: 6, volume: 1, mute: false });
-  assert.deepEqual(normalizeTracks([]), [1, 2, 3, 4, 5, 6].map((track) => ({ track, volume: 1, mute: false })));
+  assert.deepEqual(tracks[0], { track: 1, volume: 1.5, mute: true, duck: false, loop: false });
+  assert.deepEqual(tracks[1], { track: 2, volume: 1, mute: false, duck: false, loop: false });
+  assert.deepEqual(tracks[2], { track: 3, volume: 0, mute: false, duck: false, loop: false });
+  assert.deepEqual(tracks[5], { track: 6, volume: 1, mute: false, duck: false, loop: false });
+  assert.deepEqual(normalizeTracks([]), [1, 2, 3, 4, 5, 6].map((track) => ({ track, volume: 1, mute: false, duck: false, loop: false })));
 });
 
 test('clipLength and clipEnd follow the trim and the loop rule', () => {

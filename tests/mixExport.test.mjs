@@ -29,6 +29,40 @@ test('renderMix rejects a voice longer than the cap with the exact message', () 
   });
 });
 
+test('renderMix ducks only tagged track clips and never raises them above the duck-off render', () => {
+  const voice = new Float32Array(1000);
+  const channels = [new Float32Array(1000).fill(0.4)];
+  const duckEnv = { frameSize: 1, frames: new Float32Array(1000).fill(0.5) };
+  const common = {
+    voice,
+    rate: 1000,
+    params: {},
+    tracks: [
+      { track: 1, volume: 1, mute: false },
+      { track: 2, volume: 1, mute: false },
+    ],
+  };
+  const off = renderMix({
+    ...common,
+    items: [
+      { id: 'ducked', track: 1, offsetSec: 0, fullSec: 1, trimStartSec: 0, trimEndSec: 1, gain: 1, channels, rate: 1000 },
+      { id: 'plain', track: 2, offsetSec: 0, fullSec: 1, trimStartSec: 0, trimEndSec: 1, gain: 1, channels, rate: 1000 },
+    ],
+  });
+  const on = renderMix({
+    ...common,
+    items: [
+      { id: 'ducked', track: 1, offsetSec: 0, fullSec: 1, trimStartSec: 0, trimEndSec: 1, gain: 1, channels, rate: 1000, duck: true, duckEnv },
+      { id: 'plain', track: 2, offsetSec: 0, fullSec: 1, trimStartSec: 0, trimEndSec: 1, gain: 1, channels, rate: 1000 },
+    ],
+    duckEnv,
+  });
+  assert.ok(near(off.left[500], 0.8), 'both clips are full level with duck off');
+  assert.ok(near(on.left[500], 0.6), 'only the ducked clip is halved');
+  for (let i = 0; i < on.left.length; i += 1) {
+    assert.ok(on.left[i] <= off.left[i] + 1e-6, 'ducked export is never louder at sample ' + i);
+  }
+});
 test('encodeStereoWav writes a 44-byte header and interleaved 16-bit samples', () => {
   const left = new Float32Array([0.25, -1, 2, 0]);
   const right = new Float32Array([0.25, -1, 2, 0]);

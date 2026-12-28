@@ -20,10 +20,11 @@ test('.mixer-head-group has the nowrap rule', () => {
   assert.ok(rule.includes('white-space: nowrap'), '.mixer-head-group must have white-space: nowrap');
 });
 
-test('no mixer-head-name remains; the track titles live in the header column faint', () => {
+test('no mixer-head-name remains; track numbers are hidden accessibly', () => {
   assert.equal(css.includes('.mixer-head-name'), false, 'head-name rules must be gone');
   assert.equal(mixerJsx.includes('mixer-head-name'), false, 'no head name span may remain');
-  assert.ok(mixerJsx.includes('label={String(track.track)}'), 'each track header gets its number from the track');
+  assert.ok(mixerJsx.includes('label={null}'), 'track numbers are hidden from the visible header');
+  assert.ok(mixerJsx.includes('aria-label={"Duck track " + track.track}'), 'track Duck retains its numbered accessible label');
   assert.ok(mixerJsx.includes('mixer-track-head-name'), 'the header renders the shared title class');
   assert.ok(laneHeader.includes('mixer-track-head-name'), 'LaneHeader owns the voice title class');
   assert.ok(mixerJsx.includes('label="VOICE"'), 'the Mixer passes VOICE to the lane header');

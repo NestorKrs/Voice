@@ -31,8 +31,8 @@ test('both buttons exist with aria-pressed and the exact titles', () => {
   const loop = buttonSliceExpr('{"Loop track " + track.track}');
   assert.ok(duck.includes('aria-pressed={track.duck}'), 'duck pressed state');
   assert.ok(loop.includes('aria-pressed={track.loop}'), 'loop pressed state');
-  assert.ok(duck.includes('title="Duck"'), 'duck title');
-  assert.ok(loop.includes('title="Loop"'), 'loop title');
+  assert.ok(duck.includes("title={'Duck track ' + track.track}"), 'numbered duck title');
+  assert.ok(loop.includes("title={'Loop track ' + track.track}"), 'numbered loop title');
 });
 
 test('both buttons carry the highlighted-state class driven by their param', () => {

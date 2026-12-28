@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { migrateSaved, WARN_EFFECTS_NOT_SAVED, WARN_MUSIC_NOT_SAVED } from '../src/mixClipsSave.js';
-import { normalizeClip, normalizeTracks } from '../src/mixClips.js';
+import { normalizeClip } from '../src/mixClips.js';
 import { packRows } from '../src/mixSfx.js';
 
 const fakeFile = (name, size) => ({ name, size, arrayBuffer: async () => new ArrayBuffer(size) });
@@ -167,7 +167,7 @@ test('migrateSaved round-trips a v2 record with its files', () => {
   const values = {
     scope: 'parts',
     items: [normalizeClip({ id: 'c1', name: 'one', fullSec: 10, trimEndSec: 10, track: 1 })],
-    tracks: normalizeTracks([{ track: 1, volume: 0.5 }]),
+    tracks: Array.from({ length: 6 }, (_, index) => ({ track: index + 1, volume: index === 0 ? 0.5 : 1, mute: false, loop: false, duck: index === 0 })),
     range: { inSec: 0, outSec: 10 },
     loopPlay: false,
     browserOpen: false,
@@ -181,6 +181,7 @@ test('migrateSaved round-trips a v2 record with its files', () => {
   const raw = { version: 2, ...values, files: { c1: file } };
   const out = migrateSaved(raw);
   assert.deepEqual(out.values, values);
+  assert.equal(out.values.tracks[0].duck, true, 'a saved track Duck setting restores without toggling');
   assert.equal(out.files.c1, file);
   assert.deepEqual(out.warnings, []);
   assert.equal(raw.version, 2);
