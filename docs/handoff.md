@@ -1,25 +1,27 @@
 # Handoff
 
-Date: 2026-12-28 | Version: 0.2.384-beta | Backup counter: 3
+Date: 2026-12-28 | Version: 0.2.386-beta | Backup counter: 1
 
 ## What was done
-- Mixer panel: the grip is not draggable or keyboard-movable while the Mixer is open. It is not draggable, not in the tab order, marked aria-disabled, and reads "Not draggable" / "Mixer panel is not draggable". The Reader grip outside the Mixer keeps its drag, drop and Alt+Arrow move. The test that pinned the Mixer grip as draggable was rewritten to the guarded shape.
-- Audio library row: the add-to-mix plus button now sits at the left where the play button was, and the redundant play button is removed because clicking the row already toggles the preview. The row keeps its 32px height, 120x22 waveform, 48px duration column and 24px add button. The unused play/stop icon constants and the .lib-play CSS rules were removed with it.
-- Earlier this session (0.2.382-beta): the preview engine now receives the VOICE lane gain; the video lane volume setter allows the slider maximum 1.5 (was clamped at 1) and the export uses the same ceiling; SFX drops resolve the target lane by lane rectangle instead of elementFromPoint, and the drop pre-check carries the target track.
+- Settings panel: the drawer background now matches the app background (--bg-app) instead of --bg-card, so it blends with the Mixer and Reader panels when open.
+- Removed the mini-settings icon and the Close button from the settings panel head; the head now shows only the Settings title. Escape still closes the drawer.
+- Increased spacing between settings rows (settings-body and settings-tab-panel gap 8px -> 14px, tabs margin 12px -> 14px).
+- Setup tab: the API key (with its Save/Clear buttons) is grouped in one settings card, and the Tag library + Samples location URL + Save/Reset buttons are grouped in a second settings card, so buttons are contained and not cut at the sides.
+- Review fix (Luna FIX verdict): raised the settings drawer z-index from 30 to 80 so it covers the Mixer audio-library overlay (z-index 70) when both are open, while staying below the shortcuts panel (z-index 110) and fullscreen controls (z-index 102). Verified in the browser at 1920x1080: with Mixer + audio library + settings open, the topmost element inside the drawer's overlap with the library is a settings element, not a library element.
 
 ## Change summary
-- Version: 0.2.383-beta -> 0.2.384-beta (one PATCH bump).
-- Files: src/App.jsx (grip props guarded by mixerOpen), tests/mixerGripSource.test.mjs (rewritten to the guarded shape), package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md.
+- Version: 0.2.385-beta -> 0.2.386-beta (one PATCH bump, review fix).
+- Files: src/App.jsx (settings head, setup tab cards), src/App.css (drawer background, drawer z-index 30->80, row spacing, settings-card), tests/settingsPanelContent.test.mjs (retargeted settings-card assertion), tests/clipEditorSource.test.mjs (retargeted removed close-editor-btn assertion), package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md.
 
 ## Verified here
 - Build: `npx vite build --configLoader native --outDir /tmp/dist-check --emptyOutDir` passed.
-- Full `npm test` before bookkeeping: 2703 pass, 0 fail, 11 suites (exit 0); the post-bookkeeping run is the final evidence in the report.
-- Focused: `node --test tests/mixerGripSource.test.mjs` 1/1 pass.
-- Browser (1920x1080, built app, no speech): Reader grip draggable=true, tabindex=0, role=button, title "Move panel", aria-label "Move the Reader panel"; Alt+ArrowLeft moved the order to ["reader","text"]. Mixer grip draggable=false, tabindex=-1, role=null, aria-disabled="true", title "Not draggable", aria-label "Mixer panel is not draggable"; Alt+ArrowLeft and a drag/drop sequence left the order at ["reader","text"].
+- Full `npm test`: 2703 pass, 0 fail, 11 suites (exit 0), re-run after the z-index edit.
+- Browser (1920x1080, built app, mocked speech, seeded dummy key): settings drawer covers the mixer audio library in their overlap; elementFromPoint at (1800, 980) returns a settings-body element, not a library element.
 
 ## Not verified here
-- The owner's live app on the P75: open the Mixer and confirm the grip does not drag or move the panel, then open the Reader and confirm the grip still drags and Alt+Arrow moves it. The owner's vship lint/build is the final gate.
-- No real speech or audio was used; the browser check used the built app with no provider call.
+- The owner's live app on the P75: open Mixer + audio library + Settings and confirm the drawer covers the library; open the Setup tab and confirm both cards contain their buttons.
+- Viewports 1600x900 and 1366x768 for the z-index fix (measured at 1920x1080 only).
+- No real speech or audio was used.
 
 ## Known bugs
 - None new.
@@ -28,9 +30,8 @@ Date: 2026-12-28 | Version: 0.2.384-beta | Backup counter: 3
 - None.
 
 ## Next steps in order
-- Owner opens the Mixer, confirms the grip does nothing, opens the Reader and confirms the grip still works; then ships from the P75 with vship.
+- Owner closes the live FIX card (t_72e386f2) and reviews the re-review card for Luna; then ships with vship.
 
 ## Files not yet committed
 - package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md
-- src/App.jsx, tests/mixerGripSource.test.mjs
-- src/AudioLibrary.jsx, src/App.css, tests/audioLibraryBarSource.test.mjs, tests/mixerBrowserPreviewSource.test.mjs (from the previous 0.2.383 task; still uncommitted per the prior handoff)
+- src/App.jsx, src/App.css, tests/settingsPanelContent.test.mjs, tests/clipEditorSource.test.mjs
