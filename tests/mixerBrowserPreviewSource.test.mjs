@@ -10,10 +10,12 @@ const lib = readFileSync(new URL('../src/AudioLibrary.jsx', import.meta.url), 'u
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 const count = (s, n) => s.split(n).length - 1;
 
-test('preview titles exist and the preview button is wired', () => {
-  assert.ok(lib.includes("'Play preview'"), 'Play preview title');
-  assert.ok(lib.includes("'Stop preview'"), 'Stop preview title');
-  assert.ok(lib.includes('onPreview'), 'preview handler wired');
+test('preview toggles from the row click and the add button is wired', () => {
+  assert.ok(!lib.includes("'Play preview'"), 'the preview play button is gone');
+  assert.ok(!lib.includes("'Stop preview'"), 'the preview stop button is gone');
+  assert.ok(lib.includes('onClick={() => onTogglePreview()}'), 'the row toggles the preview');
+  assert.ok(lib.includes('aria-label="Add to mix"'), 'add button wired');
+  assert.ok(lib.includes('onAdd()'), 'add handler wired');
 });
 
 test('one object URL created; revocation at every exit site', () => {

@@ -83,14 +83,14 @@ test('the bar is 28px, app-coloured and holds the controls', () => {
   assert.equal((css.match(/\.lib-bar \{/g) || []).length, 1, 'one bar rule');
 });
 
-test('rows are 32px with a 24px play button, a 120x22 waveform and a 48px duration column', () => {
+test('rows are 32px with a 24px add button, a 120x22 waveform and a 48px duration column', () => {
   const row = block('.lib-row');
   assert.ok(row.includes('height: 32px'), '32px high');
   assert.ok(row.includes('padding: 0 12px'), 'horizontal padding');
   assert.ok(row.includes('gap: 10px'), 'consistent gap');
   assert.ok(row.includes('border-bottom: 1px solid'), 'separator');
   assert.ok(row.includes('position: relative'), 'the selected bar is positioned');
-  assert.ok(block('.lib-play').includes('width: 24px'), 'play button 24px');
+  assert.ok(!css.includes('.lib-play'), 'the play button is gone');
   assert.ok(block('.lib-wave').includes('width: 120px'), 'waveform 120px');
   assert.ok(block('.lib-wave').includes('height: 22px'), 'waveform 22px');
   const name = block('.lib-name');

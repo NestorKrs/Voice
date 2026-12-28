@@ -1,3 +1,6 @@
+## 0.2.383-beta - 2026-12-28
+- Audio library: the row's add-to-mix plus button now sits at the left where the play button was, and the redundant play button is gone because clicking the row already toggles the preview; the row keeps its 32px height, 120x22 waveform, 48px duration column and the 24px add button.
+
 ## 0.2.382-beta - 2026-12-28
 - Mixer: the live preview engine now receives the VOICE lane gain (new mixEngine setVoiceGain, wired from params.voiceGain), so the voice mute button and lane volume level the preview instead of only the UI; the video lane volume setter allows the slider maximum 1.5 instead of clamping at 1, and the export uses the same ceiling; SFX clip drops resolve the target lane by lane rectangle instead of elementFromPoint, which kept returning the dragged block's own lane and stopped the drop leaving its lane, and the drop pre-check now carries the target track.
 

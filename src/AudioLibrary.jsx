@@ -16,8 +16,6 @@ const PREFS_KEY = 'voice.mixerLibrary';
 const SORT_MODES = ['name', 'newest', 'duration'];
 
 const folderIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>);
-const playIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>);
-const stopIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="6" width="12" height="12" /></svg>);
 const plusIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>);
 const clockIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>);
 const chevronDownIcon = (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>);
@@ -80,14 +78,13 @@ function Row({ entry, selected, progress, used, queue, onSelect, onTogglePreview
   return (
     <div ref={ref} role="option" aria-selected={selected} className={'lib-row' + (selected ? ' is-selected' : '') + (progress != null ? ' is-previewing' : '')}
       tabIndex={selected ? 0 : -1} onMouseDown={(event) => { event.preventDefault(); onSelect(); }} onClick={() => onTogglePreview()}>
-      <button type="button" className="lib-play" title={progress != null ? 'Stop preview' : 'Play preview'} aria-label={progress != null ? 'Stop preview' : 'Play preview'} onClick={(event) => { event.stopPropagation(); onTogglePreview(); }}>{progress != null ? stopIcon : playIcon}</button>
+      <span className="lib-actions">
+        <button type="button" className="icon-btn lib-add" title="Add to mix" aria-label="Add to mix" onClick={(event) => { event.stopPropagation(); onAdd(); }}>{plusIcon}</button>
+      </span>
       <canvas ref={canvasRef} className="lib-wave" width={120} height={24} aria-hidden="true" />
       {used ? <span className="lib-used" title={used} aria-label={used} /> : null}
       <span className="lib-name" title={entry.path}>{entry.name}</span>
       <span className="lib-dur">{formatDuration(entry.durationSec)}</span>
-      <span className="lib-actions">
-        <button type="button" className="icon-btn lib-add" title="Add to mix" aria-label="Add to mix" onClick={(event) => { event.stopPropagation(); onAdd(); }}>{plusIcon}</button>
-      </span>
     </div>
   );
 }
