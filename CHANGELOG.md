@@ -1,3 +1,6 @@
+## 0.2.384-beta - 2026-12-28
+- Mixer: the panel grip is not draggable or keyboard-movable while the Mixer is open; it is marked disabled with a short title and accessible label, and the Reader grip keeps its drag and Alt+Arrow move.
+
 ## 0.2.383-beta - 2026-12-28
 - Audio library: the row's add-to-mix plus button now sits at the left where the play button was, and the redundant play button is gone because clicking the row already toggles the preview; the row keeps its 32px height, 120x22 waveform, 48px duration column and the 24px add button.
 

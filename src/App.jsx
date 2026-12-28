@@ -2750,14 +2750,15 @@ export default function App() {
                     <div className="studio-head-left">
                       <span
                         className="grip"
-                        role="button"
-                        tabIndex={0}
-                        draggable
-                        title="Move panel"
-                        aria-label={mixerOpen ? 'Move the Mixer panel' : 'Move the Reader panel'}
-                        onDragStart={onGripDragStart('reader')}
-                        onDragEnd={onGripDragEnd}
-                        onKeyDown={onGripKeyDown('reader')}
+                        role={mixerOpen ? undefined : 'button'}
+                        tabIndex={mixerOpen ? -1 : 0}
+                        draggable={!mixerOpen}
+                        title={mixerOpen ? 'Not draggable' : 'Move panel'}
+                        aria-label={mixerOpen ? 'Mixer panel is not draggable' : 'Move the Reader panel'}
+                        aria-disabled={mixerOpen || undefined}
+                        onDragStart={mixerOpen ? undefined : onGripDragStart('reader')}
+                        onDragEnd={mixerOpen ? undefined : onGripDragEnd}
+                        onKeyDown={mixerOpen ? undefined : onGripKeyDown('reader')}
                       />
                       <div className="reader-head-titles">
                         {editorOpen || mixerOpen ? (
