@@ -18,29 +18,20 @@ export default function ProjectsCard({
 }) {
   return (
     <>
-      <div className="library-row settings-row">
-        <div className="row-text"><span className="row-label">Projects</span></div>
-        <button type="button" className="btn-secondary project-btn" disabled={!!newProjectReason} title={newProjectReason || undefined} onClick={newProject}>New project</button>
-      </div>
+      <button type="button" className="btn-secondary project-btn" disabled={!!newProjectReason} title={newProjectReason || undefined} onClick={newProject}>New project</button>
       {projectList.length === 0 ? (
         <div className="footnote">No saved projects yet. A project is saved when you press Narrate.</div>
       ) : (
         <div className="project-list">
           {projectList.map((record) => {
             const cached = projectCacheCounts[record.id];
-            const source = getProvider(providers, record.provider);
-            const unavailable = source.id !== record.provider;
             const reason = recallReason(record);
             return (
-              <div className="library-row settings-row project-row" key={record.id}>
-                <div className="row-text">
-                  <span className="library-tag-name project-title">{record.title}</span>
-                  <span className="helper project-meta">
-                    {formatDate(record.savedAt)} · {record.chars} characters · {record.voice || 'default voice'}
-                    {unavailable ? ' · provider not available' : cached ? (cached.error ? ' · ' + cached.error : ` · audio cached ${cached.hit}/${cached.total}`) : ' · checking...'}
-                  </span>
-                  {reason ? <span className="helper project-reason">{reason}</span> : null}
-                </div>
+              <div className="project-row" key={record.id}>
+                <span className="project-title" title={record.title}>{record.title}</span>
+                <div className="project-meta">{record.chars} characters · {record.voice || 'default voice'}</div>
+                <div className="project-meta">{formatDate(record.savedAt)} · {cached ? (cached.error ? `cache error: ${cached.error}` : `${cached.hit}/${cached.total} cached`) : ' · checking...'}</div>
+                {reason ? <span className="helper project-reason">{reason}</span> : null}
                 <div className="project-actions">
                   <button type="button" className="library-row-button" disabled={!!reason} title={reason || undefined} onClick={() => recallProject(record)}>Recall</button>
                   <button type="button" className="btn-danger project-forget" aria-label="Forget project" title="Forget project" onClick={() => forgetProject(record)}>

@@ -22,8 +22,8 @@ const rootStart = src.indexOf('<div ref={appRef} className={`app ');
 const rootLine = src.slice(rootStart, src.indexOf('      <header className="topbar">'));
 
 test('the projects rows use the library row markup and one quiet button family', () => {
-  assert.ok(card.includes('className="library-row settings-row project-row"'));
-  assert.ok(card.includes('className="row-text"'));
+  assert.ok(card.includes('className="project-row"'));
+  assert.ok(card.includes('className="project-meta"'));
   assert.ok(card.includes('className="project-list"'));
   assert.ok(card.includes('className="project-foot-row"'));
   assert.ok(card.includes('className="btn-secondary project-btn"'));
@@ -66,7 +66,7 @@ test('each row shows the title, date, characters, voice and cached count', () =>
   assert.ok(card.includes('formatDate(record.savedAt)'));
   assert.ok(card.includes('{record.chars} characters'));
   assert.ok(card.includes("record.voice || 'default voice'"));
-  assert.ok(card.includes('audio cached ${cached.hit}/${cached.total}'));
+  assert.ok(card.includes('${cached.hit}/${cached.total} cached'));
   assert.equal(card.includes('providerLabel(source)'), false, 'the provider is not part of the meta line');
 });
 
@@ -91,19 +91,19 @@ test('cache results are kept per id, checked while open and cleared when the cac
   assert.ok(countBody.includes('cacheSizeSeenRef.current !== cacheSize'));
   assert.ok(countBody.includes('setProjectCacheCounts({})'));
   assert.ok(countBody.includes('[record.id]: { hit, total: list.length }'));
-  assert.ok(card.includes('audio cached ${cached.hit}/${cached.total}'));
+  assert.ok(card.includes('${cached.hit}/${cached.total} cached'));
   assert.ok(card.includes('· checking...'));
 });
 
 test('a cache check failure shows its exact reason, never a guess', () => {
   assert.ok(countBody.includes('[record.id]: { error: m }'));
   assert.ok(countBody.includes("e && e.message ? e.message : 'error'"));
-  assert.ok(card.includes("cached.error ? ' · ' + cached.error"));
+  assert.ok(card.includes('cache error: ${cached.error}'));
 });
 
 test('a missing provider disables Recall with the exact reason in the row', () => {
   assert.ok(src.includes("if (getProvider(providers, record.provider).id !== record.provider) return 'provider not available';"));
-  assert.ok(card.includes("unavailable ? ' · provider not available'"));
+  assert.ok(card.includes('{reason ? <span className="helper project-reason">{reason}</span>'), 'the disabled reason renders on its own line');
   assert.ok(card.includes('disabled={!!reason}'));
   assert.ok(card.includes('title={reason ||'));
   assert.ok(card.includes('{reason ? <span className="helper project-reason">'));
@@ -213,8 +213,8 @@ test('Forget removes only its record and Forget all has an empty-list reason', (
 });
 
 test('the phone rules wrap rows and keep 44px tap targets', () => {
-  assert.ok(css.includes('.drawer .project-row { flex-wrap: wrap; align-items: flex-start; }'));
-  assert.ok(css.includes('.drawer .project-row .helper { overflow-wrap: anywhere; min-width: 0; }'));
+  assert.ok(css.includes('.drawer .project-row { display: flex; flex-direction: column; gap: 6px;'));
+  assert.ok(css.includes('.drawer .project-meta { font-size: 12px; color: var(--text-dim); overflow-wrap: anywhere; min-width: 0; }'));
   assert.ok(css.includes('.drawer .project-btn { flex: 0 0 auto; width: auto; min-width: 64px; min-height: 32px; padding: 8px 12px; }'));
   assert.ok(css.includes('.drawer .project-btn { min-height: 44px; min-width: 64px; padding: 10px 12px; }'));
 });

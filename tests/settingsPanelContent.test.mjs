@@ -34,12 +34,12 @@ test('the footer exists only for Audio and Setup and calls the unchanged handler
 });
 
 test('settings group setup sections into cards on the Tag library row background', () => {
-  assert.equal(app.includes('settings-card'), true, 'App.jsx groups setup sections in settings cards');
-  assert.equal(card.includes('settings-card'), false, 'ProjectsCard has no settings card left');
-  assert.ok(app.includes('className="library-row settings-row"'), 'rows use the library row class');
-  assert.ok(css.includes('.drawer .settings-row { cursor: default; }'));
-  assert.ok(css.includes('.drawer .settings-row.stack > .pill-slider'), 'sliders in stack rows are full width');
-  assert.ok(css.includes('.drawer .settings-row.stack > input'), 'text inputs in stack rows are full width');
+  assert.equal(app.includes('settings-group'), true, 'App.jsx groups setup sections in settings groups');
+  assert.equal(card.includes('settings-group'), false, 'ProjectsCard has no settings group left');
+  assert.ok(app.includes('className="settings-row"'), 'rows use the settings row class');
+  assert.ok(css.includes('.drawer .settings-row { display: flex; align-items: center; gap: 8px; cursor: default; }'));
+  assert.ok(css.includes('.drawer .settings-slider-setting > .pill-slider'), 'sliders are full width');
+  assert.ok(css.includes('.drawer .tiny-input'), 'number inputs stay small');
 });
 
 test('highlight, download format and daily limit share the segmented tab style', () => {
@@ -51,10 +51,10 @@ test('highlight, download format and daily limit share the segmented tab style',
 });
 
 test('project rows look like Tag library rows with one meta line, Recall and a trash icon', () => {
-  assert.ok(card.includes('className="library-row settings-row project-row"'));
-  assert.ok(card.includes('className="library-tag-name project-title"'));
-  assert.ok(card.includes('className="helper project-meta"'));
-  assert.ok(card.includes('audio cached ${cached.hit}/${cached.total}'));
+  assert.ok(card.includes('className="project-row"'));
+  assert.ok(card.includes('className="project-title"'));
+  assert.ok(card.includes('className="project-meta"'));
+  assert.ok(card.includes('${cached.hit}/${cached.total} cached'));
   assert.ok(card.includes('className="library-row-button"'), 'Recall is the quiet row button');
   assert.ok(card.includes('aria-label="Forget project"'), 'the trash button has its accessible name');
   assert.ok(card.includes('onClick={() => forgetProject(record)}'), 'Forget is one press');
@@ -71,7 +71,7 @@ test('only the area under the tabs scrolls and the footer is outside it', () => 
 
 test('the phone layout gives Settings the width and keeps 44px targets', () => {
   assert.ok(css.includes('.app:not(.editor-mode):not(.mixer-mode) .drawer { position: fixed; left: 0; right: 0;'));
-  assert.ok(css.includes('.drawer .settings-row.stack > input'));
+  assert.ok(css.includes('.drawer .tiny-input'));
   assert.ok(css.includes('.drawer .segmented-text-button { min-height: 44px;'));
   assert.ok(css.includes('.drawer .project-foot-row button { min-height: 44px;'));
 });

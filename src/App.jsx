@@ -2799,26 +2799,17 @@ export default function App() {
                   )}
 
                   <aside className={drawerOpen ? 'drawer open' : 'drawer'}>
-                    <div className="settings-head">
-                      <span className="settings-title">Settings</span>
-                    </div>
-                    <div className="settings-tabs slash-tabs library-tabs" role="tablist" aria-label="Settings section">
+                    <div className="settings-tabs slash-tabs library-tabs" role="tablist" aria-label="Settings">
                       {SETTINGS_TABS.map((t) => (
                         <button key={t.id} type="button" role="tab" aria-selected={settingsTab === t.id} className={settingsTab === t.id ? 'active' : ''} onClick={() => setSettingsTab(t.id)}>{t.label}</button>
                       ))}
                     </div>
                     <div className="settings-body">
                       <div className="settings-tab-panel" role="tabpanel" hidden={settingsTab !== 'reading'}>
-                        <div className="library-row settings-row stack">
-                          <div className="row-text"><span className="row-label">Font weight</span></div>
-                          <FontWeightControl initial={settings.fontWeight} onCommit={handleFontWeightCommit} />
-                        </div>
-                        <div className="library-row settings-row stack">
-                          <div className="row-text"><span className="row-label">Font leading</span></div>
-                          <LeadingControl initial={settings.leading} onCommit={handleLeadingCommit} />
-                        </div>
-                        <div className="library-row settings-row">
-                          <div className="row-text"><span className="row-label">Highlight</span></div>
+                        <FontWeightControl label="Font weight" initial={settings.fontWeight} onCommit={handleFontWeightCommit} />
+                        <LeadingControl label="Font leading" initial={settings.leading} onCommit={handleLeadingCommit} />
+                        <div className="settings-field-block">
+                          <div className="settings-label"><span className="row-label">Highlight</span></div>
                           <div className="segmented-text-picker">
                             <TextToggle
                               onClick={() => handleHighlightModeChange('none')}
@@ -2846,7 +2837,7 @@ export default function App() {
                             </TextToggle>
                           </div>
                         </div>
-                        <div className="library-row settings-row">
+                        <div className="settings-row">
                           <div className="row-text"><span className="row-label">Spell check</span></div>
                           <div className="check-row spell-control">
                             <label className="switch">
@@ -2881,11 +2872,11 @@ export default function App() {
                         />
                       </div>
                       <div className="settings-tab-panel" role="tabpanel" hidden={settingsTab !== 'setup'}>
-                        <div className="settings-card">
+                        <div className="settings-group">
                           <ApiKeyCard keyInput={keyInput} setKeyInput={setKeyInput} handleSaveKey={handleSaveKey} handleClearKey={handleClearKey} />
                         </div>
-                        <div className="library-row settings-row">
-                          <div className="row-text"><span className="row-label">Daily limit</span></div>
+                        <div className="settings-group">
+                          <div className="settings-label"><span className="row-label">Daily limit</span></div>
                           <div className="segmented-text-picker">
                             <TextToggle
                               onClick={() => setDailyInput(50)}
@@ -2902,20 +2893,14 @@ export default function App() {
                               1000
                             </TextToggle>
                           </div>
+                          <div className="footnote">1000 needs $10 of lifetime credit purchases on OpenRouter. The app cannot check this.</div>
                         </div>
-                        <div className="footnote">1000 needs $10 of lifetime credit purchases on OpenRouter. The app cannot check this.</div>
-                        <div className="settings-card">
-                          <div className="library-row settings-row">
+                        <div className="settings-group">
+                          <div className="settings-row tag-library-row">
                             <div className="row-text"><span className="row-label">Tag library</span></div>
-                          </div>
-                          <div className="library-row settings-row stack">
                             <input className="short-input api-key-input" type="text" value={libraryRootInput} onChange={(e) => setLibraryRootInput(e.target.value)} placeholder={'Default: ' + defaultLibraryRoot} aria-label="Samples location" />
-                          </div>
-                          <div className="library-row settings-row buttons-row">
-                            <div className="row">
-                              <button className="btn-secondary" onClick={handleLibraryRootSave}>Save</button>
-                              <button className="btn-secondary" disabled={!libraryRootOverride} title={!libraryRootOverride ? 'Already default' : undefined} onClick={handleLibraryRootReset}>Reset</button>
-                            </div>
+                            <button className="btn-secondary" onClick={handleLibraryRootSave}>Save</button>
+                            <button className="btn-secondary" disabled={!libraryRootOverride} title={!libraryRootOverride ? 'Already default' : undefined} onClick={handleLibraryRootReset}>Reset</button>
                           </div>
                           {libraryRootError ? <div className="err">{libraryRootError}</div> : null}
                         </div>

@@ -534,8 +534,8 @@ test('Settings font weight and leading use the shared pill slider without changi
   const leading = displaySource.slice(displaySource.indexOf('function LeadingControl'), displaySource.indexOf('function TextToggle'));
   assert.ok(weight.includes('className="pill-slider font-weight-slider"'), 'weight uses the shared wrapper');
   assert.ok(leading.includes('className="pill-slider font-leading-slider"'), 'leading uses the shared wrapper');
-  assert.ok(weight.includes('type="range" min="100" max="800" step="100"') && weight.includes('aria-label="Font weight"'), 'weight keeps its range and label');
-  assert.ok(leading.includes('type="range" min="1" max="2.5" step="0.1"') && leading.includes('aria-label="Font leading"'), 'leading keeps its range and label');
+  assert.ok(weight.includes('type="range" min="100" max="800" step="100"') && weight.includes('aria-label={label}'), 'weight keeps its range and label');
+  assert.ok(leading.includes('type="range" min="1" max="2.5" step="0.1"') && leading.includes('aria-label={label}'), 'leading keeps its range and label');
   assert.ok(weight.includes("style={{ '--val': (value - 100) / 700 }}") && leading.includes("style={{ '--val': (value - 1) / 1.5 }}"), 'the fill follows each slider value');
   assert.ok(weight.includes('<span className="slider-bubble">{value}</span>') && leading.includes('<span className="slider-bubble">{value.toFixed(1)}</span>'), 'the pills show the live values');
   for (const block of [weight, leading]) {
@@ -544,7 +544,7 @@ test('Settings font weight and leading use the shared pill slider without changi
     assert.ok(block.includes('style.setProperty('), 'the reading styles still follow local state');
   }
   assert.ok(css.includes('.drawer .pill-slider { flex: 1; min-width: 144px; }'), 'the drawer wrapper keeps the old control width');
-  assert.ok(css.includes('.drawer .settings-row.stack > .pill-slider'), 'the 768px block gives stack sliders full width');
+  assert.ok(css.includes('.drawer .settings-slider-setting > .pill-slider'), 'the 768px block gives stack sliders full width');
 });
 
 test('Refresh is gone while restore-on-open and autosave stay', () => {

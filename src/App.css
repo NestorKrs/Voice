@@ -157,26 +157,32 @@
 /* Settings in the Script view sits in the reader column, in the same slot as the tag library and Models. */
 .app:not(.editor-mode):not(.mixer-mode) .drawer { position: static; top: auto; right: auto; bottom: auto; width: 100%; height: 100%; max-width: none; display: none; justify-content: flex-start; border-left: 0; border-radius: 0; }
 .app:not(.editor-mode):not(.mixer-mode) .drawer.open { display: flex; }
-.app.editor-mode .drawer, .app.mixer-mode .drawer { top: 55px; bottom: 28px; }
+.app.editor-mode .drawer, .app.mixer-mode .drawer { top: 55px; bottom: 80px; }
 .app:not(.editor-mode):not(.mixer-mode) .reader-panel.settings-open .studio-head { display: none; }
 .settings-btn.active { background: var(--accent-fill); border-color: var(--accent); color: var(--accent-strong); }
-/* Settings panel: rows use the Tag library row background, border and radius. */
-.drawer .settings-tabs { flex: 0 0 auto; margin: 14px 14px 0; }
-.drawer .settings-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 14px; }
-.drawer .settings-tab-panel { display: flex; flex-direction: column; gap: 14px; }
+/* Settings panel: flat layout. No border or background around a setting;
+   inputs, buttons and segmented controls keep their own border. */
+.drawer .settings-tabs { flex: 1 1 0; margin: 14px 14px 0; width: 100%; }
+/* The four tabs share the full content width equally. */
+.drawer .settings-tabs button { width: auto; flex: 1; }
+.drawer .settings-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 24px; }
+.drawer .settings-tab-panel { display: flex; flex-direction: column; gap: 24px; }
 .drawer .settings-tab-panel[hidden] { display: none; }
-/* A settings card groups one section with its buttons so nothing is cut at the sides. */
-.drawer .settings-card { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-panel); padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
-.drawer .settings-row { cursor: default; }
-.drawer .settings-row:hover { background: var(--bg); border-color: var(--line); }
-.drawer .settings-row.stack { flex-direction: column; align-items: stretch; gap: 8px; }
-.drawer .settings-row > .pill-slider { flex: 1 1 auto; width: auto; }
-.drawer .settings-row.stack > .pill-slider, .drawer .settings-row.stack > input, .drawer .settings-row.stack > .check-row { width: 100%; }
-.drawer .settings-row > .segmented-text-picker { flex: 1 1 auto; width: auto; }
-.drawer .settings-row.buttons-row { padding: 6px 0; }
-.drawer .settings-row.buttons-row .row { flex: 1; display: flex; gap: 8px; }
-.drawer .settings-row.buttons-row button { flex: 1; min-width: 0; }
-.drawer .settings-footer { flex: 0 0 auto; position: static; margin: 0; padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+/* A settings row: label left, control right. No box around the setting. */
+.drawer .settings-row { display: flex; align-items: center; gap: 8px; cursor: default; }
+/* Label shown above a full-width control (Highlight, Download format, Daily limit). */
+.drawer .settings-field-block { display: flex; flex-direction: column; gap: 6px; }
+.drawer .settings-label { font-size: 11px; color: var(--text); }
+/* Full-width slider below the label/value line (Font weight, Font leading). */
+.drawer .settings-slider-setting > .pill-slider { width: 100%; margin: 0; }
+/* Tag library / API key rows: label left, field flex, buttons right. */
+.drawer .api-key-row, .drawer .tag-library-row { align-items: center; gap: 8px; }
+.drawer .api-key-row .api-key-input, .drawer .tag-library-row .api-key-input { flex: 1; min-width: 0; }
+/* Three setup groups separated by 1px dividers. */
+.drawer .settings-group { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: -1px; }
+.drawer .settings-group:last-child { border-bottom: 0; }
+.drawer .settings-tab-panel .footnote { font-size: 10px; margin-top: 4px; color: var(--text-dim); }
+.drawer .settings-footer { flex: 0 0 auto; position: static; margin: 0; padding: 0 20px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .drawer .footer-save { width: 100%; }
 .drawer .btn-primary { color: #0b0d0f; background: var(--accent); border-color: var(--accent); }
 .drawer .btn-primary:hover:not(:disabled) { background: var(--accent-strong); }
@@ -193,11 +199,13 @@
 .drawer .switch input:checked + .slider::before { transform: translateX(18px); background: var(--bg); }
 .drawer .weight-label { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; flex: none; color: var(--accent); }
 
-.drawer .project-list { display: flex; flex-direction: column; gap: 8px; }
-.drawer .project-row { align-items: center; gap: 8px 12px; flex-wrap: wrap; min-height: 0; padding: 8px 10px; }
-.drawer .project-row .row-text { flex: 1 1 100%; margin-right: 0; gap: 2px; }
-.drawer .project-row .helper { overflow-wrap: anywhere; min-width: 0; }
-.drawer .project-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
+.drawer .project-list { display: flex; flex-direction: column; gap: 0; }
+.drawer .project-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.drawer .project-row:last-child { border-bottom: 0; }
+.drawer .project-title { display: block; font-weight: 600; color: var(--accent); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.drawer .project-meta { font-size: 12px; color: var(--text-dim); overflow-wrap: anywhere; min-width: 0; }
+.drawer .project-reason { font-size: 11px; color: var(--danger); }
+.drawer .project-actions { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .drawer .library-row-button { flex: 0 0 auto; min-height: 32px; padding: 8px 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
 .drawer .library-row-button:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); border-color: var(--line-strong); }
 .drawer .library-row-button:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -206,6 +214,8 @@
 .drawer .project-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .drawer .project-confirm .helper { flex: 1 1 100%; }
 .drawer .project-foot { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+.drawer .project-foot .footnote.project-cache-line { border-top: 1px solid var(--line); padding-top: 8px; }
+.drawer .project-foot .footnote.projects-note { border-top: 1px solid var(--line); padding-top: 8px; }
 .drawer .project-foot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .drawer .project-foot-row button { width: auto; min-width: 0; min-height: 32px; padding: 8px 12px; }
 /* Number inputs: no stepper arrows */
@@ -248,7 +258,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 
 /* Short input - matches Clear key button width */
 .drawer .short-input { width: 144px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font: inherit; font-family: var(--font-mono); font-size: 12px; color: inherit; }
-.drawer .tiny-input { width: 60px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font: inherit; font-family: var(--font-mono); font-size: 12px; color: inherit; text-align: right; }
+.drawer .tiny-input { width: 96px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font: inherit; font-family: var(--font-mono); font-size: 12px; color: inherit; text-align: right; }
 .drawer .short-input:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .grip { flex: none; width: 24px; height: 24px; cursor: grab; color: var(--accent-text); opacity: 0.35; background-color: #171a1d; background-image: radial-gradient(circle, currentColor 2px, transparent 2.5px); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; border: 1px solid var(--accent); border-radius: 4px; transition: opacity var(--ease), color var(--ease); }
@@ -952,11 +962,9 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
   .app.editor-mode .drawer, .app.mixer-mode .drawer { left: 0; right: 0; width: auto; }
   .drawer .settings-tabs { margin: 8px 8px 0; }
   .drawer .settings-body { padding: 0 8px 8px; }
-  .drawer .settings-row.stack > .pill-slider, .drawer .settings-row.stack > input, .drawer .settings-row.stack > .check-row { width: 100%; }
-  .drawer .settings-row > .segmented-text-picker { flex: 1 1 auto; width: auto; }
-  .drawer .settings-row.buttons-row { padding: 6px 0 0; }
-  .drawer .settings-row.buttons-row .row { flex: 1; display: flex; gap: 8px; }
-  .drawer .buttons-row button { flex: 1; min-width: 0; }
+/* Three setup groups separated by 1px dividers. */
+.drawer .settings-group { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: -1px; }
+.drawer .settings-group:last-child { border-bottom: 0; }
   .drawer .check-row { flex: 0 0 auto; }
   .drawer .footnote { margin-top: 4px; font-size: 10px; }
   .drawer .settings-footer { padding: 12px; }

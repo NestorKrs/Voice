@@ -2,8 +2,8 @@ import { TextToggle } from './DisplayControls.jsx';
 
 export default function DownloadFormatCard({ downloadFormatInput, handleDownloadFormatChange }) {
   return (
-    <div className="library-row settings-row">
-      <div className="row-text"><span className="row-label">Download format</span></div>
+    <div className="settings-field-block">
+      <div className="settings-label"><span className="row-label">Download format</span></div>
       <div className="segmented-text-picker">
         <TextToggle
           onClick={() => handleDownloadFormatChange('wav')}

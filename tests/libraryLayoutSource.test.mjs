@@ -101,7 +101,7 @@ test('library rules add no colour literal', () => {
 });
 
 test('Settings has the Tag library rows after Projects and before the sticky footer', () => {
-  const cardAt = app.indexOf('Tag library</span>');
+  const cardAt = app.indexOf('className="settings-row tag-library-row"');
   const footerAt = app.indexOf('className="settings-footer"');
   const projectsEl = app.indexOf('<ProjectsCard');
   assert.ok(projectsEl > 0, 'ProjectsCard renders');
@@ -110,7 +110,7 @@ test('Settings has the Tag library rows after Projects and before the sticky foo
   const tagLibraryCard = app.slice(cardAt, footerAt);
   assert.ok(tagLibraryCard.includes('aria-label="Samples location"'), 'the input is labelled Samples location');
   assert.ok(!tagLibraryCard.includes('library-root-value'), 'the read-only root row is gone');
-  assert.equal((tagLibraryCard.match(/settings-row/g) || []).length, 2, 'input and buttons rows after the title');
+  assert.equal((tagLibraryCard.match(/settings-row/g) || []).length, 1, 'the Tag library field row uses one settings row');
   assert.ok(tagLibraryCard.includes('>Save</button>'), 'card has Save');
   assert.ok(tagLibraryCard.includes('>Reset</button>'), 'card has Reset');
   assert.ok(tagLibraryCard.includes('Already default'), 'Reset carries the exact disabled title');
