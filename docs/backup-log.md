@@ -2,7 +2,7 @@
 | 2026-12-27 | 0.2.375-beta | v0.2.375-beta | batch 20261227-4 tasks 1-3 fixes: auto-load retry, lane count/overflow, mixerPresent history args |
 # Backup log
 
-Counter: 2
+Counter: 3
 
 | 2026-12-27 | 0.2.380-beta | v0.2.380-beta | batch 20261227-1 tasks 2-3: Settings shell in the reader column and as a right-edge overlay, tabs and Tag-library rows, projects meta/trash, fixed footer, phone width; Escape capture listener; 1 new test file and retargeted assertions; npm test 2688/0, build clean |
 | 2026-12-28 | 0.2.381-beta | v0.2.381-beta | Mixer per-track Duck playback/export, restored video split ref, non-draggable Mixer grip, lane numbers hidden with numbered titles; 2703/0/11 |

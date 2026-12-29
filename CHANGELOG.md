@@ -1,3 +1,6 @@
+## 0.2.394-beta - 2026-12-29
+- Sentence marks for Blender: a new src/blender/sentenceMarks.js splits the WAV into sentences, finds real pauses and returns each start time with a short label, and the Blender push sends them as a marks query parameter so Blender can place clips at sentence starts
+
 ## 0.2.393-beta - 2026-12-29
 - Push all clips to Blender: a Push all button next to Download in the Clip editor head sends the selected clips in order to the local Blender bridge and stops at the first failure; the Blender bridge accepts extra query parameters
 
