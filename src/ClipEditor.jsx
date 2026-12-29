@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import PushButton from './blender/PushButton.jsx';
+import { pushAll } from './blender/pushAll.js';
 import { buildPeaks } from './waveformPeaks.js';
 import { createCuts, addMarker, moveMarker, nudgeMarker, deleteMarker, undo, redo, segments, formatTime, nearestMarkerIndex, msToSamples, neighborMarker } from './clipCuts.js';
 import ChunkStrip from './ChunkStrip.jsx';
@@ -87,6 +88,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
   const [dragIndex, setDragIndex] = useState(null);
   const [dropIndex, setDropIndex] = useState(null);
   const [exportMsg, setExportMsg] = useState('');
+  const [pushAllBusy, setPushAllBusy] = useState(false);
   const [selectedMarker, setSelectedMarker] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   fadesRef.current = fades;
@@ -1213,6 +1215,15 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
     }).then(exportFailed);
   };
 
+  const pushAllClips = async () => {
+    setPushAllBusy(true);
+    try {
+      await pushAll({ items: selectedClips, getClip: getClipWav, onLog });
+    } finally {
+      setPushAllBusy(false);
+    }
+  };
+
   const fadeRows = cuts && cuts.markers.length >= 1
     ? clipSegments.map((segment) => {
         const i = segment.index;
@@ -1264,6 +1275,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
       {headSlot ? createPortal(
         <div className="studio-head-group">
           <button type="button" className="head-btn" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'No clips selected' : undefined)} onClick={() => exportZip(selectedClips)}>Download</button>
+          <button type="button" className="head-btn" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0 || pushAllBusy} title={exportDisabledReason || (pushAllBusy ? 'Pushing to Blender' : (selectedClips.length === 0 ? 'No clips selected' : undefined))} onClick={pushAllClips}>Push all</button>
           <button type="button" className="head-btn" disabled={Boolean(srtDisabledReason)} title={srtDisabledReason || undefined} onClick={() => exportSrt(selectedClips)}>SRT</button>
         </div>, headSlot) : null}
       {exportMsg ? (

@@ -1,7 +1,7 @@
 export const BLENDER_URL = 'http://127.0.0.1:5181/v1/clip';
 
-export async function pushToBlender({ wav, name, text = '', fetchImpl = fetch }) {
-  const query = new URLSearchParams({ name, text, place: 'playhead' });
+export async function pushToBlender({ wav, name, text = '', extra = {}, fetchImpl = fetch }) {
+  const query = new URLSearchParams({ name, text, place: 'playhead', ...extra });
   let response;
   try {
     response = await fetchImpl(`${BLENDER_URL}?${query}`, {

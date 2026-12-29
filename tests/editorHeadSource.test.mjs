@@ -38,10 +38,11 @@ test('the clip editor and Mixer heads carry the edit-title and the library head 
   assert.ok(!clipHead.includes('text-panel-collapse') && !mixerHead.includes('text-panel-collapse'), 'no collapse square in the editor portals');
 });
 
-test('the editor heads hold only Download and SRT, and the tools live in the lane header', () => {
+test('the editor heads hold Download, Push all and SRT, and the tools live in the lane header', () => {
   const ceDownload = clipHead.indexOf('>Download</button>');
+  const cePush = clipHead.indexOf('>Push all</button>');
   const ceSrt = clipHead.indexOf('>SRT</button>');
-  assert.ok(ceDownload > -1 && ceSrt > ceDownload, 'clip editor head order: Download, SRT');
+  assert.ok(ceDownload > -1 && cePush > ceDownload && ceSrt > cePush, 'clip editor head order: Download, Push all, SRT');
   assert.ok(!clipHead.includes('icon-btn edit-tool'), 'clip editor head has no tools');
   const toolsAt = clipEditor.indexOf('aria-label="Loop clips"');
   assert.ok(toolsAt > -1, 'the four tools exist in the lane header');
@@ -78,6 +79,6 @@ test('the shared head button class, the edit title and the 32px dropdown rules e
     const rule = css.split('\n').find((l) => l.includes(group + ' {'));
     assert.ok(rule && rule.includes('gap: 8px'), group + ' must use an 8px gap');
   }
-  assert.equal((clipEditor.match(/className="head-btn"/g) || []).length, 2, 'clip editor has two head-btn buttons: Download and SRT');
+  assert.equal((clipEditor.match(/className="head-btn"/g) || []).length, 3, 'clip editor has three head-btn buttons: Download, Push all and SRT');
   assert.equal((mixerPanel.match(/className="head-btn"/g) || []).length, 3, 'Mixer has three head-btn buttons: Download, Push to Blender and SRT');
 });

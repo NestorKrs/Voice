@@ -1,3 +1,6 @@
+## 0.2.393-beta - 2026-12-29
+- Push all clips to Blender: a Push all button next to Download in the Clip editor head sends the selected clips in order to the local Blender bridge and stops at the first failure; the Blender bridge accepts extra query parameters
+
 ## 0.2.392-beta - 2026-12-29
 - Push the Mixer mix to Blender: a Push to Blender icon next to Download in the Mixer head sends the same rendered mix (voice, sound effects, music, fades, ducking, gains, active range) as a WAV named "mix", with no save dialog; the download and its export path are shared so the bytes match the Download output
 
