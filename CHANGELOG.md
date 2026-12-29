@@ -1,3 +1,6 @@
+## 0.2.388-beta - 2026-12-29
+- Settings panel: tabs are one 36px row of four equal columns, only the body scrolls, the footer stays pinned, controls are 36px tall, labels share one left edge, and Projects keeps a single divider
+
 ## 0.2.387-beta - 2026-12-28
 - Settings panel: flat layout, no title, fits all views
 

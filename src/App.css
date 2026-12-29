@@ -162,27 +162,38 @@
 .settings-btn.active { background: var(--accent-fill); border-color: var(--accent); color: var(--accent-strong); }
 /* Settings panel: flat layout. No border or background around a setting;
    inputs, buttons and segmented controls keep their own border. */
-.drawer .settings-tabs { flex: 1 1 0; margin: 14px 14px 0; width: 100%; }
+.drawer .settings-tabs { flex: 0 0 auto; margin: 0 16px; width: auto; }
 /* The four tabs share the full content width equally. */
-.drawer .settings-tabs button { width: auto; flex: 1; }
-.drawer .settings-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 24px; }
-.drawer .settings-tab-panel { display: flex; flex-direction: column; gap: 24px; }
+.drawer .settings-tabs button { width: auto; flex: none; }
+.drawer .settings-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 20px; }
+.drawer .settings-tab-panel { display: flex; flex-direction: column; gap: 20px; }
 .drawer .settings-tab-panel[hidden] { display: none; }
 /* A settings row: label left, control right. No box around the setting. */
 .drawer .settings-row { display: flex; align-items: center; gap: 8px; cursor: default; }
 /* Label shown above a full-width control (Highlight, Download format, Daily limit). */
-.drawer .settings-field-block { display: flex; flex-direction: column; gap: 6px; }
+.drawer .settings-field-block { display: flex; flex-direction: column; gap: 8px; }
+.drawer .settings-slider-setting { display: flex; flex-direction: column; gap: 8px; }
 .drawer .settings-label { font-size: 11px; color: var(--text); }
 /* Full-width slider below the label/value line (Font weight, Font leading). */
 .drawer .settings-slider-setting > .pill-slider { width: 100%; margin: 0; }
-/* Tag library / API key rows: label left, field flex, buttons right. */
-.drawer .api-key-row, .drawer .tag-library-row { align-items: center; gap: 8px; }
-.drawer .api-key-row .api-key-input, .drawer .tag-library-row .api-key-input { flex: 1; min-width: 0; }
+/* A stacked setting: label, full-width control, and the small note under it. */
+.drawer .settings-stack { display: flex; flex-direction: column; gap: 8px; }
+.drawer .settings-audio-field { display: flex; flex-direction: column; gap: 8px; }
+.drawer .settings-buttons-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.drawer .settings-buttons-row button { width: 100%; min-width: 0; height: 36px; }
+.drawer .api-key-input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px; }
+.drawer .settings-text-input { width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px; }
+/* The tag library field is a column: label, full-width input, Save/Reset. */
+.drawer .settings-row.tag-library-row { flex-direction: column; align-items: stretch; gap: 8px; }
+.drawer .row-label { font-size: 11px; color: var(--text); }
+.drawer .settings-row .row-text { margin-right: auto; min-width: 0; }
+.drawer .settings-row .slider-bubble { flex: none; min-width: 40px; text-align: right; font-family: var(--font-mono); font-size: 12px; line-height: 14px; font-variant-numeric: tabular-nums; color: var(--text-dim, #a0a5ac); white-space: nowrap; }
 /* Three setup groups separated by 1px dividers. */
-.drawer .settings-group { border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: -1px; }
+.drawer .settings-group { display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: -1px; }
 .drawer .settings-group:last-child { border-bottom: 0; }
-.drawer .settings-tab-panel .footnote { font-size: 10px; margin-top: 4px; color: var(--text-dim); }
-.drawer .settings-footer { flex: 0 0 auto; position: static; margin: 0; padding: 0 20px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.drawer .settings-note { font-size: 10px; color: var(--text-dim); margin: 0; }
+.drawer .settings-footer { flex: 0 0 auto; position: static; margin: 0; padding: 0 16px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+.drawer .settings-footer button { height: 36px; }
 .drawer .footer-save { width: 100%; }
 .drawer .btn-primary { color: #0b0d0f; background: var(--accent); border-color: var(--accent); }
 .drawer .btn-primary:hover:not(:disabled) { background: var(--accent-strong); }
@@ -191,17 +202,19 @@
 .drawer .btn-danger:hover:not(:disabled) { border-color: var(--danger); }
 .drawer .pill-slider { flex: 1; min-width: 144px; }
 .drawer .check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); flex: none; }
-.drawer .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex: none; margin: 0; }
+.drawer .switch { position: relative; display: inline-block; width: 40px; height: 36px; flex: none; margin: 0; }
 .drawer .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .drawer .slider { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: background var(--ease); }
+.drawer .switch .slider { top: 7px; bottom: 7px; }
 .drawer .slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: var(--accent); border-radius: 50%; transition: transform var(--ease); }
 .drawer .switch input:checked + .slider { background: var(--accent); }
 .drawer .switch input:checked + .slider::before { transform: translateX(18px); background: var(--bg); }
 .drawer .weight-label { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; flex: none; color: var(--accent); }
 
 .drawer .project-list { display: flex; flex-direction: column; gap: 0; }
-.drawer .project-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.drawer .project-row:last-child { border-bottom: 0; }
+.drawer .project-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; }
+.drawer .project-row .library-row-button { height: 36px; }
+.drawer .project-row .project-forget { width: 36px; height: 36px; min-width: 36px; }
 .drawer .project-title { display: block; font-weight: 600; color: var(--accent); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .drawer .project-meta { font-size: 12px; color: var(--text-dim); overflow-wrap: anywhere; min-width: 0; }
 .drawer .project-reason { font-size: 11px; color: var(--danger); }
@@ -213,11 +226,13 @@
 .drawer .project-forget:hover:not(:disabled) { border-color: var(--danger); }
 .drawer .project-confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .drawer .project-confirm .helper { flex: 1 1 100%; }
-.drawer .project-foot { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
-.drawer .project-foot .footnote.project-cache-line { border-top: 1px solid var(--line); padding-top: 8px; }
-.drawer .project-foot .footnote.projects-note { border-top: 1px solid var(--line); padding-top: 8px; }
+.drawer .project-foot { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.drawer .project-foot .footnote { font-size: 10px; color: var(--text-dim); margin-top: 0; }
 .drawer .project-foot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .drawer .project-foot-row button { width: auto; min-width: 0; min-height: 32px; padding: 8px 12px; }
+.drawer .project-foot-row > button { height: 36px; }
+.drawer .settings-tab-panel .project-btn { height: 36px; }
+.drawer .settings-tab-panel > .project-btn:first-child { width: 100%; }
 /* Number inputs: no stepper arrows */
 input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 input[type="number"]::-webkit-inner-spin-button,
@@ -230,6 +245,8 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .drawer .segmented-text-button {
   flex: 1;
   min-width: 0;
+  height: 36px;
+  box-sizing: border-box;
   padding: 8px 4px;
   display: inline-flex;
   align-items: center;
@@ -256,10 +273,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
   color: var(--accent-strong);
 }
 
-/* Short input - matches Clear key button width */
-.drawer .short-input { width: 144px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font: inherit; font-family: var(--font-mono); font-size: 12px; color: inherit; }
-.drawer .tiny-input { width: 96px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font: inherit; font-family: var(--font-mono); font-size: 12px; color: inherit; text-align: right; }
-.drawer .short-input:disabled { opacity: 0.5; cursor: not-allowed; }
+.drawer .tiny-input { width: 96px; flex: none; box-sizing: border-box; height: 36px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 0 12px; font: inherit; font-family: var(--font-mono); font-size: 12px; color: inherit; text-align: right; }
 
 .grip { flex: none; width: 24px; height: 24px; cursor: grab; color: var(--accent-text); opacity: 0.35; background-color: #171a1d; background-image: radial-gradient(circle, currentColor 2px, transparent 2.5px); background-size: 100% 100%; background-position: center; background-repeat: no-repeat; border: 1px solid var(--accent); border-radius: 4px; transition: opacity var(--ease), color var(--ease); }
 .grip:hover, .grip:focus-visible { opacity: 1; color: var(--accent); }
@@ -808,6 +822,34 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .library-toolbar-row1 .library-tabs { flex: 0 0 auto; }
 .slash-tabs.library-tabs { flex-wrap: nowrap; padding: 3px; gap: 2px; min-width: 0; }
 .slash-tabs.library-tabs button { padding: 4px 7px; font-size: 11px; min-width: 0; }
+/* Settings tabs: one slim 36px row, four equal columns, never tall and never scrolling. */
+.drawer .settings-tabs[role=tablist] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 36px;
+  padding: 0;
+  gap: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.drawer .settings-tabs[role=tablist] button {
+  height: 36px;
+  min-height: 0;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+.drawer .settings-tabs[role=tablist] button.active {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  background: var(--accent-fill);
+}
+.drawer, .drawer input, .drawer button, .drawer select { box-sizing: border-box; }
 /* Row C: the search input, the find input look at full width. */
 .library-search { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-family: var(--font-mono); font-size: 12px; color: inherit; }
 .find-input { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; font-family: var(--font-mono); font-size: 12px; color: inherit; }

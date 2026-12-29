@@ -2893,16 +2893,18 @@ export default function App() {
                               1000
                             </TextToggle>
                           </div>
-                          <div className="footnote">1000 needs $10 of lifetime credit purchases on OpenRouter. The app cannot check this.</div>
+                          <div className="settings-note">1000 needs $10 of lifetime credit purchases on OpenRouter. The app cannot check this.</div>
                         </div>
                         <div className="settings-group">
                           <div className="settings-row tag-library-row">
-                            <div className="row-text"><span className="row-label">Tag library</span></div>
-                            <input className="short-input api-key-input" type="text" value={libraryRootInput} onChange={(e) => setLibraryRootInput(e.target.value)} placeholder={'Default: ' + defaultLibraryRoot} aria-label="Samples location" />
-                            <button className="btn-secondary" onClick={handleLibraryRootSave}>Save</button>
-                            <button className="btn-secondary" disabled={!libraryRootOverride} title={!libraryRootOverride ? 'Already default' : undefined} onClick={handleLibraryRootReset}>Reset</button>
+                            <div className="settings-label"><span className="row-label">Tag library</span></div>
+                            <input className="settings-text-input" type="text" value={libraryRootInput} onChange={(e) => setLibraryRootInput(e.target.value)} placeholder={'Default: ' + defaultLibraryRoot} aria-label="Samples location" />
+                            <div className="settings-buttons-row">
+                              <button className="btn-secondary" onClick={handleLibraryRootSave}>Save</button>
+                              <button className="btn-secondary" disabled={!libraryRootOverride} title={!libraryRootOverride ? 'Already default' : undefined} onClick={handleLibraryRootReset}>Reset</button>
+                            </div>
+                            {libraryRootError ? <div className="err">{libraryRootError}</div> : null}
                           </div>
-                          {libraryRootError ? <div className="err">{libraryRootError}</div> : null}
                         </div>
                       </div>
                     </div>

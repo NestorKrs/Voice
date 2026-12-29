@@ -11,13 +11,12 @@ export function FontWeightControl({ label, initial, onCommit }) {
     <div className="settings-slider-setting">
       <div className="settings-row">
         <div className="row-text"><span className="row-label">{label}</span></div>
-        <div className="row-value">{value}</div>
+        <span className="slider-bubble">{value}</span>
       </div>
       <div className="pill-slider font-weight-slider" style={{ '--val': (value - 100) / 700 }}>
         <input className="weight-slider" type="range" min="100" max="800" step="100" value={value} aria-label={label}
           onChange={(e) => setValue(Number(e.target.value))}
           onPointerUp={commit} onKeyUp={commit} />
-        <span className="slider-bubble">{value}</span>
       </div>
     </div>
   );
@@ -34,13 +33,12 @@ export function LeadingControl({ label, initial, onCommit }) {
     <div className="settings-slider-setting">
       <div className="settings-row">
         <div className="row-text"><span className="row-label">{label}</span></div>
-        <div className="row-value">{value.toFixed(1)}</div>
+        <span className="slider-bubble">{value.toFixed(1)}</span>
       </div>
       <div className="pill-slider font-leading-slider" style={{ '--val': (value - 1) / 1.5 }}>
         <input className="leading-slider" type="range" min="1" max="2.5" step="0.1" value={value} aria-label={label}
           onChange={(e) => setValue(Number(e.target.value))}
           onPointerUp={commit} onKeyUp={commit} />
-        <span className="slider-bubble">{value.toFixed(1)}</span>
       </div>
     </div>
   );
