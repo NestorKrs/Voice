@@ -1,6 +1,6 @@
 # Handoff
 
-Date: 2026-12-29 | Version: 0.2.391-beta | Backup counter: 3
+Date: 2026-12-29 | Version: 0.2.392-beta | Backup counter: 1
 
 ## What was done
 - Settings panel redesign: flat layout with no row boxes or nested boxes around a setting; the "SETTINGS" title removed so the tab row is first; the four tabs share the content width equally.
@@ -13,19 +13,21 @@ Date: 2026-12-29 | Version: 0.2.391-beta | Backup counter: 3
 - Faults fixed: nothing in Settings passes the panel content width; the panel no longer covers the right end of the bottom bar.
 - Push current part to Blender: the Download menu gained a fourth item that sends the ready chunk's cached audio (pauses included) as WAV to the local Blender bridge, named from the chunk text, with the exact Current part disabled title/reason strings (0.2.389/0.2.390).
 - Push to Blender on each Clip editor clip (0.2.391): a push icon after each per-clip Download sends that clip's faded audio as WAV to the local Blender bridge, named from the clip name, with the same disabled rule and title as Download; the clip row grid gains its 28px column and four source-scan grid assertions were retargeted.
+- Push the Mixer mix to Blender (0.2.392): a Push to Blender icon sits next to Download in the Mixer head and sends the same rendered mix as a WAV named "mix", with no save dialog; the download and the push share one render helper, so voice, sound effects, music, fades, ducking, gains and the active range produce identical bytes, and the download keeps its own format (wav or mp3) and filename.
 
 ## Change summary
-- Version: 0.2.390-beta -> 0.2.391-beta (one PATCH bump, a new row control and grid column).
-- Files: src/blender/PushButton.jsx (new), src/ClipEditor.jsx, src/App.jsx, src/App.css, tests/clipEditorSource.test.mjs, tests/clipListSlideSource.test.mjs, tests/clipRowLookSource.test.mjs, tests/narrowClipListSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/clip-editor-handoff.md.
+- Version: 0.2.391-beta -> 0.2.392-beta (one PATCH bump, a Mixer head button and the shared export helper).
+- Files: src/MixerPanel.jsx, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md.
 
 ## Verified here
-- Build: vite build clean, 157 modules, 532ms (0.2.391 build).
-- Full npm test: 2705 pass, 0 fail, 11 suites (exit 0, 25.4s), re-run 2026-12-29 for this refresh.
-- Browser: Chromium at 1920x1080, 1600x900 and 1366x768; the clip row is 44px high, the new Push to Blender button is enabled, sits after Download and before the Mixer push, 40px from each, with the title Push to Blender; the row grid has 11 tracks.
-- Wiring proof: PushButton is imported and rendered in ClipEditor.jsx; getClipWav is defined and used by the button; App.jsx passes onLog={logEvent}.
+- Build: vite build clean, 157 modules (0.2.392 build).
+- Focused source test tests/mixerExportSource.test.mjs: 6 pass, 0 fail.
+- Full npm test: 2705 pass, 0 fail, 11 suites (single final run after bookkeeping and the four source-scan retargets).
+- Wiring proof: PushButton is imported and rendered in MixerPanel.jsx next to Download; getMixWav is defined and passed as getClip; renderMixAudio and mixVideoInput are each defined and used by both onDownloadMix and getMixWav; App.jsx passes onLog={logEvent} to MixerPanel, so the push writes to the status bar log.
 
 ## What the owner must test live
-- The owner's live app on the P75 at 1920x1080 and 390x844: click Push with a local Blender listening on 127.0.0.1:5181 and check the status bar log "Sent to Blender" and the Blender side.
+- The owner's live app on the P75 at 1920x1080 and 390x844: click Push to Blender in the Mixer head with a local Blender listening on 127.0.0.1:5181 and check the status bar log "Sent to Blender" and the Blender side; check the disabled state and title with no voice loaded and while a download is running.
+- The Download button must still produce the same file as before (same name, format and bytes) and the new button must produce the same WAV with the "mix" name.
 - Real speech or audio: the browser run mocked the OpenRouter speech route with a generated WAV.
 
 ## Known bugs
@@ -35,7 +37,7 @@ Date: 2026-12-29 | Version: 0.2.391-beta | Backup counter: 3
 - None.
 
 ## Next steps in order
-- Owner reviews the live app, tests the per-clip push with Blender running, then commits this handoff refresh with a separate docs git add (vship does not stage docs).
+- Owner reviews the live app, tests the Mixer push with Blender running, then commits this handoff refresh with a separate docs git add (vship does not stage docs).
 
 ## Files not yet committed
 - docs/handoff.md (this refresh). The EOD check after commit cdcf669 reported no leftovers, so the 0.2.391 code and the other docs are committed.
