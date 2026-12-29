@@ -11,7 +11,7 @@ test('the 700px clip-list rule shrinks the name column first and hides the times
   assert.equal((css.match(/@container \(max-width: 700px\)/g) || []).length, 1, 'the rule appears once');
   const rule = css.slice(start);
   assert.ok(rule.includes('minmax(120px,'), 'the name column minimum is 120px');
-  assert.ok(rule.includes('.clip-row > span:nth-child(7) { display: none; }'), 'the times column is hidden');
+  assert.ok(rule.includes('.clip-row > span:nth-child(8) { display: none; }'), 'the times column is hidden');
   assert.ok(rule.includes('--clip-actions-w'), 'the Select all row shares the delete column variable');
   assert.ok(css.includes('.clip-list { display: flex;') && css.slice(css.indexOf('.clip-list { display: flex'), css.indexOf('}', css.indexOf('.clip-list { display: flex'))).includes('container-type: inline-size'), 'the list is the query container');
 });

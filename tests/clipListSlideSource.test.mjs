@@ -17,10 +17,10 @@ const rule = (selector) => {
 test('the clip row gives the name a 40% column clamped to 180-420px and a free track before the right group', () => {
   const row = rule('.clip-row');
   assert.ok(
-    row.includes('grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w)'),
+    row.includes('grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 505.188px))) minmax(0, 1fr) 28px 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w)'),
     'the row columns are grip, play, 40% name (180-420), free, download, push, times, 76px duration, select, shared actions width'
   );
-  assert.ok(row.includes('minmax(180px, min(420px, 40%, calc(100% - 465.188px)))'), 'the name column is 40% with a 180px floor and a 420px ceiling');
+  assert.ok(row.includes('minmax(180px, min(420px, 40%, calc(100% - 505.188px)))'), 'the name column is 40% with a 180px floor and a 420px ceiling');
   assert.equal((row.match(/minmax\(180px, min\(420px, 40%/g) || []).length, 1, 'exactly one name column');
   assert.ok(row.includes('minmax(0, 1fr) 28px 28px'), 'an empty free track sits between the name and the right group');
 });

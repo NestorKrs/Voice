@@ -1,3 +1,6 @@
+## 0.2.391-beta - 2026-12-29
+- Push to Blender on every Clip editor clip: a push icon after each per-clip Download sends that clip's faded audio as WAV to the local Blender bridge, named from the clip name; the row grid gains its 28px column and the old source-scan grid assertions were retargeted
+
 ## 0.2.390-beta - 2026-12-29
 - Review fix: the Push current part to Blender item now uses the exact Current part title/reason strings; docs/handoff.md reverted to its pre-review state
 

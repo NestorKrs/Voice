@@ -653,7 +653,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-transport .icon-btn.active { background: var(--accent-fill); border-color: var(--accent); color: var(--accent-strong); box-shadow: 0 0 0 1px var(--accent); }
 .clip-wave.marker-drag { cursor: ew-resize; }
 .clip-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 72px; overflow-y: auto; padding-right: var(--clip-list-pad); scrollbar-gutter: stable; font-family: var(--font-mono); font-size: 11px; color: var(--muted); container-type: inline-size; }
-.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w); align-items: center; gap: 12px; height: 44px; width: calc(100% - 0.2px); margin-right: 0; padding: 0 8px; background: transparent; border: 0; border-bottom: 1px solid var(--line, #262b32); border-radius: 0; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 505.188px))) minmax(0, 1fr) 28px 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w); align-items: center; gap: 12px; height: 44px; width: calc(100% - 0.2px); margin-right: 0; padding: 0 8px; background: transparent; border: 0; border-bottom: 1px solid var(--line, #262b32); border-radius: 0; cursor: pointer; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 .clip-row.selected { background: color-mix(in srgb, var(--accent, #4fa9a2) 8%, transparent); box-shadow: inset 2px 0 0 var(--accent, #4fa9a2); }
 .clip-row.playing { background: color-mix(in srgb, var(--accent, #4fa9a2) 8%, transparent); box-shadow: inset 2px 0 0 var(--accent, #4fa9a2); }
 .clip-row.playing .clip-name { color: var(--accent-strong, #6bd1c8); }
@@ -684,8 +684,8 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-scope-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--line, #262b32); background: var(--bg-panel, #15181c); }
 .clip-scope-row .chunk-strip { flex: 1 1 auto; min-width: 0; width: auto; flex-wrap: nowrap; overflow-x: auto; }
 @container (max-width: 700px) {
-  .clip-row { grid-template-columns: auto auto minmax(120px, min(320px, 40%, calc(100% - 248px))) minmax(0, 1fr) 28px 28px var(--clip-dot-col) var(--clip-actions-w); }
-  .clip-row > span:nth-child(7) { display: none; }
+  .clip-row { grid-template-columns: auto auto minmax(120px, min(320px, 40%, calc(100% - 288px))) minmax(0, 1fr) 28px 28px 28px var(--clip-dot-col) var(--clip-actions-w); }
+  .clip-row > span:nth-child(8) { display: none; }
   .clip-row > .clip-duration { display: none; }
 }
 .clip-select-count { min-width: 88px; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }

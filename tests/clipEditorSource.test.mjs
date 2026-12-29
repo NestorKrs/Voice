@@ -383,7 +383,7 @@ test('the clip row puts download after the name, ends with the select dot and us
   assert.ok(!css.includes('.clip-row.reordering, .clip-row.drop-target:not(.selected) { background: var(--accent);'), 'the solid accent fill is gone');
   assert.ok(!css.includes('.clip-row.reordering { background: var(--accent-fill);'), 'the old faded-teal rule is gone');
   assert.ok(!css.includes('inset 0 2px 0 var(--accent)'), 'the teal drop line is gone');
-  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w);'), 'the name column is 40% capped by the available width and the download icon is a fixed column');
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 505.188px))) minmax(0, 1fr) 28px 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w);'), 'the name column is 40% capped by the available width and the download icon is a fixed column');
 });
 
 test('clip editor wires per-clip fade handles and exports their fades', () => {
@@ -487,7 +487,7 @@ test('the clip list reserves the scrollbar and the select-all row leaves an 8px 
 
 test('Selected n/N sits before the Select all button', () => {
   assert.ok(css.includes('.clip-select-all { display: flex; align-items: center; gap: 8px;'), 'the counter, label and button share one row with an 8px gap');
-  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 465.188px))) minmax(0, 1fr) 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w);'), 'the dot column still sits before the shared actions width, the name is 40% clamped and the duration is 76px');
+  assert.ok(css.includes('.clip-row { display: grid; grid-template-columns: auto auto minmax(180px, min(420px, 40%, calc(100% - 505.188px))) minmax(0, 1fr) 28px 28px 28px 22ch 76px var(--clip-dot-col) var(--clip-actions-w);'), 'the dot column still sits before the shared actions width, the name is 40% clamped and the duration is 76px');
   assert.ok(css.includes('.clip-select { width: var(--clip-dot-col); height: var(--clip-dot-col); min-width: var(--clip-dot-col);'));
   assert.ok(css.includes('.clip-editor { --clip-dot-col: 16px; --clip-list-pad: 12px;'));
   const all = source.indexOf('className="clip-select-all"');

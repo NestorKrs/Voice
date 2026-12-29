@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import PushButton from './blender/PushButton.jsx';
 import { buildPeaks } from './waveformPeaks.js';
 import { createCuts, addMarker, moveMarker, nudgeMarker, deleteMarker, undo, redo, segments, formatTime, nearestMarkerIndex, msToSamples, neighborMarker } from './clipCuts.js';
 import ChunkStrip from './ChunkStrip.jsx';
@@ -27,7 +28,7 @@ import { EDITOR_COLORS } from './editorColors.js';
 const SHORT_CLIP_MS = 100;
 const POSITION_COMMIT_MS = 250;
 
-export default function ClipEditor({ audio, loading, error, scopeValue, scopeParts = [], onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, onVolumeChange = null, transportRef = null, onTransportState = null, onPushClip = null, partTotal = null }) {
+export default function ClipEditor({ audio, loading, error, scopeValue, scopeParts = [], onScopeChange, chunkTexts = [], audioKey = null, clipExportDeps, onClipView = null, headSlot = null, speed = 1, volume = 1, onVolumeChange = null, transportRef = null, onTransportState = null, onPushClip = null, onLog = () => {}, partTotal = null }) {
   const rootRef = useRef(null);
   const listRef = useRef(null);
   const reorderRef = useRef(null);
@@ -1175,6 +1176,14 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
     }).then(exportFailed);
   };
 
+  const getClipWav = async (index) => {
+    const all = exportArgs();
+    const name = clipFileNames(namesRef.current, all.segments.length, all.format, clipTextList)[index].replace(/\.[^.]+$/, '');
+    const { files } = await buildClipFiles({ ...all, format: 'wav', only: [index] });
+    if (files.length === 0) throw new Error('This clip has no audio.');
+    return { wav: files[0].bytes, name };
+  };
+
   const pushClip = (segment) => {
     if (!audio || !audio.samples || audio.samples.length === 0) return;
     const fade = fades[segment.index] || { inN: 0, outN: 0 };
@@ -1445,6 +1454,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
                     disabled={Boolean(exportDisabledReason)}
                     onClick={(e) => { e.stopPropagation(); downloadClip(segment.index); }}
                   ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg></button>
+                  <PushButton className="icon-btn" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason} getClip={() => getClipWav(segment.index)} onLog={onLog} />
                   <button
                     type="button"
                     className="icon-btn clip-push-btn"
