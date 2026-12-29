@@ -1,3 +1,9 @@
+## 0.2.390-beta - 2026-12-29
+- Review fix: the Push current part to Blender item now uses the exact Current part title/reason strings; docs/handoff.md reverted to its pre-review state
+
+## 0.2.389-beta - 2026-12-29
+- Push current part to Blender: the Download menu gained a "Push current part to Blender" item that sends the ready chunk's cached audio (pauses included) as WAV to the local Blender bridge, named from the chunk text
+
 ## 0.2.388-beta - 2026-12-29
 - Settings panel: tabs are one 36px row of four equal columns, only the body scrolls, the footer stays pinned, controls are 36px tall, labels share one left edge, and Projects keeps a single divider
 

@@ -37,6 +37,11 @@ A personal, single-user, browser-only text-to-speech reader. The owner pastes ve
 
 Two-space indentation. React components PascalCase, functions and hooks camelCase. Keep network, audio and UI in separate modules. Keep typing state local and debounced so pasting 150,000 characters stays smooth.
 
+## New features go in their own module
+- Each new feature gets its own folder src/<feature>/. Logic in .js files, UI in its own .jsx, styles in its own .css.
+- Big files (App.jsx, MixerPanel.jsx, ClipEditor.jsx) only get the import, the one element and a small function that hands over data. At most 30 added lines per big file.
+- If it needs more, stop and tell the owner.
+
 ## Testing
 
 Tests are named `*.test.mjs` and run with `node --test tests/*.test.mjs`. Add focused tests for behavior and for failures, with mocked HTTP. Never say something works unless you ran a check and pasted its output. Mocks do not prove the live API works: list what the owner must test live.

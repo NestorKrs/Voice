@@ -16,6 +16,7 @@ import { createScheduler } from './scheduler.js';
 import { resumeDecision } from './resumePlan.js';
 import { stripWithMap, stripDirectives } from './directives.js';
 import { createServices } from './wiring.js';
+import { sendToBlender } from './blender/send.js';
 import { createPlayerEngine } from './playerEngine.js';
 import { createProgressStore } from './progressStore.js';
 import { newlyReady, readyFlags, playheadToSend } from './followPlayback.js';
@@ -1654,6 +1655,15 @@ export default function App() {
     }
   };
 
+  const getChunkWav = async (index) => {
+    if (!services) throw new Error('No audio service is available.');
+    const key = await services.makeKey({ text: chunks[index], voice: settings.voice, provider });
+    const bytes = await services.cache.get(key);
+    if (!bytes) throw new Error(`Chunk ${index + 1} is not ready yet: no audio in the cache.`);
+    const { bytes: wav } = await convertChunk(bytes, 'wav', convertDeps);
+    return { wav, text: chunks[index] };
+  };
+
   // The strip's click and transport handlers call the latest closures through a
   // ref, so the wrappers stay stable across renders.
   const chunkActionsRef = useRef(null);
@@ -2351,6 +2361,13 @@ export default function App() {
       onClick: () => handleDownloadJoined(),
       disabled: zipRunning || joinedRunning || !allChunksReady,
       title: zipRunning || joinedRunning ? 'A download is being prepared.' : allChunksReady ? 'Download the whole text as one joined audio file.' : notReadyTitle,
+    },
+    {
+      key: 'push',
+      label: 'Push current part to Blender',
+      onClick: () => sendToBlender({ getClip: () => getChunkWav(currentPartIndex), onLog: logEvent }),
+      disabled: !hasCurrentPart || currentPartStatus !== 'ready',
+      title: !hasCurrentPart ? 'No part to download yet.' : currentPartStatus === 'ready' ? 'Download this chunk' : `Chunk ${currentPartIndex + 1} is not ready yet: no audio in the cache.`,
     },
   ];
 
