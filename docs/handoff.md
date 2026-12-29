@@ -1,6 +1,6 @@
 # Handoff
 
-Date: 2026-12-28 | Version: 0.2.387-beta | Backup counter: 2
+Date: 2026-12-29 | Version: 0.2.391-beta | Backup counter: 3
 
 ## What was done
 - Settings panel redesign: flat layout with no row boxes or nested boxes around a setting; the "SETTINGS" title removed so the tab row is first; the four tabs share the content width equally.
@@ -11,19 +11,22 @@ Date: 2026-12-28 | Version: 0.2.387-beta | Backup counter: 2
 - Save settings stays the only solid teal button, shown on Audio and Setup only, with the same side padding as the content.
 - Layout fits all views (Reader, Clip editor, Mixer); the drawer ends above the bottom player bar and above the Mixer audio-library bar; Tag library and Models unchanged; works at 1920x1080 and 390x844 with the gear reachable.
 - Faults fixed: nothing in Settings passes the panel content width; the panel no longer covers the right end of the bottom bar.
+- Push current part to Blender: the Download menu gained a fourth item that sends the ready chunk's cached audio (pauses included) as WAV to the local Blender bridge, named from the chunk text, with the exact Current part disabled title/reason strings (0.2.389/0.2.390).
+- Push to Blender on each Clip editor clip (0.2.391): a push icon after each per-clip Download sends that clip's faded audio as WAV to the local Blender bridge, named from the clip name, with the same disabled rule and title as Download; the clip row grid gains its 28px column and four source-scan grid assertions were retargeted.
 
 ## Change summary
-- Version: 0.2.386-beta -> 0.2.387-beta (one PATCH bump, UI change).
-- Files: src/App.jsx (settings drawer flat layout), src/App.css (flat settings styles), src/ProjectsCard.jsx (flat project list, full-width New project button), src/DisplayControls.jsx (label/value row + full-width slider), src/ChunkSizeCard.jsx (label + small number field), src/DownloadFormatCard.jsx (label above full-width control), src/ApiKeyCard.jsx (label, field, Save/Clear side by side), tests/settingsPanelContent.test.mjs, tests/projectsUiSource.test.mjs, tests/libraryLayoutSource.test.mjs, tests/refactorMoves.test.mjs, tests/clipEditorSource.test.mjs, tests/mixerVideoDockSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/refactor-handoff.md.
+- Version: 0.2.390-beta -> 0.2.391-beta (one PATCH bump, a new row control and grid column).
+- Files: src/blender/PushButton.jsx (new), src/ClipEditor.jsx, src/App.jsx, src/App.css, tests/clipEditorSource.test.mjs, tests/clipListSlideSource.test.mjs, tests/clipRowLookSource.test.mjs, tests/narrowClipListSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/clip-editor-handoff.md.
 
 ## Verified here
-- Build: not run in the sandbox (vite build restricted to the owner's machine).
-- Full npm test: 2703 pass, 0 fail, 11 suites (exit 0).
-- Browser: NOT RUN (no browser available in the sandbox).
+- Build: vite build clean, 157 modules, 532ms.
+- Full npm test: 2705 pass, 0 fail, 11 suites (exit 0).
+- Browser: Chromium at 1920x1080, 1600x900 and 1366x768; the clip row is 44px high, the new Push to Blender button is enabled, sits after Download and before the Mixer push, 40px from each, with the title Push to Blender; the row grid has 11 tracks.
+- Wiring proof: PushButton is imported and rendered in ClipEditor.jsx; getClipWav is defined and used by the button; App.jsx passes onLog={logEvent}.
 
 ## Not verified here
-- The owner's live app on the P75 at 1920x1080 and 390x844: open Settings in Reader, Clip editor and Mixer; screenshot all four tabs in all three views; confirm (a) no element's right edge passes the content width, (b) Settings bottom edge <= top edge of the bar below, (c) no "SETTINGS" title visible, (d) gear opens/closes and Escape closes.
-- Real speech or audio.
+- The owner's live app on the P75 at 1920x1080 and 390x844: click Push with a local Blender listening on 127.0.0.1:5181 and check the status bar log "Sent to Blender" and the Blender side.
+- Real speech or audio: the browser run mocked the OpenRouter speech route with a generated WAV.
 
 ## Known bugs
 - None new.
@@ -32,7 +35,7 @@ Date: 2026-12-28 | Version: 0.2.387-beta | Backup counter: 2
 - None.
 
 ## Next steps in order
-- Owner reviews the live app at both viewports and all three views, then commits with vship "Settings panel: flat layout, no title, fits all views".
+- Owner reviews the live app, tests the per-clip push with Blender running, then commits with vship "Push to Blender on each clip editor clip".
 
 ## Files not yet committed
-- src/App.jsx, src/App.css, src/ProjectsCard.jsx, src/DisplayControls.jsx, src/ChunkSizeCard.jsx, src/DownloadFormatCard.jsx, src/ApiKeyCard.jsx, tests/settingsPanelContent.test.mjs, tests/projectsUiSource.test.mjs, tests/libraryLayoutSource.test.mjs, tests/refactorMoves.test.mjs, tests/clipEditorSource.test.mjs, tests/mixerVideoDockSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/refactor-handoff.md
+- src/blender/PushButton.jsx, src/ClipEditor.jsx, src/App.jsx, src/App.css, tests/clipEditorSource.test.mjs, tests/clipListSlideSource.test.mjs, tests/clipRowLookSource.test.mjs, tests/narrowClipListSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/clip-editor-handoff.md
