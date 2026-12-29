@@ -14,7 +14,7 @@ const handler = () => {
 test('the save dialog still opens before the first await in the makeBytes callback', () => {
   const body = handler();
   assert.ok(body.indexOf('saveFile(') < body.indexOf('await '), 'saveFile must come before the first await');
-  assert.ok(body.indexOf('ensureDuckEnv()') < body.indexOf('renderMix('));
+  assert.ok(body.indexOf('ensureDuckEnv()') < body.indexOf('renderMixAudio('));
 });
 
 test('renderMix receives the engine items and tracks built from the committed clips', () => {

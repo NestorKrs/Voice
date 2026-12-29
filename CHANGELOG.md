@@ -1,3 +1,6 @@
+## 0.2.392-beta - 2026-12-29
+- Push the Mixer mix to Blender: a Push to Blender icon next to Download in the Mixer head sends the same rendered mix (voice, sound effects, music, fades, ducking, gains, active range) as a WAV named "mix", with no save dialog; the download and its export path are shared so the bytes match the Download output
+
 ## 0.2.391-beta - 2026-12-29
 - Push to Blender on every Clip editor clip: a push icon after each per-clip Download sends that clip's faded audio as WAV to the local Blender bridge, named from the clip name; the row grid gains its 28px column and the old source-scan grid assertions were retargeted
 

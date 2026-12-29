@@ -118,8 +118,9 @@ test('the playhead is one layer covering the timeline rows', () => {
 
 test('download slices only when a range is set, suffix in name, save before first await, old titles kept', () => {
   const dl = body('const onDownloadMix', 'setExporting(true);');
-  assert.ok(dl.includes('if (activeRange)'), 'slice conditional on range');
-  assert.ok(dl.includes('sliceRange(rendered.left, rendered.right, rendered.rate, activeRange)'), 'slices rendered arrays');
+  assert.ok(panel.includes('if (activeRange)'), 'the shared render slices only when a range is set');
+  assert.ok(dl.includes('range: activeRange'), 'the download passes its range to the shared render');
+  assert.ok(panel.includes('sliceRange(rendered.left, rendered.right, rendered.rate, activeRange)'), 'the shared render slices the rendered arrays');
   assert.ok(dl.includes('rangeSuffix(activeRange)'), 'suffix in file name');
   assert.ok(dl.includes("'-mix' + rangeSuffix"), 'base name plus -mix plus suffix');
   assert.ok(panel.includes("' (range)'"), 'success log range marker');

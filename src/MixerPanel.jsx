@@ -22,6 +22,7 @@ import { mixSeconds, clipEndSec } from './mixTimeline.js';
 import { MAX_TOTAL_SECONDS, addClip, updateClip, removeClips, moveClips, duplicateClips, validatePlacement, pruneSources } from './mixClips.js';
 import { edgeCropMove } from './mixEdgeCrop.js';
 import { encodeWav } from './chunkDownload.js';
+import PushButton from './blender/PushButton.jsx';
 import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
 import { uniqueNames } from './clipSlices.js';
 import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix } from './mixRange.js';
@@ -967,6 +968,20 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     ? 'No voice audio to mix.'
     : (exporting ? 'Mixing...' : '');
 
+  const mixVideoInput = () => {
+    const channels = getVideoMixAudio();
+    const audio = videoAudioRef.current;
+    return channels && audio ? { channels, offsetSec: videoOffset, loop: videoLoop, seconds: audio.seconds, gain: videoMuted ? 0 : Math.min(1.5, videoVolume) } : undefined;
+  };
+  const renderMixAudio = ({ format, voice, items, tracks, rate, params, duckEnv, videoDuckEnv, video, totalSec, range: activeRange, voiceSec }) => {
+    const rendered = renderMix({ voice, items, tracks, rate, params, duckEnv, videoDuckEnv, video, totalSec });
+    if (activeRange) {
+      const sliced = sliceRange(rendered.left, rendered.right, rendered.rate, activeRange);
+      return { bytes: format === 'wav' ? encodeWav([sliced.left, sliced.right], rendered.rate) : encodeMp3([floatToInt16(sliced.left), floatToInt16(sliced.right)], rendered.rate, 128), seconds: sliced.left.length / rendered.rate, sliced: true };
+    }
+    return { bytes: format === 'wav' ? encodeWav([rendered.left, rendered.right], rendered.rate) : encodeMp3([floatToInt16(rendered.left), floatToInt16(rendered.right)], rendered.rate, 128), seconds: voiceSec, sliced: false };
+  };
+
   const onDownloadMix = () => {
     const voice = voiceRef.current;
     if (!voice || !voice.samples || !voiceInfo) return;
@@ -988,39 +1003,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       try {
         await new Promise((resolve) => setTimeout(resolve, 0));
         const duckEnv = getCombinedDuckEnv();
-        const mixVideo = (() => {
-          const channels = getVideoMixAudio();
-          const audio = videoAudioRef.current;
-          if (!channels || !audio) return undefined;
-          return {
-            channels,
-            offsetSec: videoOffset,
-            loop: videoLoop,
-            seconds: audio.seconds,
-            gain: videoMuted ? 0 : Math.min(1.5, videoVolume),
-          };
-        })();
+        const mixVideo = mixVideoInput();
         const totalSec = activeRange ? Math.max(voiceSec, activeRange.outSec) : voiceSec;
-        const rendered = renderMix({
-          voice: voice.samples,
-          items: engineItems(),
-          tracks: engineTracks(),
-          rate: voiceInfo.rate,
-          params,
-          duckEnv,
-          videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null,
-          video: mixVideo,
-          totalSec,
-        });
-        if (activeRange) {
-          const sliced = sliceRange(rendered.left, rendered.right, rendered.rate, activeRange);
-          exportSeconds = sliced.left.length / rendered.rate;
-          exportSliced = true;
-          if (format === 'wav') return encodeWav([sliced.left, sliced.right], rendered.rate);
-          return encodeMp3([floatToInt16(sliced.left), floatToInt16(sliced.right)], rendered.rate, 128);
-        }
-        if (format === 'wav') return encodeWav([rendered.left, rendered.right], rendered.rate);
-        return encodeMp3([floatToInt16(rendered.left), floatToInt16(rendered.right)], rendered.rate, 128);
+        const out = renderMixAudio({ format, voice: voice.samples, items: engineItems(), tracks: engineTracks(), rate: voiceInfo.rate, params, duckEnv, videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideo, totalSec, range: activeRange, voiceSec });
+        exportSeconds = out.seconds;
+        exportSliced = out.sliced;
+        return out.bytes;
       } catch (e) {
         const msg = e && e.message ? e.message : 'error';
         showStatus(msg, true);
@@ -1039,6 +1027,15 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       showStatus(msg, true);
       logEvent(msg);
     });
+  };
+
+  const getMixWav = async () => {
+    const voice = voiceRef.current;
+    if (!voice || !voice.samples || !voiceInfo) throw new Error('No voice audio to mix.');
+    const voiceSec = voice.samples.length / voiceInfo.rate;
+    const activeRange = range ? normalizeRange(range, mixSec) : null;
+    const out = renderMixAudio({ format: 'wav', voice: voice.samples, items: engineItems(), tracks: engineTracks(), rate: voiceInfo.rate, params, duckEnv: getCombinedDuckEnv(), videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideoInput(), totalSec: activeRange ? Math.max(voiceSec, activeRange.outSec) : voiceSec, range: activeRange, voiceSec });
+    return { wav: out.bytes, name: 'mix' };
   };
 
   // Called for every new music buffer: loaded, replaced, re-decoded or removed.
@@ -3454,6 +3451,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         <>
           <span className="studio-head-group mixer-head-group">
             <button type="button" className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || undefined} onClick={onDownloadMix}>Download</button>
+            <PushButton className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason} getClip={getMixWav} onLog={logEvent} />
             <button type="button" className="head-btn" aria-label="Export SRT" disabled={srtReason !== ''} title={srtReason !== '' ? srtReason : undefined} onClick={onExportVideoSrt}>SRT</button>
           </span>
         </>

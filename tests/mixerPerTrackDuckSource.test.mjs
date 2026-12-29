@@ -28,8 +28,8 @@ test('engineItems gives every clip the duck env of its track, not only its own f
 });
 
 test('the export passes the combined env and the playback effect feeds engineItems', () => {
-  const callAt = panel.indexOf('const rendered = renderMix({');
-  assert.ok(callAt > -1, 'the export render call exists');
+  const callAt = panel.indexOf('const out = renderMixAudio({');
+  assert.ok(callAt > -1, 'the shared export render call exists');
   const callEnd = panel.indexOf('});', callAt);
   const call = panel.slice(callAt, callEnd);
   assert.ok(call.includes('items: engineItems()'), 'export uses engineItems');
