@@ -2,13 +2,14 @@
 | 2026-12-27 | 0.2.375-beta | v0.2.375-beta | batch 20261227-4 tasks 1-3 fixes: auto-load retry, lane count/overflow, mixerPresent history args |
 # Backup log
 
-Counter: 3
+Counter: 0
 
 | 2026-12-27 | 0.2.380-beta | v0.2.380-beta | batch 20261227-1 tasks 2-3: Settings shell in the reader column and as a right-edge overlay, tabs and Tag-library rows, projects meta/trash, fixed footer, phone width; Escape capture listener; 1 new test file and retargeted assertions; npm test 2688/0, build clean |
 | 2026-12-28 | 0.2.381-beta | v0.2.381-beta | Mixer per-track Duck playback/export, restored video split ref, non-draggable Mixer grip, lane numbers hidden with numbered titles; 2703/0/11 |
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-29 | 0.2.391-beta | v0.2.391-beta | backup made |
 | 2026-12-29 | 0.2.388-beta | v0.2.388-beta | backup made |
 | 2026-12-28 | 0.2.387-beta | v0.2.387-beta | Settings panel: flat layout, no title, fits all views; npm test 2703/0/11 |
 | 2026-12-28 | 0.2.384-beta | v0.2.384-beta | Mixer panel grip not draggable or keyboard-movable in the Mixer; marked disabled with a short title/aria-label; Reader grip keeps drag and Alt+Arrow; focused 1/1, build clean, full npm test 2703/0/11 |
