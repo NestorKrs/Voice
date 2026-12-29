@@ -19,12 +19,12 @@ Date: 2026-12-29 | Version: 0.2.391-beta | Backup counter: 3
 - Files: src/blender/PushButton.jsx (new), src/ClipEditor.jsx, src/App.jsx, src/App.css, tests/clipEditorSource.test.mjs, tests/clipListSlideSource.test.mjs, tests/clipRowLookSource.test.mjs, tests/narrowClipListSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/clip-editor-handoff.md.
 
 ## Verified here
-- Build: vite build clean, 157 modules, 532ms.
-- Full npm test: 2705 pass, 0 fail, 11 suites (exit 0).
+- Build: vite build clean, 157 modules, 532ms (0.2.391 build).
+- Full npm test: 2705 pass, 0 fail, 11 suites (exit 0, 25.4s), re-run 2026-12-29 for this refresh.
 - Browser: Chromium at 1920x1080, 1600x900 and 1366x768; the clip row is 44px high, the new Push to Blender button is enabled, sits after Download and before the Mixer push, 40px from each, with the title Push to Blender; the row grid has 11 tracks.
 - Wiring proof: PushButton is imported and rendered in ClipEditor.jsx; getClipWav is defined and used by the button; App.jsx passes onLog={logEvent}.
 
-## Not verified here
+## What the owner must test live
 - The owner's live app on the P75 at 1920x1080 and 390x844: click Push with a local Blender listening on 127.0.0.1:5181 and check the status bar log "Sent to Blender" and the Blender side.
 - Real speech or audio: the browser run mocked the OpenRouter speech route with a generated WAV.
 
@@ -35,7 +35,7 @@ Date: 2026-12-29 | Version: 0.2.391-beta | Backup counter: 3
 - None.
 
 ## Next steps in order
-- Owner reviews the live app, tests the per-clip push with Blender running, then commits with vship "Push to Blender on each clip editor clip".
+- Owner reviews the live app, tests the per-clip push with Blender running, then commits this handoff refresh with a separate docs git add (vship does not stage docs).
 
 ## Files not yet committed
-- src/blender/PushButton.jsx, src/ClipEditor.jsx, src/App.jsx, src/App.css, tests/clipEditorSource.test.mjs, tests/clipListSlideSource.test.mjs, tests/clipRowLookSource.test.mjs, tests/narrowClipListSource.test.mjs, package.json, CHANGELOG.md, docs/backup-log.md, docs/handoff.md, docs/clip-editor-handoff.md
+- docs/handoff.md (this refresh). The EOD check after commit cdcf669 reported no leftovers, so the 0.2.391 code and the other docs are committed.
