@@ -26,13 +26,14 @@ test('the clip editor timeline is a two-column grid with the ruler and frame in 
   assert.match(css, /\.clip-timeline-grid\s*{\s*display: grid;\s*grid-template-columns: var\(--lane-head-w, 200px\) minmax\(0, 1fr\)/);
 });
 
-test('edit-lane-head is used by both editors and styled once', () => {
+test('edit-lane-head is used by the clip editor and the Mixer has its own header', () => {
   const lane = readFileSync(new URL('../src/LaneHeader.jsx', import.meta.url), 'utf8');
   assert.equal((clip.match(/edit-lane-head/g) || []).length, 0, 'the clip editor uses the shared component, not the old class');
   assert.ok(clip.includes("from './LaneHeader.jsx'"), 'the clip editor imports the lane header');
   assert.equal((lane.match(/edit-lane-head/g) || []).length, 1, 'the lane header declares the class once');
   assert.equal((mixer.match(/edit-lane-head/g) || []).length, 1, 'the Mixer declares the shared lane-head class once in MixerHead');
-  assert.ok(mixer.includes('LaneHeader'), 'the Mixer uses the lane header for VOICE');
+  assert.ok(mixer.includes('<MixerHead'), 'the Mixer renders its own header');
+  assert.equal(mixer.includes('<LaneHeader'), false, 'the Mixer does not use the shared LaneHeader');
   const sharedRule = css.slice(css.indexOf('.edit-lane-head {'), css.indexOf('}', css.indexOf('.edit-lane-head {')));
   assert.equal((css.match(/\.edit-lane-head\s*{/g) || []).length, 1, 'one shared rule');
   assert.ok(sharedRule.includes('box-sizing: border-box'), 'shared rule keeps box-sizing');

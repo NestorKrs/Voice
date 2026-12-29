@@ -632,7 +632,7 @@ export default function App() {
     const next = { ...settings, voices: repaired, voice: repaired[provider.id] || '' };
     if (storage) saveSettings(storage, next);
     setSettings(next);
-  }, [provider.id, settings.voice, settings.voices, kokoroVoices, providers]);
+  }, [provider.id, settings.voice, settings.voices, kokoroVoices, providers, settings]);
 
   const handleStart = async () => {
     if (libraryOpen) setLibraryOpen(false);

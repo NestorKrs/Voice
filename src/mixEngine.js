@@ -40,7 +40,7 @@ export function createMixEngine({ createContext }) {
   };
 
   let voiceSource = null;
-  let voiceRate = 0, closed = false;
+  let voiceRate = 0;
   let startedAt = 0;
   let startPos = 0;
   let onEnd = null;
@@ -72,7 +72,7 @@ export function createMixEngine({ createContext }) {
 
     if (!ctx) ctx = createContext();
     buildGraph();
-    closed = false; voiceRate = Number.isFinite(sampleRate) ? sampleRate : 0;
+    voiceRate = Number.isFinite(sampleRate) ? sampleRate : 0;
 
     const voiceArray = voice || new Float32Array(0);
     const voiceLength = voiceArray.length;

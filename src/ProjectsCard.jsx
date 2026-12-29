@@ -1,8 +1,6 @@
 export default function ProjectsCard({
   projectList,
   projectCacheCounts,
-  providers,
-  getProvider,
   recallReason,
   formatDate,
   recallProject,

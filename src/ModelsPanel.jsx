@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { modelDisabledReason, modelInUse, modelVoiceChoices, modelVoiceName, modelShortLabel } from './modelsModel.js';
 
 export default function ModelsPanel({ providers, providerId, voice, kokoroVoices, isBusy, onPick }) {
@@ -9,8 +9,17 @@ export default function ModelsPanel({ providers, providerId, voice, kokoroVoices
   // Open on the provider in use. Switching provider tabs also clears any
   // custom ID typed for another provider, so a voice from one provider is
   // never saved under a different one.
-  useEffect(() => { setTab(providerId); }, [providerId]);
-  useEffect(() => { setVoiceCustom(false); setVoiceInput(''); }, [tab]);
+  const [seenProvider, setSeenProvider] = useState(providerId);
+  if (seenProvider !== providerId) {
+    setSeenProvider(providerId);
+    setTab(providerId);
+  }
+  const [seenTab, setSeenTab] = useState(tab);
+  if (seenTab !== tab) {
+    setSeenTab(tab);
+    setVoiceCustom(false);
+    setVoiceInput('');
+  }
 
   const provider = providers.find((p) => p.id === tab) || providers[0];
   const { named, plain } = modelVoiceChoices(provider, kokoroVoices);

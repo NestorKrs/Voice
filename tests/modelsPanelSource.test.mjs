@@ -90,12 +90,21 @@ test('the disabled reason is exact and shown in the panel and on each row', () =
 });
 
 test('the Models panel opens on the provider in use', () => {
-  assert.ok(panel.includes("useEffect(() => { setTab(providerId); }, [providerId])"), 'the panel tab follows the provider in use');
+  const start = panel.indexOf('if (seenProvider !== providerId) {');
+  assert.ok(start > -1, 'the provider guard exists');
+  const guard = panel.slice(start, panel.indexOf('\n  }', start));
+  assert.ok(guard.includes('setSeenProvider(providerId);'), 'the guard records the new provider');
+  assert.ok(guard.includes('setTab(providerId);'), 'the guard moves the tab to the provider in use');
   assert.ok(app.includes('<ModelsPanel providers={providers} providerId={provider.id}'), 'App passes the current provider id');
 });
 
 test('switching provider tabs clears any custom ID, so a voice is never saved under another provider', () => {
-  assert.ok(panel.includes("useEffect(() => { setVoiceCustom(false); setVoiceInput(''); }, [tab])"), 'switching tabs clears voiceCustom and voiceInput');
+  const start = panel.indexOf('if (seenTab !== tab) {');
+  assert.ok(start > -1, 'the tab guard exists');
+  const guard = panel.slice(start, panel.indexOf('\n  }', start));
+  assert.ok(guard.includes('setSeenTab(tab);'), 'the guard records the new tab');
+  assert.ok(guard.includes('setVoiceCustom(false);'), 'the guard clears the custom ID flag');
+  assert.ok(guard.includes("setVoiceInput('');"), 'the guard clears the typed custom ID');
   assert.ok(panel.includes('const provider = providers.find((p) => p.id === tab) || providers[0];'), 'the tab provider drives the row list');
 });
 

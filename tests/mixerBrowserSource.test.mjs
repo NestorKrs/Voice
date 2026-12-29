@@ -19,12 +19,13 @@ test('library never writes and never fetches', () => {
   }
 });
 
-test('the SFX and Music drops still reuse the existing add functions', () => {
+test('the SFX and Music add paths still reuse the existing add functions', () => {
   const musicDrop = panel.slice(panel.indexOf('const onDrop'), panel.indexOf('const applyEffectFiles'));
   assert.ok(musicDrop.includes('applyMusicFile(files[0])'), 'music drop reuses applyMusicFile');
   assert.ok(musicDrop.indexOf('event.dataTransfer.files') < musicDrop.indexOf('applyMusicFile'), 'the drop reads files before adding');
-  const sfxDrop = panel.slice(panel.indexOf('const onSfxDrop'), panel.indexOf('// Ctrl held'));
-  assert.ok(sfxDrop.includes('applyEffectFiles(event.dataTransfer.files)'), 'sfx drop reuses applyEffectFiles');
+  const sfxInput = panel.slice(panel.indexOf('ref={sfxFileRef}'), panel.indexOf('/>', panel.indexOf('ref={sfxFileRef}')));
+  assert.ok(sfxInput.includes('applyEffectFiles(e.target.files)'), 'the SFX file input reuses applyEffectFiles');
+  assert.equal(panel.includes('const onSfxDrop'), false, 'the unwired SFX drop handler is gone');
   assert.ok(panel.includes('const onAddEffect') === false, 'the popup-only add wrapper is gone');
 });
 

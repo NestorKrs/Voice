@@ -71,7 +71,7 @@ test('removing selected clips clears them in one history push', () => {
 });
 
 test('history present is built by mixerPresent and resetMusicTrim commits the clip', () => {
-  const present = body('const mixerPresent =', 'const restoreClips =');
+  const present = body('const mixerPresent =', 'const liveClipIds =');
   assert.ok(present.includes('items,'));
   assert.ok(present.includes('tracks: trackList'));
   assert.ok(present.includes('range: rangeValue'));
