@@ -1,13 +1,18 @@
-// Pure preview/export plan for the six-track Mixer. No DOM, no audio, no
+// Pure preview/export plan for the four-track Mixer. No DOM, no audio, no
 // clock. buildClipPlan calls validatePlacement from mixClips.js for every
 // clip and adds no rule of its own; the only math here is the equal-power
 // crossfade and the per-clip gain it produces.
+//
+// A saved mix can still carry lanes 5-6 with clips on them, so the plan reads
+// the lane range from the tracks it is given; new clips stay capped at
+// TRACK_COUNT by the placement rules the Mixer uses.
 
 import {
   clipEnd,
   mixEnd,
   normalizeClip,
   normalizeTracks,
+  TRACK_COUNT,
   validatePlacement,
 } from './mixClips.js';
 
@@ -55,14 +60,19 @@ function curveFor(overlap, earlier) {
 // Clips that fail validatePlacement are listed in rejections and left out.
 export function buildClipPlan({ items, tracks, voiceLength, mixDurationSec } = {}) {
   const clips = (Array.isArray(items) ? items : []).map(normalizeClip);
-  const trackList = normalizeTracks(tracks);
+  // A saved mix can still hold lanes 5-6; the plan renders them when the
+  // tracks it is given carry them. New clips stay capped at TRACK_COUNT by the
+  // placement rules the Mixer uses.
+  const trackEntries = Array.isArray(tracks) ? tracks : [];
+  const maxTrack = trackEntries.reduce((max, entry) => Math.max(max, entry && Number.isInteger(entry.track) ? entry.track : 0), TRACK_COUNT);
+  const trackList = normalizeTracks(tracks, maxTrack);
   const mix = Number.isFinite(mixDurationSec) ? mixDurationSec : mixEnd(clips, voiceLength);
   const volumes = new Map(trackList.map((track) => [track.track, track]));
   const rejections = [];
   const planned = [];
 
   for (const clip of clips) {
-    const check = validatePlacement(clips, clip, mix);
+    const check = validatePlacement(clips, clip, mix, maxTrack);
     if (!check.ok) {
       rejections.push({ id: clip.id, reason: check.reason });
       continue;

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 // Retargeted 2026-12-27: the old SFX and MUSIC lanes are gone. Every effect
-// is a clip on one of the six tracks in one .mixer-track-box; the music is a
-// track-1 clip. These assertions now pin that box and its clip handling.
+// is a clip on one of the four new tracks (or a saved lane 5-6) in one
+// .mixer-track-box; the music is a track-1 clip. These assertions now pin
+// that box and its clip handling.
 
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
@@ -121,12 +122,12 @@ test('CSS has clip/fade/trim rules and no new colour literal', () => {
   assert.ok(css.includes('.mixer-track-row'));
 });
 
-test('lane order top to bottom is voice, the six-track box, then video', () => {
+test('lane order top to bottom is voice, the track box, then video', () => {
   const voiceAt = panel.indexOf('ref={voiceCanvasRef}');
   const boxAt = panel.indexOf('className="mixer-track-box"');
   const videoAt = panel.indexOf('mixer-video-track');
-  assert.ok(voiceAt > -1 && boxAt > voiceAt && videoAt > boxAt, 'expected VOICE, then the six-track box, then VIDEO');
-  assert.ok(panel.includes('--mixer-track-count\': tracks.length'));
+  assert.ok(voiceAt > -1 && boxAt > voiceAt && videoAt > boxAt, 'expected VOICE, then the track box, then VIDEO');
+  assert.ok(panel.includes('--mixer-track-count\': visibleTracks.length'));
 });
 
 test('track headers hide their numbers and retain numbered controls', () => {

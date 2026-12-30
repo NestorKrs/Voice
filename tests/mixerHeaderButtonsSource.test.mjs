@@ -28,7 +28,7 @@ test('the CSS rule for the header tools pins the row to the bottom of its header
   assert.equal(css.includes('.mixer-head-actions'), false, 'the old loose-row rule is gone');
 });
 
-test('Voice has no button row while the six tracks and VIDEO do, with their own buttons', () => {
+test('Voice has no button row while the tracks and VIDEO do, with their own buttons', () => {
   const voiceAt = panel.indexOf('label="VOICE"');
   const trackTemplateAt = panel.indexOf('className="mixer-lane-buttons"');
   const videoAt = panel.indexOf('mixer-video-track');

@@ -1,9 +1,12 @@
-// Pure clip and track rules for the six-track Mixer. No DOM, no audio, no
+// Pure clip and track rules for the four-track Mixer. No DOM, no audio, no
 // clock. One function, validatePlacement, holds every placement rule;
 // addClip, updateClip, moveClips and duplicateClips all go through it.
 import { MAX_MIX_SECONDS } from './mixTimeline.js';
 import { clampTrim, trimmedSeconds } from './mixTrim.js';
-export const TRACK_COUNT = 6;
+export const TRACK_COUNT = 4;
+// Saved mixes can still hold clips on lanes 5-6. normalizeClip keeps a loaded
+// clip on its lane; the placement rules for new clips use TRACK_COUNT.
+export const LEGACY_TRACK_COUNT = 6;
 export const MAX_CLIPS = 24;
 export const MAX_CLIP_SECONDS = 600;
 export const MAX_CLIP_BYTES = 30 * 1024 * 1024;
@@ -26,14 +29,14 @@ export const moveDeltaReason = () => 'Move amount is not a number.';
 export const updateMissingReason = () => 'Clip not found.';
 export const moveMissingReason = missingReason;
 export const duplicateMissingReason = missingReason;
-export const trackReason = 'Track must be 1 to 6.';
+export const trackReason = 'Track must be 1 to 4.';
 export const noRoomReason = () => 'No room on any track here.';
 const finiteOr = (value, fallback) => (Number.isFinite(value) ? value : fallback);
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 const round3 = (value) => Math.round(value * 1000) / 1000;
 const roundFade = (value) => Math.round(value / FADE_STEP) * FADE_STEP;
 const nonNegative = (value, fallback) => { const n = finiteOr(value, fallback); return Number.isFinite(n) && n > 0 ? n : fallback; };
-const clampTrack = (value) => clamp(Math.round(finiteOr(value, 1)), 1, TRACK_COUNT);
+const clampTrack = (value, maxTrack = LEGACY_TRACK_COUNT) => clamp(Math.round(finiteOr(value, 1)), 1, maxTrack);
 // A clip with defaults and clamped ranges; sourceId falls back to id so a
 // clip without one still counts as its own source, and duplicateClips copies
 // the original sourceId so duplicates share it.
@@ -59,23 +62,46 @@ export function normalizeClip(raw) {
     duck: Boolean(src.duck),
   };
 }
-const defaultTracks = () => Array.from({ length: TRACK_COUNT }, (_, index) => ({ track: index + 1, volume: 1, mute: false, duck: false, loop: false }));
-// Always six tracks 1-6; missing ones default, duplicates keep the first.
-export function normalizeTracks(raw) {
-  if (!Array.isArray(raw) || raw.length === 0) return defaultTracks();
+const defaultTrack = (track) => ({ track, volume: 1, mute: false, duck: false, loop: false });
+const defaultTracks = (maxTrack = TRACK_COUNT) => Array.from({ length: maxTrack }, (_, index) => defaultTrack(index + 1));
+// Always four tracks 1-4; missing ones default, duplicates keep the first.
+export function normalizeTracks(raw, maxTrack = TRACK_COUNT) {
+  if (!Array.isArray(raw) || raw.length === 0) return defaultTracks(maxTrack);
   const byTrack = new Map();
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') continue;
-    const track = clampTrack(entry.track);
+    const track = clampTrack(entry.track, maxTrack);
     if (byTrack.has(track)) continue;
     byTrack.set(track, { track, volume: clamp(finiteOr(entry.volume, 1), 0, 1.5), mute: Boolean(entry.mute), duck: Boolean(entry.duck), loop: Boolean(entry.loop) });
   }
-  return Array.from({ length: TRACK_COUNT }, (_, index) => {
+  return Array.from({ length: maxTrack }, (_, index) => {
     const track = index + 1;
-    return byTrack.get(track) || defaultTracks()[index];
+    return byTrack.get(track) || defaultTrack(track);
   });
 }
-// True when the clip can be placed on at least one of the six tracks,
+// The lanes the Mixer shows: 1-4 always, plus a saved track 5 or 6 only while
+// a clip is on it. The tracks array can still hold 5/6 from an old mix; this
+// list is what renders, plays and exports, so an old empty lane disappears.
+export function effectiveTracks(trackList, clipList) {
+  const tracks = Array.isArray(trackList) ? trackList : [];
+  const clips = Array.isArray(clipList) ? clipList : [];
+  const byTrack = new Map();
+  for (const entry of tracks) {
+    if (!entry || !Number.isInteger(entry.track) || byTrack.has(entry.track)) continue;
+    byTrack.set(entry.track, entry);
+  }
+  for (let track = 1; track <= TRACK_COUNT; track += 1) {
+    if (!byTrack.has(track)) byTrack.set(track, defaultTrack(track));
+  }
+  for (const clip of clips) {
+    if (!clip || !Number.isInteger(clip.track) || clip.track <= TRACK_COUNT || byTrack.has(clip.track)) continue;
+    byTrack.set(clip.track, defaultTrack(clip.track));
+  }
+  return [...byTrack.values()]
+    .filter((entry) => entry.track <= TRACK_COUNT || clips.some((clip) => clip && clip.track === entry.track))
+    .sort((a, b) => a.track - b.track);
+}
+// True when the clip can be placed on at least one of the four tracks,
 // given the current clip list. Used to distinguish "this track is full"
 // from "no track has room".
 export function anyTrackHasRoom(list, clip, voiceLength) {
@@ -148,12 +174,12 @@ function nextClipId(list) {
 // Every placement rule in one place: track, mix end, containment, the 2 s
 // overlap and three clips at one moment. `list` is the full candidate list
 // (it may include clip); entries with clip's id are skipped.
-export function validatePlacement(list, clip, mixDurationSec) {
+export function validatePlacement(list, clip, mixDurationSec, maxTrack = TRACK_COUNT) {
   const mix = Number.isFinite(mixDurationSec) ? mixDurationSec : 0;
   // A track change must be validated on the target track, not the one the
   // clip currently sits on; an unknown clip keeps its own track.
   const track = clip.track;
-  if (!Number.isFinite(track) || track < 1 || track > TRACK_COUNT) return { ok: false, reason: trackReason };
+  if (!Number.isFinite(track) || track < 1 || track > maxTrack) return { ok: false, reason: trackReason };
   if (clipEnd(clip, mix) > mix + 1e-9) return { ok: false, reason: beyondMixReason(clip, mix) };
   const intervals = [];
   for (const other of list || []) {

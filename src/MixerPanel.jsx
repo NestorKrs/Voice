@@ -19,7 +19,7 @@ import { drawVoiceLane, drawRuler, drawSfxLane } from './mixerDraw.js';
 import { renderMix } from './mixExport.js';
 import { markerOverlay } from './markerOverlay.js';
 import { mixSeconds, clipEndSec } from './mixTimeline.js';
-import { MAX_TOTAL_SECONDS, addClip, updateClip, removeClips, moveClips, duplicateClips, validatePlacement, pruneSources } from './mixClips.js';
+import { MAX_TOTAL_SECONDS, addClip, updateClip, removeClips, moveClips, duplicateClips, validatePlacement, pruneSources, effectiveTracks } from './mixClips.js';
 import { edgeCropMove } from './mixEdgeCrop.js';
 import { encodeWav } from './chunkDownload.js';
 import PushButton from './blender/PushButton.jsx';
@@ -154,9 +154,13 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [clips, setClips] = useState(restoredSnapshot && Array.isArray(restoredSnapshot.clips) ? restoredSnapshot.clips : []);
   const [tracks, setTracks] = useState(() => {
     const restored = restoredSnapshot && Array.isArray(restoredSnapshot.tracks) ? restoredSnapshot.tracks : null;
+    // A saved mix can still carry lanes 5-6; the saved list keeps them, and the
+    // lanes that render are 1-4 plus any of 5-6 with a clip on them.
     if (restored) return restored.filter((entry) => entry && Number.isInteger(entry.track) && entry.track >= 1 && entry.track <= 6).slice(0, 6);
-    return Array.from({ length: 6 }, (_, index) => ({ track: index + 1, volume: 1, mute: false, loop: false, duck: false }));
+    return Array.from({ length: 4 }, (_, index) => ({ track: index + 1, volume: 1, mute: false, loop: false, duck: false }));
   });
+  const visibleTracks = effectiveTracks(tracks, clips);
+  const visibleTrackNumbers = new Set(visibleTracks.map((track) => track.track));
   const [clipSelectedIds, setClipSelectedIds] = useState([]);
   const plainClickRef = useRef(false);
   const [musicSelected, setMusicSelected] = useState(false);
@@ -895,7 +899,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     }).filter(Boolean);
   };
 
-  const engineTracks = () => tracks;
+  const engineTracks = () => visibleTracks;
 
   // The video element's audio is routed through its own context so the video
   // duck can follow the engine clock without recreating the graph on music
@@ -1057,8 +1061,8 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       });
       return { wav: out.bytes, name };
     };
-    const stems = params.voiceGain === 0 ? [] : [render('mix-voice', voice.samples, [], tracks.map((entry) => ({ ...entry, volume: 0, mute: true })), params.voiceGain)];
-    for (const track of [...tracks].sort((a, b) => a.track - b.track)) {
+    const stems = params.voiceGain === 0 ? [] : [render('mix-voice', voice.samples, [], visibleTracks.map((entry) => ({ ...entry, volume: 0, mute: true })), params.voiceGain)];
+    for (const track of [...visibleTracks].sort((a, b) => a.track - b.track)) {
       if (track.mute) continue;
       const laneItems = items.filter((item) => item.track === track.track);
       if (laneItems.length === 0) continue;
@@ -1640,13 +1644,16 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const applyEffectFiles = (files) => addFilesToTrack(2, files, position);
 
   const firstTrackWithRoom = () => {
-    for (const track of tracks) {
+    for (const track of visibleTracks) {
+      // The library stays on the four new lanes; a saved lane 5-6 is never
+      // picked, even when it is empty.
+      if (track.track > 4) continue;
       const at = position;
       const free = clips.every((clip) => clip.track !== track.track
         || !(clip.offsetSec < at && at < clip.offsetSec + Math.max(clip.trimEndSec - clip.trimStartSec, 0)));
       if (free) return track.track;
     }
-    return tracks[0].track;
+    return visibleTracks[0].track;
   };
 
   const onTrackDrop = (track, event) => {
@@ -3546,8 +3553,11 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                           {voiceInfo ? null : <div className="mixer-lane-empty">No voice loaded.</div>}
                         </div>
                       </div>
-                      <div className="mixer-track-box" style={{'--mixer-track-count': tracks.length}}>
+                      <div className="mixer-track-box" style={{'--mixer-track-count': visibleTracks.length}}>
                       {tracks.map((track) => {
+                        // A saved mix can still hold lanes 5-6; they render only
+                        // while a clip is on them.
+                        if (!visibleTrackNumbers.has(track.track)) return null;
                         const laneEl = trackLaneRefs.current.get(track.track);
                         const laneClips = clips.filter((clip) => clip.track === track.track);
                         return (
@@ -3645,7 +3655,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
                           </div>
                         );
                       })}
-                      {tracks.length > 0 && tracks.every((track) => clips.filter((clip) => clip.track === track.track).length === 0) ? (
+                      {visibleTracks.every((track) => clips.filter((clip) => clip.track === track.track).length === 0) ? (
                         <div className="mixer-track-empty">Drop audio on any track</div>
                       ) : null}
                       </div>

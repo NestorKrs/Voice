@@ -23,9 +23,9 @@ const rule = (selector) => {
   return css.slice(at, css.indexOf('}', at));
 };
 
-test('VOICE, six numbered tracks and VIDEO, each with one head and one lane', () => {
+test('VOICE, numbered tracks and VIDEO, each with one head and one lane', () => {
   assert.ok(panel.includes("'mixer-track-row'"), 'the VOICE row exists');
-  assert.ok(panel.includes('tracks.map((track) => {'), 'the six tracks render from the tracks array');
+  assert.ok(panel.includes('tracks.map((track) => {'), 'the track rows render from the tracks array');
   assert.ok(panel.includes('data-track={track.track}'), 'each track row carries its track number');
   assert.ok(panel.includes("className={'mixer-track-row mixer-video-track'"), 'the VIDEO row exists');
   assert.ok(panel.includes('<VideoAudioLane'), 'VIDEO uses the VideoAudioLane');

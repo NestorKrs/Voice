@@ -1,4 +1,4 @@
-// retargeted 20261227-5: the lanes are one flex column and the six tracks share one box.
+// retargeted 20261227-5: the lanes are one flex column and the tracks share one box.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync(new URL('../src/MixerPanel.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8');
 
-test('the lanes are one flex column and the six tracks share one box', () => {
+test('the lanes are one flex column and the tracks share one box', () => {
   const lanes = css.split('\n').find((line) => line.includes('.mixer-lanes {'));
   assert.ok(lanes, '.mixer-lanes rule exists');
   assert.ok(lanes.includes('--mixer-lane-h'), 'the lane height is one variable');
@@ -15,7 +15,7 @@ test('the lanes are one flex column and the six tracks share one box', () => {
   assert.ok(lanes.includes('--mixer-lane-gap: 16px'), 'the gap is one variable');
   assert.ok(lanes.includes('overflow: hidden'), 'no lane scrolling');
   assert.equal((css.match(/minmax\(123\.2px, 1fr\)/g) || []).length, 0, 'the old per-lane minmax is gone');
-  assert.ok(css.includes('.mixer-track-box'), 'the six tracks are one box');
+  assert.ok(css.includes('.mixer-track-box'), 'the tracks are one box');
   assert.ok(css.includes('border-bottom: 1px solid var(--line'), 'the box splits into tracks with thin divider lines');
 });
 

@@ -41,7 +41,7 @@ test('the lanes wrapper is a flex column of lanes with no scrolling', () => {
 test('--mixer-lane-count is set inline from the rendered lane count', () => {
   assert.ok(
     panel.includes("style={{'--mixer-lane-count': 3 + (videoUrl ? 1 : 0)}}"),
-    '--mixer-lane-count must be inline on the lanes wrapper: voice + the six tracks as one box + video');
+    '--mixer-lane-count must be inline on the lanes wrapper: voice + the tracks as one box + video');
   assert.ok(css.includes('var(--mixer-lane-count)'), 'the lane height must use --mixer-lane-count');
 });
 

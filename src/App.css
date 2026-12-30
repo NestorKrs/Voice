@@ -454,7 +454,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-ruler-row { display: grid; grid-template-columns: var(--lane-head-w) minmax(0, 1fr); gap: 0; align-items: start; }
 .mixer-ruler-spacer { width: var(--lane-head-w); flex: none; display: flex; align-items: flex-end; height: var(--mixer-ruler-height); }
 .mixer-track-row { display: grid; grid-template-columns: var(--lane-head-w) minmax(0, 1fr); gap: 0; align-items: stretch; flex: none; height: var(--mixer-lane-h); min-height: 0; }
-/* The six tracks share one box: the box is the space of the two old lanes plus
+/* The tracks share one box: the box is the space of the two old lanes plus
    their gap, split into track-count equal rows by one divider each. The box
    takes the remaining height, so the voice and video lanes keep their old
    height and the box scales with them. */
@@ -462,7 +462,7 @@ input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; marg
 .mixer-track-box > .mixer-track-row { flex: 1 1 0; height: auto; border-bottom: 1px solid var(--line, #262b32); }
 .mixer-track-box > .mixer-track-row:last-child { border-bottom: 0; }
 .mixer-track-box > .mixer-track-row > .mixer-lane { border: 0; border-radius: 0; }
-/* The six tracks keep their duck/loop tools inside the header line, so their
+/* The tracks keep their duck/loop tools inside the header line, so their
    lane is a single full-height row beside the header (no second row). The
    video row still stacks its Remove/Duck/Loop/Replace row under the header,
    so its lane spans both rows. */
@@ -506,7 +506,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .mixer-range-handle { position: absolute; top: 14px; bottom: 0; width: 8px; margin-left: -4px; background: var(--accent); cursor: ew-resize; touch-action: none; z-index: 6; }
 .mixer-range-handle::before { content: ''; position: absolute; top: -14px; bottom: 0; left: -3px; right: -3px; }
 .mixer-range-zoom { position: absolute; top: auto; bottom: 0; height: 18px; padding: 0 6px; font-size: 11px; line-height: 1; background: var(--panel); color: var(--danger); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; z-index: 6; pointer-events: auto; }
-/* Lanes: the voice and video lanes keep the old height, the six tracks share one
+/* Lanes: the voice and video lanes keep the old height, the tracks share one
    box that takes the rest. One gap between the three groups, none inside the box.
    The lane height is the old equal division of the lanes area. */
 .mixer-lanes { --mixer-lane-gap: 16px; --mixer-lane-h: calc((100% - (var(--mixer-lane-count) - 1) * var(--mixer-lane-gap)) / var(--mixer-lane-count)); position: relative; display: flex; flex-direction: column; gap: var(--mixer-lane-gap); flex: 1; min-height: 0; overflow: hidden; }

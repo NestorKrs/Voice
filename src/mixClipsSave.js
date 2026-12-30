@@ -1,4 +1,4 @@
-// Migrate a saved Mixer record (version 1 or 2) to the six-clip shape. Pure:
+// Migrate a saved Mixer record (version 1 or 2) to the four-clip shape. Pure:
 // no DOM, no storage, no mutation, no clock. It does not change
 // mixSaveModel.js; the reader in that module stays at its own version.
 // Version 1 has one music file and no effect files, so effect clips restore

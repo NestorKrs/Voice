@@ -37,7 +37,7 @@ const clone = (value) => {
 const safe = (value) => (isJsonSafe(value) ? clone(value) : undefined);
 
 // buildV2Record(values, files) returns a new v2 record: the values (the
-// six-clip items/tracks and the session fields) plus a files map keyed by
+// four-clip items/tracks and the session fields) plus a files map keyed by
 // clip sourceId. A file is stored as given when it is a File-like object
 // (name/size/arrayBuffer, as IndexedDB can hold) or as a plain JSON-safe
 // descriptor (name/type/size/dataUrl). Never mutates the inputs, never throws.

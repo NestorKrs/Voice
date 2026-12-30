@@ -47,6 +47,6 @@ test('lanes and playhead CSS follow the lane column', () => {
   assert.match(css, /\.mixer-lanes \{[^}]*display: flex/, 'lanes are a flex column, not an equal-height grid');
   assert.match(css, /\.mixer-lanes \{[^}]*flex-direction: column/, 'the lanes stack vertically');
   assert.match(css, /\.mixer-lanes \{[^}]*gap: var\(--mixer-lane-gap\)/, 'the lanes share the one gap variable');
-  assert.match(css, /\.mixer-track-box > \.mixer-track-row \{[^}]*border-bottom: 1px solid/, 'the six tracks split into one box with thin dividers');
+  assert.match(css, /\.mixer-track-box > \.mixer-track-row \{[^}]*border-bottom: 1px solid/, 'the tracks split into one box with thin dividers');
   assert.match(css, /\.mixer-playhead \{ position: absolute/, 'playhead absolutely positioned in .mixer-lanes');
 });

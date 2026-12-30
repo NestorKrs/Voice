@@ -1,3 +1,6 @@
+## 0.2.397-beta - 2026-12-30
+- Mixer tracks: the Mixer now has four tracks (1-4) for new clips, drag and drops and the audio library; a loaded mix keeps its saved tracks and clips, and lanes 5-6 show, play, export and push only while a clip is on them, with nothing new addable to them
+
 ## 0.2.396-beta - 2026-12-30
 - Push tracks: sends one Blender clip per Mixer lane (voice plus lanes 1-6) instead of grouped voice/effects/music, so lane 4 music and every clip on a lane are included; muted and empty lanes are skipped and each file is that lane alone
 
