@@ -2,13 +2,15 @@
 | 2026-12-27 | 0.2.375-beta | v0.2.375-beta | batch 20261227-4 tasks 1-3 fixes: auto-load retry, lane count/overflow, mixerPresent history args |
 # Backup log
 
-Counter: 0
+Counter: 2
 
 | 2026-12-27 | 0.2.380-beta | v0.2.380-beta | batch 20261227-1 tasks 2-3: Settings shell in the reader column and as a right-edge overlay, tabs and Tag-library rows, projects meta/trash, fixed footer, phone width; Escape capture listener; 1 new test file and retargeted assertions; npm test 2688/0, build clean |
 | 2026-12-28 | 0.2.381-beta | v0.2.381-beta | Mixer per-track Duck playback/export, restored video split ref, non-draggable Mixer grip, lane numbers hidden with numbered titles; 2703/0/11 |
 
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
+| 2026-12-30 | 0.2.396-beta | v0.2.396-beta | Mixer Push tracks: one Blender clip per Mixer lane (voice plus lanes 1-6) instead of grouped voice/effects/music; lane 4 music and every lane clip are sent, muted/empty lanes skipped |
+| 2026-12-30 | 0.2.395-beta | v0.2.395-beta | Mixer Push tracks: new src/mixStems.js and src/blender/pushStems.js, MixerPanel +30 lines, 5 new tests, one stale source assertion retargeted, npm test 2710/0/11, build clean, browser proof three requests |
 | 2026-12-29 | 0.2.394-beta | v0.2.394-beta | backup made |
 | 2026-12-29 | 0.2.391-beta | v0.2.391-beta | backup made |
 | 2026-12-29 | 0.2.388-beta | v0.2.388-beta | backup made |

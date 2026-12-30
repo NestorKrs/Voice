@@ -1,3 +1,9 @@
+## 0.2.396-beta - 2026-12-30
+- Push tracks: sends one Blender clip per Mixer lane (voice plus lanes 1-6) instead of grouped voice/effects/music, so lane 4 music and every clip on a lane are included; muted and empty lanes are skipped and each file is that lane alone
+
+## 0.2.395-beta - 2026-12-30
+- Push tracks: the Mixer head gains a Push tracks button next to Push to Blender that sends voice-only, effects-only (tracks 2-3) and music-only (track 1) WAVs to the local Blender bridge as three separate clips, reusing the same render/export math as Download and the single Push, skipping a group with no clips and passing the first Blender frame to the rest
+
 ## 0.2.394-beta - 2026-12-29
 - Sentence marks for Blender: a new src/blender/sentenceMarks.js splits the WAV into sentences, finds real pauses and returns each start time with a short label, and the Blender push sends them as a marks query parameter so Blender can place clips at sentence starts
 

@@ -23,6 +23,7 @@ import { MAX_TOTAL_SECONDS, addClip, updateClip, removeClips, moveClips, duplica
 import { edgeCropMove } from './mixEdgeCrop.js';
 import { encodeWav } from './chunkDownload.js';
 import PushButton from './blender/PushButton.jsx';
+import { pushStems } from './blender/pushStems.js';
 import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
 import { uniqueNames } from './clipSlices.js';
 import { normalizeRange, setIn, setOut, clearRange, loopTarget, startPosition, sliceRange, rangeSuffix } from './mixRange.js';
@@ -124,6 +125,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   const [statusError, setStatusError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [stemsPushing, setStemsPushing] = useState(false);
   const [voiceInfo, setVoiceInfo] = useState(restoredSnapshot ? restoredSnapshot.voiceInfo : null);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [redraw, setRedraw] = useState(0);
@@ -1036,6 +1038,44 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     const activeRange = range ? normalizeRange(range, mixSec) : null;
     const out = renderMixAudio({ format: 'wav', voice: voice.samples, items: engineItems(), tracks: engineTracks(), rate: voiceInfo.rate, params, duckEnv: getCombinedDuckEnv(), videoDuckEnv: params.videoDuck ? getVoiceDuckEnv() : null, video: mixVideoInput(), totalSec: activeRange ? Math.max(voiceSec, activeRange.outSec) : voiceSec, range: activeRange, voiceSec });
     return { wav: out.bytes, name: 'mix' };
+  };
+
+  const getMixStems = async () => {
+    const voice = voiceRef.current;
+    if (!voice || !voice.samples || !voiceInfo) throw new Error('No voice audio to mix.');
+    const voiceSec = voice.samples.length / voiceInfo.rate;
+    const activeRange = range ? normalizeRange(range, mixSec) : null;
+    const totalSec = activeRange ? Math.max(voiceSec, activeRange.outSec) : voiceSec;
+    const items = engineItems();
+    // One render per lane: only that lane is audible, so music on any lane is sent.
+    const render = (name, voiceAudio, laneItems, laneTracks, voiceGain) => {
+      const out = renderMixAudio({
+        format: 'wav', voice: voiceAudio, items: laneItems, tracks: laneTracks,
+        rate: voiceInfo.rate, params: { ...params, voiceGain },
+        duckEnv: getCombinedDuckEnv(), videoDuckEnv: null,
+        totalSec, range: activeRange, voiceSec,
+      });
+      return { wav: out.bytes, name };
+    };
+    const stems = params.voiceGain === 0 ? [] : [render('mix-voice', voice.samples, [], tracks.map((entry) => ({ ...entry, volume: 0, mute: true })), params.voiceGain)];
+    for (const track of [...tracks].sort((a, b) => a.track - b.track)) {
+      if (track.mute) continue;
+      const laneItems = items.filter((item) => item.track === track.track);
+      if (laneItems.length === 0) continue;
+      stems.push(render('mix-track-' + track.track, new Float32Array(voice.samples.length), laneItems, [track], 0));
+    }
+    return stems;
+  };
+
+  const onPushTracks = async () => {
+    setStemsPushing(true);
+    try {
+      await pushStems({ stems: await getMixStems(), onLog: logEvent });
+    } catch (e) {
+      logEvent(`Push tracks failed: ${e && e.message ? e.message : 'unknown error'}`);
+    } finally {
+      setStemsPushing(false);
+    }
   };
 
   // Called for every new music buffer: loaded, replaced, re-decoded or removed.
@@ -3452,6 +3492,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
           <span className="studio-head-group mixer-head-group">
             <button type="button" className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || undefined} onClick={onDownloadMix}>Download</button>
             <PushButton className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason} getClip={getMixWav} onLog={logEvent} />
+            <button type="button" className="head-btn" disabled={Boolean(mixExportDisabledReason) || stemsPushing} title={stemsPushing ? 'Pushing tracks...' : mixExportDisabledReason || undefined} onClick={onPushTracks}>Push tracks</button>
             <button type="button" className="head-btn" aria-label="Export SRT" disabled={srtReason !== ''} title={srtReason !== '' ? srtReason : undefined} onClick={onExportVideoSrt}>SRT</button>
           </span>
         </>

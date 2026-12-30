@@ -80,5 +80,5 @@ test('the shared head button class, the edit title and the 32px dropdown rules e
     assert.ok(rule && rule.includes('gap: 8px'), group + ' must use an 8px gap');
   }
   assert.equal((clipEditor.match(/className="head-btn"/g) || []).length, 3, 'clip editor has three head-btn buttons: Download, Push all and SRT');
-  assert.equal((mixerPanel.match(/className="head-btn"/g) || []).length, 3, 'Mixer has three head-btn buttons: Download, Push to Blender and SRT');
+  assert.equal((mixerPanel.match(/className="head-btn"/g) || []).length, 4, 'Mixer has four head-btn buttons: Download, Push to Blender, Push tracks and SRT');
 });
