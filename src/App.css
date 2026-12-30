@@ -660,6 +660,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .clip-push-reason { grid-column: 1 / -1; }
 .clip-row .icon-btn { width: 28px; height: 28px; min-width: 28px; background: transparent; border: 0; }
 .clip-row .icon-btn svg { width: 16px; height: 16px; }
+.clip-row .clip-push-blender svg { width: 13px; height: 13px; }
 .clip-row .icon-btn:hover:not(:disabled) { background: var(--bg-hover, #252a31); }
 .clip-row .icon-btn:disabled { opacity: 0.35; }
 .clip-row .icon-btn.play-active { background: var(--accent-fill); color: var(--accent-strong); border-color: var(--accent); }
@@ -704,7 +705,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .reader-head-line { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .head-btn { height: 32px; padding: 0 12px; border-radius: var(--radius, 8px); }
-.head-btn[data-push-icons="true"] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.head-btn[data-push-icons="true"] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0; }
 .voice-btn { flex: none; color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font: inherit; font-size: 12px; background: transparent; cursor: pointer; white-space: nowrap; }
 .voice-btn:hover:not(:disabled) { border-color: var(--accent); }
 .voice-btn:disabled { opacity: 0.5; cursor: not-allowed; }

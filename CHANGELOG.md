@@ -1,3 +1,6 @@
+## 0.2.401-beta - 2026-12-30
+- Mixer head order is Download, SRT, push mix, push tracks, and every Blender push button (Mixer push mix, Push tracks, Clip editor Push all and the per-clip push) shows the Blender mark first and its action icon second with no visible text, keeping title and aria-label as hover hints; Download keeps its text
+
 ## 0.2.400-beta - 2026-12-30
 - Mixer head: Push to Blender shows the send icon then the Blender logo, and Push tracks shows the list-lines icon then the Blender logo before its visible label; Push tracks keeps its label and has no aria-label, and the Clip editor per-clip push stays one icon
 

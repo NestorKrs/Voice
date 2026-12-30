@@ -2,7 +2,7 @@
 | 2026-12-27 | 0.2.375-beta | v0.2.375-beta | batch 20261227-4 tasks 1-3 fixes: auto-load retry, lane count/overflow, mixerPresent history args |
 # Backup log
 
-Counter: 3
+Counter: 4
 
 | 2026-12-27 | 0.2.380-beta | v0.2.380-beta | batch 20261227-1 tasks 2-3: Settings shell in the reader column and as a right-edge overlay, tabs and Tag-library rows, projects meta/trash, fixed footer, phone width; Escape capture listener; 1 new test file and retargeted assertions; npm test 2688/0, build clean |
 | 2026-12-28 | 0.2.381-beta | v0.2.381-beta | Mixer per-track Duck playback/export, restored video split ref, non-draggable Mixer grip, lane numbers hidden with numbered titles; 2703/0/11 |
@@ -10,6 +10,7 @@ Counter: 3
 | Date | Version | Label | Changes since previous backup |
 | --- | --- | --- | --- |
 | 2026-12-30 | 0.2.400-beta | v0.2.400-beta | Mixer head: Blender logo after the send/list-lines icon on both push buttons; Push tracks keeps its visible label and no aria-label after review; the 0.2.399 duplicate was merged into one entry |
+| 2026-12-30 | 0.2.401-beta | v0.2.401-beta | Mixer head order Download, SRT, push mix, push tracks; all Blender push buttons icon-only with the Blender mark first; Download keeps its text; two source-scan tests retargeted; full npm test and build clean |
 | 2026-12-30 | 0.2.397-beta | v0.2.397-beta | Mixer: four tracks (1-4) for new clips, drag/drop and the audio library; loaded mixes keep their saved tracks/clips and lanes 5-6 show, play, export and push only while a clip is on them, nothing new addable to them; final full npm test 2710/0/11 |
 | 2026-12-30 | 0.2.396-beta | v0.2.396-beta | Mixer Push tracks: one Blender clip per Mixer lane (voice plus lanes 1-6) instead of grouped voice/effects/music; lane 4 music and every lane clip are sent, muted/empty lanes skipped |
 | 2026-12-30 | 0.2.395-beta | v0.2.395-beta | Mixer Push tracks: new src/mixStems.js and src/blender/pushStems.js, MixerPanel +30 lines, 5 new tests, one stale source assertion retargeted, npm test 2710/0/11, build clean, browser proof three requests |

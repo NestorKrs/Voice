@@ -40,16 +40,22 @@ test('the clip editor and Mixer heads carry the edit-title and the library head 
 
 test('the editor heads hold Download, Push all and SRT, and the tools live in the lane header', () => {
   const ceDownload = clipHead.indexOf('>Download</button>');
-  const cePush = clipHead.indexOf('>Push all</button>');
+  const cePush = clipHead.indexOf('aria-label="Push all to Blender"');
   const ceSrt = clipHead.indexOf('>SRT</button>');
   assert.ok(ceDownload > -1 && cePush > ceDownload && ceSrt > cePush, 'clip editor head order: Download, Push all, SRT');
+  const pushAll = clipHead.slice(clipHead.lastIndexOf('<button', cePush), clipHead.indexOf('</button>', cePush));
+  assert.ok(pushAll.includes('data-push-icons="true"'), 'Push all is the icon-only button');
+  assert.ok(pushAll.includes('<BlenderIcon />'), 'Push all shows the Blender icon');
+  assert.ok(!pushAll.includes('>Push all<'), 'Push all has no visible text');
   assert.ok(!clipHead.includes('icon-btn edit-tool'), 'clip editor head has no tools');
   const toolsAt = clipEditor.indexOf('aria-label="Loop clips"');
   assert.ok(toolsAt > -1, 'the four tools exist in the lane header');
   assert.ok(laneHeader.includes('tools'), 'LaneHeader renders the tool row it is given');
   const mpDownload = mixerHead.indexOf('>Download</button>');
   const mpSrt = mixerHead.indexOf('>SRT</button>');
-  assert.ok(mpDownload > -1 && mpSrt > mpDownload, 'Mixer head order: Download, SRT');
+  const mpPush = mixerHead.indexOf('getClip={getMixWav}');
+  const mpTracks = mixerHead.indexOf('aria-label="Push tracks"');
+  assert.ok(mpDownload > -1 && mpSrt > mpDownload && mpPush > mpSrt && mpTracks > mpPush, 'Mixer head order: Download, SRT, push mix, push tracks');
   assert.ok(!mixerHead.includes('<ChunkStrip'), 'the Mixer head has no part buttons');
   const rowAt = mixerPanel.indexOf('className="mixer-part-row"');
   const msgAt = mixerPanel.indexOf('className="mixer-message"');

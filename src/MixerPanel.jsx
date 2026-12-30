@@ -3502,13 +3502,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         <>
           <span className="studio-head-group mixer-head-group">
             <button type="button" className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || undefined} onClick={onDownloadMix}>Download</button>
-            <PushButton className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason} getClip={getMixWav} onLog={logEvent} showBlenderIcon />
-            <button type="button" className="head-btn" data-push-icons="true" disabled={Boolean(mixExportDisabledReason) || stemsPushing} title={stemsPushing ? 'Pushing tracks...' : mixExportDisabledReason || undefined} onClick={onPushTracks}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h16" /></svg>
-              <BlenderIcon />
-              Push tracks
-            </button>
             <button type="button" className="head-btn" aria-label="Export SRT" disabled={srtReason !== ''} title={srtReason !== '' ? srtReason : undefined} onClick={onExportVideoSrt}>SRT</button>
+            <PushButton className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason} getClip={getMixWav} onLog={logEvent} showBlenderIcon />
+            <button type="button" className="head-btn" data-push-icons="true" aria-label="Push tracks" disabled={Boolean(mixExportDisabledReason) || stemsPushing} title={stemsPushing ? 'Pushing tracks...' : mixExportDisabledReason || 'Push tracks'} onClick={onPushTracks}>
+              <BlenderIcon />
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h16" /></svg>
+            </button>
           </span>
         </>
       , headSlot) : null}
