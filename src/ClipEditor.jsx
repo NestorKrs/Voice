@@ -1276,11 +1276,11 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
       {headSlot ? createPortal(
         <div className="studio-head-group">
           <button type="button" className="head-btn" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0} title={exportDisabledReason || (selectedClips.length === 0 ? 'No clips selected' : undefined)} onClick={() => exportZip(selectedClips)}>Download</button>
+          <button type="button" className="head-btn" disabled={Boolean(srtDisabledReason)} title={srtDisabledReason || undefined} onClick={() => exportSrt(selectedClips)}>SRT</button>
           <button type="button" className="head-btn" data-push-icons="true" aria-label="Push all to Blender" disabled={Boolean(exportDisabledReason) || selectedClips.length === 0 || pushAllBusy} title={exportDisabledReason || (pushAllBusy ? 'Pushing to Blender' : (selectedClips.length === 0 ? 'No clips selected' : 'Push all'))} onClick={pushAllClips}>
             <BlenderIcon />
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></svg>
           </button>
-          <button type="button" className="head-btn" disabled={Boolean(srtDisabledReason)} title={srtDisabledReason || undefined} onClick={() => exportSrt(selectedClips)}>SRT</button>
         </div>, headSlot) : null}
       {exportMsg ? (
         <div className="clip-msg">{exportMsg}</div>
@@ -1470,7 +1470,7 @@ export default function ClipEditor({ audio, loading, error, scopeValue, scopePar
                     disabled={Boolean(exportDisabledReason)}
                     onClick={(e) => { e.stopPropagation(); downloadClip(segment.index); }}
                   ><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 7v8M8.5 11.5L12 15l3.5-3.5" /></svg></button>
-                  <PushButton className="icon-btn clip-push-blender" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason} getClip={() => getClipWav(segment.index)} onLog={onLog} showBlenderIcon />
+                  <PushButton className="icon-btn clip-push-blender" disabled={Boolean(exportDisabledReason)} title={exportDisabledReason} getClip={() => getClipWav(segment.index)} onLog={onLog} showBlenderIcon showSendIcon={false} />
                   <button
                     type="button"
                     className="icon-btn clip-push-btn"

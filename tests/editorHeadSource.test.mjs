@@ -38,11 +38,11 @@ test('the clip editor and Mixer heads carry the edit-title and the library head 
   assert.ok(!clipHead.includes('text-panel-collapse') && !mixerHead.includes('text-panel-collapse'), 'no collapse square in the editor portals');
 });
 
-test('the editor heads hold Download, Push all and SRT, and the tools live in the lane header', () => {
+test('the editor heads hold Download, SRT and Push all, and the tools live in the lane header', () => {
   const ceDownload = clipHead.indexOf('>Download</button>');
   const cePush = clipHead.indexOf('aria-label="Push all to Blender"');
   const ceSrt = clipHead.indexOf('>SRT</button>');
-  assert.ok(ceDownload > -1 && cePush > ceDownload && ceSrt > cePush, 'clip editor head order: Download, Push all, SRT');
+  assert.ok(ceDownload > -1 && ceSrt > ceDownload && cePush > ceSrt, 'clip editor head order: Download, SRT, Push all');
   const pushAll = clipHead.slice(clipHead.lastIndexOf('<button', cePush), clipHead.indexOf('</button>', cePush));
   assert.ok(pushAll.includes('data-push-icons="true"'), 'Push all is the icon-only button');
   assert.ok(pushAll.includes('<BlenderIcon />'), 'Push all shows the Blender icon');
@@ -85,6 +85,6 @@ test('the shared head button class, the edit title and the 32px dropdown rules e
     const rule = css.split('\n').find((l) => l.includes(group + ' {'));
     assert.ok(rule && rule.includes('gap: 8px'), group + ' must use an 8px gap');
   }
-  assert.equal((clipEditor.match(/className="head-btn"/g) || []).length, 3, 'clip editor has three head-btn buttons: Download, Push all and SRT');
+  assert.equal((clipEditor.match(/className="head-btn"/g) || []).length, 3, 'clip editor has three head-btn buttons: Download, SRT and Push all');
   assert.equal((mixerPanel.match(/className="head-btn"/g) || []).length, 4, 'Mixer has four head-btn buttons: Download, Push to Blender, Push tracks and SRT');
 });

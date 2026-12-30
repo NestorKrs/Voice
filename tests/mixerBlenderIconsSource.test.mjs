@@ -19,8 +19,10 @@ test('BlenderIcon is the brand mark at the icon size, in currentColor', () => {
   assert.ok(blenderIcon.trimEnd().endsWith('}'), 'the component is closed');
 });
 
-test('PushButton puts the Blender icon first and adds the send icon only when showBlenderIcon is set', () => {
+test('PushButton puts the Blender icon first and the send icon second unless showSendIcon is false', () => {
   assert.ok(pushButton.includes('showBlenderIcon = false'), 'the prop defaults off so the Clip editor keeps one icon');
+  assert.ok(pushButton.includes('showSendIcon = true'), 'the send icon stays on by default');
+  assert.ok(pushButton.includes('showSendIcon ? ('), 'the send icon can be turned off');
   assert.ok(pushButton.includes('data-push-icons={showBlenderIcon ? \'true\' : undefined}'), 'the flex layout is opt-in');
   const blenderAt = pushButton.indexOf('<BlenderIcon />');
   const sendAt = pushButton.indexOf('M14 4h6v6');
@@ -44,9 +46,9 @@ test('the Mixer push buttons show the Blender icon first and the second icon aft
   assert.equal(withoutIcons.trim(), '', 'Push tracks renders only the two icons, no visible text');
 });
 
-test('the Clip editor per-clip push shows the Blender icon and the send icon', () => {
+test('the Clip editor per-clip push shows only the Blender icon', () => {
   assert.ok(clipEditor.includes('<PushButton className="icon-btn clip-push-blender"'), 'the Clip editor per-clip push is the icon button');
-  assert.ok(clipEditor.includes('onLog={onLog} showBlenderIcon'), 'the per-clip push asks for the Blender icon');
+  assert.ok(clipEditor.includes('onLog={onLog} showBlenderIcon showSendIcon={false}'), 'the per-clip push asks for the Blender icon and no send icon');
 });
 
 test('the two-icon head button is a flex row and the shared head rule is unchanged', () => {

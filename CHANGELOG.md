@@ -1,3 +1,6 @@
+## 0.2.402-beta - 2026-12-30
+- Clip editor per-clip push to Blender shows only the Blender icon (no send arrow), and the Clip editor top bar order is Download, SRT, Push all to Blender with the button looks unchanged
+
 ## 0.2.401-beta - 2026-12-30
 - Mixer head order is Download, SRT, push mix, push tracks, and every Blender push button (Mixer push mix, Push tracks, Clip editor Push all and the per-clip push) shows the Blender mark first and its action icon second with no visible text, keeping title and aria-label as hover hints; Download keeps its text
 
