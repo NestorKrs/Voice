@@ -704,6 +704,7 @@ body.mixer-box-dragging, body.mixer-box-dragging * { user-select: none; cursor: 
 .reader-head-line { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .reader-head-slot { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .head-btn { height: 32px; padding: 0 12px; border-radius: var(--radius, 8px); }
+.head-btn[data-push-icons="true"] { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .voice-btn { flex: none; color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font: inherit; font-size: 12px; background: transparent; cursor: pointer; white-space: nowrap; }
 .voice-btn:hover:not(:disabled) { border-color: var(--accent); }
 .voice-btn:disabled { opacity: 0.5; cursor: not-allowed; }

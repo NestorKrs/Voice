@@ -19,10 +19,13 @@ import { drawVoiceLane, drawRuler, drawSfxLane } from './mixerDraw.js';
 import { renderMix } from './mixExport.js';
 import { markerOverlay } from './markerOverlay.js';
 import { mixSeconds, clipEndSec } from './mixTimeline.js';
-import { MAX_TOTAL_SECONDS, addClip, updateClip, removeClips, moveClips, duplicateClips, validatePlacement, pruneSources, effectiveTracks } from './mixClips.js';
+import { MAX_TOTAL_SECONDS, addClip, updateClip, removeClips, moveClips, duplicateClips, validatePlacement, pruneSources, effectiveTracks, mixEnd, clipLength } from './mixClips.js';
+import { placeClip } from './mixer/placeClip.js';
+import { prepareBatch } from './mixer/prepareBatch.js';
 import { edgeCropMove } from './mixEdgeCrop.js';
 import { encodeWav } from './chunkDownload.js';
 import PushButton from './blender/PushButton.jsx';
+import BlenderIcon from './blender/BlenderIcon.jsx';
 import { pushStems } from './blender/pushStems.js';
 import { encodeMp3, floatToInt16 } from './mp3Encoder.js';
 import { uniqueNames } from './clipSlices.js';
@@ -1580,6 +1583,22 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   // Add any audio file to one track at one offset. This is the only place
   // new clips are created from a drop/library, so every placement rule and
   // limit is the clip module's.
+  // A decoded file keeps its source id, so reuse counts one audio and decodes once.
+  const cachedBuffer = (file) => {
+    for (const [sourceId, entry] of buffersRef.current) {
+      if (sourceId !== 'music' && entry.file && entry.file.name === file.name && entry.file.size === file.size && entry.file.lastModified === file.lastModified) return { sourceId, ...entry };
+    }
+    return null;
+  };
+  const placeInMix = (list, atSec, length, preferredTrack) => {
+    const limit = mixEnd(list, durationSec);
+    const lanes = [[], [], [], []];
+    for (const clip of list) if (clip.track >= 1 && clip.track <= 4) lanes[clip.track - 1].push({ start: clip.offsetSec, end: clip.loop ? limit : clip.offsetSec + clipLength(clip) });
+    const pool = preferredTrack >= 1 && preferredTrack <= 4 ? [lanes[preferredTrack - 1]] : lanes;
+    const placed = placeClip({ lanes: pool, playhead: atSec, length, limit });
+    if (!placed && pool !== lanes) return placeClip({ lanes, playhead: atSec, length, limit });
+    return placed ? { lane: pool === lanes ? placed.lane : preferredTrack - 1, start: placed.start } : null;
+  };
   const addFilesToTrack = async (track, files, atSec = position) => {
     const fileList = files || [];
     if (fileList.length === 0) return;
@@ -1589,22 +1608,19 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
       logEvent('Mixer clip rejected: ' + wait);
       return;
     }
-    const failures = [];
-    const incoming = [];
-    for (const file of fileList) {
-      const reason = musicFileRejection(file.name, file.size);
-      if (reason) { failures.push(reason); continue; }
-      try {
-        const loaded = await loadMusicFile({
-          name: file.name,
-          size: file.size,
-          readBytes: async () => file.arrayBuffer(),
-          decode: decodeAudio,
-          rate: voiceRef.current.rate,
-        });
-        incoming.push({ name: loaded.name, size: file.size, seconds: loaded.seconds, channels: loaded.channels, rate: loaded.sampleRate, file });
-      } catch (e) { failures.push(e.message); }
-    }
+    const { items: incoming, failures: batchFailures } = await prepareBatch(fileList, {
+      load: (file) => loadMusicFile({
+        name: file.name,
+        size: file.size,
+        readBytes: async () => file.arrayBuffer(),
+        decode: decodeAudio,
+        rate: voiceRef.current.rate,
+      }),
+      cached: (file) => cachedBuffer(file),
+      nextSourceId: () => { sourceSeqRef.current += 1; return sourceSeqRef.current; },
+      reject: (file) => musicFileRejection(file.name, file.size),
+    });
+    const failures = batchFailures;
     if (incoming.length === 0) {
       if (failures.length > 0) showStatus(failures.join('\n'), true);
       return;
@@ -1613,17 +1629,18 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     let last = null;
     for (const item of incoming) {
       clipSeqRef.current += 1;
-      sourceSeqRef.current += 1;
+      const placed = placeInMix(list, atSec, item.seconds, track);
+      if (!placed) { failures.push('All 4 tracks are full to the end of the voice.'); continue; }
       const result = addClip(list, {
-        id: '', name: item.name, sourceId: 'src-' + sourceSeqRef.current,
-        track, offsetSec: atSec, fullSec: item.seconds,
+        id: '', name: item.name, sourceId: item.sourceId,
+        track: placed.lane + 1, offsetSec: placed.start, fullSec: item.seconds,
         trimStartSec: 0, trimEndSec: item.seconds,
         gain: 1, fadeInSec: 0, fadeOutSec: 0, loop: false, duck: false,
       }, durationSec, item.file.size);
       if (result.error) { failures.push(result.error); continue; }
       list = result.list;
       last = result.list[result.list.length - 1];
-      buffersRef.current.set(last.sourceId, {
+      if (!item.reused) buffersRef.current.set(last.sourceId, {
         name: item.name, file: item.file, channels: item.channels,
         rate: item.rate, seconds: item.seconds, peaks: buildPeaks(item.channels[0]),
       });
@@ -1642,19 +1659,6 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
   };
 
   const applyEffectFiles = (files) => addFilesToTrack(2, files, position);
-
-  const firstTrackWithRoom = () => {
-    for (const track of visibleTracks) {
-      // The library stays on the four new lanes; a saved lane 5-6 is never
-      // picked, even when it is empty.
-      if (track.track > 4) continue;
-      const at = position;
-      const free = clips.every((clip) => clip.track !== track.track
-        || !(clip.offsetSec < at && at < clip.offsetSec + Math.max(clip.trimEndSec - clip.trimStartSec, 0)));
-      if (free) return track.track;
-    }
-    return visibleTracks[0].track;
-  };
 
   const onTrackDrop = (track, event) => {
     event.preventDefault();
@@ -3498,8 +3502,12 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
         <>
           <span className="studio-head-group mixer-head-group">
             <button type="button" className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason || undefined} onClick={onDownloadMix}>Download</button>
-            <PushButton className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason} getClip={getMixWav} onLog={logEvent} />
-            <button type="button" className="head-btn" disabled={Boolean(mixExportDisabledReason) || stemsPushing} title={stemsPushing ? 'Pushing tracks...' : mixExportDisabledReason || undefined} onClick={onPushTracks}>Push tracks</button>
+            <PushButton className="head-btn" disabled={Boolean(mixExportDisabledReason)} title={mixExportDisabledReason} getClip={getMixWav} onLog={logEvent} showBlenderIcon />
+            <button type="button" className="head-btn" data-push-icons="true" disabled={Boolean(mixExportDisabledReason) || stemsPushing} title={stemsPushing ? 'Pushing tracks...' : mixExportDisabledReason || undefined} onClick={onPushTracks}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h16" /></svg>
+              <BlenderIcon />
+              Push tracks
+            </button>
             <button type="button" className="head-btn" aria-label="Export SRT" disabled={srtReason !== ''} title={srtReason !== '' ? srtReason : undefined} onClick={onExportVideoSrt}>SRT</button>
           </span>
         </>
@@ -3842,7 +3850,7 @@ export default function MixerPanel({ scopeOptions, loadVoice, logEvent, controlR
     </div>
     {libraryRendered && (
       <div className={'mixer-library' + (libraryOpen ? ' is-open' : '')} ref={libraryHostRef}>
-        <AudioLibrary ref={audioLibraryRef} api={{ addAudio: (file) => addFilesToTrack(firstTrackWithRoom(), [file], position) }} open={libraryOpen} onOpenChange={setLibraryOpen} logEvent={logEvent} />
+        <AudioLibrary ref={audioLibraryRef} api={{ addAudio: (file) => addFilesToTrack(null, [file], position) }} open={libraryOpen} onOpenChange={setLibraryOpen} logEvent={logEvent} />
       </div>
     )}
   </div>

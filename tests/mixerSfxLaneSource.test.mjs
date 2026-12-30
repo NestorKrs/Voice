@@ -31,14 +31,18 @@ test('lane markup: no Effects title or Add button, per-track hidden inputs, one 
   assert.ok(panel.includes('onClick={laneClips.length === 0 ? () => openPickerForTrack(track.track) : undefined}'));
 });
 
-test('addFilesToTrack runs the guard, loader and checks, with one history push after the loop', () => {
+test('addFilesToTrack runs the guard, loader and checks, with one history push after the batch', () => {
   const add = body('const addFilesToTrack =', 'const applyEffectFiles =');
-  assert.ok(add.includes('musicFileRejection(file.name, file.size)'));
-  assert.ok(add.includes('await loadMusicFile('));
+  const batch = readFileSync(new URL('../src/mixer/prepareBatch.js', import.meta.url), 'utf8');
+  assert.ok(add.includes('prepareBatch('));
+  assert.ok(add.includes('reject: (file) => musicFileRejection(file.name, file.size)'));
+  assert.ok(add.includes('load: (file) => loadMusicFile('));
+  assert.ok(batch.includes('for (const file of files'));
+  assert.ok(batch.includes('await load(file)'));
   assert.ok(add.includes('addClip('));
-  const loopAt = add.indexOf('for (const file of fileList)');
+  const loopAt = add.indexOf('prepareBatch(');
   const pushAt = add.indexOf('push(historyRef.current');
-  assert.ok(loopAt > -1 && pushAt > loopAt, 'the single history push must come after the file loop');
+  assert.ok(loopAt > -1 && pushAt > loopAt, 'the single history push must come after the batch preparation');
   assert.equal((add.match(/push\(historyRef\.current/g) || []).length, 1);
   assert.ok(add.includes("logEvent('Mixer clip rejected: '"));
 });

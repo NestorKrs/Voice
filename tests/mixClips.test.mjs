@@ -200,7 +200,7 @@ test('addClip accepts exactly 900 s decoded and refuses 900.001 s', () => {
   assert.equal(exact.error, '');
   assert.equal(exact.list.length, 4);
   const over = addClip(list, makeClip({ id: 'fourth', track: 4, fullSec: 0.002, trimEndSec: 0.002 }), 300);
-  assert.equal(over.error, totalSecondsReason());
+  assert.equal(over.error, totalSecondsReason(900.001));
   assert.equal(over.list, list);
 });
 

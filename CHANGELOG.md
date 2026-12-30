@@ -1,3 +1,13 @@
+## 0.2.400-beta - 2026-12-30
+- Mixer head: Push to Blender shows the send icon then the Blender logo, and Push tracks shows the list-lines icon then the Blender logo before its visible label; Push tracks keeps its label and has no aria-label, and the Clip editor per-clip push stays one icon
+
+## 0.2.399-beta - 2026-12-30
+- Mixer batch adds: a repeated file in one multi-file add reuses the first decoded item's source id and audio instead of decoding it again, so the batch is decoded and counted once; the batch preparation is a pure module with a regression test for [sameFile, sameFile]
+- Mixer head: Push to Blender shows the send icon then the Blender logo, and Push tracks shows the list-lines icon then the Blender logo before its label; the Clip editor per-clip push stays one icon, and the <=480px Mixer head gaps close so the four buttons fit the panel
+
+## 0.2.398-beta - 2026-12-30
+- Mixer adds: every audio-library or lane-drop file is placed with placeClip across tracks 1-4, one file at a time against the clips added just before it (a dropped lane is tried first, then the others), so a clip never blocks the next and all four full to the end shows "All 4 tracks are full to the end of the voice."; a file already decoded keeps its source id and buffer, so reusing it counts one audio and decodes once, and the 900 s message names the total and says to remove a file
+
 ## 0.2.397-beta - 2026-12-30
 - Mixer tracks: the Mixer now has four tracks (1-4) for new clips, drag and drops and the audio library; a loaded mix keeps its saved tracks and clips, and lanes 5-6 show, play, export and push only while a clip is on them, with nothing new addable to them
 

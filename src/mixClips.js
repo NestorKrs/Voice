@@ -19,7 +19,7 @@ export const FADE_STEP = 0.01;
 export const clipLimitReason = () => 'Clip limit reached (' + MAX_CLIPS + ').';
 export const clipSecondsReason = (name) => '"' + name + '" is longer than ' + MAX_CLIP_SECONDS + ' s.';
 export const clipBytesReason = (name) => '"' + name + '" is larger than ' + (MAX_CLIP_BYTES / 1048576) + ' MB.';
-export const totalSecondsReason = () => 'Decoded audio would exceed ' + MAX_TOTAL_SECONDS + ' s in total.';
+export const totalSecondsReason = (total) => 'Decoded audio would be ' + total + ' s in total, over the ' + MAX_TOTAL_SECONDS + ' s limit. Remove a file to make room.';
 export const overlapReason = (track, overlap) => 'Overlap on track ' + track + ' would overlap by ' + overlap + ' s, more than ' + MAX_OVERLAP_SECONDS + ' s.';
 export const threeReason = (track) => 'Three clips would overlap on track ' + track + '.';
 export const containReason = (clip, other, track) => 'Clip is inside another clip on track ' + track + ': "' + (clip.name || clip.id) + '" is inside "' + (other.name || other.id) + '".';
@@ -30,7 +30,7 @@ export const updateMissingReason = () => 'Clip not found.';
 export const moveMissingReason = missingReason;
 export const duplicateMissingReason = missingReason;
 export const trackReason = 'Track must be 1 to 4.';
-export const noRoomReason = () => 'No room on any track here.';
+export const noRoomReason = () => 'All 4 tracks are full to the end of the voice.';
 const finiteOr = (value, fallback) => (Number.isFinite(value) ? value : fallback);
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 const round3 = (value) => Math.round(value * 1000) / 1000;
@@ -225,7 +225,8 @@ export function addClip(list, raw, voiceLength = 0, size) {
   if (clip.fullSec > MAX_CLIP_SECONDS) return { list: base, error: clipSecondsReason(clip.name || clip.id) };
   if (clip.id === '') clip.id = nextClipId(base);
   const candidate = [...base, clip];
-  if (Math.round(totalDecodedSeconds(candidate) * 1000) / 1000 > MAX_TOTAL_SECONDS) return { list: base, error: totalSecondsReason() };
+  const total = Math.round(totalDecodedSeconds(candidate) * 1000) / 1000;
+  if (total > MAX_TOTAL_SECONDS) return { list: base, error: totalSecondsReason(total) };
   const result = commit(candidate, base, clip, voiceLength);
   if (result.error && !anyTrackHasRoom(base, clip, voiceLength)) {
     return { list: base, error: noRoomReason() };
