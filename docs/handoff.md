@@ -3,15 +3,14 @@
 Date: 2026-12-30 | Version: 0.2.402-beta | Backup counter: 1
 
 ## What was done
-- The Clip editor per-clip "Push to Blender" button now shows only the Blender mark. The send arrow is gone from that button; it keeps its title, aria-label and 28px column, and its row stays 44px.
-- src/blender/PushButton.jsx gained a showSendIcon prop (default true); the per-clip ClipEditor push passes showSendIcon={false}. The Mixer "Push to Blender" and the Clip editor "Push all" still show the Blender mark plus the send arrow, because they did not ask for the change.
-- The Clip editor top bar order is now Download, SRT, Push all to Blender. The three buttons keep their exact markup, icons, titles, aria-labels, sizes and CSS; only their DOM order changed.
-- The Mixer top bar was already Download, SRT, push mix, push tracks and is untouched.
-- The two source-scan tests that pinned the old per-clip two-icon state and the old head order were retargeted to the new state; no other test changed.
+- The Clip editor per-clip "Push to Blender" button shows only the Blender mark (no send arrow); the Clip editor top bar order is Download, SRT, Push all to Blender. The three top-bar buttons keep their markup, icons, titles, sizes and CSS; only their order changed.
+- src/blender/PushButton.jsx gained showSendIcon (default true); the per-clip ClipEditor push passes showSendIcon={false}. The Mixer "Push to Blender" and the Clip editor "Push all" keep the Blender mark plus the send arrow.
+- The Mixer top bar is Download, SRT, push mix, push tracks and was not touched.
+- The two source-scan tests that pinned the old per-clip two-icon state and the old head order were retargeted; no other test changed.
 
 ## Verified here
-- Final full npm test after bookkeeping: 2720 pass, 0 fail, 11 suites.
-- Build to /tmp/dist-check passes (163 modules; the bundle holds the new order and the showSendIcon prop).
+- Full npm test (good-night run, 2026-12-30): 2720 pass, 0 fail, 11 suites, duration_ms 24970.554901.
+- Build to /tmp/dist-check passes (163 modules; bundle index-BfYEcHQl.js; built in 432ms).
 - Browser (Chromium, mocked OpenRouter route with a generated MP3, 1920x1080): the Clip editor head measures Download 86.47x32, SRT 50.42x32, Push all to Blender 44x32 icon-only (aria "Push all to Blender", no text), in that order. The per-clip push measures 28x28 with exactly one svg, viewBox "0 0 1800 1500" (the Blender mark), 13x13, in a 44px row, enabled, title and aria "Push to Blender". No page errors.
 - Not measured: the buttons with clips selected and the Blender bridge running. The fixture had no selection, so Download/SRT/Push all were disabled with "No clips selected"; the owner must click them live.
 
